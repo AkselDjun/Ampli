@@ -1,5 +1,25 @@
 # Журнал изменений
 
+## 0.4.0 (2026-11-30)
+
+- feature/remove-group-multiselect (#123)
+- claude/project-thread-4dj6zf (#122)
+- claude/project-thread-g75ex9 (#121)
+- claude/project-thread-g75ex9 (#120)
+- Убрана кнопка «Найти» из шапки (#119)
+- Общий бюджет сборки 350 kB: починка проверки размера на main (#118)
+- Карточка группы грузится отдельно от первого экрана (#117)
+- Лист сборки щитка: ряды, гребёнки, шины N и PE, подключение групп (#116)
+- Объединение текущего дизайна с iOS-стилем (#114)
+- Журнал ошибок на устройстве и «Сообщить о проблеме» (#115)
+- feature/app-lock-to-main (#113)
+- feature/password-protected-project-links (#111)
+- feature/password-encrypted-backups (#110)
+- dependabot/npm_and_yarn/fast-check-4.10.3 (#109)
+- dependabot/npm_and_yarn/stylelint-18.1.0 (#108)
+- dependabot/npm_and_yarn/lint-bff015ec04 (#107)
+- dependabot/npm_and_yarn/test-1d1ddfc956 (#106)
+
 ## 0.3.1 (2026-11-23)
 
 - Компактнее интерфейс: вторичный текст в подсказках, тосты для тихих действий (#105)
