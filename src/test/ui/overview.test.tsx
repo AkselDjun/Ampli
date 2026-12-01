@@ -34,6 +34,18 @@ describe('overview boxes', () => {
     expect(screen.getByText('Нарушений и советов нет.')).toBeInTheDocument();
   });
 
+  it('does not say there is no advice when a group card has a tip', () => {
+    const a = calcAll([mkLine('Стиральная', 'socket', 8, [['Стиральная машина', 2000, 1]])], defaultCfg());
+    expect(issuesOf(a)).toHaveLength(0);
+    expect(a.rows[0].r.tips.length).toBeGreaterThan(0);
+    const onGroup = vi.fn();
+    render(<ChecksBox a={a} onGroup={onGroup} onFix={vi.fn()} />);
+    expect(screen.queryByText('Нарушений и советов нет.')).toBeNull();
+    expect(document.querySelector('.ov-clean')?.textContent).toMatch(/^Нарушений нет\. Советы в карточке группы 01/);
+    fireEvent.click(screen.getByRole('button', { name: 'Группа 01' }));
+    expect(onGroup).toHaveBeenCalledWith(a.rows[0].l.id);
+  });
+
   it('steps through issues on the phone summary', () => {
     const a = calc(3500);
     const n = issuesOf(a).length;

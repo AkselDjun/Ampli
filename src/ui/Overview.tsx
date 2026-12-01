@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { Fragment, memo, useState } from 'react';
 import type { JSX } from 'react';
 import type { Calc } from '../core/types';
 import '../styles/overview.css';
@@ -64,6 +64,8 @@ export const ChecksBox = memo(function ChecksBox({ a, onGroup, onFix }: { a: Cal
   const list = issuesOf(a);
   const bad = list.filter(x => x.k === 'bad').length;
   const warn = list.length - bad;
+  const tipped = a.rows.filter(x => !x.r.empty && x.r.tips.length > 0);
+  const no = (x: (typeof a.rows)[number]): string => String(a.rows.indexOf(x) + 1).padStart(2, '0');
   return (
     <section className="box ov-chk" aria-labelledby="ov-chk-h">
       <div className="box-h">
@@ -84,6 +86,14 @@ export const ChecksBox = memo(function ChecksBox({ a, onGroup, onFix }: { a: Cal
             </li>
           ))}
         </ul>
+      ) : tipped.length ? (
+        <p className="note ov-clean">
+          <span className="st ok"><IconStOk /></span>
+          <span>
+            Нарушений нет. Советы в {tipped.length > 1 ? 'карточках групп' : 'карточке группы'}{' '}
+            {tipped.map((x, i) => <Fragment key={x.l.id}>{i > 0 && ', '}<button type="button" className="link" aria-label={'Группа ' + no(x)} onClick={() => onGroup(x.l.id)}>{no(x)}</button></Fragment>)}
+          </span>
+        </p>
       ) : <p className="note ov-clean"><span className="st ok"><IconStOk /></span>Нарушений и советов нет.</p>}
     </section>
   );
