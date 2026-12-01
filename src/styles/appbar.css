@@ -11,7 +11,7 @@
 .crumb-s{color:var(--ink-2)}
 .crumb-pj{display:flex;flex-direction:column;min-width:0}
 .crumb-pj .dd{min-width:0}
-.pj-switch{display:inline-flex;align-items:center;gap:var(--s-1);max-width:100%;height:32px;padding:0 var(--s-1-5);margin-left:calc(-1 * var(--s-1-5));border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:background-color var(--dur-fast)}
+.pj-switch{display:inline-flex;align-items:center;gap:var(--s-1);max-width:100%;position:relative;left:calc(-1 * var(--s-1-5));height:32px;padding:0 var(--s-1-5);border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:background-color var(--dur-fast)}
 .pj-switch:hover,.pj-switch[aria-expanded="true"]{background:var(--hover)}
 .pj-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pj-chev{width:14px;height:14px;opacity:.6}
@@ -49,6 +49,7 @@
 .tabs .tab[aria-current="page"]::after,.tabs .tab[aria-expanded="true"]::after{transform:scaleX(1)}
 .tabs .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .tabs .tab .dd{width:14px;height:14px;opacity:.6}
+.tab-tools .tl-s{display:none}
 .tabs .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 var(--s-1-5);border-radius:var(--r-pill);background:var(--surface-2);color:var(--ink-2);font-family:var(--font-num);font-size:var(--t-xs);font-style:normal;font-weight:400}
 .tabs .tab[aria-current="page"] .cnt{background:var(--accent-soft);color:var(--accent)}
 
@@ -81,6 +82,10 @@
   .tabs.hide:focus-within{transform:none}
 }
 @media (--upto-380){.tabs .tab{letter-spacing:-.01em}}
+@media (--tablet) and (--upto-380){
+  .tab-tools .tl-l{display:none}
+  .tab-tools .tl-s{display:inline}
+}
 @media (prefers-reduced-motion:reduce){.tabs,.tabs .tab::after{transition:none}}
 
 .tot{margin:var(--s-1-5) 0 0;display:grid;gap:var(--s-1-5);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
@@ -90,9 +95,11 @@
 .tot .tot-all{border-top:1px solid var(--line);padding-top:var(--s-2);margin-top:var(--s-0-5)}
 .tot .tot-all dt{color:var(--ink);font-weight:700}
 .tot .tot-all dd{font-size:var(--t-xl);font-weight:600}
-.tot .tot-all dd.tot-none{font-size:var(--t-m);font-weight:600;color:var(--ink-2)}
+.tot .tot-all dd.tot-none{font-family:var(--font-body);font-size:var(--t-m);font-weight:600;color:var(--ink-2)}
 #rep-tp-estimate .tot{position:sticky;bottom:calc(-1 * var(--pad));z-index:var(--z-local-2);margin:0 calc(-1 * var(--pad)) calc(-1 * var(--pad));padding:var(--s-3) var(--pad);border-width:1px 0 0;border-radius:0;box-shadow:var(--sh-2)}
 #rep-tp-estimate>.tot{max-width:none}
+.sheet[data-kind=page] #rep-tp-estimate .tot{bottom:calc(-1 * var(--s-8));margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
+@media (--tablet) and (max-height:760px),(--narrow) and (max-height:500px){.sheet[data-kind=page] #rep-tp-estimate .tot{position:static;margin:0;padding:var(--s-3) var(--s-4);border-width:1px;border-radius:var(--r-m);box-shadow:none}}
 @media (--tablet) and (max-height:500px){
   .tabs{padding-block:var(--s-0-5) calc(var(--s-0-5) + env(safe-area-inset-bottom,0px));transition:transform var(--dur) ease}
   .tabs .tab{flex-direction:row;min-height:44px;gap:var(--s-2)}

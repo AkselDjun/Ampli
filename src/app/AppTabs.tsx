@@ -34,7 +34,7 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
         box="tab-tl"
         label="Инструменты"
         tip="Комнаты, сравнение, тёплый пол, закупка"
-        trigger={<><IconTools /><span>Инструменты</span><IconDown className="dd" /></>}
+        trigger={<><IconTools /><span className="tl-l">Инструменты</span><span className="tl-s" aria-hidden="true">Ещё</span><IconDown className="dd" /></>}
         menuClass="tl-menu"
         groups={() => navMenus.get()?.toolsMenu(nav) ?? null}
         load={navMenus.load}

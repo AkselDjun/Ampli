@@ -250,6 +250,8 @@ button.dev{appearance:none;cursor:pointer}
 .lv.bad{background:var(--pn-lv-bad)}
 .tbt{position:absolute;right:calc(var(--u) * .14);bottom:calc(var(--u) * .4);width:calc(var(--u) * .3);height:calc(var(--u) * .3);display:grid;place-items:center;border-radius:var(--r-2xs);background:var(--pn-test);color:var(--pn-ink);font-size:calc(var(--u) * .18);font-weight:700}
 .mini .tbt,.mini .dev>i:not(.scr){display:none}
+.mini .dev b{letter-spacing:-.09em}
+.mini .lb{padding-inline:0;letter-spacing:-.04em;text-overflow:ellipsis}
 .dev-cap{display:none}
 .dev-free{cursor:default;background:var(--pn-res);box-shadow:var(--pn-res-sh)}
 .dev .dev-arc{position:absolute;top:calc(var(--u) * .28);right:2px;padding:0 2px;border-radius:var(--r-2xs);background:var(--hw-arc);color:var(--on-fill);font:700 var(--t-2xs)/12px var(--font-body);pointer-events:none}

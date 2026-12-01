@@ -416,7 +416,7 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 .sheet[data-kind=page][hidden]{display:none}
 .sheet[data-kind=page] .sheet-panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;background:var(--bg);animation:page-in var(--dur-screen) var(--ease-screen)}
 .sheet[data-kind=page] .sheet-head{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);padding:0;border:0}
-.sheet[data-kind=page] .tabbar{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px));background:var(--surface)}
+.sheet[data-kind=page] .tabbar{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px),calc((100% - 1320px) / 2 + var(--gutter) - var(--s-2-5)));background:var(--surface)}
 .sheet[data-kind=page] .sheet-body{width:100%;max-width:1320px;margin:0 auto;padding:var(--s-5) max(var(--gutter),env(safe-area-inset-right,0px)) var(--s-8) max(var(--gutter),env(safe-area-inset-left,0px))}
 .sheet[data-kind=page] .sheet-foot{width:100%;max-width:1320px;margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:var(--r-m) var(--r-m) 0 0;background:var(--surface);box-shadow:var(--sh-2)}
 .sheet[data-kind=page].out{display:none}
@@ -430,6 +430,11 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
   html:has(.sheet[data-kind=page]:not([hidden]) .tabpanel:not([hidden]) .pm) .tabs{display:none}
 }
 @media (prefers-reduced-motion:reduce){.sheet[data-kind=page] .sheet-panel{animation:none}}
+@media (--narrow) and (max-height:500px){
+  .sheet[data-kind=page] .sheet-panel{display:block;overflow-y:auto;overscroll-behavior:contain}
+  .sheet[data-kind=page] .sheet-body{overflow:visible;padding-bottom:var(--s-4)}
+  .sheet[data-kind=page] .sheet-foot{border-top:1px solid var(--line);box-shadow:none}
+}
 html:has(.sheet[data-kind=page]:not([hidden])) .addmenu.fab{visibility:hidden}
 .sheet[data-kind=page] .sheet-hint{width:calc(100% - 2 * var(--gutter));max-width:calc(1320px - 2 * var(--gutter));margin:var(--s-4) auto 0}
 .sheet-body .tablewrap{box-shadow:var(--sh-1)}

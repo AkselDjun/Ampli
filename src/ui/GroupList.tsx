@@ -23,6 +23,7 @@ import type { ZoneGroup } from '../core/zonelist';
 import { listCounts, listView } from '../core/listview';
 import type { ListFilter, ListSort } from '../core/listview';
 import { ListBar } from './ListBar';
+import type { ChipDef } from './ListBar';
 import { ArmButton } from './common';
 import { AddMenu } from './AddMenu';
 import { useSwipe } from './swipe';
@@ -219,6 +220,7 @@ export const GroupList = memo(function GroupList({
   const cnt = listCounts(a.rows);
   const stage = stageOf(p);
   const showChg = !!p.sent && stage > 0;
+  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
   const uzoOf = (z: string) => a.uzos.find(u => u.zone.toLowerCase() === z.toLowerCase());
   const [shut, setShut] = useState<string[]>([]);
   const selZone = groups.find(g => g.zone !== null && g.items.some(k => a.rows[k].l.id === sel))?.zone ?? null;
@@ -229,6 +231,7 @@ export const GroupList = memo(function GroupList({
   const [room, setRoom] = useState<string | null>(null);
   const roomKey = (z: string | null) => (z ?? '').toLowerCase();
   const rooms = zoned.length > 1 ? zoned.map(g => ({ zone: g.zone as string, n: g.items.length })) : [];
+  const duo = rooms.length > 0 && count > 0 && !chips.some(x => x.n > 0 || x.id === filter);
   const curRoom = room && rooms.some(r => roomKey(r.zone) === roomKey(room)) ? room : null;
   const shown = curRoom ? groups.filter(g => roomKey(g.zone) === roomKey(curRoom)) : groups;
   const zoneHead = (g: ZoneGroup, gi: number) => {
@@ -273,7 +276,7 @@ export const GroupList = memo(function GroupList({
           {weakSummary(p.weak) && <button className="xchip" type="button" onClick={onOpenWeak}><IconLan /><span className="vh">Слаботочка: </span>{weakSummary(p.weak)}</button>}
         </div>
       )}
-      <div className="box lst">
+      <div className={'box lst' + (duo ? ' duo' : '')}>
         {rooms.length > 0 && (
           <div className="folders" role="group" aria-label="Помещения">
             <button type="button" className="rfold" aria-pressed={!curRoom} onClick={() => setRoom(null)}>Все<span className="cnt mono">{count}</span></button>
@@ -293,7 +296,7 @@ export const GroupList = memo(function GroupList({
           )}
           {count > 0 && (
             <ListBar
-              chips={[{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }]}
+              chips={chips}
               filter={filter}
               onFilter={setFilter}
               sort={sort}
