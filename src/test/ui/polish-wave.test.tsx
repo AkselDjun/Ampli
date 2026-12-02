@@ -40,7 +40,7 @@ describe('projects window', () => {
     render(<App />);
     let d = openProjects();
     click(d, 'Начать с нуля');
-    click(d, 'Нажмите ещё раз');
+    click(d, 'Удалить все группы?');
     expect(stored().list[0].lines.every((l: Line) => l.apps.every(ap => !Number(ap.w)))).toBe(true);
     expect(toastText()).toContain('Проект очищен');
     act(() => currentToast()?.run?.());
@@ -48,7 +48,7 @@ describe('projects window', () => {
     expect(stored().list[0].name).toBe('Квартира Иванова');
     d = openProjects();
     click(d, 'Загрузить пример');
-    click(d, 'Нажмите ещё раз');
+    click(d, 'Заменить группы примером?');
     expect(toastText()).toContain('Загружен пример');
     act(() => currentToast()?.run?.());
     expect(stored().list[0].lines.map((l: Line) => l.name)).toEqual(['Свет', 'Розетки']);

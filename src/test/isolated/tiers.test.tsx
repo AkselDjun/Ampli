@@ -40,7 +40,7 @@ describe('Estimate tiers in the report', () => {
     render(<App />);
     const d = openEstimate();
     expect(d.querySelector('.tiers')).toBeNull();
-    await act(async () => { click(d, /Ссылка для клиента/); });
+    await act(async () => { click(d, /ссылку для клиента/); });
     const url = write.mock.calls[0][0] as string;
     expect(unpackEstimate(url.slice(url.indexOf('#e=') + 3))?.tiers).toBeUndefined();
   });
@@ -54,7 +54,7 @@ describe('Estimate tiers in the report', () => {
     expect(d.querySelectorAll('.tier')).toHaveLength(3);
     change(within(d).getByLabelText('Наценка «Максимум», %') as HTMLInputElement, '30');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).tiers).toEqual({ on: true, markup: [0, 0, 30] });
-    await act(async () => { click(d, /Ссылка для клиента/); });
+    await act(async () => { click(d, /ссылку для клиента/); });
     const url = write.mock.calls[0][0] as string;
     const e = unpackEstimate(url.slice(url.indexOf('#e=') + 3)) as EstimateShare;
     expect(e.tiers).toEqual([0, 0, 30]);

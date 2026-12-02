@@ -6,7 +6,6 @@ import { calcAll } from '../core/calc';
 import { tierPriceNames } from '../core/tiers';
 import { useLib } from '../store/LibContext';
 import { IconShare } from './Icons';
-import { Tip } from './common';
 import { toast, toastOk } from './toast';
 import { shareText, telegramUrl, viberUrl } from '../core/message';
 import { Button } from './kit';
@@ -14,10 +13,10 @@ import { Qr } from './parts';
 
 type Kind = 'project' | 'owner' | 'estimate';
 
-const TEXT: Record<Kind, { btn: string; qr: string; big: string; tip: string }> = {
-  project: { btn: 'Ссылка на проект', qr: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.', tip: 'Проект хранится в самой ссылке, без сервера. Получатель добавит себе копию. Фото не передаются.' },
-  owner: { btn: 'Ссылка для владельца', qr: 'QR-код паспорта', big: 'Паспорт слишком большой для QR-кода. Отправьте ссылку.', tip: 'Паспорт щитка только для просмотра. Данные хранятся в самой ссылке, без сервера. Фото не передаются.' },
-  estimate: { btn: 'Ссылка для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Клиент увидит смету и итог «работы + материалы» с текущими ценами, без редактора. Кнопкой «Согласовать» он отправит вам подтверждение.' }
+const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; tip: string }> = {
+  project: { name: 'Ссылка на проект', btn: 'Скопировать ссылку на проект', qr: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.', tip: 'Проект хранится в самой ссылке, без сервера. Получатель добавит себе копию. Фото не передаются.' },
+  owner: { name: 'Ссылка для владельца', btn: 'Скопировать ссылку для владельца', qr: 'QR-код паспорта', big: 'Паспорт слишком большой для QR-кода. Отправьте ссылку.', tip: 'Паспорт щитка только для просмотра. Данные хранятся в самой ссылке, без сервера. Фото не передаются.' },
+  estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Клиент увидит смету и итог «работы + материалы» с текущими ценами, без редактора. Кнопкой «Согласовать» он отправит вам подтверждение.' }
 };
 
 export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Project; owner?: boolean; kind?: Kind; password?: string }) {
@@ -97,13 +96,13 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
   const canShare = typeof navigator.share === 'function';
   return (
     <div className="share">
-      <div className="data-row">
-        <Button variant="ghost" disabled={busy} onClick={() => { void copy(); }}><IconShare /> {locked ? t.btn + ' с паролем' : t.btn}</Button>
-        <Button variant="ghost" disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
-        <Button variant="ghost" disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
-        <Tip>{t.tip}</Tip>
+      <div className="data-row share-row">
+        <Button disabled={busy} onClick={() => { void copy(); }}><IconShare /> {locked ? t.btn + ' с паролем' : t.btn}</Button>
+        <Button disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
+        <Button disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
       </div>
-      {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.btn} />}
+      <p className="share-note">{t.tip}</p>
+      {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.name} />}
       {qr !== null && <Suspense fallback={null}><Qr text={qr} label={t.qr} tooBig={t.big} /></Suspense>}
       {send && (
         <div className="send">

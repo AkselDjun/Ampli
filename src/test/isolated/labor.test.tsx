@@ -64,7 +64,7 @@ describe('Labour estimate in the report', () => {
     const write = setClip(() => Promise.resolve());
     render(<App />);
     const d = openEstimate();
-    await act(async () => { click(d, /Ссылка для клиента/); });
+    await act(async () => { click(d, /ссылку для клиента/); });
     const url = write.mock.calls[0][0] as string;
     expect(url).toContain('#e=v1.');
     window.location.hash = url.slice(url.indexOf('#'));

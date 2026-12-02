@@ -57,7 +57,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
         <h3 className="sec-t">Мои шаблоны</h3>
         <span className="muted">{lib.templates.length} {plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов'])}</span>
       </div>
-      {lib.templates.length === 0 && <p className="muted">Пока пусто. Сохраните текущий проект как шаблон в окне «Проекты», вкладка «Обмен и данные».</p>}
+      {lib.templates.length === 0 && <p className="muted">Пока пусто. Сохраните текущий проект как шаблон в окне «Проекты», под карточкой проекта.</p>}
       <div className="lib-list">
         {lib.templates.map(t => (
           <div className="lib-r" key={t.id}>

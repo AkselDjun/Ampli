@@ -7,6 +7,7 @@ import { ArmButton } from './common';
 import { download } from './download';
 import { SecTitle } from './fields';
 import { Button, Field, buttonClass } from './kit';
+import { IconDownload } from './Icons';
 import { canShareFile, problemEnv, problemFile, shareProblem } from './problem';
 import { SUPPORT_URL } from './release';
 import { toastBad, toastOk } from './toast';
@@ -73,8 +74,8 @@ export function ProblemBlock() {
         <pre className="problem-pre" tabIndex={0} aria-label="Текст отчёта">{preview || 'Готовлю отчёт…'}</pre>
       </details>
       <div className="data-row problem-act">
-        {share && <Button variant="ghost" disabled={busy} onClick={() => void send()}>Отправить отчёт</Button>}
-        <Button variant="ghost" disabled={busy} onClick={() => void save()}>Скачать отчёт</Button>
+        {share && <Button disabled={busy} onClick={() => void send()}>Отправить отчёт</Button>}
+        <Button disabled={busy} onClick={() => void save()}><IconDownload />Скачать отчёт</Button>
         <a className={buttonClass('ghost')} href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">Написать разработчику</a>
         {log.length > 0 && <ArmButton variant="ghost" label="Очистить журнал" armedLabel="Очистить? Нажмите ещё раз" onRun={() => { clearErrors(); setLog([]); toastOk('Журнал ошибок очищен'); }} />}
       </div>
