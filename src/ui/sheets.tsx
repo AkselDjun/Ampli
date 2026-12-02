@@ -6,7 +6,7 @@ import { TPL_LIST, TPL_NAME, contentFor } from '../core/templates';
 import { MAX_PROJECTS, cfgErr, fieldErr } from '../core/limits';
 import { cfgN } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
-import { dfmt, fmt, fs, plural } from '../core/format';
+import { dfmt, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS } from '../core/norms';
 import { buildSpec } from '../core/spec';
 import { cableName, protName } from '../core/protection';
@@ -488,7 +488,7 @@ export function ReportSheet({
           const r = x.r;
           const head = (
             <>
-              <td className="mono c-k">Г{i + 1}</td>
+              <td className="mono c-k">{groupNo(i)}</td>
               <td className="c-t">{x.l.name}</td>
               {three && <td className="mono c-m" data-k="Фаза">{r.three ? '3Ф' : (x.l.phase === '3' ? '3Ф' : x.l.phase)}</td>}
             </>

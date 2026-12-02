@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Calc, Line, LineType, Phase, Photo } from '../core/types';
-import { NB, fmt, fs, plural, pn, round2 } from '../core/format';
+import { NB, fmt, fs, groupNo, plural, pn, round2 } from '../core/format';
 import { STATUS, TYPES, TYPE_KEYS } from '../core/norms';
 import { ZONES } from '../core/rooms';
 import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
@@ -115,7 +115,7 @@ export function Editor({
       return;
     }
     if (prev.v === speak || !speak) return;
-    const t = window.setTimeout(() => setSay('Г' + (idx + 1) + ': ' + speak), 700);
+    const t = window.setTimeout(() => setSay(groupNo(idx) + ': ' + speak), 700);
     return () => window.clearTimeout(t);
   }, [lid, speak, idx]);
   if (!l) {
@@ -191,12 +191,12 @@ export function Editor({
   return (
     <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы">
       <div className="ed">
-        <h2 className="vh">Группа Г{idx + 1} {l.name || 'Без названия'}</h2>
+        <h2 className="vh">Группа {groupNo(idx)} {l.name || 'Без названия'}</h2>
         <p className="vh ed-say" aria-live="polite" aria-atomic="true">{say}</p>
         <div className="box ed-top">
         <div className="ed-head">
           <div className="ed-n">
-            <span className="no" data-t={l.type}>{String(idx + 1).padStart(2, '0')}</span>
+            <span className="no" data-t={l.type}>{groupNo(idx)}</span>
             <input className="ed-name" aria-label="Название группы" value={l.name} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'name', value: e.target.value })} />
             {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}
           </div>
@@ -210,7 +210,7 @@ export function Editor({
           <>
             {mini && !r.empty && r.In && document.getElementById('ab-sub') && createPortal(
               <button type="button" className={'ed-mini ' + r.status} onClick={() => resRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
-                <span className="vh">{'Группа ' + String(idx + 1).padStart(2, '0') + ': '}</span>
+                <span className="vh">{'Группа ' + groupNo(idx) + ': '}</span>
                 <i className="dot" aria-hidden="true">{r.status === 'ok' ? '' : '!'}</i>
                 <Flash v={fmt(r.I, 1) + NB + 'А'} />
                 <Flash v={r.curve + r.In} />
@@ -448,8 +448,8 @@ export function Editor({
                 <button type="button" role="menuitem" onClick={() => { mkBack(); setQuick(quick === null ? '' : null); setQuickMsg(''); }}>{quick === null ? 'Вставить список текстом' : 'Скрыть вставку списком'}</button>
                 {(brOn || !showBr) && <button type="button" role="menuitem" onClick={() => { mkBack(); setBrOn(!brOn); }}>{brOn ? 'Скрыть отводы к точкам' : 'Указать отводы к точкам'}</button>}
                 {(extOn || !showExt) && <button type="button" role="menuitem" onClick={() => { mkBack(); setExtOn(!extOn); }}>{extOn ? 'Скрыть cos φ и одновременность' : 'Указать cos φ и одновременность'}</button>}
-                {prevPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[prevPeer].l.id }); toastOk('Группа перемещена на место Г' + (prevPeer + 1)); }}>Переставить раньше, на место Г{prevPeer + 1}</button>}
-                {nextPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[nextPeer].l.id }); toastOk('Группа перемещена на место Г' + (nextPeer + 1)); }}>Переставить позже, на место Г{nextPeer + 1}</button>}
+                {prevPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[prevPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(prevPeer)); }}>Переставить раньше, на место {groupNo(prevPeer)}</button>}
+                {nextPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[nextPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(nextPeer)); }}>Переставить позже, на место {groupNo(nextPeer)}</button>}
               </div>
             )}
           </div>

@@ -53,3 +53,40 @@ export function useFitCols<T extends HTMLElement>(rl: number, cell: number, gap:
   }, [el]);
   return [setEl, fitCols(rl, avail, cell, gap)];
 }
+
+export interface RailRow {
+  chunks: (number | null)[][];
+  spare: number;
+}
+
+export function railRows(devs: Device[], cols: number, rl: number, size: number): RailRow[] {
+  const slots = layout(devs, rl);
+  const count = Math.max(1, Math.round(size / rl), slots.length ? slots[slots.length - 1].row + 1 : 0);
+  const split = cols < rl;
+  return Array.from({ length: count }, (_, r) => {
+    const chunks: (number | null)[][] = [];
+    let acc = 0;
+    let used = 0;
+    devs.forEach((d, i) => {
+      if (slots[i].row !== r) return;
+      if (!chunks.length || acc + d.mod > cols) {
+        chunks.push([]);
+        acc = 0;
+      }
+      chunks[chunks.length - 1].push(i);
+      acc += d.mod;
+      used += d.mod;
+    });
+    let left = Math.max(0, rl - used);
+    if (!chunks.length && !split) {
+      chunks.push([]);
+      acc = 0;
+    }
+    if (chunks.length) {
+      const room = split ? Math.min(left, Math.max(0, cols - acc)) : left;
+      for (let k = 0; k < room; k++) chunks[chunks.length - 1].push(null);
+      left -= room;
+    }
+    return { chunks, spare: left };
+  });
+}

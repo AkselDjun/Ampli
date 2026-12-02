@@ -417,6 +417,21 @@ describe('welcome and finish texts', () => {
     const done = screen.getByRole('dialog', { name: 'Готово, основное вы знаете' });
     expect(done).toHaveTextContent('у поля объяснит, откуда значение');
     expect(done.querySelector('.tour-kb')).toHaveTextContent('Ctrl');
+    expect(done).toHaveTextContent('в шапке, затем «Обучение»');
+    expect(done).not.toHaveTextContent('?');
+  });
+
+  it('speaks of fingers on a touch screen and hides keyboard hints', () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...mm(q), matches: q.includes('pointer: coarse') })) as typeof window.matchMedia;
+    render(<Onboarding onScene={() => undefined} onClose={() => undefined} />);
+    fireEvent.keyDown(tour(), { key: 'ArrowRight' });
+    fireEvent.keyDown(tour(), { key: 'ArrowRight' });
+    expect(title()).toBe(ONBOARDING_STEPS[1].title);
+    expect(tour()).toHaveTextContent(ONBOARDING_STEPS[1].touch?.tip ?? '-');
+    for (let i = 1; i <= TOTAL; i++) fireEvent.keyDown(tour(), { key: 'ArrowRight' });
+    expect(screen.getByRole('dialog', { name: 'Готово, основное вы знаете' }).querySelector('.tour-kb')).toBeNull();
+    window.matchMedia = mm;
   });
 
   it('opens the short tour straight on the first new step', () => {

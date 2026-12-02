@@ -27,7 +27,7 @@ describe('этап проекта', () => {
     seed();
     const user = userEvent.setup();
     render(<App />);
-    expect(bar()).toHaveTextContent('Уберите нарушения и отправьте смету заказчику');
+    expect(bar()).toHaveTextContent('Нарушений нет: отправьте смету заказчику');
     expect(within(bar()).getByRole('button', { name: 'Открыть смету' })).toBeInTheDocument();
     await user.click(within(bar()).getByRole('button', { name: 'Этап: Расчёт. Сменить этап' }));
     const items = screen.getAllByRole('menuitem');

@@ -10,7 +10,7 @@ import { loadBoot } from '../store/storage';
 import { libReducer, loadLib, saveLib } from '../store/lib';
 import { LibContext } from '../store/LibContext';
 import { useBackClose } from './back';
-import { updatedFrom } from './release';
+import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
@@ -76,7 +76,7 @@ export function App() {
 
   useEffect(() => {
     const t = window.setTimeout(() => { preloadParts().catch(() => undefined); }, 1500);
-    if (updatedFrom()) toastOk('Ampli обновлён до версии ' + APP_VERSION + '. Что нового: Мои данные, Оформление');
+    if (updatedFrom()) toast(updateNote(APP_VERSION), { tone: 'ok', label: 'Что нового', run: () => { window.open(CHANGELOG_URL, '_blank', 'noopener,noreferrer'); } });
     return () => window.clearTimeout(t);
   }, []);
 

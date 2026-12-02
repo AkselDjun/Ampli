@@ -5,7 +5,7 @@ import { fmt, fs } from './format';
 import { JUMPER_M } from './supplies';
 import { EV_MIN_A } from './ev';
 
-export type Basis = 'norm' | 'practice' | 'user';
+export type Basis = 'norm' | 'calc' | 'practice' | 'user';
 
 export interface Assumption {
   name: string;
@@ -16,6 +16,7 @@ export interface Assumption {
 
 export const BASIS_LABEL: Record<Basis, string> = {
   norm: 'Норма',
+  calc: 'Расчётное основание',
   practice: 'Практика',
   user: 'Задано вами'
 };
@@ -25,7 +26,7 @@ export function assumptions(c: CfgN, ex: { ev?: boolean } = {}): Assumption[] {
     { name: 'Допустимые токи жил', value: 'медь, поправка ' + fs(c.k), basis: 'norm', source: 'ПУЭ, табл. 1.3.4 (значения сверены); поправка на группировку кабелей задаётся в параметрах' },
     { name: 'Прокладка', value: c.method === 'open' ? 'открытая' : 'скрытая, в трубе', basis: 'user', source: 'Параметры сети' },
     c.safe ? { name: 'Наименьшее сечение жилы', value: fs(TYPES.light.minS) + ' мм² (свет), ' + fs(TYPES.socket.minS) + ' мм² (розетки, мощные)', basis: 'practice', source: 'С запасом по практике; по ГОСТ 30331.15-2001, табл. 52J достаточно 1,5 мм², режим «По норме» в параметрах' } : { name: 'Наименьшее сечение жилы', value: '1,5 мм² для всех групп', basis: 'norm', source: 'ГОСТ 30331.15-2001, табл. 52J' },
-    { name: 'Удельное сопротивление меди', value: fs(RHO) + ' Ом·мм²/м', basis: 'norm', source: 'ГОСТ Р 50571.5.52-2011, справочное приложение G: 0,0225 Ом·мм²/м для меди (сверено по тексту)' },
+    { name: 'Удельное сопротивление меди', value: fs(RHO) + ' Ом·мм²/м', basis: 'calc', source: 'ГОСТ Р 50571.5.52-2011, справочное приложение G: 0,0225 Ом·мм²/м для меди (сверено по тексту)' },
     { name: 'Допустимая потеря напряжения', value: c.feeder > 0 ? fmt(3 - c.feeder, 1) + ' % свет, ' + fmt(5 - c.feeder, 1) + ' % прочие' : '3 % свет, 5 % прочие', basis: 'norm', source: 'СН 4.04.01-2019, п. 9.14' + (c.feeder > 0 ? '; ' + fmt(c.feeder, 1) + ' % заложено на стояк до щитка' : '') },
     { name: 'Время отключения КЗ', value: fs(KZ_TIME) + ' с при 230 В', basis: 'norm', source: 'ТКП 339-2022, п. 4.3.5.4, табл. 4.3.1' },
     { name: 'Ток мгновенного срабатывания', value: 'B: ' + TRIP_MULT.B + '×In, C: ' + TRIP_MULT.C + '×In', basis: 'practice', source: 'Верхняя граница диапазона срабатывания автомата по ГОСТ IEC 60898-1' },

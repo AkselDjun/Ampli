@@ -24,7 +24,7 @@
   .tour-x:hover{background:var(--surface-2);color:var(--ink)}
   .tour-x svg{width:18px;height:18px}
   .tour-hero .tour-x{position:absolute;top:var(--s-2);right:var(--s-2)}
-  .tour-card h2{margin:0 0 var(--s-2);font-size:var(--t-xl);line-height:1.25}
+  .tour-card h2{margin:0 0 var(--s-2);font-size:var(--t-l);line-height:1.25}
   .tour-hero h2{margin-top:var(--s-1);font-size:var(--t-2xl);text-align:center}
   .tour-card p{margin:0;color:var(--ink-2);line-height:1.5}
   .tour-hero>p{text-align:center}
@@ -76,7 +76,7 @@
   @keyframes tour-pulse{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 14px transparent}}
   @keyframes tour-dev{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   @keyframes tour-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-  @media (hover:none),(pointer:coarse){.tour-keys,.tour-kb{display:none}}
-  @media (--upto-639){.tour-kb{display:none}.tour-card{padding:var(--s-4)}.tour-hero .tour-actions{flex-direction:column-reverse;align-items:stretch}.tour-hero .tour-actions>.btn.ghost:first-child{margin-right:0}.tour-art{max-width:200px;margin:var(--s-2) auto var(--s-3)}.tour-chapters{margin:var(--s-3) 0}.tour-hero h2{font-size:var(--t-xl)}}
+  @media (hover:none),(pointer:coarse){.tour-keys,.tour-hints .tour-kb{display:none}}
+  @media (--upto-639){.tour-hints .tour-kb{display:none}.tour-card{padding:var(--s-4)}.tour-hero .tour-actions{flex-direction:column-reverse;align-items:stretch}.tour-hero .tour-actions>.btn.ghost:first-child{margin-right:0}.tour-art{max-width:200px;margin:var(--s-2) auto var(--s-3)}.tour-chapters{margin:var(--s-3) 0}.tour-hero h2{font-size:var(--t-l)}}
   @media (prefers-reduced-motion:reduce){.tour-card,.tour-body,.tour-shade,.tour-spot,.tour-spot::after,.ta-dev,.tour-badge,.tour-seg i{animation:none;transition:none}}
 }

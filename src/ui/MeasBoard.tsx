@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Calc } from '../core/types';
-import { fmt } from '../core/format';
+import { fmt, groupNo, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { railCells, useFitCols } from './railfit';
 import { VERDICT, protocolRows } from '../core/protocol';
@@ -31,9 +31,9 @@ const measText = (r: ProtoRow): string => [
 const pillOf = (v: ProtoRow['verdict']): string => (v === 'ok' ? 'ok' : (v === 'bad' ? 'bad' : 'none'));
 
 export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: Calc; dispatch: (x: Action) => void; children?: ReactNode }) {
-  const rows = protocolRows(a);
+  const rows = protocolRows(a).map(r => ({ ...r, no: screenNo(r.no) }));
   const byNo = new Map(rows.map(r => [r.no, r]));
-  const noOf = (lid: string): string => 'Г' + (a.rows.findIndex(x => x.l.id === lid) + 1);
+  const noOf = (lid: string): string => groupNo(a.rows.findIndex(x => x.l.id === lid));
   const order = a.devs.filter(d => d.lid && byNo.has(noOf(d.lid))).map(d => d.lid as string);
   const firstOpen = order.find(id => byNo.get(noOf(id))?.verdict === 'none') ?? order[0];
   const [pick, setPick] = useState<string | null>(null);
@@ -107,12 +107,12 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                   return (
                     <Fragment key={d.kind + i}>
                       {gaps}
-                      <div className={'pmb-dev k-' + d.kind} style={style} data-tip={d.title}>
+                      <div className={'pmb-dev k-' + d.kind} style={style} data-tip={screenNo(d.title)}>
                         <span className="pmb-strip"><b>{STRIP[d.kind][0]}</b><span>{d.kind === 'uzo' ? d.zone : STRIP[d.kind][1]}</span></span>
                         <span className="pmb-scr" />
                         <span className="pmb-rate">{d.label}</span>
                         <span className="pmb-lever v-in" />
-                        <span className="pmb-sub">{d.kind === 'in' ? inPoles(a.c) : d.sub}</span>
+                        <span className="pmb-sub">{d.kind === 'in' ? inPoles(a.c) : screenNo(d.sub)}</span>
                         <span className="pmb-scr" />
                       </div>
                     </Fragment>
@@ -207,7 +207,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
           <summary>Результаты списком</summary>
           <ul className="ms-list">
             {rows.map(row => {
-              const lid = a.rows[Number(row.no.slice(1)) - 1]?.l.id;
+              const lid = a.rows[Number(row.no) - 1]?.l.id;
               const k = lid ? order.indexOf(lid) : -1;
               return (
                 <li key={row.no}>

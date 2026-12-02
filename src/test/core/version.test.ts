@@ -29,7 +29,7 @@ describe('version stamp', () => {
     expect(RHO_HOT_K).toBe(1.5);
     expect(SN_CH2_DATE).toBe('07.12.2026');
     const rows = assumptions(cfgN(sampleProject().cfg));
-    expect(rows.find(x => x.name === 'Удельное сопротивление меди')).toMatchObject({ basis: 'norm' });
+    expect(rows.find(x => x.name === 'Удельное сопротивление меди')).toMatchObject({ basis: 'calc' });
     expect(rows.find(x => x.name === 'Сопротивление петли жил')).toMatchObject({ basis: 'practice' });
     expect(NORMS_EDITION).toContain('изм. № 2 с 07.12.2026');
   });
