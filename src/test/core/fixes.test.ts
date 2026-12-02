@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { appPower, canSplit, fixFor, maxLenFor, splitApps } from '../../core/fixes';
-import { calcLine, cfgN } from '../../core/calc';
+import { canSplit, fixFor, maxLenFor, splitApps } from '../../core/fixes';
+import { appW, calcLine, cfgN } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Appliance, Cfg, Line, LineType, Num } from '../../core/types';
 
@@ -15,13 +15,13 @@ const line = (type: LineType, len: Num, apps: Appliance[], o: Partial<Line> = {}
 });
 const fix = (l: Line, c = cfg()) => fixFor(l, calcLine(l, c), c);
 
-describe('appPower and canSplit', () => {
+describe('appW and canSplit', () => {
   it('multiplies and clamps negatives and junk', () => {
-    expect(appPower({ w: 100, n: 3 })).toBe(300);
-    expect(appPower({ w: '1,5', n: '2' })).toBe(3);
-    expect(appPower({ w: -5, n: 2 })).toBe(0);
-    expect(appPower({ w: 5, n: -2 })).toBe(0);
-    expect(appPower({ w: 'x', n: 2 })).toBe(0);
+    expect(appW(ap('x', 100, 3))).toBe(300);
+    expect(appW(ap('x', '1,5', '2'))).toBe(3);
+    expect(appW(ap('x', -5, 2))).toBe(0);
+    expect(appW(ap('x', 5, -2))).toBe(0);
+    expect(appW(ap('x', 'x', 2))).toBe(0);
   });
   it('allows split for two live apps or one app with n>=2', () => {
     expect(canSplit(line('power', 5, [ap('a', 100, 1), ap('b', 100, 1)]))).toBe(true);
@@ -97,18 +97,12 @@ describe('fixFor', () => {
     expect(f?.label).toBe('Сократить до ' + L + ' м');
     expect(f?.text).toBe('Сократите линию до ' + L + ' м.');
   });
-  it('bad line with no workable length splits when possible', () => {
+  it('supply loop too high for the breaker: measure the loop instead of splitting or shortening', () => {
     const c = cfg({ zs: 2 });
-    const l = line('power', 50, [ap('a', 3500, 1), ap('b', 100, 1)]);
-    const f = fix(l, c);
-    expect(f?.act).toEqual({ k: 'half' });
-    expect(f?.text).toContain('слишком длинная');
-  });
-  it('bad line with no workable length and no split', () => {
-    const c = cfg({ zs: 2 });
-    const f = fix(line('power', 50, [ap('a', 3500, 1)]), c);
+    const f = fix(line('power', 50, [ap('a', 3500, 1), ap('b', 100, 1)]), c);
     expect(f?.act).toBeNull();
-    expect(f?.text).toContain('уменьшите длину или мощность');
+    expect(f?.text).toContain('Петля сети велика');
+    expect(fix(line('power', 50, [ap('a', 3500, 1)]), c)?.text).toContain('Петля сети велика');
   });
   it('heavy socket line moves the biggest appliance out', () => {
     const l = line('socket', 10, [ap('a', 1000, 1, 'Чайник'), ap('b', 3500, 1, 'Духовка')]);
@@ -164,7 +158,7 @@ describe('splitApps', () => {
   it('half balances several appliances and keeps dead ones on the line', () => {
     const l = line('power', 5, [ap('a', 1000, 1), ap('d', 0, 1), ap('b', 900, 1), ap('c', 200, 1), ap('e', 100, 1)]);
     const r = splitApps(l, 'half');
-    const sum = (xs: Appliance[]) => xs.reduce((s, x) => s + appPower(x), 0);
+    const sum = (xs: Appliance[]) => xs.reduce((s, x) => s + appW(x), 0);
     expect(r?.keep.map(x => x.id)).toEqual(['a', 'e', 'd']);
     expect(r?.move.map(x => x.id)).toEqual(['b', 'c']);
     expect(sum(r?.keep ?? [])).toBe(1100);

@@ -22,14 +22,14 @@ describe('private house mode', () => {
     expect(houseSpec(calcAll([lamp()], defaultCfg()))).toEqual([]);
   });
 
-  it('picks the smallest SIP that carries the input breaker and keeps the drop within limit', () => {
+  it('picks the smallest SIP that carries the input breaker and keeps the drop within limit, else the thickest', () => {
     const one = cfgN(house());
     expect(pickSip(one, 20, 25, 20)).toMatchObject({ S: 16, cores: 2, name: 'СИП-4 2×16' });
     const far = pickSip(one, 40, 50, 30);
     expect(far.S).toBeGreaterThan(16);
     expect(far.drop).toBeLessThanOrEqual(SIP_DROP_MAX);
     expect(pickSip(cfgN(house({ supply: 3 })), 30, 40, 20)).toMatchObject({ S: 16, cores: 4 });
-    expect(pickSip(one, 150, 160, 400).S).toBe(35);
+    expect(pickSip(one, 150, 160, 400).S).toBe(50);
     expect(pickSip(one, 200, 250, 10)).toMatchObject({ S: null, name: 'СИП-4 2×?', drop: 0 });
   });
 

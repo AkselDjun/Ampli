@@ -2,7 +2,6 @@ import { layout } from './calc';
 import { fs } from './format';
 import { ROWLEN } from './norms';
 import { cableName } from './protection';
-import { jumperS } from './supplies';
 import type { Calc, Device, Row } from './types';
 
 export type Core = 'L' | 'L1' | 'L2' | 'L3' | 'N' | 'PE';
@@ -68,6 +67,13 @@ export interface Assembly {
   wires: AsmWire[];
   lines: AsmLine[];
   notes: string[];
+}
+
+export function jumperS(inIn: number | null): number {
+  if (!inIn || inIn <= 25) return 4;
+  if (inIn <= 40) return 6;
+  if (inIn <= 63) return 10;
+  return 16;
 }
 
 export const BUS_HOLES = [4, 6, 8, 10, 12, 14, 16, 20, 24];

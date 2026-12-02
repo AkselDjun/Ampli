@@ -38,9 +38,18 @@ export function pickSip(c: CfgN, I: number, inIn: number | null, len: number): S
   const cores = c.supply === 3 ? 4 : 2;
   const need = Math.max(inIn ?? 0, I);
   const i = SIP_S.findIndex((S, k) => SIP_IZ[k] >= need && sipDrop(c, I, len, S) <= SIP_DROP_MAX);
-  const k = i >= 0 ? i : SIP_IZ.findIndex(z => z >= need);
+  const k = i >= 0 ? i : (SIP_IZ[SIP_IZ.length - 1] >= need ? SIP_S.length - 1 : -1);
   const S = k >= 0 ? SIP_S[k] : null;
   return { S, cores, len, drop: S ? sipDrop(c, I, len, S) : 0, name: S ? 'СИП-4 ' + cores + '×' + S : 'СИП-4 ' + cores + '×?' };
+}
+
+export function houseDrop(rows: Row[], sip: Sip): void {
+  if (!sip.S || sip.len <= 0) return;
+  rows.forEach(({ r }) => {
+    if (r.empty || !r.In || !r.S || r.drop + sip.drop <= r.limit) return;
+    r.status = r.status === 'bad' ? 'bad' : 'warn';
+    r.notes.push('От опоры до конца линии потеря напряжения ' + fmt(sip.drop + r.drop, 1) + ' %: ' + fmt(sip.drop, 1) + ' % на вводе ' + sip.name + ' и ' + fmt(r.drop, 1) + ' % в группе, больше ' + fmt(r.limit, 1) + ' % (СН 4.04.01-2019, п. 9.14, предел считается от опоры). Увеличьте сечение ввода или группы либо сократите линию.');
+  });
 }
 
 export const isOutdoor = (l: Line): boolean => !!l.out;
@@ -80,13 +89,14 @@ export function houseChecks(a: Calc): HouseCheck[] {
   const c = a.c;
   const out: HouseCheck[] = [];
   const ids = (nos: string[]): string[] => nos.map(n => a.rows[Number(n.slice(1)) - 1].l.id);
-  if (a.inIn) {
+  if (a.inIn || a.Itot > 0) {
     if (!h.sip.S) out.push({ k: 'bad', t: 'Ввод СИП не подобран: ток ввода ' + fmt(a.Itot, 0) + ' А больше допустимого для СИП-4 ' + SIP_S[SIP_S.length - 1] + ' мм². Нужен кабельный ввод по проекту.', fix: 'net' });
     else if (h.sip.len <= 0) out.push({ k: 'warn', t: 'Длина ввода СИП от опоры не задана: сечение ' + h.sip.name + ' выбрано только по току.', fix: 'net' });
     else out.push({ k: h.sip.drop > SIP_DROP_MAX ? 'warn' : 'ok', t: 'Ввод от опоры ' + h.sip.name + ' мм², ' + fs(h.sip.len) + ' м: потеря напряжения ' + fmt(h.sip.drop, 1) + ' %' + (h.sip.drop > SIP_DROP_MAX ? ', больше ' + SIP_DROP_MAX + ' %. Сократите ввод или согласуйте сечение с энергоснабжающей организацией.' : '. Ответвление от ВЛИ к дому не меньше 16 мм² по алюминию.'), ...(h.sip.drop > SIP_DROP_MAX ? { fix: 'net' as const } : {}) });
   }
   out.push({ k: 'ok', t: 'Система TN-C-S: PEN разделяется на PE и N в щите на вводе в дом, точка разделения присоединяется к повторному заземлению. После разделения N и PE не соединять (ТКП 339-2022).' });
   if (h.rz === null) out.push({ k: 'warn', t: 'Сопротивление повторного заземления не измерено. Контур из ' + h.rods + ' электродов по ' + GROUND_ROD_M + ' м обычно даёт до ' + RZ_MAX + ' Ом, но грунт бывает разный: внесите замер.', fix: 'net' });
+  else if (h.rz <= 0) out.push({ k: 'warn', t: 'Повторное заземление 0 Ом: такого замера не бывает, это ошибка прибора или ввода. Проверьте подключение прибора и внесите замер заново.', fix: 'net' });
   else if (h.rz > RZ_MAX) out.push({ k: 'bad', t: 'Повторное заземление ' + fs(h.rz) + ' Ом больше ' + RZ_MAX + ' Ом. Добавьте электроды или глубинный заземлитель и повторите замер.', fix: 'net' });
   else out.push({ k: 'ok', t: 'Повторное заземление ' + fs(h.rz) + ' Ом, не больше ' + RZ_MAX + ' Ом.' });
   if (!c.spd) out.push({ k: 'warn', t: 'Воздушный ввод без УЗИП. При грозе импульс приходит по линии: поставьте УЗИП тип 1+2 на вводе.', fix: 'net' });
