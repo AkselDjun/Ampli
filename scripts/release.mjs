@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { addRelease, parseMerges, releaseLines, splitUnreleased } from './changelog.mjs';
 
 const LIMIT = 2000;
 const arg = process.argv[2] ?? 'minor';
@@ -42,29 +43,21 @@ const [ma, mi, pa] = pkg.version.split('.').map(Number);
 const next = bump === 'major' ? `${ma + 1}.0.0` : bump === 'minor' ? `${ma}.${mi + 1}.0` : `${ma}.${mi}.${pa + 1}`;
 
 const range = since ? [`${since}..HEAD`] : [];
-const merges = git('log', ...range, '--merges', '--first-parent', '--format=%s%x1f%b%x1e')
-  .split('\x1e')
-  .map(x => x.trim())
-  .filter(Boolean)
-  .map(x => {
-    const [subject, body] = x.split('\x1f');
-    const no = (subject.match(/#(\d+)/) ?? [])[1];
-    const branch = (subject.match(/ from \S+?\/(\S+)$/) ?? [])[1];
-    const title = (body ?? '').split('\n').map(s => s.trim()).find(Boolean) ?? branch ?? subject;
-    return { no, title };
-  })
-  .filter(x => x.no && !/^Bump /.test(x.title));
-const deps = git('log', ...range, '--merges', '--first-parent', '--format=%b').split('\n').filter(s => /^Bump /.test(s.trim())).length;
+const repo = process.env.GITHUB_REPOSITORY ?? (git('remote', 'get-url', 'origin').match(/github\.com[:/](.+?)(\.git)?$/) ?? [])[1];
+const prTitle = no => {
+  if (!repo) return '';
+  try {
+    return execFileSync('gh', ['api', `repos/${repo}/pulls/${no}`, '--jq', '.title'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+};
+const merges = parseMerges(git('log', ...range, '--merges', '--first-parent', '--format=%s%x1f%b%x1e')).map(x => ({ ...x, title: prTitle(x.no) || x.title }));
 
 const date = new Date().toISOString().slice(0, 10);
-const lines = merges.map(x => `- ${x.title} (#${x.no})`);
-if (deps) lines.push(`- Обновления зависимостей: ${deps}`);
-if (!lines.length) lines.push('- Мелкие исправления');
-const notes = lines.join('\n') + '\n';
-
-const head = '# Журнал изменений\n\n';
-const old = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8').replace(head, '') : '';
-writeFileSync('CHANGELOG.md', `${head}## ${next} (${date})\n\n${notes}\n${old}`);
-writeFileSync('release-notes.md', notes);
+const old = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8') : '';
+const lines = releaseLines(merges, splitUnreleased(old).lines);
+writeFileSync('CHANGELOG.md', addRelease(old, next, date, lines));
+writeFileSync('release-notes.md', lines.join('\n') + '\n');
 execFileSync('npm', ['version', next, '--no-git-tag-version'], { stdio: 'inherit' });
 console.log(next);
