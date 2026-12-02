@@ -35,10 +35,24 @@ test('orders the group card by how often each part is used', async ({ page }) =>
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
 });
 
-test('shows no empty extras section for a lighting group', async ({ page }) => {
+test('keeps only the protection choice in the extras of a lighting group', async ({ page }) => {
   const ed = await openGroup(page, 'Свет: комнаты');
   await expect(fold(ed, 'Замеры и фото')).toBeVisible();
-  await expect(fold(ed, 'Дополнительно')).toHaveCount(0);
+  await fold(ed, 'Дополнительно').click();
+  await expect(ed.getByRole('radiogroup', { name: 'Защита от утечки' })).toBeVisible();
+  await expect(ed.getByRole('textbox', { name: 'Помещение группы' })).toHaveCount(0);
+});
+
+test('puts one group of a room on its own RCBO while the rest stay under the room RCD', async ({ page }) => {
+  const ed = await openGroup(page, 'Стиральная машина');
+  await expect(ed.getByRole('combobox', { name: 'Помещение для УЗО' })).toBeVisible();
+  await fold(ed, 'Дополнительно').click();
+  await ed.getByRole('radiogroup', { name: 'Защита от утечки' }).getByRole('radio', { name: 'Дифавтомат' }).check();
+  await expect(ed.getByRole('combobox', { name: 'Помещение для УЗО' })).toHaveCount(0);
+  await expect(fold(ed, 'Дополнительно')).toContainText('свой дифавтомат');
+  await expect(ed.getByText(/дифавтомат\s10\s?мА/).first()).toBeVisible();
+  await ed.getByRole('radiogroup', { name: 'Защита от утечки' }).getByRole('radio', { name: 'УЗО помещения' }).check();
+  await expect(ed.getByRole('combobox', { name: 'Помещение для УЗО' })).toBeVisible();
 });
 
 test('keeps the calculation details in one folded row', async ({ page }) => {

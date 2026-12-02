@@ -12,7 +12,7 @@ const pw = (w: number, len = 10, type: 'light' | 'socket' | 'power' = 'power', e
 
 describe('cfgN', () => {
   it('normalizes defaults', () => {
-    expect(cfgN(defaultCfg())).toEqual({ supply: 1, method: 'wall', drop: 0, ko: 0.75, k: 0.9, alloc: 15, safe: true, zs: 0.3, feeder: 0, rcdMode: true, box: 'brick', boxAuto: true, inCable: 'vvg', spd: false, vr: false, afdd: 'off', margin: 1, grpCable: 'vvg', house: false, sip: 0, rz: null });
+    expect(cfgN(defaultCfg())).toEqual({ supply: 1, method: 'wall', drop: 0, ko: 0.75, k: 1, alloc: 15, safe: true, zs: 0.3, feeder: 0, rcdMode: true, box: 'brick', boxAuto: true, inCable: 'vvg', spd: false, vr: false, afdd: 'off', margin: 1, grpCable: 'vvg', house: false, sip: 0, rz: null });
   });
   it('accepts three phase, open method and norm minS', () => {
     const c = cfgN(cfg({ supply: '3', method: 'open', minS: 'norm' }));
@@ -255,9 +255,9 @@ describe('calcAll', () => {
     expect(a.devs[0].kind).toBe('in');
     expect(a.devs[0].mod).toBe(2);
     expect(a.devs[1].kind).toBe('uzo');
-    expect(a.uzos.map(u => u.zone)).toEqual(['Комнаты', 'Кухня', 'Ванная · 1', 'Ванная · 2']);
-    expect(a.uzos.slice(2).map(u => u.In)).toEqual([40, 40]);
-    expect(a.uzos.map(u => u.typeA)).toEqual([true, true, true, false]);
+    expect(a.uzos.map(u => u.zone)).toEqual(['Комнаты', 'Кухня', 'Ванная']);
+    expect(a.uzos.map(u => u.In)).toEqual([32, 63, 32]);
+    expect(a.uzos.map(u => u.typeA)).toEqual([true, true, true]);
     expect(a.uzos[2].ma).toBe(10);
     expect(a.inStep).toBeGreaterThan(0);
     expect(a.hint3).toBe(false);

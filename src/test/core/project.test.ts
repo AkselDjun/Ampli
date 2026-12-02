@@ -214,7 +214,7 @@ describe('spec and estimate', () => {
     mkLine('e', 'light', 7, [['x', 100, 1]]),
     mkLine('empty', 'light', 7, [])
   ];
-  const a = calcAll(lines, { ...defaultCfg(), prot: 'rcbo' });
+  const a = calcAll(lines, { ...defaultCfg(), prot: 'rcbo', k: 0.9 });
   const spec = buildSpec(a);
   it('builds spec items', () => {
     expect(spec[0]).toMatchObject({ name: 'Щиток на ' + a.size + ' модулей', n: 1 });

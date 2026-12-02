@@ -260,6 +260,7 @@ export interface Uzo {
   groups: number[];
   leak: number;
   sumIn: number;
+  load: number;
 }
 
 export interface Calc {

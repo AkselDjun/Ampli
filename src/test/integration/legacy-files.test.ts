@@ -20,7 +20,7 @@ describe('files saved by version 0.2.3', () => {
     const a = calc(p);
     expect(breakers(p)).toEqual(GROUPS);
     expect([a.inIn, a.size]).toEqual([50, 36]);
-    expect(a.uzos.map(u => [u.zone, u.In, u.ma])).toEqual([['Комнаты', 63, 30], ['Кухня', 63, 30], ['Ванная · 1', 40, 10], ['Ванная · 2', 40, 10]]);
+    expect(a.uzos.map(u => [u.zone, u.In, u.ma])).toEqual([['Комнаты', 32, 30], ['Кухня', 63, 30], ['Ванная', 32, 10]]);
   });
 
   it('move the old location into an empty room when every group has its own RCBO', () => {

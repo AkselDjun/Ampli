@@ -130,7 +130,7 @@ describe('residual-current devices per room', () => {
     expect(rooms.ma).toBe(30);
     expect(bath.ma).toBe(10);
     expect(none.groups).toEqual([3]);
-    expect(rooms.In).toBeGreaterThanOrEqual(Math.min(rooms.sumIn, a.inIn as number));
+    expect(rooms.In).toBeGreaterThanOrEqual(Math.min(rooms.load, a.inIn as number));
     expect(a.rows[0].r.rcbo).toBe(false);
     expect(a.rows[0].r.mod).toBe(1);
     expect(a.rows[0].r.uzo).toBe(0);

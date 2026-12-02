@@ -281,6 +281,15 @@ export function pack(devs: Device[], rl: number): number {
 
 export const WET_SFX = ' (10 мА)';
 
+function uzoLoad(rows: { l: Line; r: LineResult }[]): number {
+  const ph = { L1: 0, L2: 0, L3: 0 };
+  rows.forEach(({ l, r }) => {
+    if (r.three) (['L1', 'L2', 'L3'] as const).forEach(k => { ph[k] += r.I; });
+    else ph[phaseKey(l, false) as 'L1' | 'L2' | 'L3'] += r.I;
+  });
+  return Math.max(ph.L1, ph.L2, ph.L3);
+}
+
 const zoneMa = (rs: LineResult[], ls: Line[]): number => (ls.some((l, i) => l.wet && rs[i].rcd) ? 10 : 30);
 
 function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
@@ -319,17 +328,15 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
   order.forEach(z => {
     const idx = by.get(z) as number[];
     const ma = maOf.get(z) as number;
-    const sum = idx.reduce((s, i) => s + (first[i].In as number), 0);
-    if (ma !== 10 || sum <= RCD10_MAX_IN) {
+    const at = (ids: number[]): number => uzoLoad(ids.map(i => ({ l: lines[i], r: first[i] })));
+    if (ma !== 10 || at(idx) <= RCD10_MAX_IN) {
       idx.forEach(i => put(z, i));
       return;
     }
     const parts: number[][] = [];
     idx.forEach(i => {
-      const In = first[i].In as number;
       const last = parts[parts.length - 1];
-      const have = last ? last.reduce((s, j) => s + (first[j].In as number), 0) : 0;
-      if (last && have + In <= RCD10_MAX_IN) last.push(i);
+      if (last && at([...last, i]) <= RCD10_MAX_IN) last.push(i);
       else parts.push([i]);
     });
     parts.forEach((g, k) => {
@@ -353,7 +360,8 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
     const phases = new Set(idx.map(i => phaseKey(lines[i], rows[i].r.three)));
     const four = c.supply === 3 && (rs.some(r => r.three) || phases.size > 1);
     const typeA = rs.some(r => r.rcdA);
-    const need = Math.max(maxIn, sumIn);
+    const load = uzoLoad(idx.map(i => rows[i]));
+    const need = Math.max(maxIn, load);
     const In = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
     const ma = maOf.get(z) as number;
     const est = rs.filter(r => r.leakMeas === null);
@@ -373,7 +381,7 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
         }
       });
     }
-    return { zone: z, In, ma, four, typeA, groups: idx, leak, sumIn };
+    return { zone: z, In, ma, four, typeA, groups: idx, leak, sumIn, load };
   });
   return { rows, uzos };
 }
@@ -424,7 +432,7 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
   }
   uzos.forEach(u => {
     const maxIn = u.groups.reduce((m, i) => Math.max(m, rows[i].r.In as number), 0);
-    const need = Math.max(maxIn, inIn ? Math.min(u.sumIn, inIn) : u.sumIn);
+    const need = Math.max(maxIn, inIn ? Math.min(u.load, inIn) : u.load);
     u.In = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
   });
   const devs: Device[] = [];

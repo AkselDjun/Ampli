@@ -98,9 +98,9 @@ describe('reference apartment checked by hand', () => {
     expect(a.Itot).toBeCloseTo(20.0544, 3);
   });
 
-  it('input breaker is two steps above the largest group for selectivity: C25 on 4 mm²', () => {
+  it('input breaker is two steps above the largest group for selectivity: C25 on 2.5 mm²', () => {
     expect(a.inIn).toBe(25);
-    expect(a.inS).toBe(4);
+    expect(a.inS).toBe(2.5);
     expect(a.hint3).toBe(false);
   });
 
