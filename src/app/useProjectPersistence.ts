@@ -3,7 +3,7 @@ import type { Dispatch } from 'react';
 import type { Project } from '../core/types';
 import { referencedPhotoIds } from '../core/photos';
 import type { Action, State } from '../store/reducer';
-import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readProjects, saveBoot, saveStore, tabId, writeProjectsChecked } from '../store/storage';
+import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readStoredProjects, saveBoot, saveStore, tabId, writeProjectsChecked } from '../store/storage';
 import type { Boot } from '../store/storage';
 import { gcPhotos, photoKeys } from '../store/photos';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
@@ -26,7 +26,8 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const saveFail = useRef(false);
   const mounted = useRef(true);
-  const disk = useRef({ full: boot.source === 'legacy', idb: true, clear: boot.source === 'legacy', order: boot.order, prev: boot.source === 'boot' ? boot.list : ([] as Project[]) });
+  const disk = useRef({ full: false, idb: true, order: boot.order, prev: boot.source === 'empty' ? ([] as Project[]) : boot.list });
+  const merged = useRef(boot.source !== 'legacy');
   const conflict = useRef(false);
   const revision = useRef<string | null>(null);
   const tabOwner = useRef('');
@@ -42,6 +43,24 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     saveFail.current = !ok;
   });
 
+  const onConflict = useStable(() => {
+    conflict.current = true;
+    if (mounted.current) setSaveStatus('conflict');
+    try { localStorage.removeItem(BOOT_KEY); } catch (e) { void e; }
+    toastBad('Проект изменён в другой вкладке. Обновите страницу перед продолжением работы.');
+  });
+
+  const commit = useStable((put: Project[], del: string[]): Promise<boolean> => {
+    const write = pendingWrite.current.then(async () => {
+      if (conflict.current) return false;
+      revision.current = await writeProjectsChecked(put, del, revision.current, tabOwner.current);
+      if (merged.current && (put.length || del.length)) dropLegacy();
+      return true;
+    });
+    pendingWrite.current = write.then(() => undefined, () => undefined);
+    return write;
+  });
+
   useEffect(() => {
     mounted.current = true;
     try { revision.current = localStorage.getItem(REVISION_KEY); } catch (e) { void e; }
@@ -55,30 +74,39 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
 
   useEffect(() => {
     const d = disk.current;
-    if (boot.source === 'legacy') {
-      gcPhotos(referencedPhotoIds(boot.list)).catch(() => undefined);
-      return;
-    }
+    const legacy = boot.source === 'legacy';
     const before = photoKeys();
     before.catch(() => undefined);
-    readProjects()
-      .then(found => {
+    readStoredProjects()
+      .then(({ projects: found, complete }) => {
         const stale = found.filter(x => removedIds().has(x.id)).map(x => x.id);
         const stored = found.filter(x => !removedIds().has(x.id));
+        const known = new Map(stored.map(x => [x.id, x.updated]));
+        const newer = legacy ? latest.current.list.filter(x => !removedIds().has(x.id) && !((known.get(x.id) ?? -Infinity) >= x.updated)) : [];
         d.full = true;
-        d.prev = mergeLists(d.prev, stored, []);
-        if (stale.length) {
-          pendingWrite.current = pendingWrite.current
-            .then(() => (conflict.current ? undefined : writeProjectsChecked([], stale, revision.current, tabOwner.current).then(next => { revision.current = next; clearDeleted(stale); })))
-            .catch(() => undefined);
+        d.prev = legacy ? mergeLists(newer, stored, []) : mergeLists(d.prev, stored, []);
+        if (stale.length || legacy) {
+          commit(newer, stale)
+            .then(ok => {
+              if (!ok) return;
+              clearDeleted(stale);
+              if (!legacy) return;
+              merged.current = true;
+              dropLegacy();
+            })
+            .catch((error: unknown) => {
+              if (error instanceof ProjectConflictError) onConflict();
+              else if (legacy) d.prev = stored;
+            });
         }
-        gcPhotos(referencedPhotoIds(mergeLists(latest.current.list, stored, [])), before).catch(() => undefined);
+        if (complete) gcPhotos(referencedPhotoIds(mergeLists(latest.current.list, stored, [])), before).catch(() => undefined);
         dispatch({ t: 'hydrate', projects: stored, order: d.order, replace: boot.source === 'empty' });
       })
       .catch(() => {
         d.idb = false;
+        if (legacy) d.full = true;
       });
-  }, [boot, dispatch]);
+  }, [boot, dispatch, commit, onConflict]);
 
   const asked = useRef(false);
   useEffect(() => {
@@ -132,32 +160,24 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     clearDeleted(put.map(x => x.id));
     del.forEach(id => removedIds().add(id));
     markDeleted(del);
-    const clear = d.clear;
     d.prev = list;
-    d.clear = false;
-    const write = pendingWrite.current.then(() => {
-      if (conflict.current) return;
-      return writeProjectsChecked(put, del, revision.current, tabOwner.current, clear).then(next => { revision.current = next; });
-    });
-    pendingWrite.current = write.catch(() => undefined);
-    write
-      .then(() => {
-        if (clear) dropLegacy();
+    commit(put, del)
+      .then(ok => {
+        if (!ok) {
+          clearTimeout(slow);
+          return;
+        }
         clearDeleted(del);
         onSaved(true);
         finish('saved');
       })
       .catch((error: unknown) => {
         if (error instanceof ProjectConflictError) {
-          conflict.current = true;
           clearTimeout(slow);
-          if (mounted.current) setSaveStatus('conflict');
-          try { localStorage.removeItem(BOOT_KEY); } catch (e) { void e; }
-          toastBad('Проект изменён в другой вкладке. Обновите страницу перед продолжением работы.');
+          onConflict();
           return;
         }
         d.prev = [];
-        d.clear = clear;
         fallback();
       });
   });
