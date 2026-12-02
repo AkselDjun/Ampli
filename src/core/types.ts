@@ -12,6 +12,7 @@ export type Num = number | string;
 export type BoxType = 'brick' | 'gkl' | 'surface';
 export type InCable = 'vvg' | 'frls' | 'nym';
 export type AfddMode = 'off' | 'sock' | 'all';
+export type LineProt = 'rcd' | 'rcbo';
 
 export interface Appliance {
   id: string;
@@ -101,6 +102,7 @@ export interface Line {
   len: Num;
   apps: Appliance[];
   prio?: 'p' | 's';
+  prot?: LineProt;
   notes?: Note[];
 }
 
@@ -259,6 +261,7 @@ export interface Uzo {
   groups: number[];
   leak: number;
   sumIn: number;
+  load: number;
 }
 
 export interface Calc {

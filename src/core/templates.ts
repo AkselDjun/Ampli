@@ -2,7 +2,7 @@ import type { Cfg, Content, Line, LineType, Phase } from './types';
 import { nid } from './ids';
 
 export function defaultCfg(): Cfg {
-  return { supply: 1, method: 'wall', drop: 0, ko: 0.75, k: 0.9, alloc: 15, minS: 'safe', zs: 0.3, feeder: 0, prot: 'rcd' };
+  return { supply: 1, method: 'wall', drop: 0, ko: 0.75, k: 1, alloc: 15, minS: 'safe', zs: 0.3, feeder: 0, prot: 'rcd' };
 }
 
 type AppDef = [string, number, number];

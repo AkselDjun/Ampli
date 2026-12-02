@@ -33,12 +33,12 @@ const open = (name: string) => {
 };
 
 describe('group editor extras section', () => {
-  it('is not shown for a lighting group when the room sits next to the length', () => {
+  it('holds only the protection choice for a lighting group when the room sits next to the length', () => {
     wide(true);
     seed('rcd');
     render(<App />);
     open('Свет кухни');
-    expect(folds()).not.toContain('Дополнительно');
+    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки']);
     expect(folds()).toContain('Замеры и фото');
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
   });
@@ -51,7 +51,7 @@ describe('group editor extras section', () => {
     fireEvent.click(ed().querySelector('input[name^="t-"][value="socket"]') as HTMLElement);
     const b = extras();
     expect(b).not.toBeNull();
-    expect(labels(b as HTMLElement)).toEqual(['Условия']);
+    expect(labels(b as HTMLElement)).toEqual(['Защита от утечки', 'Условия']);
   });
 
   it('never opens empty in any group type, protection or object', () => {
@@ -65,8 +65,8 @@ describe('group editor extras section', () => {
           const { unmount } = render(<App />);
           open(name);
           const b = extras();
-          if (b) expect(labels(b).length).toBeGreaterThan(0);
-          else expect(prot === 'rcd' && obj === '' && name === 'Свет кухни').toBe(true);
+          expect(b).not.toBeNull();
+          expect(labels(b as HTMLElement)[0]).toBe('Защита от утечки');
           unmount();
         }
       }
@@ -78,6 +78,22 @@ describe('group editor extras section', () => {
     seed('rcbo');
     render(<App />);
     open('Плита');
-    expect(labels(extras() as HTMLElement)).toEqual(['Помещение', 'Реле приоритета нагрузки', 'Условия']);
+    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки', 'Помещение', 'Реле приоритета нагрузки', 'Условия']);
+  });
+
+  it('moves one group from the room RCD to its own RCBO and back', () => {
+    wide(true);
+    seed('rcd');
+    render(<App />);
+    open('Плита');
+    expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
+    fireEvent.click(ed().querySelector('input[name^="pt-"][value="rcbo"]') as HTMLElement);
+    expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).toBeNull();
+    expect(ed().querySelector('[aria-label="Помещение группы"]')).not.toBeNull();
+    expect(ed().textContent).toContain('свой дифавтомат');
+    expect(ed().textContent).toMatch(/дифавтомат 30\u00a0?\s?мА|дифавтомат 30 мА/);
+    fireEvent.click(ed().querySelector('input[name^="pt-"][value="rcd"]') as HTMLElement);
+    expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
+    expect(ed().textContent).not.toContain('свой дифавтомат');
   });
 });

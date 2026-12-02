@@ -110,13 +110,19 @@ describe('cos φ and appliances that do not run together', () => {
 });
 
 describe('10 mA RCD per room is split above 40 A', () => {
-  it('splits the bathroom of the sample apartment into two RCDs', () => {
+  it('splits the bathroom into two RCDs when the load of its groups is above 40 A', () => {
     const s = sample();
-    const a = calcAll(s.lines, s.cfg);
+    const heavy = s.lines.map(l => (l.wet ? { ...l, apps: l.apps.map(ap => ({ ...ap, w: 3000 })) } : l));
+    const a = calcAll(heavy, s.cfg);
     const bath = a.uzos.filter(u => u.ma === 10);
     expect(bath.map(u => u.zone)).toEqual(['Ванная · 1', 'Ванная · 2']);
-    expect(bath.every(u => u.sumIn <= 40 && u.In <= 40)).toBe(true);
+    expect(bath.every(u => u.load <= 40 && u.In <= 40)).toBe(true);
     expect(a.devs.filter(d => d.kind === 'uzo')).toHaveLength(4);
+  });
+  it('keeps the sample bathroom on one 10 mA RCD: the load is 26 A, the breakers add up to 58 A', () => {
+    const s = sample();
+    const bath = calcAll(s.lines, s.cfg).uzos.filter(u => u.ma === 10);
+    expect(bath.map(u => [u.zone, u.sumIn, u.In])).toEqual([['Ванная', 58, 32]]);
   });
   it('keeps one RCD when the sum fits', () => {
     const ls = [{ ...one('Розетка', 1500, 'socket'), zone: 'Ванная', wet: true }, { ...one('Свет', 100, 'light'), zone: 'Ванная', wet: true }];

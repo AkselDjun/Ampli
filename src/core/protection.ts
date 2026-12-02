@@ -16,6 +16,13 @@ export const cableName = (r: LineResult): string => (r.cab || 'ВВГнг(А)-LS
 
 export const uzoName = (u: Uzo): string => 'УЗО ' + (u.four ? '4P' : '2P') + ' ' + u.In + ' А ' + u.ma + ' мА' + (u.typeA ? ' тип A' : '');
 
+export function protMode(a: Pick<Calc, 'rows' | 'uzos'>): string {
+  const own = a.rows.map((x, i) => ({ x, i })).filter(({ x }) => !x.r.empty && x.r.In && x.r.rcbo);
+  if (!a.uzos.length) return 'дифавтомат на каждую группу';
+  if (!own.length) return 'УЗО на помещение и автоматы';
+  return 'УЗО на помещение и автоматы, дифавтомат ' + (own.length > 1 ? 'на группах ' : 'на группе ') + own.map(({ i }) => 'Г' + (i + 1)).join(', ');
+}
+
 export const spdType = (c: Pick<CfgN, 'house'>): string => (c.house ? '1+2' : '2');
 
 export const spdName = (c: Pick<CfgN, 'house' | 'supply'>): string => 'УЗИП тип ' + spdType(c) + ' ' + (c.supply === 3 ? '3P+N' : '1P+N');

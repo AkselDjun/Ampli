@@ -1,5 +1,5 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Appliance, Cfg, Content, Line, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
+import type { Appliance, Cfg, Content, Line, LineProt, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
 import { PHOTO_LIMIT } from '../core/photos';
 import { normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
@@ -60,6 +60,7 @@ export type Action =
   | { t: 'addApps'; line: string; apps: { name: string; w: number; n: number; m?: number }[] }
   | { t: 'lineField'; id: string; field: 'name' | 'zone' | 'len' | 'sockets' | 'perSocket'; value: string | number }
   | { t: 'lineType'; id: string; type: LineType }
+  | { t: 'lineProt'; id: string; prot: LineProt }
   | { t: 'linePhase'; id: string; phase: Phase }
   | { t: 'lineWet'; id: string; wet: boolean; out?: boolean }
   | { t: 'prio'; set: Record<string, 'p' | 's' | ''> }
@@ -184,6 +185,7 @@ export function reducer(s: State, a: Action): State {
         ...mkLine(a.mode === 'largest' ? (parts.move[0].name || 'Силовая') : (src.name || 'Без названия') + ' (2)', a.mode === 'largest' ? 'power' : src.type, pn(src.len, 15), [], src.phase),
         wet: src.wet,
         ...(src.out ? { out: true } : {}),
+        ...(src.prot ? { prot: src.prot } : {}),
         apps: parts.move.map(x => ({ ...x, id: nid() }))
       };
       const lines = [...p.lines];
@@ -256,6 +258,12 @@ export function reducer(s: State, a: Action): State {
           name: l.name === prev.label ? d.label : l.name,
           phase: a.type !== 'power' && l.phase === '3' ? 'L1' : l.phase
         };
+      });
+    case 'lineProt':
+      return patchLine(s, a.id, l => {
+        const { prot, ...rest } = l;
+        void prot;
+        return (a.prot === 'rcd') === (cur(s).cfg.prot === 'rcd') ? rest : { ...rest, prot: a.prot };
       });
     case 'linePhase':
       return patchLine(s, a.id, l => ({ ...l, phase: a.phase }));

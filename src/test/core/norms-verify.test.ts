@@ -41,8 +41,14 @@ describe('open laying picks the section by the cable table', () => {
     expect(r.In).toBe(20);
     expect(r.S).toBe(2.5);
   });
-  it('24 kW three-phase line gets 10 mm² for C40, not 6 mm²', () => {
+  it('24 kW three-phase line gets 6 mm² for C40 by the table: 42 А ≥ 40 А', () => {
     const c = cfgN({ ...defaultCfg(), supply: 3, method: 'open', minS: 'norm' });
+    const r = calcLine(mkLine('Котёл', 'power', 10, [['Котёл', 24000, 1]], '3'), c);
+    expect(r.In).toBe(40);
+    expect(r.S).toBe(6);
+  });
+  it('24 kW three-phase line gets 10 mm² for C40 with grouping correction 0.9', () => {
+    const c = cfgN({ ...defaultCfg(), supply: 3, method: 'open', minS: 'norm', k: 0.9 });
     const r = calcLine(mkLine('Котёл', 'power', 10, [['Котёл', 24000, 1]], '3'), c);
     expect(r.In).toBe(40);
     expect(r.S).toBe(10);

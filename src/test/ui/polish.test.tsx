@@ -95,7 +95,7 @@ describe('bathroom RCD', () => {
     expect(a.rows[1].r.ma).toBe(30);
     expect(a.devs.filter(d => d.kind === 'mcb').map(d => d.zone)).toEqual(['Ванная (10 мА)', 'Ванная', 'Ванная']);
     const allWet = calcAll(lines().map(l => ({ ...l, wet: true })), { ...defaultCfg(), prot: 'rcd' });
-    expect(allWet.uzos.map(u => [u.zone, u.ma])).toEqual([['Ванная · 1', 10], ['Ванная · 2', 10]]);
+    expect(allWet.uzos.map(u => [u.zone, u.ma, u.In])).toEqual([['Ванная', 10, 25]]);
   });
 
   it('keeps 30 mA on socket groups above 32 A', () => {

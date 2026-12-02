@@ -61,6 +61,8 @@ function cosTips(live: Appliance[], tips: string[]): void {
   });
 }
 
+export const lineRcd = (l: Pick<Line, 'prot'>, c: Pick<CfgN, 'rcdMode'>): boolean => (l.prot === 'rcd' || l.prot === 'rcbo' ? l.prot === 'rcd' : c.rcdMode);
+
 export const phaseKey = (l: Line, three: boolean): Phase => (three ? '3' : l.phase === 'L2' || l.phase === 'L3' ? l.phase : 'L1');
 
 export function demand(apps: Appliance[]): { w: number; va: number } {
@@ -104,14 +106,15 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   const I = three ? va / (Math.sqrt(3) * 400) : va / 230;
   const lim0 = (l.type === 'light' ? 3 : 5) + Math.min(0.5, Math.max(0, len - 100) * 0.005);
   const lim = Math.max(0.5, lim0 - c.feeder);
-  const rcbo = t.rcd && !c.rcdMode;
+  const underUzo = lineRcd(l, c);
+  const rcbo = t.rcd && !underUzo;
   const ma = !t.rcd ? 0 : (zoneMa ?? (l.wet ? 10 : 30));
   const aApps = live.filter(a => TYPE_A_RX.test(a.name));
   const rcdA = t.rcd && aApps.length > 0;
   const arc = !three && (c.afdd === 'all' || (c.afdd === 'sock' && l.type === 'socket'));
   const arcSkip = three && c.afdd === 'all';
   const r: LineResult = {
-    limit: lim, pInst, pd, I, three, len, cos, load: 0, cab: IN_CABLE[c.grpCable], notes: [], tips: [], status: 'ok', rcd: t.rcd, rcbo, rcdA, arc, zone: c.rcdMode ? zoneOf(l) : '', uzo: null, cable, sockets: nSock,
+    limit: lim, pInst, pd, I, three, len, cos, load: 0, cab: IN_CABLE[c.grpCable], notes: [], tips: [], status: 'ok', rcd: t.rcd, rcbo, rcdA, arc, zone: underUzo ? zoneOf(l) : '', uzo: null, cable, sockets: nSock,
     ma, curve: t.curve, In: null, S: null, drop: 0, empty: false,
     mod: three ? (rcbo ? 4 : 3) : (rcbo || arc ? 2 : 1), ik: 0, ikNeed: 0, ikSrc: 'calc',
     zsMeas: null, insMeas: null, leakMeas: null, leakLim: 0, leakEst: 0, rcdMeas: null, rcdLim: 0
@@ -186,7 +189,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     if (r.leakMeas !== null && r.leakMeas > r.leakLim) {
       r.status = 'bad';
       r.notes.push('Ток утечки ' + fmt(r.leakMeas, 1) + ' мА больше трети уставки УЗО (' + fmt(r.leakLim, 1) + ' мА): возможны ложные отключения (СН 4.04.01-2019, п. 16.3.7).');
-    } else if (!c.rcdMode && r.leakMeas === null && r.leakEst > r.leakLim) {
+    } else if (rcbo && r.leakMeas === null && r.leakEst > r.leakLim) {
       r.tips.push('Оценка утечки линии с приборами около ' + fmt(r.leakEst, 1) + ' мА больше трети уставки УЗО (' + fmt(r.leakLim, 1) + ' мА, СН 4.04.01-2019, п. 16.3.7). Оценка по 0,4 мА на 1 А нагрузки без данных изготовителя: замерьте утечку при приёмке.');
     }
     r.rcdLim = rcdTripMs(r.ma);
@@ -280,19 +283,27 @@ export function pack(devs: Device[], rl: number): number {
 
 export const WET_SFX = ' (10 мА)';
 
+function uzoLoad(rows: { l: Line; r: LineResult }[]): number {
+  const ph = { L1: 0, L2: 0, L3: 0 };
+  rows.forEach(({ l, r }) => {
+    if (r.three) (['L1', 'L2', 'L3'] as const).forEach(k => { ph[k] += r.I; });
+    else ph[phaseKey(l, false) as 'L1' | 'L2' | 'L3'] += r.I;
+  });
+  return Math.max(ph.L1, ph.L2, ph.L3);
+}
+
 const zoneMa = (rs: LineResult[], ls: Line[]): number => (ls.some((l, i) => l.wet && rs[i].rcd) ? 10 : 30);
 
 function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
   const first = lines.map(l => calcLine(l, c));
-  if (!c.rcdMode) return { rows: lines.map((l, i) => ({ l, r: first[i] })), uzos: [] };
+  if (!first.some(r => r.rcd && !r.rcbo)) return { rows: lines.map((l, i) => ({ l, r: first[i] })), uzos: [] };
   const order: string[] = [];
   const by = new Map<string, number[]>();
-  const live = (i: number): boolean => !first[i].empty && !!first[i].In && first[i].rcd;
+  const live = (i: number): boolean => !first[i].empty && !!first[i].In && first[i].rcd && !first[i].rcbo;
   const mixed = new Set(lines.filter((l, i) => live(i) && l.wet).map(zoneOf).filter(z => lines.some((l, i) => live(i) && !l.wet && zoneOf(l) === z)));
   const keyOf = (l: Line): string => zoneOf(l) + (l.wet && mixed.has(zoneOf(l)) ? WET_SFX : '');
   lines.forEach((l, i) => {
-    const r = first[i];
-    if (r.empty || !r.In || !r.rcd) return;
+    if (!live(i)) return;
     const z = keyOf(l);
     if (!by.has(z)) {
       by.set(z, []);
@@ -319,17 +330,15 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
   order.forEach(z => {
     const idx = by.get(z) as number[];
     const ma = maOf.get(z) as number;
-    const sum = idx.reduce((s, i) => s + (first[i].In as number), 0);
-    if (ma !== 10 || sum <= RCD10_MAX_IN) {
+    const at = (ids: number[]): number => uzoLoad(ids.map(i => ({ l: lines[i], r: first[i] })));
+    if (ma !== 10 || at(idx) <= RCD10_MAX_IN) {
       idx.forEach(i => put(z, i));
       return;
     }
     const parts: number[][] = [];
     idx.forEach(i => {
-      const In = first[i].In as number;
       const last = parts[parts.length - 1];
-      const have = last ? last.reduce((s, j) => s + (first[j].In as number), 0) : 0;
-      if (last && have + In <= RCD10_MAX_IN) last.push(i);
+      if (last && at([...last, i]) <= RCD10_MAX_IN) last.push(i);
       else parts.push([i]);
     });
     parts.forEach((g, k) => {
@@ -340,7 +349,7 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
   });
   const rows: Row[] = lines.map((l, i) => {
     const z = keyAt.get(i);
-    if (z === undefined || !first[i].rcd) return { l, r: first[i] };
+    if (z === undefined) return { l, r: first[i] };
     const r = calcLine(l, c, maOf.get(z));
     r.zone = z;
     return { l, r };
@@ -353,7 +362,8 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
     const phases = new Set(idx.map(i => phaseKey(lines[i], rows[i].r.three)));
     const four = c.supply === 3 && (rs.some(r => r.three) || phases.size > 1);
     const typeA = rs.some(r => r.rcdA);
-    const need = Math.max(maxIn, sumIn);
+    const load = uzoLoad(idx.map(i => rows[i]));
+    const need = Math.max(maxIn, load);
     const In = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
     const ma = maOf.get(z) as number;
     const est = rs.filter(r => r.leakMeas === null);
@@ -373,7 +383,7 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
         }
       });
     }
-    return { zone: z, In, ma, four, typeA, groups: idx, leak, sumIn };
+    return { zone: z, In, ma, four, typeA, groups: idx, leak, sumIn, load };
   });
   return { rows, uzos };
 }
@@ -424,7 +434,7 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
   }
   uzos.forEach(u => {
     const maxIn = u.groups.reduce((m, i) => Math.max(m, rows[i].r.In as number), 0);
-    const need = Math.max(maxIn, inIn ? Math.min(u.sumIn, inIn) : u.sumIn);
+    const need = Math.max(maxIn, inIn ? Math.min(u.load, inIn) : u.load);
     u.In = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
   });
   const devs: Device[] = [];
@@ -458,21 +468,14 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
     ph: c.supply === 3 ? phaseKey(x.l, x.r.three) : undefined,
     st: x.r.status
   });
-  if (c.rcdMode) {
-    uzos.forEach(u => {
-      devs.push({ kind: 'uzo', mod: u.four ? 4 : 2, label: u.In + 'А', sub: u.ma + 'мА', ma: u.ma, title: 'УЗО ' + u.In + ' А ' + u.ma + ' мА: ' + u.zone, zone: u.zone });
-      u.groups.forEach(i => devs.push(groupDev(rows[i], i)));
-    });
-    rows.forEach((x, idx) => {
-      if (x.r.empty || !x.r.In || x.r.uzo !== null) return;
-      devs.push(groupDev(x, idx));
-    });
-  } else {
-    rows.forEach((x, idx) => {
-      if (x.r.empty || !x.r.In) return;
-      devs.push(groupDev(x, idx));
-    });
-  }
+  uzos.forEach(u => {
+    devs.push({ kind: 'uzo', mod: u.four ? 4 : 2, label: u.In + 'А', sub: u.ma + 'мА', ma: u.ma, title: 'УЗО ' + u.In + ' А ' + u.ma + ' мА: ' + u.zone, zone: u.zone });
+    u.groups.forEach(i => devs.push(groupDev(rows[i], i)));
+  });
+  rows.forEach((x, idx) => {
+    if (x.r.empty || !x.r.In || x.r.uzo !== null) return;
+    devs.push(groupDev(x, idx));
+  });
   const modSum = devs.reduce((s, d) => s + d.mod, 0);
   const reserve = Math.ceil(modSum * 0.2);
   let size = SIZES[SIZES.length - 1];

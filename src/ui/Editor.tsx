@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Calc, Line, LineType, Phase, Photo } from '../core/types';
+import type { Calc, Line, LineProt, LineType, Phase, Photo } from '../core/types';
 import { NB, fmt, fs, groupNo, plural, pn, round2 } from '../core/format';
 import { STATUS, TYPES, TYPE_KEYS } from '../core/norms';
 import { ZONES } from '../core/rooms';
@@ -22,7 +22,7 @@ import { asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
-import { appCos, zoneOf } from '../core/calc';
+import { appCos, lineRcd, zoneOf } from '../core/calc';
 import { Button, IconButton } from './kit';
 import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
@@ -155,8 +155,10 @@ export function Editor({
   const measSum = [nMeas ? nMeas + ' ' + plural(nMeas, ['замер', 'замера', 'замеров']) : '', nPhotos ? nPhotos + ' фото' : ''].filter(Boolean).join(', ');
   const moreCond = a.c.house || l.type !== 'light';
   const condUp = moreCond && isWetRoom(l.zone);
-  const moreSum = [a.c.rcdMode ? '' : (l.zone?.trim() ?? ''), condUp ? '' : (l.out ? 'на улице' : (l.type !== 'light' ? (l.wet ? 'особо опасные условия' : 'обычные условия') : '')), l.prio === 'p' ? 'приоритет реле' : (l.prio === 's' ? 'отключается реле приоритета' : '')].filter(Boolean).join(', ');
-  const moreZone = !a.c.rcdMode;
+  const uzoLine = lineRcd(l, a.c);
+  const ownProt = l.prot === 'rcd' || l.prot === 'rcbo' ? (uzoLine ? 'УЗО помещения' : 'свой дифавтомат') : '';
+  const moreSum = [ownProt, uzoLine ? '' : (l.zone?.trim() ?? ''), condUp ? '' : (l.out ? 'на улице' : (l.type !== 'light' ? (l.wet ? 'особо опасные условия' : 'обычные условия') : '')), l.prio === 'p' ? 'приоритет реле' : (l.prio === 's' ? 'отключается реле приоритета' : '')].filter(Boolean).join(', ');
+  const moreZone = !uzoLine;
   const morePrio = l.type === 'power';
   const zones = Array.from(new Set([...a.rows.map(y => (y.l.zone ?? '').trim()).filter(Boolean), ...ZONES]));
   const hasBr = !!r && r.len > pn(l.len, 0);
@@ -314,7 +316,7 @@ export function Editor({
           {three && <ChoiceField<Phase> className="ph-f" name={'p-' + l.id} label="Фаза" value={l.phase} items={phItems} onChange={v => dispatch({ t: 'linePhase', id: l.id, phase: v })} />}
           {hasBr && r && <p className="muted len-note">{'До дальней точки ' + fmt(r.len, 0) + ' м, кабеля всего ' + fmt(r.cable, 0) + ' м.'}</p>}
         </div>
-        {a.c.rcdMode && (
+        {uzoLine && (
           <div className="blk">
             <FieldLabel label="Помещение" tip="Группы одного помещения ставятся под одно УЗО. Название печатается на щитке, бирках и в паспорте." tipLabel="Зачем указывать помещение" />
             <input className="ed-zone" list={'zones-' + l.id} aria-label="Помещение для УЗО" placeholder="Например, кухня" maxLength={60} value={l.zone ?? ''} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'zone', value: e.target.value })} />
@@ -482,7 +484,7 @@ export function Editor({
           )}
         </div>
         <div className="ed-sec ed-folds">
-        {(moreZone || morePrio || (moreCond && !condUp)) && (
+        {(
           <div className="blk fold-in">
             <button className="why-t" type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
               <span>Дополнительно</span>
@@ -490,6 +492,7 @@ export function Editor({
               <IconDown />
             </button>
             <div className="fold-in-b" hidden={!moreOpen}>
+              <ChoiceField<LineProt> className="blk" name={'pt-' + l.id} label="Защита от утечки" value={uzoLine ? 'rcd' : 'rcbo'} items={[['rcd', 'УЗО помещения'], ['rcbo', 'Дифавтомат']]} onChange={v => dispatch({ t: 'lineProt', id: l.id, prot: v })} tipLabel="О защите группы" tip={'В проекте по умолчанию ' + (a.c.rcdMode ? 'УЗО на помещение' : 'дифавтомат на группу') + '. Группе можно поставить другую защиту: например, остальные группы под УЗО помещения, а стиральная машина или котёл на своём дифавтомате.'} />
               {moreZone && (
                 <div className="blk">
                   <FieldLabel label="Помещение" tip="Подпись группы на щитке, бирках и в паспорте." tipLabel="Зачем указывать помещение" />
