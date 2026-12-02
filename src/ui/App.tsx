@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { calcAll } from '../core/calc';
-import type { LineType } from '../core/types';
+import type { AddKind } from '../core/gensock';
+import { GEN_NAME } from '../core/gensock';
 import { blank, sample } from '../core/templates';
 import { cur, init, reducer } from '../store/reducer';
 import { TYPES } from '../core/norms';
@@ -130,10 +131,10 @@ export function App() {
     window.setTimeout(() => window.scrollTo(0, scrollPos.current), 0);
   };
   useBackClose(view !== APP_VIEW.GROUPS, goBack);
-  const addGroup = useStable((t: LineType) => {
+  const addGroup = useStable((t: AddKind) => {
     dispatch({ t: 'addLine', type: t });
     goEdit();
-    toast('Добавлена группа: ' + TYPES[t].label);
+    toast('Добавлена группа: ' + (t === 'general' ? GEN_NAME : TYPES[t].label));
   });
   const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
   const onHotkey = useStable((e: KeyboardEvent) => {

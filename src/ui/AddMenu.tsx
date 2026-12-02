@@ -1,13 +1,14 @@
 import type { JSX } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { LineType } from '../core/types';
+import type { AddKind } from '../core/gensock';
+import { GEN_NAME, GEN_SOCKETS, GEN_SOCKET_W } from '../core/gensock';
 import { TYPES } from '../core/norms';
 import { IconBolt, IconBulb, IconHeat, IconLan, IconPlus, IconRooms, IconSocket } from './Icons';
 import { useScrollHide } from './useScrollHide';
 import { useMenuKeys, usePopLayer } from './menu';
 import { Button } from './kit';
 
-export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd: (t: LineType) => void; onRooms: () => void; onFloor?: () => void; onWeak?: () => void; fab?: boolean; down?: boolean }) {
+export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd: (t: AddKind) => void; onRooms: () => void; onFloor?: () => void; onWeak?: () => void; fab?: boolean; down?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +29,7 @@ export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd:
   const { listRef, triggerRef, onKeyDown, back } = useMenuKeys(open, () => setOpen(false));
   usePopLayer(open, triggerRef, listRef, { up: !down, end: true });
   const hide = useScrollHide(!!fab);
-  const pick = (t: LineType) => {
+  const pick = (t: AddKind) => {
     back();
     onAdd(t);
   };
@@ -36,9 +37,10 @@ export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd:
     ...(onFloor ? [['floor', 'Тёплый пол', <IconHeat key="i" />, onFloor] as [string, string, JSX.Element, () => void]] : []),
     ...(onWeak ? [['weak', 'Слаботочка', <IconLan key="i" />, onWeak] as [string, string, JSX.Element, () => void]] : [])
   ];
-  const types: [LineType, string, string, JSX.Element][] = [
+  const types: [AddKind, string, string, JSX.Element][] = [
     ['light', TYPES.light.label, 'Светильники, LED-лента · B10, 1,5 мм²', <IconBulb key="i" />],
-    ['socket', TYPES.socket.label, 'Розетки помещения · C16, 2,5 мм²', <IconSocket key="i" />],
+    ['socket', TYPES.socket.label, 'Под свои приборы · C16, 2,5 мм²', <IconSocket key="i" />],
+    ['general', GEN_NAME, GEN_SOCKETS + ' шт. по ' + GEN_SOCKET_W + ' Вт · C16, 2,5 мм², УЗО', <IconSocket key="i" />],
     ['power', TYPES.power.label, 'Плита, бойлер, стиральная машина', <IconBolt key="i" />]
   ];
   return (

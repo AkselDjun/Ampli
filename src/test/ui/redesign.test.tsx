@@ -185,20 +185,20 @@ describe('AddMenu', () => {
   };
   const toggle = () => screen.getByRole('button', { name: /Добавить группу/ });
 
-  it('opens, closes on the toggle and lists the four items', async () => {
+  it('opens, closes on the toggle and lists the five items', async () => {
     const user = userEvent.setup();
     setup({ down: true });
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('menu')).toBeNull();
     await user.click(toggle());
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('menuitem').map(x => x.getAttribute('aria-label'))).toEqual(['Освещение', 'Розетки', 'Силовая', 'Из комнат']);
+    expect(screen.getAllByRole('menuitem').map(x => x.getAttribute('aria-label'))).toEqual(['Освещение', 'Розетки', 'Розетки общего пользования', 'Силовая', 'Из комнат']);
     expect(screen.getByRole('menuitem', { name: 'Освещение' }).textContent).toContain('B10, 1,5 мм²');
     await user.click(toggle());
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.querySelector('.addmenu')).toHaveClass('down');
   });
-  it.each([['Освещение', 'light'], ['Розетки', 'socket'], ['Силовая', 'power']])('picking %s adds %s and closes', async (label, type) => {
+  it.each([['Освещение', 'light'], ['Розетки', 'socket'], ['Розетки общего пользования', 'general'], ['Силовая', 'power']])('picking %s adds %s and closes', async (label, type) => {
     const user = userEvent.setup();
     const { onAdd } = setup();
     await user.click(toggle());

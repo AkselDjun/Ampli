@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react';
-import type { Calc, LineType, Project } from '../core/types';
+import type { Calc, Project } from '../core/types';
+import type { AddKind } from '../core/gensock';
 import { TYPES } from '../core/norms';
 import type { Action } from '../store/reducer';
 import type { Cmd } from '../ui/Palette';
@@ -16,7 +17,7 @@ export interface PaletteDeps {
   setSheet: (sheet: SheetId) => void;
   openSheet: (sheet: AppSheet, tab?: string) => void;
   pick: (id: string) => void;
-  addGroup: (type: LineType) => void;
+  addGroup: (type: AddKind) => void;
   doPrint: (mode?: PrintMode | PrintMode[]) => void;
 }
 
@@ -25,6 +26,7 @@ export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, add
     ...p.lines.map((l, i) => ({ id: 'g' + l.id, group: 'Группы', label: 'Г' + (i + 1) + ' ' + (l.name || 'Без названия'), hint: l.zone?.trim() || TYPES[l.type].short, words: 'группа', late: true, run: () => { setSheet(null); pick(l.id); } })),
     { id: 'add-l', group: 'Добавить', label: 'Добавить группу освещения', words: 'свет новая', run: () => addGroup('light') },
     { id: 'add-s', group: 'Добавить', label: 'Добавить розеточную группу', words: 'розетки новая', run: () => addGroup('socket') },
+    { id: 'add-g', group: 'Добавить', label: 'Добавить розетки общего пользования', words: 'розетки общие', run: () => addGroup('general') },
     { id: 'add-p', group: 'Добавить', label: 'Добавить мощный прибор', words: 'плита бойлер новая группа', run: () => addGroup('power') },
     { id: 'rooms', group: 'Добавить', label: 'Собрать группы из комнат', words: 'комнаты', run: () => setSheet(APP_SHEET.ROOMS) },
     { id: 'floor', group: 'Добавить', label: 'Тёплый пол', words: 'нагревательный мат кабель плёнка терморегулятор обогрев', run: () => setSheet(APP_SHEET.FLOOR) },
