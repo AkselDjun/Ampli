@@ -15,3 +15,5 @@
 @custom-media --wide (min-width:1200px);
 @custom-media --wide-l (min-width:1300px);
 @custom-media --wide-xl (min-width:1600px);
+@custom-media --wide-2xl (min-width:1800px);
+@custom-media --wide-3xl (min-width:2400px);
