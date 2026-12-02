@@ -54,6 +54,8 @@ describe('onboarding content', () => {
     expect(words(s.text)).toBeLessThanOrEqual(24);
     expect(sentences(s.text)).toBeLessThanOrEqual(3);
     if (s.tip) expect(s.tip.length).toBeLessThanOrEqual(80);
+    if (s.touch?.tip) expect(s.touch.tip.length).toBeLessThanOrEqual(80);
+    expect(`${s.text} ${s.tip ?? ''} ${s.touch?.tip ?? ''}`).not.toMatch(/табло|Ctrl|смахните группу влево или вправо/i);
     expect(s.text).not.toMatch(/\s{2,}/);
     expect(s.text.trim()).toBe(s.text);
     expect(s.text).toMatch(/[.!]$/);

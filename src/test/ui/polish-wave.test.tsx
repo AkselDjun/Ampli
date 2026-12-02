@@ -76,7 +76,7 @@ describe('comparison of variants', () => {
     const d = dlg('Сравнение вариантов');
     const sum = d.querySelector('.cmp-res') as HTMLElement;
     expect(sum.textContent).toContain('Отметьте ниже');
-    fireEvent.click(screen.getByRole('checkbox', { name: /Г2 Плита/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /02 Плита/ }));
     expect(sum.textContent).toMatch(/Меняется показателей: \d+ из \d+/);
     expect(sum.querySelectorAll('tr.diff').length).toBeGreaterThan(0);
     expect(sum.querySelectorAll('tr.same').length).toBeGreaterThan(0);

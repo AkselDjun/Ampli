@@ -88,7 +88,7 @@ describe('measuring on the board with the keyboard', () => {
     const p = proj(lines());
     render(<MeasBoard open a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} />);
     const d = document.querySelector('.mb') as HTMLElement;
-    expect(d.querySelector('.pm .no')?.textContent).toBe('Г1');
+    expect(d.querySelector('.pm .no')?.textContent).toBe('01');
     const ins = Array.from(d.querySelectorAll<HTMLInputElement>('.pm-in input'));
     expect(ins.length).toBeGreaterThan(1);
     expect(ins[0]).toHaveAttribute('enterkeyhint', 'next');
@@ -98,7 +98,7 @@ describe('measuring on the board with the keyboard', () => {
     fireEvent.keyDown(ins[0], { key: 'Enter' });
     expect(document.activeElement).toBe(ins[1]);
     fireEvent.keyDown(ins[ins.length - 1], { key: 'Enter' });
-    expect(d.querySelector('.pm .no')?.textContent).toBe('Г2');
+    expect(d.querySelector('.pm .no')?.textContent).toBe('02');
     expect(document.activeElement).toBe(d.querySelector('.pm-in input'));
     expect(d.querySelector('.pm-kb')?.textContent).toContain('Enter');
     vi.restoreAllMocks();
@@ -113,7 +113,7 @@ describe('measuring on the board with the keyboard', () => {
     fireEvent.click(devs[devs.length - 1]);
     const ins = Array.from(d.querySelectorAll<HTMLInputElement>('.pm-in input'));
     fireEvent.keyDown(ins[ins.length - 1], { key: 'Enter' });
-    expect(d.querySelector('.pm .no')?.textContent).toBe('Г4');
+    expect(d.querySelector('.pm .no')?.textContent).toBe('04');
     vi.restoreAllMocks();
   });
 
@@ -124,11 +124,11 @@ describe('measuring on the board with the keyboard', () => {
     const p = proj(ls);
     render(<MeasBoard open a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} />);
     const d = document.querySelector('.mb') as HTMLElement;
-    expect(d.querySelector('.pm .no')?.textContent).toBe('Г1');
-    fireEvent.click(within(d).getByRole('button', { name: 'К неизмеренной: Г3' }));
-    expect(d.querySelector('.pm .no')?.textContent).toBe('Г3');
+    expect(d.querySelector('.pm .no')?.textContent).toBe('01');
+    fireEvent.click(within(d).getByRole('button', { name: 'К неизмеренной: 03' }));
+    expect(d.querySelector('.pm .no')?.textContent).toBe('03');
     expect(within(d).queryByRole('button', { name: /К неизмеренной/ })).toBeNull();
-    expect(byLabel(d, 'Г3: Петля фаза-нуль, Ом')).toBe(document.activeElement);
+    expect(byLabel(d, '03: Петля фаза-нуль, Ом')).toBe(document.activeElement);
     vi.restoreAllMocks();
   });
 });

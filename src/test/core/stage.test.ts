@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGES, normStage, stageOf } from '../../core/stage';
+import { STAGES, normStage, stageNext, stageOf } from '../../core/stage';
 
 describe('этап проекта', () => {
   it('пять этапов от расчёта до сдачи', () => {
@@ -26,5 +26,22 @@ describe('этап проекта', () => {
     expect(normStage('3')).toBeUndefined();
     expect(normStage(0)).toBeUndefined();
     expect(normStage(Number.NaN)).toBeUndefined();
+  });
+
+  it('на расчёте следующий шаг зависит от проекта', () => {
+    const empty = stageNext(0, { live: 0, bad: 0 });
+    expect(empty.next).toBe('Впишите приборы в группы');
+    expect(empty.act).toBeUndefined();
+    const bad = stageNext(0, { live: 3, bad: 2 });
+    expect(bad.next).toBe('Исправьте нарушения в 2 группах');
+    expect(bad.act?.tab).toBe('estimate');
+    expect(stageNext(0, { live: 3, bad: 1 }).next).toBe('Исправьте нарушение в 1 группе');
+    const ok = stageNext(0, { live: 3, bad: 0 });
+    expect(ok.next).toBe('Нарушений нет: отправьте смету заказчику');
+    expect(ok.act?.label).toBe('Открыть смету');
+  });
+
+  it('на следующих этапах шаг не зависит от проекта', () => {
+    for (let n = 1; n < STAGES.length; n++) expect(stageNext(n, { live: 0, bad: 5 })).toEqual({ next: STAGES[n].next, act: STAGES[n].act });
   });
 });

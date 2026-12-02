@@ -49,7 +49,8 @@ const fromLegacy = (): Store | null => {
     const o = JSON.parse(r);
     if (o && Array.isArray(o.list)) {
       keepPremigration(o.list as unknown[]);
-      const list = (o.list as unknown[]).map(x => normProject(x, true)).filter((x): x is Project => !!x);
+      const gone = new Set(deletedIds());
+      const list = (o.list as unknown[]).map(x => normProject(x, true)).filter((x): x is Project => !!x && !gone.has(x.id));
       if (list.length) return { list, cur: list.some(x => x.id === o.cur) ? o.cur : list[0].id };
     }
   }
@@ -222,7 +223,7 @@ const done = (t: IDBTransaction): Promise<void> =>
     t.onabort = () => reject(t.error ?? new Error('aborted'));
   });
 
-export async function readRawProjects(): Promise<unknown[]> {
+async function readRaw(): Promise<{ raw: unknown[]; total: number }> {
   const t = await tx('readonly');
   const all = t.objectStore(STORE).getAll();
   const keys = t.objectStore(STORE).getAllKeys();
@@ -239,13 +240,22 @@ export async function readRawProjects(): Promise<unknown[]> {
       }
     }
   }
-  return out;
+  return { raw: out, total: ids.length };
+}
+
+export async function readRawProjects(): Promise<unknown[]> {
+  return (await readRaw()).raw;
+}
+
+export async function readStoredProjects(): Promise<{ projects: Project[]; complete: boolean }> {
+  const { raw, total } = await readRaw();
+  keepPremigration(raw);
+  const projects = raw.map(x => normProject(x, true)).filter((x): x is Project => !!x);
+  return { projects, complete: projects.length === total };
 }
 
 export async function readProjects(): Promise<Project[]> {
-  const raw = await readRawProjects();
-  keepPremigration(raw);
-  return raw.map(x => normProject(x, true)).filter((x): x is Project => !!x);
+  return (await readStoredProjects()).projects;
 }
 
 export async function writeProjects(put: Project[], del: string[], clear = false): Promise<void> {
@@ -276,12 +286,12 @@ export function tabId(): string {
   return id;
 }
 
-export async function writeProjectsChecked(put: Project[], del: string[], expected: string | null, owner: string, clear = false): Promise<string | null> {
+export async function writeProjectsChecked(put: Project[], del: string[], expected: string | null, owner: string): Promise<string | null> {
   const perform = async () => {
     const current = localStorage.getItem(REVISION_KEY);
-    if (!clear && current !== expected && !current?.startsWith(owner + ':')) throw new ProjectConflictError();
-    await writeProjects(put, del, clear);
-    if (!put.length && !del.length && !clear) return expected;
+    if (current !== expected && !current?.startsWith(owner + ':')) throw new ProjectConflictError();
+    await writeProjects(put, del);
+    if (!put.length && !del.length) return expected;
     const revision = owner + ':' + crypto.randomUUID();
     localStorage.setItem(REVISION_KEY, revision);
     return revision;

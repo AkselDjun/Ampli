@@ -1,12 +1,10 @@
 import type { Calc } from './types';
-import { fmt, plural } from './format';
+import { fmt, groupNo, plural } from './format';
 import { ALL_STEPS, STD_IN } from './norms';
 import { houseChecks } from './house';
 import { allocAmps } from './powerfit';
 
 export type CheckFix = 'phase3' | 'phase1' | 'net';
-
-export const groupNo = (i: number): string => String(i + 1).padStart(2, '0');
 
 export interface Check {
   k: 'ok' | 'warn' | 'bad' | 'info';

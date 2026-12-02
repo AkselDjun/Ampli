@@ -2,6 +2,7 @@ import type { Dispatch } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { AddKind } from '../core/gensock';
 import { TYPES } from '../core/norms';
+import { groupNo } from '../core/format';
 import type { Action } from '../store/reducer';
 import type { Cmd } from '../ui/Palette';
 import type { PrintMode } from '../ui/WorkSheet';
@@ -23,7 +24,7 @@ export interface PaletteDeps {
 
 export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint }: PaletteDeps): Cmd[] {
   return [
-    ...p.lines.map((l, i) => ({ id: 'g' + l.id, group: 'Группы', label: 'Г' + (i + 1) + ' ' + (l.name || 'Без названия'), hint: l.zone?.trim() || TYPES[l.type].short, words: 'группа', late: true, run: () => { setSheet(null); pick(l.id); } })),
+    ...p.lines.map((l, i) => ({ id: 'g' + l.id, group: 'Группы', label: groupNo(i) + ' ' + (l.name || 'Без названия'), hint: l.zone?.trim() || TYPES[l.type].short, words: 'группа Г' + (i + 1), late: true, run: () => { setSheet(null); pick(l.id); } })),
     { id: 'add-l', group: 'Добавить', label: 'Добавить группу освещения', words: 'свет новая', run: () => addGroup('light') },
     { id: 'add-s', group: 'Добавить', label: 'Добавить розеточную группу', words: 'розетки новая', run: () => addGroup('socket') },
     { id: 'add-g', group: 'Добавить', label: 'Добавить розетки общего пользования', words: 'розетки общие', run: () => addGroup('general') },

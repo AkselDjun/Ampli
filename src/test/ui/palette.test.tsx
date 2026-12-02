@@ -56,7 +56,7 @@ describe('Command palette', () => {
     expect(pal().open).toBe(false);
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     expect(pal().open).toBe(true);
-    expect(opts().some(t => t?.startsWith('Г1'))).toBe(true);
+    expect(opts().some(t => t?.startsWith('01 '))).toBe(true);
     change(q(), 'смета');
     expect(opts()).toEqual(['Смета: работы и материалы']);
     fireEvent.keyDown(q(), { key: 'Enter' });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Project } from '../core/types';
 import { FLOOR_SYS, FLOOR_USES, SYS_KEYS, USE_KEYS, floorAppName, floorCalc, floorSummary } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
-import { fmt } from '../core/format';
+import { fmt, groupNo } from '../core/format';
 import type { Action } from '../store/reducer';
 import { ArmButton, DoneFoot, Err, Sheet, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
@@ -84,7 +84,7 @@ function RoomCard({ r, p, dispatch }: { r: FloorRoom; p: Project; dispatch: (a: 
               <span className="lbl">Записать в группу</span>
               <select value={to} onChange={e => setTarget(e.target.value)}>
                 <option value="new">Новая группа тёплого пола</option>
-                {lines.map(x => <option key={x.l.id} value={x.l.id}>Г{x.i + 1} {x.l.name || 'Без названия'}</option>)}
+                {lines.map(x => <option key={x.l.id} value={x.l.id}>{groupNo(x.i)} {x.l.name || 'Без названия'}</option>)}
               </select>
             </label>
             <Button variant="primary" onClick={apply}>Записать</Button>
