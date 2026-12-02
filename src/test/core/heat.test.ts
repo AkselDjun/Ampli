@@ -5,7 +5,9 @@ import { cfgN } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { HEAT_RX } from '../../core/norms';
 
-const row = (apps: [string, number, number][], type: 'power' | 'socket' = 'power') => calcAll([mkLine('Г', type, 8, apps)], defaultCfg()).rows[0].r;
+const BEFORE = Date.UTC(2026, 11, 6, 20, 59);
+const AFTER = Date.UTC(2026, 11, 6, 21, 0);
+const row = (apps: [string, number, number][], type: 'power' | 'socket' = 'power', at = BEFORE) => calcAll([mkLine('Г', type, 8, apps)], defaultCfg(), { at }).rows[0].r;
 
 describe('water heaters and heating (СН 4.04.01-2019, п. 14.4)', () => {
   it('recognises stationary heating appliances but not portable heaters', () => {
@@ -36,8 +38,28 @@ describe('water heaters and heating (СН 4.04.01-2019, п. 14.4)', () => {
   });
 
   it('lists the rule in the assumptions', () => {
-    const a = assumptions(cfgN(defaultCfg())).find(x => x.name === 'Водонагреватель и отопление');
+    const a = assumptions(cfgN(defaultCfg(), BEFORE)).find(x => x.name === 'Водонагреватель и отопление');
     expect(a?.source).toContain('17.09.2026 № 75');
     expect(a?.value).toContain('свыше 5 кВт');
+  });
+
+  it('switches on amendment № 2 at midnight of 07.12.2026 in Minsk', () => {
+    expect(cfgN(defaultCfg(), BEFORE).sn2).toBe(false);
+    expect(cfgN(defaultCfg(), AFTER).sn2).toBe(true);
+  });
+
+  it('requires a plug-free connection for any heater from 07.12.2026', () => {
+    const r = row([['Водонагреватель', 2000, 1]], 'power', AFTER);
+    expect(r.status).toBe('ok');
+    expect(r.notes).toEqual(['Водонагреватель и приборы отопления подключают неразъёмно, без вилки и розетки (СН 4.04.01-2019 с изм. № 2, п. 14.4).']);
+    expect(r.tips.join(' ')).not.toContain('С 07.12.2026');
+    expect(row([['Электрокотёл', 6000, 1]], 'power', AFTER).notes).toEqual(['Водонагреватель и приборы отопления подключают неразъёмно, без вилки и розетки (СН 4.04.01-2019 с изм. № 2, п. 14.4).']);
+    expect(row([['Чайник', 2000, 1]], 'socket', AFTER).notes.join(' ')).not.toContain('14.4');
+  });
+
+  it('states the amendment as in force in the assumptions after 07.12.2026', () => {
+    const a = assumptions(cfgN(defaultCfg(), AFTER)).find(x => x.name === 'Водонагреватель и отопление');
+    expect(a?.value).toBe('отдельная линия, неразъёмное подключение для всех стационарных приборов');
+    expect(a?.source).toContain('изм. № 2');
   });
 });

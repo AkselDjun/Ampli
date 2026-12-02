@@ -57,6 +57,20 @@ describe('design tokens', () => {
     expect([...missing]).toEqual([]);
   });
 
+  it('declares no token that nothing uses', () => {
+    const own = tokens.replace(/(--[a-z0-9-]+)\s*:/g, ':');
+    const others = Object.entries(files).filter(([f]) => !f.endsWith('/tokens.css')).map(([, t]) => t).join('\n') + own;
+    const unused = [...light.keys()].filter(k => !new RegExp(k + '(?![a-z0-9-])').test(others));
+    expect(unused).toEqual([]);
+  });
+
+  it('gives every type size and radius one name', () => {
+    for (const prefix of ['--t-', '--r-']) {
+      const vals = [...light.entries()].filter(([k]) => k.startsWith(prefix)).map(([, v]) => v);
+      expect(new Set(vals).size, prefix).toBe(vals.length);
+    }
+  });
+
   it('keeps warning marks apart from the brown phase L1 in both themes', () => {
     const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const gap = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));

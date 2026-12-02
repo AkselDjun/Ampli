@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { CHANGELOG_URL, SEEN_KEY, updatedFrom } from '../../ui/release';
+import { CHANGELOG_URL, SEEN_KEY, WHATS_NEW, updateNote, updatedFrom } from '../../ui/release';
 import { APP_VERSION } from '../../core/version';
 import { click, dlg, toastText } from './util';
+import { currentToast } from '../../ui/toast';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -20,6 +21,13 @@ describe('release notice', () => {
     expect(updatedFrom()).toBeNull();
   });
 
+  it('names what changed only for a version that has notes', () => {
+    expect(updateNote('9.9.9')).toBe('Ampli обновлён до версии 9.9.9');
+    const [v, news] = Object.entries(WHATS_NEW)[0];
+    expect(updateNote(v)).toBe('Ampli обновлён до версии ' + v + '. Новое: ' + news);
+    expect(Object.values(WHATS_NEW).join(' ')).not.toContain('Мои данные, Оформление');
+  });
+
   it('survives blocked storage', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     expect(updatedFrom()).toBeNull();
@@ -28,7 +36,8 @@ describe('release notice', () => {
   it('shows the update toast and the version with release notes in my data', () => {
     localStorage.setItem(SEEN_KEY, '1.9.0');
     render(<App />);
-    expect(toastText()).toContain('обновлён до версии ' + APP_VERSION);
+    expect(toastText()).toContain(updateNote(APP_VERSION));
+    expect(currentToast()?.label).toBe('Что нового');
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(dlg('Проекты'), 'Открыть мои данные');
     fireEvent.click(screen.getByRole('tab', { name: 'Оформление' }));

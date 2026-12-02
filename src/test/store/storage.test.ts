@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BOOT_KEY, DELETED_KEY, KEY, clearDeleted, deletedIds, markDeleted, OLDKEY, changes, clearProjects, dropLegacy, loadBoot, loadStore, mergeLists, readProjects, resetProjectDb, saveBoot, saveStore, writeProjects } from '../../store/storage';
+import { BOOT_KEY, DELETED_KEY, KEY, clearDeleted, deletedIds, markDeleted, OLDKEY, changes, clearProjects, dropLegacy, loadBoot, loadStore, mergeLists, readProjects, readStoredProjects, resetProjectDb, saveBoot, saveStore, writeProjects } from '../../store/storage';
 import { sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 
@@ -27,6 +27,15 @@ describe('loadStore', () => {
     const s = loadStore();
     expect(s.cur).toBe(a.id);
     expect(s.list.map(x => x.id)).toEqual([a.id, b.id]);
+  });
+  it('skips projects deleted after the copy was written', () => {
+    const a = sampleProject();
+    const b = sampleProject();
+    localStorage.setItem(DELETED_KEY, JSON.stringify([b.id]));
+    localStorage.setItem(KEY, JSON.stringify({ cur: b.id, list: [a, b] }));
+    const s = loadStore();
+    expect(s.list.map(x => x.id)).toEqual([a.id]);
+    expect(s.cur).toBe(a.id);
   });
   it('keeps the stored current project', () => {
     const a = sampleProject();
@@ -162,6 +171,15 @@ describe('project database', () => {
     const a = sampleProject();
     await writeProjects([a, { ...a, id: 'bad', cfg: null } as unknown as typeof a], []);
     expect((await readProjects()).map(x => x.id)).toEqual([a.id]);
+  });
+  it('reports when some records could not be read', async () => {
+    const a = sampleProject();
+    await writeProjects([a], []);
+    expect((await readStoredProjects()).complete).toBe(true);
+    await writeProjects([{ ...a, id: 'bad', cfg: null } as unknown as typeof a], []);
+    const r = await readStoredProjects();
+    expect(r.projects.map(x => x.id)).toEqual([a.id]);
+    expect(r.complete).toBe(false);
   });
   it('rejects without IndexedDB', async () => {
     (globalThis as { indexedDB?: unknown }).indexedDB = undefined;

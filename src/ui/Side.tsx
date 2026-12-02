@@ -1,9 +1,9 @@
 import type { Calc, Device, LineType } from '../core/types';
-import { fmt, fs, plural } from '../core/format';
+import { fmt, fs, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { cableName, deviceKind, prioContactor, vrContactor } from '../core/protection';
-import { railCells, useFitCols } from './railfit';
-import { memo, useState } from 'react';
+import { railRows, useFitCols } from './railfit';
+import { Fragment, memo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Fold, Tip } from './common';
 import { same } from './hold';
@@ -63,11 +63,11 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
   const style = { ['--n' as string]: d.mod, ['--i' as string]: i };
   if (!d.lid || still) {
     return (
-      <div className={cls} style={style} data-tip={d.title} data-t={d.lid ? t : undefined}>
+      <div className={cls} style={style} data-tip={screenNo(d.title)} data-t={d.lid ? t : undefined}>
         {d.arc && <span className="dev-arc" aria-hidden="true">ДП</span>}
         <i className="scr" aria-hidden="true" />
         <b>{d.label}</b>
-        <i>{d.lid && d.mod <= 1 ? '' : d.sub}</i>
+        <i>{d.lid && d.mod <= 1 ? '' : screenNo(d.sub)}</i>
         <span className="slot" aria-hidden="true"><i className={'lv' + (d.st && d.st !== 'ok' ? ' ' + d.st : '')} /></span>
         {d.kind === 'uzo' || d.kind === 'rcd' ? <span className="tbt" aria-hidden="true">T</span> : null}
         <i className="scr b" aria-hidden="true" />
@@ -81,7 +81,7 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       type="button"
       className={cls}
       style={style}
-      data-tip={d.title}
+      data-tip={screenNo(d.title)}
       data-ph={d.ph}
       data-t={t}
       aria-current={sel ? 'true' : undefined}
@@ -108,11 +108,11 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       {d.ph && <span className="dev-ph" aria-hidden="true">{d.ph === '3' ? '3Ф' : d.ph}</span>}
       <i className="scr" aria-hidden="true" />
       <b>{d.label}</b>{' '}
-      <i>{d.mod > 1 ? d.sub : ''}</i>{' '}
+      <i>{d.mod > 1 ? screenNo(d.sub) : ''}</i>{' '}
       <span className="slot" aria-hidden="true"><i className={'lv' + (d.st && d.st !== 'ok' ? ' ' + d.st : '')} /></span>
       <i className="scr b" aria-hidden="true" />
       <em className={'dev-cap' + (d.mod === 1 ? ' sm' : '')}>{cap}</em>
-      <span className="vh">{'. ' + d.title + ', ' + d.label + '. Открыть группу. Alt и стрелки меняют порядок'}</span>
+      <span className="vh">{'. ' + screenNo(d.title) + ', ' + d.label + '. Открыть группу. Alt и стрелки меняют порядок'}</span>
     </button>
   );
 }, sameMod);
@@ -124,11 +124,12 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
   const c = a.c;
   const rl = ROWLEN[a.size];
   const [railRef, cols] = useFitCols<HTMLDivElement>(rl, mini ? 14 : 28, mini ? 1 : 3);
-  const { gapBefore, free } = railCells(a.devs, cols, rl, a.size);
+  const phys = railRows(a.devs, cols, rl, a.size);
+  const split = cols < rl;
   const nameOf: Record<string, string> = {};
   const typeOf = new Map<string, LineType>();
   a.rows.forEach((x, i) => {
-    nameOf['Г' + (i + 1)] = x.l.name || 'Без названия';
+    nameOf[groupNo(i)] = x.l.name || 'Без названия';
     typeOf.set(x.l.id, x.l.type);
   });
   const lids = a.devs.filter(x => x.lid).map(x => x.lid as string);
@@ -140,31 +141,26 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
   const idx = new Map(a.rows.map((x, i) => [x.l.id, i]));
   type Cell = { key: string; n: number; node: ReactNode; lb: string; txt: string };
   const free1 = (key: string): Cell => ({ key, n: 1, node: <div key={key} style={{ ['--n' as string]: 1 }} className="dev dev-free" data-tip="Резерв" aria-hidden="true" />, lb: ' free', txt: '' });
-  const cells: Cell[] = [];
-  a.devs.forEach((d, i) => {
+  const cellOf = (i: number): Cell => {
+    const d = a.devs[i];
     const lid = d.lid;
-    for (let g = 0; g < gapBefore[i]; g++) cells.push(free1('g' + i + '-' + g));
     const k = lid ? lids.indexOf(lid) : -1;
-    const cap = lid && d.mod > 1 ? nameOf[d.sub.split(' ')[0]] : '';
+    const cap = lid && d.mod > 1 ? nameOf[screenNo(d.sub.split(' ')[0])] : '';
     const n = lid ? idx.get(lid) ?? -1 : -1;
     const t = lid ? typeOf.get(lid) : undefined;
-    const txt = n >= 0 ? String(n + 1).padStart(2, '0') : (d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' || d.kind === 'rcd' ? (d.zone || 'УЗО') : (vrContactor(d) ? 'KM' : (EXTRA[d.kind]?.[0] ?? ''))));
-    cells.push({
+    const txt = n >= 0 ? groupNo(n) : (d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' || d.kind === 'rcd' ? (d.zone || 'УЗО') : (vrContactor(d) ? 'KM' : (EXTRA[d.kind]?.[0] ?? ''))));
+    return {
       key: lid ?? d.kind + i,
       n: d.mod,
       lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : ''),
       txt,
       node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} cap={cap} t={t} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={mini ? undefined : onMove} onHot={onHot} setDrag={setDrag} setOver={setOver} />
-    });
-  });
-  for (let i = 0; i < free; i++) cells.push(free1('f' + i));
-  const lines: Cell[][] = [];
-  let acc = 0;
-  for (const x of cells) {
-    if (!lines.length || acc + x.n > cols) { lines.push([]); acc = 0; }
-    lines[lines.length - 1].push(x);
-    acc += x.n;
-  }
+    };
+  };
+  const groups = phys.map((row, ri) => ({
+    spare: row.spare,
+    lines: row.chunks.map((ch, ci) => ch.map((x, k) => (x === null ? free1('f' + ri + '-' + ci + '-' + k) : cellOf(x))))
+  }));
   const sr = selRow >= 0 ? a.rows[selRow] : null;
   return (
     <section className={'box pane-panel' + (mini ? ' mini' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
@@ -183,18 +179,23 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
         ) : <p className="muted bd-empty">Щиток соберётся, когда в проекте появится группа с приборами.</p>)}
         <div className="rail-wrap encl">
           <div className="rail" ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }}>
-            {lines.map((row, ri) => (
-              <div className="dr" key={ri}>
-                <div className="cut"><div className="mods">{row.map(x => x.node)}</div></div>
-                <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}</span>)}</div>
-              </div>
+            {groups.map((g, gi) => (
+              <Fragment key={gi}>
+                {split && groups.length > 1 && <p className="dr-cap">Ряд {gi + 1}{!g.lines.length ? ' · свободен, ' + g.spare + ' мод.' : (g.spare ? ' · ещё ' + g.spare + ' мод. свободно' : '')}</p>}
+                {g.lines.map((row, ri) => (
+                  <div className="dr" key={ri}>
+                    <div className="cut"><div className="mods">{row.map(x => x.node)}</div></div>
+                    <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}</span>)}</div>
+                  </div>
+                ))}
+              </Fragment>
             ))}
           </div>
         </div>
       </div>
       {mini ? (sr && (
         <div className="pp-sel">
-          <span className="no" data-t={sr.l.type}>{String(selRow + 1).padStart(2, '0')}</span>
+          <span className="no" data-t={sr.l.type}>{groupNo(selRow)}</span>
           <span className="grow">{sr.l.name || 'Без названия'}</span>
           <span className="mono note">{sr.r.In ? sr.r.curve + sr.r.In : '—'}{sr.r.rcd && !sr.r.rcbo ? ' · УЗО «' + sr.r.zone + '»' : ''}</span>
         </div>
@@ -215,19 +216,19 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
         <ul className="bd-list" aria-label="Состав щитка">
           {a.devs.map((d, i) => {
             const row = d.lid ? a.rows.find(y => y.l.id === d.lid) : undefined;
-            const g = d.lid ? String(a.rows.findIndex(y => y.l.id === d.lid) + 1).padStart(2, '0') : '';
+            const g = d.lid ? groupNo(a.rows.findIndex(y => y.l.id === d.lid)) : '';
             const load = d.kind === 'in' ? (a.inIn ? a.Itot / a.inIn * 100 : 0) : (row && row.r.In ? row.r.I / row.r.In * 100 : null);
             const cl = load === null ? '' : (load > 100 ? 'bad' : (load > 80 ? 'warn' : ''));
             const u = d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone) : undefined;
             const extra = d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio';
-            const name = d.kind === 'in' ? 'Вводной автомат' : (d.kind === 'uzo' ? 'УЗО: ' + d.zone : (prioContactor(d) ? 'Контактор ' + d.sub : (vrContactor(d) ? 'Контактор ввода' : (extra ? EXTRA[d.kind][1] : nameOf[g]))));
+            const name = d.kind === 'in' ? 'Вводной автомат' : (d.kind === 'uzo' ? 'УЗО: ' + d.zone : (prioContactor(d) ? 'Контактор ' + screenNo(d.sub) : (vrContactor(d) ? 'Контактор ввода' : (extra ? EXTRA[d.kind][1] : nameOf[g]))));
             const kind = deviceKind(d, c, !!row?.r.rcdA, !!u?.typeA);
             const body = (
               <>
                 <span className={'bd-no k-' + d.kind}>{d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' ? 'УЗО' : (extra ? (d.kind === 'spd' ? 'FV' : (prioContactor(d) || vrContactor(d) ? 'KM' : 'KV')) : g))}</span>
                 <span className="bd-main">
                   <span className="bd-name">{name}</span>
-                  <span className="bd-sub">{kind}{row && row.r.S ? ', ' + fs(row.r.S) + ' мм²' : ''}{u ? ' · ' + u.groups.map(k => String(k + 1).padStart(2, '0')).join(', ') : ''}</span>
+                  <span className="bd-sub">{kind}{row && row.r.S ? ', ' + fs(row.r.S) + ' мм²' : ''}{u ? ' · ' + u.groups.map(k => groupNo(k)).join(', ') : ''}</span>
                 </span>
                 <b className="bd-lbl">{d.label}</b>
                 {load !== null && (
@@ -263,7 +264,7 @@ export const PanelSel = memo(function PanelSel({ a, sel, onOpen }: { a: Calc; se
   return (
     <section className="box pp-dev" aria-labelledby="pp-dev-h">
       <div className="box-h">
-        <span className="no" data-t={x.l.type}>{String(i + 1).padStart(2, '0')}</span>
+        <span className="no" data-t={x.l.type}>{groupNo(i)}</span>
         <h2 id="pp-dev-h" className="grow">{x.l.name || 'Без названия'}</h2>
       </div>
       <dl className="kvs">

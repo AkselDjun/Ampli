@@ -44,10 +44,13 @@ export interface OnboardingStep {
   title: string;
   text: string;
   tip?: string;
+  touch?: { text?: string; tip?: string };
   fresh?: boolean;
   targets: readonly string[];
   compactTargets?: readonly string[];
 }
+
+export const copyFor = (step: OnboardingStep, touch: boolean): { text: string; tip?: string } => ({ text: (touch && step.touch?.text) || step.text, tip: (touch && step.touch?.tip) || step.tip });
 
 export const targetsFor = (step: OnboardingStep, compact: boolean): readonly string[] => (compact && step.compactTargets ? step.compactTargets : step.targets);
 

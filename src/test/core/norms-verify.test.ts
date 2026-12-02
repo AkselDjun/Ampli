@@ -100,6 +100,13 @@ describe('assumptions list', () => {
       expect(BASIS_LABEL[a.basis]).toBeTruthy();
     });
   });
+  it('never labels a Russian GOST R source as a Belarusian norm', () => {
+    const all = assumptions(cfgN({ ...defaultCfg(), obj: 'house', vr: 'on', spd: 'on', afdd: 'sock' }), { ev: true });
+    const gostR = all.filter(a => /ГОСТ Р\s/.test(a.source));
+    expect(gostR.length).toBeGreaterThan(0);
+    gostR.forEach(a => expect(a.basis).not.toBe('norm'));
+    expect(BASIS_LABEL.calc).toBe('Расчётное основание');
+  });
   it('marks practice items honestly', () => {
     expect(list.filter(a => a.basis === 'practice').length).toBeGreaterThanOrEqual(3);
   });

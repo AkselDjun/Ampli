@@ -3,8 +3,9 @@ import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as 
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { plural } from '../core/format';
-import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconMeter, IconNet, IconPanel, IconRooms, IconShare, IconSocket } from './Icons';
-import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
+import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconGear, IconInfo, IconList, IconMeter, IconNet, IconPanel, IconRooms, IconShare, IconSocket } from './Icons';
+import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
+import { useMedia } from './media';
 import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
 import { ONBOARDING_CHAPTERS, ONBOARDING_STEPS } from '../features/onboarding/steps';
 import { markOnboardingDone, saveStep, savedStep } from '../features/onboarding/storage';
@@ -85,6 +86,8 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
   const primary = useRef<HTMLButtonElement>(null);
   const touch = useRef<number | null>(null);
   const current = steps[step];
+  const coarse = useMedia('(hover: none), (pointer: coarse)');
+  const copy = copyFor(current, coarse);
   const scene: TourScene = phase === 'step' ? current.scene : TOUR_SCENE.HOME;
   const targets = phase === 'step' ? targetsFor(current, window.innerWidth < NARROW) : null;
 
@@ -285,8 +288,8 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           </div>
           <div key={step} className="tour-body">
             <h2 id="tour-title">{current.title}</h2>
-            <p id="tour-text">{current.text}</p>
-            {current.tip && <p className="tour-tip"><IconBulb /><span>{current.tip}</span></p>}
+            <p id="tour-text">{copy.text}</p>
+            {copy.tip && <p className="tour-tip"><IconBulb /><span>{copy.tip}</span></p>}
           </div>
           <div className="tour-prog" role="progressbar" aria-label="Прогресс обучения" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-valuetext={'Шаг ' + (step + 1) + ' из ' + total}>
             {progress.map(c => (
@@ -309,11 +312,11 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
           <span className="tour-badge" aria-hidden="true"><IconDone /></span>
           <h2 id="tour-title">{fresh ? 'Теперь вы знаете всё новое' : 'Готово, основное вы знаете'}</h2>
-          <p id="tour-text">{fresh ? 'Полное обучение всегда можно пройти заново из шапки.' : 'Создайте свой объект: отметьте комнаты, и Ampli соберёт группы. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
+          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: шестерёнка в шапке, «Обучение».' : 'Создайте свой объект: отметьте комнаты, и Ampli соберёт группы. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
           <ul className="tour-hints">
-            <li><kbd>?</kbd><span>в шапке снова откроет обучение</span></li>
+            <li><kbd className="tour-i"><IconGear /></kbd><span>в шапке, затем «Обучение»: пройти его заново</span></li>
             <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>
-            <li className="tour-kb"><kbd>Ctrl</kbd><kbd>K</kbd><span>быстрый поиск любой команды</span></li>
+            {!coarse && <li className="tour-kb"><kbd>Ctrl</kbd><kbd>K</kbd><span>быстрый поиск любой команды</span></li>}
           </ul>
           <div className="tour-actions">
             {fresh ? (

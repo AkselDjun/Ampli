@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { fitCols, railCells } from '../../ui/railfit';
+import { fitCols, railCells, railRows } from '../../ui/railfit';
 import { PanelPane } from '../../ui/Side';
 import { MeasBoard } from '../../ui/MeasBoard';
 import { calcAll } from '../../core/calc';
@@ -28,6 +28,14 @@ describe('rail fitting', () => {
     expect(compact.gapBefore).toEqual([0, 1, 0, 0, 0]);
     expect(compact.free).toBe(4);
     expect(railCells([], 6, 6, 12)).toEqual({ gapBefore: [], free: 12 });
+  });
+  it('splits each real row on a narrow screen and does not draw an empty half of a row', () => {
+    const devs = [dev('in', 2), dev('uzo', 2, 'A'), dev('mcb', 1, 'A'), dev('mcb', 1, 'A')];
+    expect(railRows(devs, 6, 6, 12)).toEqual([{ chunks: [[0, 1, 2, 3]], spare: 0 }, { chunks: [[null, null, null, null, null, null]], spare: 0 }]);
+    expect(railRows(devs, 3, 6, 12)).toEqual([{ chunks: [[0], [1, 2], [3]], spare: 0 }, { chunks: [], spare: 6 }]);
+    const empty = railRows([dev('in', 2)], 3, 6, 12);
+    expect(empty[1]).toEqual({ chunks: [], spare: 6 });
+    expect(empty[0]).toEqual({ chunks: [[0, null]], spare: 3 });
   });
 });
 

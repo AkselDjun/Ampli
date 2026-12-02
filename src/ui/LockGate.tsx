@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LOCK_KEY, forgetKey, keyMatches, lockEnabled, lockPresent, lockVault, vaultOpen } from '../store/vault';
@@ -61,7 +61,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVis);
     };
   }, [open]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setInert(shut);
     return () => setInert(false);
   }, [shut]);

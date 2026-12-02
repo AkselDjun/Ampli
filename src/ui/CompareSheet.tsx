@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import { ADDONS, compareRows, variantCalc } from '../core/compare';
-import { fmt } from '../core/format';
+import { fmt, groupNo } from '../core/format';
 import { Sheet } from './common';
 import { Button, DataTable } from './kit';
 
@@ -49,7 +49,7 @@ export function CompareSheet({ open, onClose, p, a }: { open: boolean; onClose: 
           <li key={l.id}>
             <label>
               <input type="checkbox" checked={excluded.includes(l.id)} onChange={() => toggle(excluded, setExcluded, l.id)} />
-              <span className="ck-t"><b>Г{i + 1} {l.name || 'Без названия'}</b></span>
+              <span className="ck-t"><b>{groupNo(i)} {l.name || 'Без названия'}</b></span>
             </label>
           </li>
         ))}

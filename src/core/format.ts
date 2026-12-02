@@ -35,3 +35,7 @@ export const ymd = (s: string): string => {
 };
 
 export const dfmt = (t: number): string => new Date(t).toLocaleDateString('ru-RU');
+
+export const groupNo = (i: number): string => String(i + 1).padStart(2, '0');
+
+export const screenNo = (s: string): string => s.replace(/Г(\d+)/g, (_, n: string) => groupNo(Number(n) - 1));
