@@ -2,10 +2,10 @@ import type { CfgN } from '../core/types';
 import { BASIS_LABEL, assumptions } from '../core/assumptions';
 import { DataTable } from './kit';
 
-export function Assumptions({ cfg, ev = false }: { cfg: CfgN; ev?: boolean }) {
+export function Assumptions({ cfg, ev = false, sock = false }: { cfg: CfgN; ev?: boolean; sock?: boolean }) {
   return (
     <DataTable label="Допущения и источники" className="assum" head={<><th>Параметр</th><th>Значение</th><th>Основание</th></>}>
-      {assumptions(cfg, { ev }).map(a => (
+      {assumptions(cfg, { ev, sock }).map(a => (
         <tr key={a.name}>
           <td className="c-t">{a.name}</td>
           <td className="c-m as-v">{a.value}</td>

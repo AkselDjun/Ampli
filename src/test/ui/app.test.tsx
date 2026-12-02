@@ -18,6 +18,21 @@ describe('App', () => {
     expect(screen.getByText(/Пример двухкомнатной/)).toBeInTheDocument();
   });
 
+  it('adds a general purpose socket group with six sockets on a narrow screen', async () => {
+    wide(false);
+    const user = userEvent.setup();
+    render(<App />);
+    const n0 = rowsOf().length;
+    await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
+    expect(screen.getByRole('menuitem', { name: 'Розетки общего пользования' }).textContent).toContain('6 шт. по 300 Вт');
+    await user.click(screen.getByRole('menuitem', { name: 'Розетки общего пользования' }));
+    expect(rowsOf().length).toBe(n0 + 1);
+    expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
+    expect((document.querySelector('.ed-name') as HTMLInputElement).value).toBe('Розетки общего пользования');
+    expect(screen.getByRole('textbox', { name: 'Розеток в группе, шт' })).toHaveValue('6');
+    expect(screen.getByRole('textbox', { name: 'Нагрузка на розетку, Вт' })).toHaveValue('300');
+  });
+
   it('adds, duplicates and deletes groups on a narrow screen', async () => {
     wide(false);
     const user = userEvent.setup();

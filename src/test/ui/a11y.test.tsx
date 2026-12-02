@@ -72,7 +72,7 @@ describe('menu keyboard', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
     expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.click(trigger);
-    fireEvent.click(screen.getAllByRole('menuitem')[2]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Силовая' }));
     expect(onAdd).toHaveBeenCalledWith('power');
     expect(document.activeElement).toBe(trigger);
   });
