@@ -86,12 +86,12 @@ describe('NetSheet', () => {
     render(<App />);
     let d = open('Проекты');
     click(d, 'Начать с нуля');
-    click(d, 'Нажмите ещё раз');
+    click(d, 'Удалить все группы?');
     expect(isOpen('Проекты')).toBe(false);
     expect(document.querySelectorAll('.rows .row').length).toBe(0);
     d = open('Проекты');
     click(d, 'Загрузить пример');
-    click(d, 'Нажмите ещё раз');
+    click(d, 'Заменить группы примером?');
     expect(document.querySelectorAll('.rows .row').length).toBeGreaterThan(3);
   });
 
@@ -101,7 +101,7 @@ describe('NetSheet', () => {
     render(<App />);
     const d = open('Проекты');
     click(d, 'Начать с нуля');
-    expect(btn(d, 'Нажмите ещё раз')).toBeTruthy();
+    expect(btn(d, 'Удалить все группы?')).toBeTruthy();
     act(() => { vi.advanceTimersByTime(3100); });
     expect(btn(d, 'Начать с нуля')).toBeTruthy();
   });
@@ -157,9 +157,8 @@ describe('ProjectsSheet', () => {
     expect(isOpen('Проекты')).toBe(false);
     expect(stored().cur).toBe(stored().order[0]);
     d = open('Проекты');
-    const del = d.querySelectorAll<HTMLElement>('.pj .btn.danger')[2];
-    fireEvent.click(del);
-    fireEvent.click(del);
+    fireEvent.click(d.querySelectorAll<HTMLElement>('.pj [aria-label="Удалить"]')[2]);
+    click(d, 'Точно удалить?');
     expect(stored().order.length).toBe(2);
   });
 
@@ -308,7 +307,7 @@ describe('ReportSheet', () => {
     render(<App />);
     let d = open('Проекты');
     click(d, 'Начать с нуля');
-    click(d, 'Нажмите ещё раз');
+    click(d, 'Удалить все группы?');
     fireEvent.click(document.querySelector('.start-ty[data-t="socket"]') as HTMLElement);
     d = open('Параметры сети');
     fireEvent.click(d.querySelector('input[name="sup"][value="3"]') as HTMLElement);

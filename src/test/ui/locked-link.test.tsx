@@ -80,7 +80,7 @@ describe('project links protected with a password', () => {
     click(d, 'Обмен и данные');
     expect(d.textContent).toContain('Без пароля ссылка и файлы открываются у любого');
     type(d.querySelector('#filePass') as HTMLInputElement, 'тайна');
-    click(d, /Ссылка на проект с паролем$/);
+    click(d, /ссылку на проект с паролем$/);
     await waitFor(() => expect(toastText()).toContain('Ссылка с паролем скопирована'), { timeout: 10000 });
     const url = (write.mock.calls[0] as unknown as [string])[0];
     expect(url).toContain(SHARE_PREFIX + LOCKED_VERSION);

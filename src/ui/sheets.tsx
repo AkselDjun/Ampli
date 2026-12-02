@@ -13,7 +13,7 @@ import { cableName, protName } from '../core/protection';
 import { reportText } from '../core/report';
 import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
 import { download, exportBackup } from './download';
-import { IconChev, IconDownload, IconWire } from './Icons';
+import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconTrash, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
@@ -35,7 +35,7 @@ import { useLib } from '../store/LibContext';
 import { estimate } from '../core/spec';
 import { DrawingA3 } from './parts';
 import type { PrintMode } from './WorkSheet';
-import { Button, DataTable, Field, MoneyInput } from './kit';
+import { Button, DataTable, Field, IconButton, MoneyInput } from './kit';
 import { ChoiceField, Empty, SecTitle, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
@@ -69,6 +69,7 @@ export function NetSheet({
   const cables = (Object.keys(IN_CABLE) as (keyof typeof IN_CABLE)[]).map((k): [string, string] => [k, IN_CABLE[k]]);
   return (
     <Sheet open={open} onClose={onClose} title="Параметры сети" tourId="network" kind="panel" sub={p.name || 'Без названия'} footer={<DoneFoot onDone={onClose} status="Расчёт обновляется сразу" />}>
+      <h3 className="sec-t">Ввод</h3>
       <ChoiceField<string> name="obj" tour="object" label="Объект" tipLabel="О режиме частного дома" tip="Частный дом: ввод СИП от опоры, разделение PEN на вводе, повторное заземление, УЗИП тип 1+2 и уличные группы." value={c.house ? 'house' : 'flat'} items={[['flat', 'Квартира'], ['house', 'Частный дом']]} onChange={v => set('obj')(v === 'house' ? 'house' : '')} />
       {c.house && (
         <div className="set-grid">
@@ -79,6 +80,7 @@ export function NetSheet({
       <ChoiceField<number> name="sup" label="Питание" value={c.supply} items={[[1, '1 фаза · 230 В'], [3, '3 фазы · 400 В']]} onChange={set('supply')} />
       <StepField {...num('alloc', p.cfg.alloc)} tour="alloc" d={1} min={1} step={0.5} label="Выделенная мощность, кВт" aria="Выделенная мощность, кВт" tipLabel="О выделенной мощности" tip={'Из технических условий на ' + where + '. С ней сравнивается расчётная мощность в табло вверху.'} />
       <PowerFitBlock p={p} dispatch={dispatch} />
+      <h3 className="sec-t net-sec">Кабель и защита</h3>
       <ChoiceField<string> name="met" label="Прокладка кабеля" tipLabel="О прокладке" tip="Скрытая: кабель в трубе в стене или кладке (способы 2 и 5A, табл. 52Н ГОСТ 30331.15). Открытая: в коробе или по поверхности (способы 4A и 11)." value={c.method} items={[['wall', 'Скрытая'], ['open', 'Открытая']]} onChange={set('method')} />
       <ChoiceField<string> name="prot" label="Защита групп по умолчанию" value={c.rcdMode ? 'rcd' : 'rcbo'} items={[['rcbo', 'Дифавтомат на группу'], ['rcd', 'УЗО на помещение + автоматы']]} onChange={set('prot')} tipLabel="О защите групп" tip="Дифавтомат на группу: при утечке отключится только одна группа, но щиток получится шире. УЗО на помещение: одно УЗО на помещение, за ним автоматы, у каждого УЗО своя шина N. Помещение указывается в карточке группы. В «Дополнительно» карточки любой группе можно поставить другую защиту, так УЗО и дифавтоматы стоят в одном щитке." />
       <ChoiceField<string> name="afdd" label="УЗДП, защита от дугового пробоя" tipLabel="Об УЗДП" tip="Отключает линию при искрении в плохом контакте или повреждённом кабеле, которое автомат и УЗО не видят. Нормы РБ для квартир его не требуют: ставится по желанию, чаще на розетки спален и детских. Только для однофазных групп." value={c.afdd} items={[['off', 'Нет'], ['sock', 'На розетки'], ['all', 'На все группы']]} onChange={set('afdd')} />
@@ -116,6 +118,20 @@ export function NetSheet({
       </button>
     </Sheet>
   );
+}
+
+function PjDelete({ onRun }: { onRun: () => void }) {
+  const [armed, setArmed] = useState(false);
+  const t = useRef<number | undefined>(undefined);
+  const ok = useRef<HTMLButtonElement>(null);
+  useEffect(() => () => window.clearTimeout(t.current), []);
+  useEffect(() => {
+    if (armed) ok.current?.focus();
+  }, [armed]);
+  if (armed) {
+    return <Button ref={ok} size="sm" variant="danger" className="pj-del" onClick={() => { window.clearTimeout(t.current); setArmed(false); onRun(); }}>Точно удалить?</Button>;
+  }
+  return <IconButton className="pj-act" label="Удалить" tip="Удалить проект" onClick={() => { setArmed(true); t.current = window.setTimeout(() => setArmed(false), 3000); }}><IconTrash /></IconButton>;
 }
 
 export function ProjectsSheet({
@@ -270,17 +286,14 @@ export function ProjectsSheet({
   };
   const n = state.list.length;
   return (
-    <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="panel" side="left" footer={(
+    <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="panel" side="left" footer={tab === 'main' ? (
       <>
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
-        <Button variant="primary" aria-expanded={tplOpen} aria-controls="tpl" onClick={() => { setTab('main'); setTplOpen(!tplOpen); if (!tplOpen) setTimeout(() => document.getElementById('tpl')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0); }}>+ Новый проект</Button>
+        <Button variant="primary" aria-expanded={tplOpen} aria-controls="tpl" onClick={() => { setTplOpen(!tplOpen); if (!tplOpen) setTimeout(() => document.getElementById('tpl')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0); }}>+ Новый проект</Button>
       </>
-    )} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
+    ) : <DoneFoot onDone={onClose} status="Пароль нигде не сохраняется" />} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
       <TabPanel scope="pj" id="main" cur={tab}>
-      <div className="sec-row">
-        <h3 className="sec-t">Все проекты</h3>
-        <span className="muted">{n} {plural(n, ['проект', 'проекта', 'проектов'])}</span>
-      </div>
+      <h3 className="sec-t">Все проекты</h3>
       <div className="pj-list">
         {state.list.map(x => {
           const cur = x.id === state.cur;
@@ -290,8 +303,8 @@ export function ProjectsSheet({
                 <span className="pj-name">{x.name || 'Без названия'}</span>
                 <span className="pj-sub">{cur ? 'Открыт · ' : ''}{x.lines.length} {plural(x.lines.length, ['группа', 'группы', 'групп'])} · {dfmt(x.updated)}</span>
               </button>
-              <Button onClick={() => { dispatch({ t: 'dupProject', id: x.id }); note('Копия создана'); }}>Копировать</Button>
-              <ArmButton variant="danger" label="Удалить" armedLabel="Точно удалить?" onRun={() => { dispatch({ t: 'delProject', id: x.id }); toastOk('Проект удалён: ' + (x.name || 'Без названия')); }} />
+              <IconButton className="pj-act" label="Копировать" tip="Копировать проект" onClick={() => { dispatch({ t: 'dupProject', id: x.id }); note('Копия создана'); }}><IconCopy /></IconButton>
+              <PjDelete onRun={() => { dispatch({ t: 'delProject', id: x.id }); toastOk('Проект удалён: ' + (x.name || 'Без названия')); }} />
             </div>
           );
         })}
@@ -333,23 +346,30 @@ export function ProjectsSheet({
         <Field id="mClient" label="Заказчик"><input id="mClient" type="text" autoComplete="off" maxLength={80} value={p.client} onChange={e => dispatch({ t: 'meta', field: 'client', value: e.target.value })} /></Field>
         <Field id="mAuthor" label="Исполнитель"><input id="mAuthor" type="text" autoComplete="off" maxLength={80} value={p.author} onChange={e => dispatch({ t: 'meta', field: 'author', value: e.target.value })} /></Field>
       </div>
-      <div className="data-row pj-reset">
-        <span className="muted">Заменить группы текущего проекта:</span>
-        <ArmButton variant="ghost" size="sm" label="Загрузить пример" onRun={() => { onSample(); onClose(); }} />
-        <ArmButton variant="ghost" size="sm" label="Начать с нуля" onRun={() => { onBlank(); onClose(); }} />
+      <div className="data-row">
+        <Button onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
+        <Tip label="Что такое шаблон">Группы и параметры этого проекта станут заготовкой для новых проектов. Шаблоны лежат в «Моих данных».</Tip>
+      </div>
+      <div className="pj-reset">
+        <span className="muted">Заменить группы и параметры сети этого проекта</span>
+        <div className="data-row">
+          <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={() => { onSample(); onClose(); }} />
+          <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={() => { onBlank(); onClose(); }} />
+        </div>
       </div>
       </TabPanel>
       <TabPanel scope="pj" id="share" cur={tab}>
       <SecTitle tipLabel="Как перенести проект" tip="Ссылка и QR-код открывают этот проект на другом телефоне или компьютере. Файл подходит для архива и отправки почтой. С паролем проект шифруется, забытый пароль восстановить нельзя.">Перенести на другое устройство</SecTitle>
-      <div className="meta-grid">
-        <Field id="filePass" label="Пароль для ссылки и файлов, необязательно" wide hint={pass ? 'Ссылка, файл проекта и резервная копия будут зашифрованы. Запишите пароль и отправляйте его отдельно от ссылки: без него их не открыть.' : 'Без пароля ссылка и файлы открываются у любого, кто их получит.'}>
+      <details className="bd-help pass-d">
+        <summary>Защитить паролем<small>{pass ? 'Пароль задан: ссылка, файл и резервная копия будут зашифрованы' : 'Необязательно. Без пароля ссылка и файлы открываются у любого, кто их получит'}</small></summary>
+        <Field id="filePass" label="Пароль для ссылки и файлов" hint="Запишите пароль и отправляйте его отдельно от ссылки: без него их не открыть, забытый пароль не восстановить.">
           <input id="filePass" type="password" autoComplete="new-password" maxLength={128} value={pass} onChange={e => setPass(e.target.value)} />
         </Field>
-      </div>
+      </details>
       <ShareBlock p={p} password={pass} />
       <div className="data-row">
-        <Button variant="ghost" onClick={() => { void exportFile(); }}>Сохранить в файл</Button>
-        <Button variant="ghost" onClick={() => file.current?.click()}>Открыть из файла</Button>
+        <Button onClick={() => { void exportFile(); }}><IconDownload />Сохранить в файл</Button>
+        <Button onClick={() => file.current?.click()}><IconFolder />Открыть из файла</Button>
         <input
           className="pj-file"
           ref={file}
@@ -391,7 +411,7 @@ export function ProjectsSheet({
       <SecTitle tipLabel="Зачем резервная копия" tip="Все проекты в одном файле. Сохраняйте его раз в неделю: если браузер очистит данные или телефон сломается, проекты можно вернуть кнопкой «Открыть из файла».">Резервная копия</SecTitle>
       <p className="muted">{last ? 'Последняя копия: ' + dfmt(last) + '.' : 'Копия ещё не сохранялась.'}</p>
       <div className="data-row">
-        <Button variant="ghost" onClick={() => { void exportBackup(state.list, Date.now(), pass).then(ok => {
+        <Button onClick={() => { void exportBackup(state.list, Date.now(), pass).then(ok => {
           if (ok) {
             setLast(lastBackup());
             note(pass ? 'Резервная копия с паролем подготовлена' : 'Резервная копия подготовлена');
@@ -400,16 +420,13 @@ export function ProjectsSheet({
       </div>
       <SecTitle tipLabel="Что делает замок" tip="Без замка данные хранятся в браузере в открытом виде. С замком их можно прочитать только после ввода пароля.">Замок на устройстве</SecTitle>
       <LockSettings list={state.list} cur={state.cur} />
-      <SecTitle tipLabel="Что такое шаблон" tip="Группы и параметры этого проекта станут заготовкой для новых проектов.">Шаблон</SecTitle>
-      <div className="data-row">
-        <Button variant="ghost" onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
-      </div>
-      <SecTitle tipLabel="Что в моих данных" tip="Реквизиты для отчёта, шаблоны и цены.">Мои данные</SecTitle>
-      <div className="data-row">
-        <Button variant="ghost" onClick={onLib}>Открыть мои данные</Button>
-      </div>
       <ProblemBlock />
       <InstallBlock />
+      <button className="netfold net-old" type="button" aria-label="Открыть мои данные" onClick={onLib}>
+        <IconBook />
+        <span className="nf-main">Мои данные<small>реквизиты для документов, шаблоны и цены</small></span>
+        <IconChev className="chev" />
+      </button>
       </TabPanel>
     </Sheet>
   );

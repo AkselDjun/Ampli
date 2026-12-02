@@ -44,13 +44,15 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3) var(--s-4)}
 .meta-grid .wide{grid-column:1/-1}
 .pj-list{display:grid;gap:var(--s-2)}
-.pj{display:flex;align-items:stretch;gap:var(--s-2)}
+.pj{display:flex;align-items:center;gap:var(--s-2)}
 .pj-open{flex:1;min-width:0;display:grid;gap:var(--s-0-5);text-align:left;padding:var(--s-3) var(--s-4);min-height:56px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer}
 .pj-open:hover{border-color:var(--accent)}
 .pj.cur .pj-open{border-color:var(--accent);background:var(--accent-soft)}
 .pj-name{font-weight:700;font-size:var(--t-base);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pj-sub{font-size:var(--t-xs);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pj .btn{min-height:56px;padding:0 var(--s-3);font-size:var(--t-sm)}
+.pj-act{width:40px;height:40px}
+.pj-act:last-child:hover{color:var(--bad)}
+.pj-del{flex:none}
 .pj-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .printdoc{display:none}
 .tpl{display:grid;gap:var(--s-3);padding:var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--field)}
@@ -65,9 +67,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
   .sheet-panel{width:100%;height:94vh;height:94dvh;max-height:none;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:env(safe-area-inset-bottom,0px);animation-name:sheet-up}
   .set-grid{grid-template-columns:minmax(0,1fr)}
   .meta-grid{grid-template-columns:minmax(0,1fr)}
-  .pj{flex-wrap:wrap}
-  .pj-open{flex:1 1 100%}
-  .pj .btn{flex:1 1 0;min-height:44px}
+  .pj-act{width:var(--tap);height:var(--tap)}
   #rep{height:220px}
 }
 
@@ -79,6 +79,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .tcalc .btn{height:36px}
 
 .share{display:grid;gap:var(--s-2)}
+.share-note{margin:0;font-size:var(--t-xs);color:var(--ink-2)}
 .share textarea{min-height:calc(var(--field-h) * 2)}
 .send{display:grid;gap:var(--s-1-5)}
 .share .send-text{min-height:96px}
@@ -188,8 +189,13 @@ dialog.pal::backdrop{background:var(--scrim);overflow:hidden;overscroll-behavior
 .net-more summary small{grid-column:1;display:block;font-weight:400;font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .net-more[open] summary small{display:none}
 .net-more-b{display:grid;gap:var(--pad);padding-top:var(--s-2)}
-.pj-reset{align-items:center;gap:var(--s-2)}
+.pj-reset{display:grid;gap:var(--s-1);margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line)}
 .pj-reset .muted{font-size:var(--t-sm)}
+.pass-d{margin:0;padding:0 var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
+.pass-d summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-2);width:100%;min-height:52px;padding:var(--s-2) 0;font-size:var(--t-base);color:var(--ink)}
+.pass-d summary::after{grid-column:2;grid-row:1/span 2;color:var(--ink-2)}
+.pass-d summary small{grid-column:1;font-weight:400;font-size:var(--t-xs);color:var(--ink-2)}
+.pass-d>.f{padding-bottom:var(--s-4)}
 
 input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);text-align:right;font-variant-numeric:tabular-nums}
 .proto-d{margin:0}
@@ -294,6 +300,7 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 .a3-wrap svg.a3+svg.a3{margin-top:var(--s-3);border-top:1px dashed var(--line)}
 .pfit{margin:var(--s-2) 0 var(--s-4);padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .pfit .sec-t{margin-top:0}
+.net-sec{padding-top:var(--s-3);border-top:1px solid var(--line)}
 .pfit-lead{margin:0 0 var(--s-2);color:var(--ink-2)}
 .pfit-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
 .pfit-o{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-1);justify-items:start;padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--surface-2)}
@@ -413,9 +420,6 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 .lock-code{font-family:var(--font-num);font-size:var(--t-l);font-weight:600;letter-spacing:.06em;padding:var(--s-3);border:var(--field-bw) dashed var(--line-strong);border-radius:var(--r-m);background:var(--surface-2);overflow-wrap:anywhere}
 .lock-ok{display:flex;gap:var(--s-2);align-items:flex-start;cursor:pointer}
 
-.problem-d>summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:44px;display:flex;align-items:center}
-.problem-pre{margin:0;max-height:240px;overflow:auto;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface-2);color:var(--ink);font-family:var(--font-num);font-size:var(--t-xs);white-space:pre-wrap;overflow-wrap:anywhere}
-.problem-pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .problem-act a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .sheet[data-kind=page]{top:calc(var(--bar) + var(--tabs) + env(safe-area-inset-top,0px));z-index:var(--z-page);display:block;padding:0;background:var(--bg);pointer-events:auto}
 .sheet[data-kind=page][hidden]{display:none}

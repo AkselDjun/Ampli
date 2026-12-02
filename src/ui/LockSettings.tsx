@@ -95,7 +95,7 @@ export function LockSettings({ list, cur }: { list: Project[]; cur: string }) {
           </form>
         ) : (
           <div className="data-row">
-            <Button variant="ghost" onClick={lockNow}>Заблокировать сейчас</Button>
+            <Button onClick={lockNow}>Заблокировать сейчас</Button>
             <Button variant="ghost" onClick={() => reset('off')}>Выключить замок</Button>
           </div>
         )}
@@ -107,7 +107,7 @@ export function LockSettings({ list, cur }: { list: Project[]; cur: string }) {
       <div className="lock-set">
         <p className="muted">Замок шифрует проекты, замеры и фото на этом устройстве. Приложение будет спрашивать пароль при запуске и после 5 минут в фоне.</p>
         <div className="data-row">
-          <Button variant="ghost" onClick={() => reset('setup')}>Включить замок</Button>
+          <Button onClick={() => reset('setup')}>Включить замок</Button>
         </div>
       </div>
     );

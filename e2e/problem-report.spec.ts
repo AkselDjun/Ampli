@@ -27,8 +27,6 @@ test('записывает сбой в журнал и отдаёт отчёт �
   await openShare(page);
   await expect(sheet(page).getByText('На этом устройстве записано: 2 ошибки')).toBeVisible();
   await sheet(page).getByLabel('Что случилось, необязательно').fill('После добавления группы пропала смета');
-  await sheet(page).getByText('Что увидит разработчик').click();
-  await expect(sheet(page).getByLabel('Текст отчёта')).toContainText('После добавления группы пропала смета');
   const [file] = await Promise.all([page.waitForEvent('download'), sheet(page).getByRole('button', { name: 'Скачать отчёт' }).click()]);
   expect(file.suggestedFilename()).toMatch(/^ampli-problem-\d{4}-\d{2}-\d{2}\.txt$/);
   const text = await readFile((await file.path())!, 'utf8');
@@ -45,8 +43,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/');
     await expect(page.locator('.rows .row').first()).toBeVisible();
     await openShare(page);
-    await sheet(page).getByText('Что увидит разработчик').click();
-    await expect(sheet(page).getByLabel('Текст отчёта')).toContainText('Ошибок не записано');
+    await expect(sheet(page).getByText('Ошибок на этом устройстве не записано.')).toBeVisible();
     const res = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(res.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '))).toEqual([]);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

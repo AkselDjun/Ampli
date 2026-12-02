@@ -172,7 +172,7 @@ describe('ShareBlock', () => {
     render(<App />);
     const d = openProj();
     vi.useFakeTimers();
-    await act(async () => { click(d, /Ссылка на проект/); });
+    await act(async () => { click(d, /ссылку на проект/); });
     expect(write).toHaveBeenCalledTimes(1);
     expect(write.mock.calls[0][0]).toContain(SHARE_PREFIX + 'v1.');
     expect(toastText()).toBe('Ссылка скопирована');
@@ -185,13 +185,13 @@ describe('ShareBlock', () => {
     clip(() => (fail ? Promise.reject(new Error('no')) : Promise.resolve()));
     render(<App />);
     const d = openProj();
-    await act(async () => { click(d, /Ссылка на проект/); });
+    await act(async () => { click(d, /ссылку на проект/); });
     const ta = d.querySelector('.share textarea') as HTMLTextAreaElement;
     expect(ta.value).toContain(SHARE_PREFIX);
     expect(document.activeElement).toBe(ta);
     expect(toastText()).toContain('вручную');
     fail = false;
-    await act(async () => { click(d, /Ссылка на проект/); });
+    await act(async () => { click(d, /ссылку на проект/); });
     expect(d.querySelector('.share textarea')).toBeNull();
   });
   it('opens a message for Viber and Telegram that can be edited, copied and shared', async () => {
@@ -369,7 +369,7 @@ describe('Owner passport', () => {
     render(<App />);
     click(nav(), /Приёмка/);
     const d = dlg('Приёмка');
-    await act(async () => { click(d, /Ссылка для владельца/); });
+    await act(async () => { click(d, /ссылку для владельца/); });
     expect(write.mock.calls[0][0]).toContain('#o=v1.');
     click(d, 'QR-код');
     await waitFor(() => expect(d.querySelector('svg.qr[aria-label="QR-код паспорта"] path')).toBeTruthy());
