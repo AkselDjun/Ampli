@@ -82,6 +82,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
     ...(l.wet === true ? { wet: true } : {}),
     ...(l.out === true ? { out: true } : {}),
     ...(l.prio === 'p' || l.prio === 's' ? { prio: l.prio } : {}),
+    ...(l.prot === 'rcd' || l.prot === 'rcbo' ? { prot: l.prot } : {}),
     ...(meas ? { meas } : {}),
     zone: z,
     ...(sockets !== undefined ? { sockets } : {}),

@@ -135,7 +135,7 @@ export function assembly(a: Calc): Assembly {
     const i = d.lid !== undefined ? rowOf.get(d.lid) : undefined;
     if (i === undefined) return src;
     const u = a.rows[i].r.uzo;
-    return c.rcdMode && u !== null && a.uzos[u] ? uzoRef(a.uzos[u].zone) : src;
+    return u !== null && a.uzos[u] ? uzoRef(a.uzos[u].zone) : src;
   };
   const rails: AsmRail[] = [];
   a.devs.forEach((d, k) => {
@@ -189,7 +189,7 @@ export function assembly(a: Calc): Assembly {
     if (w.from === src && !w.to.startsWith('УЗО') && w.cores.some(x => x.c === 'N')) mainTerms.push(w.to);
   });
   const lines: AsmLine[] = live.map(({ x, i }) => {
-    const u = x.r.uzo !== null && c.rcdMode ? a.uzos[x.r.uzo] : undefined;
+    const u = x.r.uzo !== null ? a.uzos[x.r.uzo] : undefined;
     const cs: Core[] = three ? (x.r.three ? [...PHASES, 'N', 'PE'] : ['L', 'N', 'PE']) : ['L', 'N', 'PE'];
     let n: string;
     if (x.r.rcbo) n = 'на дифавтомат ' + g(i);
