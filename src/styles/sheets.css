@@ -198,6 +198,11 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .a3-prev{margin:0}
 .a3-wrap{margin-top:var(--s-2);overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-m);background:var(--paper);padding:var(--s-2)}
 .a3-wrap svg.a3{display:block;width:100%;min-width:760px;height:auto}
+.netfold{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:52px;padding:var(--s-2) var(--s-4);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.netfold>svg:first-child{width:22px;height:22px;color:var(--ink-2);flex:none}
+.netfold>.chev{width:18px;height:18px;color:var(--ink-2);flex:none}
+.nf-main{flex:1;display:grid;font-weight:600;min-width:0}
+.nf-main small{color:var(--ink-2);font-weight:400;font-size:var(--t-sm);white-space:normal}
 .net-old{margin-top:var(--gap);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
 .net-old:hover{background:var(--field)}
 .ow-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-l);background:var(--field)}
@@ -437,4 +442,8 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 }
 html:has(.sheet[data-kind=page]:not([hidden])) .addmenu.fab{visibility:hidden}
 .sheet[data-kind=page] .sheet-hint{width:calc(100% - 2 * var(--gutter));max-width:calc(1320px - 2 * var(--gutter));margin:var(--s-4) auto 0}
+@media (--wide-3xl){
+  .sheet[data-kind=page] .sheet-body,.sheet[data-kind=page] .sheet-foot{max-width:1560px}
+  .sheet[data-kind=page] .sheet-hint{max-width:calc(1560px - 2 * var(--gutter))}
+}
 .sheet-body .tablewrap{box-shadow:var(--sh-1)}

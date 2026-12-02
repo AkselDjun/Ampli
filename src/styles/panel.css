@@ -310,3 +310,12 @@ button.dev:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .home-panel .pp-body{background:none}
 .home-panel .pp-sel{display:none}
 .home-panel .pane-panel{background:var(--subtle)}
+@media (--wide-2xl){
+  .col-res>.pane-panel:not(.mini){display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,.5fr);grid-template-rows:auto auto 1fr;align-items:start}
+  .col-res>.pane-panel:not(.mini)>.box-h{grid-column:1/-1}
+  .col-res>.pane-panel:not(.mini)>.pp-body{grid-column:1;grid-row:2}
+  .col-res>.pane-panel:not(.mini)>.legend{grid-column:1;grid-row:3;align-self:stretch;align-content:start}
+  .col-res>.pane-panel:not(.mini)>.bd-fold{grid-column:2;grid-row:2/4;align-self:stretch;padding:var(--s-1) var(--s-3) var(--s-3);border-left:1px solid var(--line-soft)}
+  .col-res>.pane-panel:not(.mini) .bd-list{margin-top:0;border-top:0}
+  .col-res>.pane-panel:not(.mini) .bd-sub{white-space:normal}
+}
