@@ -182,6 +182,7 @@ export interface CfgN {
   house: boolean;
   sip: number;
   rz: number | null;
+  sn2?: boolean;
 }
 
 export interface LineResult {

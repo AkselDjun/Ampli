@@ -1,6 +1,6 @@
 import { problemReport } from '../core/problem';
 import type { ProblemEnv } from '../core/problem';
-import { APP_VERSION, NORMS_EDITION } from '../core/version';
+import { APP_VERSION, normsEdition } from '../core/version';
 import { readErrors } from '../store/errlog';
 import { lockEnabled } from '../store/vault';
 
@@ -23,7 +23,7 @@ async function storageInfo(): Promise<string> {
 export async function problemEnv(): Promise<ProblemEnv> {
   return {
     app: APP_VERSION,
-    norms: NORMS_EDITION,
+    norms: normsEdition(),
     agent: navigator.userAgent,
     lang: navigator.language,
     screen: window.innerWidth + '×' + window.innerHeight + ', ×' + Math.round(window.devicePixelRatio * 100) / 100,

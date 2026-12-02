@@ -1,6 +1,6 @@
 import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Row, Uzo } from './types';
-import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, INS_MIN_MOHM, rcdTripMs, IZ, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
+import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
@@ -10,7 +10,7 @@ import { houseCalc, houseTips } from './house';
 import { evNotes } from './ev';
 import { inPoles, spdName, spdType } from './protection';
 
-export function cfgN(c: Cfg): CfgN {
+export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
   return {
     supply: Number(c.supply) === 3 ? 3 : 1,
     method: c.method === 'open' ? 'open' : 'wall',
@@ -32,7 +32,8 @@ export function cfgN(c: Cfg): CfgN {
     grpCable: c.grpCable === 'frls' || c.grpCable === 'nym' ? (c.grpCable as InCable) : 'vvg',
     house: c.obj === 'house',
     sip: Math.min(500, Math.max(0, pn(c.sip, 0))),
-    rz: measOf(c.rz)
+    rz: measOf(c.rz),
+    sn2: at >= SN_CH2_AT
   };
 }
 
@@ -223,7 +224,8 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
       r.notes.push('Водонагреватель и приборы отопления подключают отдельной линией от квартирного щитка, без других приборов (СН 4.04.01-2019, п. 14.4).');
     }
     const big = heat.some(a => Math.max(0, pn(a.w, 0)) * (a.m !== undefined ? Math.max(0, pn(a.m, 0)) : 1) > HEAT_PLUG_KW * 1000);
-    (big ? r.notes : r.tips).push((big ? 'Прибор мощнее ' + HEAT_PLUG_KW + ' кВт: подключение неразъёмное, без вилки и розетки (СН 4.04.01-2019, п. 14.4). ' : '') + 'С ' + SN_CH2_DATE + ' по изменению № 2 к СН 4.04.01-2019 (п. 14.4) водонагреватели и приборы отопления любой мощности подключают неразъёмно, без вилки и розетки.');
+    if (c.sn2) r.notes.push('Водонагреватель и приборы отопления подключают неразъёмно, без вилки и розетки (СН 4.04.01-2019 с изм. № 2, п. 14.4).');
+    else (big ? r.notes : r.tips).push((big ? 'Прибор мощнее ' + HEAT_PLUG_KW + ' кВт: подключение неразъёмное, без вилки и розетки (СН 4.04.01-2019, п. 14.4). ' : '') + 'С ' + SN_CH2_DATE + ' по изменению № 2 к СН 4.04.01-2019 (п. 14.4) водонагреватели и приборы отопления любой мощности подключают неразъёмно, без вилки и розетки.');
   }
   return r;
 }
@@ -359,10 +361,10 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
   return { rows, uzos };
 }
 
-export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: FloorRoom[] } = {}): Calc {
+export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: FloorRoom[]; at?: number } = {}): Calc {
   const weak = ex.weak;
   const floor = (ex.floor ?? []).filter(r => floorCalc(r).ok);
-  const c = cfgN(cfg);
+  const c = cfgN(cfg, ex.at);
   const { rows, uzos } = planUzos(lines, c);
   if (c.house) rows.forEach(x => { if (!x.r.empty) houseTips(x.l, x.r.tips); });
   const sumInst = rows.reduce((s, x) => s + x.r.pInst, 0);
