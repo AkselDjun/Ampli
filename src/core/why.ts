@@ -49,7 +49,7 @@ export function whyRows(l: Line, r: LineResult, c: CfgN): WhyRow[] {
     else if (mS > sCur) cn = 'По току хватило бы ' + fs(sCur) + NB + 'мм², но выбран минимум ' + fs(mS) + NB + 'мм² (по ГОСТ 30331.15-2001, табл. 52J, достаточно 1,5 мм²; настройка в параметрах).';
     else cn = 'Наименьшее сечение, у которого допустимый ток с поправкой не меньше номинала автомата.';
     const iz = tbl[SECTIONS.indexOf(r.S as number)] * c.k;
-    rows.push({ title: 'Кабель', formula: cableName(r), note: 'Допустимый ток ' + fmt(iz, 1) + NB + 'А с поправкой ' + kk + ' (' + (c.method === 'wall' ? 'скрытая прокладка, способы 2 и 5A' : 'открытая прокладка, способы 4A и 11') + ' по табл. 52Н ГОСТ 30331.15). ' + cn });
+    rows.push({ title: 'Кабель', formula: cableName(r), note: 'Допустимый ток ' + fmt(iz, 1) + NB + 'А с поправкой ' + kk + ' (' + (c.method === 'wall' ? 'скрытая прокладка, способы 2 и 5A' : 'открытая прокладка, способы 4A и 11') + ', ПУЭ, табл. ' + (c.method === 'wall' ? '1.3.4 и 1.3.6, меньшее значение' : '1.3.6') + '). ' + cn });
     const dv = r.drop * U / 100;
     rows.push({
       title: 'Потеря напряжения',

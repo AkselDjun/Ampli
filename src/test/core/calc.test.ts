@@ -103,8 +103,8 @@ describe('three phase and method', () => {
     expect(run(pw(2000, 10, 'socket', { phase: '3' }), { supply: 3 }).three).toBe(false);
   });
   it('open method allows smaller section', () => {
-    expect(run(pw(5000, 5), { method: 'wall' }).S).toBe(4);
-    expect(run(pw(5000, 5), { method: 'open' }).S).toBe(2.5);
+    expect(run(pw(10000, 5), { method: 'wall', k: 1 }).S).toBe(10);
+    expect(run(pw(10000, 5), { method: 'open', k: 1 }).S).toBe(6);
   });
   it('minS norm allows 1.5 mm2 for sockets', () => {
     expect(run(pw(500, 5, 'socket')).S).toBe(2.5);
