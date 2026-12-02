@@ -12,7 +12,7 @@ import type { StageAct } from '../core/stage';
 import { whenLabel } from '../core/recent';
 import { HomeSum, PanelPane, RowPeek, StageBar } from './parts';
 import { MenuButton } from './MenuButton';
-import type { CheckFix } from './Checks';
+import type { CheckFix } from '../core/checks';
 import { lineChanges } from '../core/sent';
 import { BP, mediaMatches, useMedia } from './media';
 import { useNow } from './now';

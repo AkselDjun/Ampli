@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to deploy
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -15,6 +21,8 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.ref || github.sha }}
 
   deploy:
     needs: checks

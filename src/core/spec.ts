@@ -13,7 +13,9 @@ import type { AsmBus } from './assembly';
 export function buildSpec(a: Calc): SpecItem[] {
   const c = a.c;
   const items: SpecItem[] = [];
-  items.push({ name: 'Щиток на ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']), qty: '1 шт', note: 'с запасом 20 % свободных модулей', n: 1, unit: 'шт' });
+  const need = a.placed + Math.ceil(a.modSum * 0.2);
+  const boxes = a.fits ? 1 : Math.ceil(need / a.size);
+  items.push({ name: 'Щиток на ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']), qty: boxes + ' шт', note: a.fits ? 'с запасом 20 % свободных модулей' : 'аппараты не помещаются в один щиток: с запасом 20 % нужно ' + need + ' ' + plural(need, ['модуль', 'модуля', 'модулей']) + '; разделите на ' + boxes + ' ' + plural(boxes, ['щиток', 'щитка', 'щитков']) + ' или возьмите щиток больше', n: boxes, unit: 'шт' });
   if (a.inIn) items.push({ name: 'Вводной автомат ' + inName(c, a.inIn), qty: '1 шт', note: 'ток линии ввода ' + fmt(a.Itot, 0) + ' А', n: 1, unit: 'шт' });
   if (a.inIn && c.vr) {
     const vr = vrRating(a.inIn);

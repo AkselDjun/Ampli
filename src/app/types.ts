@@ -26,7 +26,7 @@ export const APP_SHEET = {
 export type AppSheet = typeof APP_SHEET[keyof typeof APP_SHEET];
 export type SheetId = AppSheet | null;
 export type SaveStatus = 'saved' | 'saving' | 'error' | 'conflict';
-export type HeaderCheckFix = 'phase3' | 'phase1' | 'net';
+export type { CheckFix as HeaderCheckFix } from '../core/checks';
 
 export interface SheetHint {
   text: string;

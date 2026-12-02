@@ -25,9 +25,7 @@ describe('App', () => {
     const n0 = rowsOf().length;
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
     await user.click(screen.getByRole('menuitem', { name: 'Освещение' }));
-    expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
     expect(rowsOf().length).toBe(n0 + 1);
-    await user.click(screen.getByRole('button', { name: 'Открыть' }));
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
     await user.click(screen.getByRole('button', { name: 'Копировать группу' }));
     expect(rowsOf().length).toBe(n0 + 2);

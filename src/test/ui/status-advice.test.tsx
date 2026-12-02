@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { calcAll } from '../../core/calc';
 import { sampleProject } from '../../core/project';
-import { checksOf, checksState } from '../../ui/Checks';
+import { checksOf, checksState } from '../../core/checks';
 import { wide } from './util';
 
 describe('advice without violations', () => {

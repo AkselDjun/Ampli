@@ -124,7 +124,10 @@ a.chip{color:var(--ink);text-decoration:none}
 
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;font-size:var(--t-base);z-index:var(--z-toast);gap:var(--s-3);padding:var(--s-2) var(--s-1-5) var(--s-2) var(--s-4);width:max-content;max-width:min(520px,calc(100vw - 32px));border-radius:var(--r-m);background:var(--toast);color:var(--toast-ink);box-shadow:var(--sh-2);line-height:1.35;animation:toast-in var(--dur-pop) var(--ease-pop);border:0;font-size:var(--t-sm);font-weight:500}
 .toast button{border:0;background:transparent;color:var(--accent-soft);font:inherit;font-weight:700;cursor:pointer;padding:var(--s-1-5)}
-@media (--narrow){.toast{bottom:calc(144px + env(safe-area-inset-bottom,0px))}}
+@media (--narrow){
+  .toast{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+  html:has(#app[data-view="edit"]):not(:has(.sheet:not([hidden]))) .toast,html:has(main :is(input,textarea,select):focus) .toast{top:calc(var(--s-1-5) + env(safe-area-inset-top,0px));bottom:auto;animation-name:toast-down}
+}
 @media (--desktop){.toast{bottom:24px}}
 
 @media (--upto-480){.seg span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;display:flex;align-items:center;justify-content:center;min-height:38px}}
@@ -170,6 +173,7 @@ input:hover:not(:focus),select:hover:not(:focus){border-color:var(--check-edge)}
 .toast .toast-x svg{width:16px;height:16px}
 .toast button:focus-visible{outline:2px solid var(--toast-link);outline-offset:1px}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toast-down{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 .hover-tip{position:fixed;left:0;top:0;z-index:var(--z-hint);max-width:min(280px,calc(100vw - 16px));padding:var(--s-1-5) var(--s-3);border-radius:var(--r-s);background:var(--disp-bg);color:var(--disp-ink);font-size:var(--t-xs);font-weight:500;line-height:1.35;box-shadow:var(--sh-2);overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 @media (--upto-440){

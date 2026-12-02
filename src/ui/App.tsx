@@ -26,7 +26,7 @@ import { SENT_STAGE, STAGES, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
 import type { FixAct } from '../core/fixes';
-import type { CheckFix } from './Checks';
+import type { CheckFix } from '../core/checks';
 import { onboardingPending } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
 import type { AppView, NavActions, ProjStart } from '../app/types';
@@ -132,7 +132,8 @@ export function App() {
   useBackClose(view !== APP_VIEW.GROUPS, goBack);
   const addGroup = useStable((t: LineType) => {
     dispatch({ t: 'addLine', type: t });
-    toast('Добавлена группа: ' + TYPES[t].label, mediaMatches(BP.desktop) ? {} : { label: 'Открыть', run: goEdit });
+    goEdit();
+    toast('Добавлена группа: ' + TYPES[t].label);
   });
   const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
   const onHotkey = useStable((e: KeyboardEvent) => {
@@ -183,6 +184,11 @@ export function App() {
   });
   const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'report' ? APP_SHEET.REPORT : APP_SHEET.WORK, x.tab));
   const fixLine = useStable((id: string, act: FixAct) => {
+    if (act.k === 'wet') {
+      dispatch({ t: 'lineWet', id, wet: true });
+      toastOk('Отмечено как мокрое');
+      return;
+    }
     if (act.k === 'len') dispatch({ t: 'lineField', id, field: 'len', value: act.len });
     else dispatch({ t: 'splitLine', id, mode: act.k });
     toastOk('Исправлено');

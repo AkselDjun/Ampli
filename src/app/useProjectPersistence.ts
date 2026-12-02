@@ -3,9 +3,10 @@ import type { Dispatch } from 'react';
 import type { Project } from '../core/types';
 import { referencedPhotoIds } from '../core/photos';
 import type { Action, State } from '../store/reducer';
-import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readProjects, saveBoot, saveStore, tabId, writeProjectsChecked } from '../store/storage';
+import { BOOT_KEY, REVISION_KEY, bootIdle, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readProjects, saveBoot, saveStore, tabId, writeProjectsChecked } from '../store/storage';
 import type { Boot } from '../store/storage';
 import { gcPhotos, photoKeys } from '../store/photos';
+import { VaultLocked, beforeLock, lockEnabled, vaultOpen, watchVault } from '../store/vault';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
 import { toast, toastBad, toastOk } from '../ui/toast';
 import { exportBackup } from '../ui/download';
@@ -33,6 +34,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
   const pendingWrite = useRef<Promise<void>>(Promise.resolve());
   const latest = useRef({ cur: state.cur, list: state.list });
   const dirty = useRef(false);
+  const held = useRef(false);
   const seq = useRef(0);
   const removed = useRef<Set<string> | null>(null);
   const removedIds = (): Set<string> => (removed.current ??= new Set(deletedIds()));
@@ -158,9 +160,26 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
         }
         d.prev = [];
         d.clear = clear;
+        if (error instanceof VaultLocked) {
+          held.current = true;
+          finish('error');
+          return;
+        }
         fallback();
       });
   });
+
+  useEffect(() => watchVault(() => {
+    if (!held.current || (lockEnabled() && !vaultOpen())) return;
+    held.current = false;
+    dirty.current = true;
+    flush();
+  }), [flush]);
+
+  useEffect(() => beforeLock(() => {
+    flush();
+    return Promise.all([pendingWrite.current, bootIdle()]);
+  }), [flush]);
 
   const shape = useRef('');
   useEffect(() => {
