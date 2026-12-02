@@ -1,15 +1,11 @@
 import type { Calc, SpecItem } from './types';
 import { fs } from './format';
+import { assembly, jumperS } from './assembly';
+
+export { jumperS };
 
 export const JUMPER_M = 0.5;
 export const FERRULE_SPARE = 1.2;
-
-export function jumperS(inIn: number | null): number {
-  if (!inIn || inIn <= 25) return 4;
-  if (inIn <= 40) return 6;
-  if (inIn <= 63) return 10;
-  return 16;
-}
 
 export function tubeD(cores: number, s: number): number {
   if (cores <= 3) {
@@ -29,6 +25,12 @@ export function ductSize(cores: number, s: number): string {
   return '40×25';
 }
 
+const FEED_OF: Record<string, string> = {
+  'Вводной автомат': 'вводного автомата',
+  'Реле напряжения': 'реле напряжения',
+  'Контактор ввода': 'контактора ввода'
+};
+
 const add = (m: Map<string, number>, k: string, v: number): void => {
   m.set(k, (m.get(k) ?? 0) + v);
 };
@@ -42,17 +44,14 @@ export function supplySpec(a: Calc): SpecItem[] {
   a.uzos.forEach(u => u.groups.forEach(g => under.add(g)));
   const direct = rows.filter(x => !under.has(a.rows.indexOf(x)));
   const combs = new Map<string, string[]>();
-  a.uzos.forEach(u => {
-    if (u.groups.length < 2) return;
-    const k = 'Шина соединительная (гребёнка) ' + (u.groups.some(g => a.rows[g]?.r.three) ? '3P' : '1P');
-    combs.set(k, [...(combs.get(k) ?? []), 'под УЗО ' + u.zone]);
-  });
-  if (direct.length >= 2) {
-    const rcbo = direct.some(x => x.r.rcbo);
-    const poles = c.supply === 3 ? (rcbo ? '4P' : '3P') : (rcbo ? '2P' : '1P');
-    const k = 'Шина соединительная (гребёнка) ' + poles;
-    combs.set(k, [...(combs.get(k) ?? []), 'питание групп от вводного автомата']);
-  }
+  const rails = assembly(a).rails;
+  const railsOf = new Map<string, number>();
+  rails.forEach(r => r.combs.forEach(cb => railsOf.set(cb.from, (railsOf.get(cb.from) ?? 0) + 1)));
+  rails.forEach(r => r.combs.forEach(cb => {
+    const k = 'Шина соединительная (гребёнка) ' + cb.poles;
+    const where = (cb.from.startsWith('УЗО') ? 'под ' + cb.from : 'питание групп от ' + (FEED_OF[cb.from] ?? cb.from)) + ((railsOf.get(cb.from) ?? 0) > 1 ? ', ряд ' + r.n : '');
+    combs.set(k, [...(combs.get(k) ?? []), where]);
+  }));
   combs.forEach((where, name) => items.push({ name, qty: where.length + ' шт', note: where.join('; ') + '; отрезать по числу аппаратов', n: where.length, unit: 'шт' }));
   const feeds = a.uzos.length + (direct.length ? 1 : 0) + (c.vr && a.inIn ? 1 : 0) + (c.spd && a.inIn ? 1 : 0);
   const ph = c.supply === 3 ? 3 : 1;

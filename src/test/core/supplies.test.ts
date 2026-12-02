@@ -43,7 +43,7 @@ describe('panel and route supplies', () => {
     const a = calcAll([sock('a'), sock('b'), light('c')], cfg({ prot: 'rcbo', vr: 'on', spd: 'on' }));
     const s = supplySpec(a);
     const comb = item(s, 'Шина соединительная (гребёнка) 2P');
-    expect(comb.note).toContain('вводного');
+    expect(comb.note).toContain('от реле напряжения');
     const brown = s.find(i => i.name.includes('коричневый'))!;
     expect(brown.n).toBe(Math.ceil(3 * 0.5));
     expect(s.find(i => i.name.includes('синий'))!.note).toBe('перемычки N');

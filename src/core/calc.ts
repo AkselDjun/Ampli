@@ -6,7 +6,7 @@ import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
 import type { FloorRoom } from './floor';
 import { floorCalc } from './floor';
-import { houseCalc, houseTips } from './house';
+import { houseCalc, houseDrop, houseTips } from './house';
 import { evNotes } from './ev';
 import { inPoles, spdName, spdType } from './protection';
 
@@ -52,6 +52,15 @@ export const appCos = (a: Appliance): number => {
   return MOTOR_RX.test(a.name) ? MOTOR_COS : 1;
 };
 export const appVA = (a: Appliance): number => appW(a) / appCos(a);
+
+function cosTips(live: Appliance[], tips: string[]): void {
+  live.forEach(a => {
+    const v = pn(a.cos, 0);
+    if (v > 0 && (v < 0.3 || v > 1)) tips.push('cos φ ' + fs(v) + ' у «' + (a.name.trim() || 'прибор') + '» вне диапазона 0,3–1: в расчёт взят ' + fs(appCos(a)) + '. Проверьте значение по паспорту прибора.');
+  });
+}
+
+export const phaseKey = (l: Line, three: boolean): Phase => (three ? '3' : l.phase === 'L2' || l.phase === 'L3' ? l.phase : 'L1');
 
 export function demand(apps: Appliance[]): { w: number; va: number } {
   const live = apps.filter(a => appW(a) > 0);
@@ -115,7 +124,10 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   const longMin = l.type === 'power' && live.some(a => LONG_RX.test(a.name)) ? LONG_MIN_IN : 0;
   const need = Math.max(I * c.margin, t.minIn, longMin);
   r.In = STD.find(x => x >= need) ?? null;
-  if (!r.In && I <= STD[STD.length - 1]) r.In = STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
+  if (!r.In && I <= STD[STD.length - 1]) {
+    r.In = STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
+    if (r.In && c.margin > 1) r.tips.push('Запас по автомату ×' + fs(c.margin) + ' не помещается в ряд до ' + STD[STD.length - 1] + ' А: автомат ' + t.curve + r.In + ' подобран по току группы без запаса. Разделите нагрузку, если запас нужен.');
+  }
   if (!r.In) {
     r.status = 'bad';
     r.notes.push('Ток линии больше 63 А. Разделите нагрузку на несколько групп.');
@@ -136,7 +148,8 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   while (dropAt(i) > lim && i < SECTIONS.length - 1) i++;
   const afterDrop = i;
   r.ikNeed = TRIP_MULT[t.curve] * r.In;
-  const kzOk = (k: number): boolean => len === 0 || shortCircuit(SECTIONS[k], len, c.zs) >= r.ikNeed;
+  const netShort = 230 / c.zs < r.ikNeed;
+  const kzOk = (k: number): boolean => len === 0 || netShort || shortCircuit(SECTIONS[k], len, c.zs) >= r.ikNeed;
   while (!kzOk(i) && i < SECTIONS.length - 1) i++;
   r.S = SECTIONS[i];
   r.drop = dropAt(i);
@@ -155,7 +168,10 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     r.status = 'warn';
     r.notes.push('Сечение увеличено до ' + fs(r.S) + ' мм², чтобы автомат отключил короткое замыкание за ' + fs(KZ_TIME) + ' с.' + (l.type !== 'power' && r.S > 4 ? ' Такой кабель не заходит в клеммы розеток и выключателей: сократите линию' + (t.curve === 'C' ? ' или возьмите автомат с кривой B' : '') + '.' : ''));
   }
-  if ((len > 0 || r.zsMeas !== null) && r.ik < r.ikNeed) {
+  if (netShort && r.ikSrc !== 'meas') {
+    r.status = 'bad';
+    r.notes.push('Петля сети ' + fmt(c.zs, 2) + ' Ом велика: даже у щитка ток короткого замыкания ' + fmt(230 / c.zs, 0) + ' А меньше ' + fmt(r.ikNeed, 0) + ' А, и более толстый кабель не поможет. Замерьте петлю на вводе; защиту от поражения здесь обеспечивает УЗО или дифавтомат, он обязателен. Возьмите автомат с кривой B или меньший номинал.');
+  } else if ((len > 0 || r.zsMeas !== null) && r.ik < r.ikNeed) {
     r.status = 'bad';
     r.notes.push(r.ikSrc === 'meas'
       ? 'По замеру петли ' + fmt(r.zsMeas as number, 2) + ' Ом ток короткого замыкания ' + fmt(r.ik, 0) + ' А меньше ' + fmt(r.ikNeed, 0) + ' А: автомат не обеспечит отключение за ' + fs(KZ_TIME) + ' с (ТКП 339-2022, п. 4.4.28.5).'
@@ -216,6 +232,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   }
   if (arcSkip) r.tips.push('УЗДП не ставится: трёхфазная линия, защита от дугового пробоя в расчёте только для однофазных групп.');
   evNotes(l, live, three, r);
+  cosTips(live, r.tips);
   const heat = live.filter(a => HEAT_RX.test(a.name));
   if (heat.length) {
     if (live.length > heat.length) {
@@ -331,7 +348,7 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
     const rs = idx.map(i => rows[i].r);
     const sumIn = rs.reduce((s, r) => s + (r.In as number), 0);
     const maxIn = rs.reduce((m, r) => Math.max(m, r.In as number), 0);
-    const phases = new Set(idx.map(i => lines[i].phase));
+    const phases = new Set(idx.map(i => phaseKey(lines[i], rows[i].r.three)));
     const four = c.supply === 3 && (rs.some(r => r.three) || phases.size > 1);
     const typeA = rs.some(r => r.rcdA);
     const need = Math.max(maxIn, sumIn);
@@ -436,7 +453,7 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
     title: 'Г' + (idx + 1) + ' ' + x.l.name,
     lid: x.l.id,
     zone: x.r.zone || undefined,
-    ph: c.supply === 3 ? (x.r.three ? '3' : x.l.phase) : undefined,
+    ph: c.supply === 3 ? phaseKey(x.l, x.r.three) : undefined,
     st: x.r.status
   });
   if (c.rcdMode) {
@@ -476,10 +493,12 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
     const mn = Math.min(...v);
     imb = mx > 0 ? (mx - mn) / mx * 100 : 0;
   }
+  const house = c.house ? houseCalc(c, rows, Itot, inIn) : null;
+  if (house) houseDrop(rows, house.sip);
   const issues = rows.filter(x => !x.r.empty && x.r.status !== 'ok').length;
   const hint3 = c.supply === 1 && P > SINGLE_INPUT_KW * 1000;
   const boxes = rows.filter(x => !x.r.empty && x.l.apps.some(a => appW(a) > 0 && appBr(a) > 0)).length;
-  return { c, rows, sumInst, P, Itot, ...(prio.on ? { prio: { p: prio.p, s: prio.s } } : {}), phases, imb, inIn, inS, devs, modSum, size, placed, fits, issues, inStep, hint3, uzos, boxes, ...(weakStarted(weak) ? { weak: weakCalc(weak) } : {}), ...(floor.length ? { floor } : {}), ...(c.house ? { house: houseCalc(c, rows, Itot, inIn) } : {}) };
+  return { c, rows, sumInst, P, Itot, ...(prio.on ? { prio: { p: prio.p, s: prio.s } } : {}), phases, imb, inIn, inS, devs, modSum, size, placed, fits, issues, inStep, hint3, uzos, boxes, ...(weakStarted(weak) ? { weak: weakCalc(weak) } : {}), ...(floor.length ? { floor } : {}), ...(house ? { house } : {}) };
 }
 
 export const PRIO_MOD = 2;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import type { SpecItem } from '../../core/types';
+import type { Calc, SpecItem } from '../../core/types';
+import { assembly } from '../../core/assembly';
 import { buildSpec } from '../../core/spec';
 import { cableName, protFull, uzoName } from '../../core/protection';
 import { passportInput, passportRows } from '../../core/passport';
@@ -86,6 +87,20 @@ describe('documents of one project agree with each other', () => {
   it('fits the panel modules into the panel that is bought', () => {
     expect(a.modSum).toBeLessThanOrEqual(a.size);
     expect(spec[0].name).toMatch(new RegExp('^Щиток на ' + a.size + ' '));
+  });
+
+  it('buys the same combs that the assembly sheet places, on one and three phases', () => {
+    const combsOf = (x: Calc): Map<string, number> => {
+      const m = new Map<string, number>();
+      assembly(x).rails.forEach(r => r.combs.forEach(cb => m.set('Шина соединительная (гребёнка) ' + cb.poles, (m.get('Шина соединительная (гребёнка) ' + cb.poles) ?? 0) + 1)));
+      return m;
+    };
+    const bought = (x: Calc): Map<string, number> => new Map(buildSpec(x).filter(i => i.name.startsWith('Шина соединительная')).map(i => [i.name, i.n ?? 0]));
+    const three = calc({ ...p, cfg: { ...p.cfg, supply: 3, prot: 'rcd' }, lines: p.lines.map((l, i) => (l.phase === '3' ? l : { ...l, phase: (['L1', 'L2', 'L3'] as const)[i % 3] })) });
+    for (const x of [a, three]) {
+      expect(combsOf(x).size).toBeGreaterThan(0);
+      expect(bought(x)).toEqual(combsOf(x));
+    }
   });
 
   it('counts the same cable in the spec, the hidden works act and the work estimate', () => {
