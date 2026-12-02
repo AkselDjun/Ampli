@@ -12,7 +12,7 @@ import { unitQty } from '../../core/labor';
 import { weakCalc } from '../../core/weak';
 import { ymd } from '../../core/format';
 import { assemble } from '../../core/rooms';
-import { checksOf } from '../../ui/Checks';
+import { checksOf } from '../../core/checks';
 import type { Cfg, Line, Room } from '../../core/types';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcbo', ...o });

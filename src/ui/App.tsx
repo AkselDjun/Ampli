@@ -26,7 +26,7 @@ import { SENT_STAGE, STAGES, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
 import type { FixAct } from '../core/fixes';
-import type { CheckFix } from './Checks';
+import type { CheckFix } from '../core/checks';
 import { onboardingPending } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
 import type { AppView, NavActions, ProjStart } from '../app/types';
