@@ -2,11 +2,11 @@ import { useState } from 'react';
 import type { FieldErr } from '../core/limits';
 import { Err, errAttrs } from './common';
 import { Button, Field } from './kit';
-import { WrongPassword, checkPassword, recoverVault, unlockVault } from '../store/vault';
+import { WrongPassword, recoverVault, unlockVault } from '../store/vault';
 
 const bad = (msg: string): FieldErr => ({ msg, hard: true });
 
-export function LockScreen({ onOpen, keepKey = false }: { onOpen: () => void | Promise<void>; keepKey?: boolean }) {
+export function LockScreen({ onOpen, other = false }: { onOpen: () => void | Promise<void>; other?: boolean }) {
   const [mode, setMode] = useState<'pass' | 'code'>('pass');
   const [pass, setPass] = useState('');
   const [code, setCode] = useState('');
@@ -28,9 +28,7 @@ export function LockScreen({ onOpen, keepKey = false }: { onOpen: () => void | P
   const open = () => run(async () => {
     if (!pass) return;
     try {
-      if (keepKey) {
-        if (!(await checkPassword(pass))) throw new WrongPassword();
-      } else await unlockVault(pass);
+      await unlockVault(pass);
     } catch (e) {
       if (e instanceof WrongPassword) {
         setErr({ field: 'lockPass', e: bad('Пароль не подходит. Проверьте раскладку и регистр') });
@@ -64,7 +62,7 @@ export function LockScreen({ onOpen, keepKey = false }: { onOpen: () => void | P
       {mode === 'pass' ? (
         <form className="lock-card" onSubmit={e => { e.preventDefault(); void open(); }}>
           <h1 id="lock-t">Ampli заблокирован</h1>
-          <p>Проекты, замеры и фото на этом устройстве зашифрованы. Введите пароль, чтобы продолжить.</p>
+          <p>{other ? 'Замок включили в другой вкладке. Введите пароль: несохранённые правки запишутся после входа.' : 'Проекты, замеры и фото на этом устройстве зашифрованы. Введите пароль, чтобы продолжить.'}</p>
           <Field id="lockPass" label="Пароль">
             <input id="lockPass" type="password" autoComplete="current-password" autoFocus maxLength={128} value={pass} onChange={e => { setPass(e.target.value); setErr(null); }} {...errAttrs(errOf('lockPass'), 'lockPassErr')} />
             <Err e={errOf('lockPass')} id="lockPassErr" />

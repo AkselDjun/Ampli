@@ -14,6 +14,7 @@ import { useMenuKeys, usePopLayer } from './menu';
 import { PhotoStrip } from './PhotoStrip';
 import { FixBar } from './FixBar';
 import { fixFor } from '../core/fixes';
+import { isWetRoom } from '../core/wet';
 import { cableName } from '../core/protection';
 import { ArmButton, Err, errAttrs } from './common';
 import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
@@ -152,10 +153,11 @@ export function Editor({
   const nMeas = (['zs', 'ins', 'leak', 'rcd'] as const).filter(k => String(l.meas?.[k] ?? '').trim() !== '').length;
   const nPhotos = photos.filter(ph => ph.line === l.id).length;
   const measSum = [nMeas ? nMeas + ' ' + plural(nMeas, ['замер', 'замера', 'замеров']) : '', nPhotos ? nPhotos + ' фото' : ''].filter(Boolean).join(', ');
-  const moreSum = [a.c.rcdMode ? '' : (l.zone?.trim() ?? ''), l.out ? 'на улице' : (l.type !== 'light' ? (l.wet ? 'особо опасные условия' : 'обычные условия') : ''), l.prio === 'p' ? 'приоритет реле' : (l.prio === 's' ? 'отключается реле приоритета' : '')].filter(Boolean).join(', ');
+  const moreCond = a.c.house || l.type !== 'light';
+  const condUp = moreCond && isWetRoom(l.zone);
+  const moreSum = [a.c.rcdMode ? '' : (l.zone?.trim() ?? ''), condUp ? '' : (l.out ? 'на улице' : (l.type !== 'light' ? (l.wet ? 'особо опасные условия' : 'обычные условия') : '')), l.prio === 'p' ? 'приоритет реле' : (l.prio === 's' ? 'отключается реле приоритета' : '')].filter(Boolean).join(', ');
   const moreZone = !a.c.rcdMode;
   const morePrio = l.type === 'power';
-  const moreCond = a.c.house || l.type !== 'light';
   const zones = Array.from(new Set([...a.rows.map(y => (y.l.zone ?? '').trim()).filter(Boolean), ...ZONES]));
   const hasBr = !!r && r.len > pn(l.len, 0);
   const showBr = brOn || l.apps.some(ap => pn(ap.br, 0) > 0);
@@ -187,6 +189,11 @@ export function Editor({
   const room = (l.zone ?? '').trim();
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
   const fxRow = fx && r && !r.empty ? whyRows(l, r, a.c).find(w => w.title === FX_TITLE[fx]) ?? null : null;
+  const cond = a.c.house ? (
+    <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.out ? 'out' : (l.wet ? 'wet' : 'dry')} items={[['dry', 'Обычные'], ['wet', 'Особо опасные'], ['out', 'На улице']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet', out: v === 'out' })} />
+  ) : (
+    <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.wet ? 'wet' : 'dry'} items={[['dry', 'Обычные'], ['wet', 'Вне помещения или особо опасные']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet' })} />
+  );
   const setLen = (v: number) => dispatch({ t: 'lineField', id: l.id, field: 'len', value: Math.max(0, Math.min(500, round2(v))) });
   return (
     <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы">
@@ -251,6 +258,11 @@ export function Editor({
                 bad={r.status === 'bad'}
                 onApply={() => {
                   if (!fix.act) return;
+                  if (fix.act.k === 'wet') {
+                    dispatch({ t: 'lineWet', id: l.id, wet: true });
+                    toastOk('Отмечено как мокрое');
+                    return;
+                  }
                   if (fix.act.k === 'len') dispatch({ t: 'lineField', id: l.id, field: 'len', value: fix.act.len });
                   else dispatch({ t: 'splitLine', id: l.id, mode: fix.act.k });
                   toastOk('Исправлено');
@@ -311,6 +323,7 @@ export function Editor({
             </datalist>
           </div>
         )}
+        {condUp && cond}
         {r && !r.empty && r.S ? (
           <div className="kvr ed-cab"><span className="lbl">Кабель</span><span className="mono">{cableName(r)}</span></div>
         ) : null}
@@ -469,7 +482,7 @@ export function Editor({
           )}
         </div>
         <div className="ed-sec ed-folds">
-        {(moreZone || morePrio || moreCond) && (
+        {(moreZone || morePrio || (moreCond && !condUp)) && (
           <div className="blk fold-in">
             <button className="why-t" type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
               <span>Дополнительно</span>
@@ -489,11 +502,7 @@ export function Editor({
               {morePrio && (
                 <ChoiceField<string> className="blk" name={'pr-' + l.id} label="Реле приоритета нагрузки" value={l.prio ?? ''} items={[['', 'Нет'], ['p', 'Приоритетная'], ['s', 'Отключается']]} onChange={v => dispatch({ t: 'prio', set: { [l.id]: v === 'p' || v === 's' ? v : '' } })} />
               )}
-              {a.c.house ? (
-                <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.out ? 'out' : (l.wet ? 'wet' : 'dry')} items={[['dry', 'Обычные'], ['wet', 'Особо опасные'], ['out', 'На улице']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet', out: v === 'out' })} />
-              ) : moreCond && (
-                <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.wet ? 'wet' : 'dry'} items={[['dry', 'Обычные'], ['wet', 'Вне помещения или особо опасные']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet' })} />
-              )}
+              {moreCond && !condUp && cond}
             </div>
           </div>
         )}

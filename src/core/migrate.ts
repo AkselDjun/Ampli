@@ -9,6 +9,12 @@ export function schemaOf(o: unknown): number {
   return typeof s === 'number' && Number.isInteger(s) && s >= 1 ? s : 1;
 }
 
+export class NewerSchema extends Error {
+  constructor() { super('newer schema'); }
+}
+
+export const isNewer = (o: unknown): boolean => schemaOf(o) > SCHEMA;
+
 function v1to2(p: Raw): Raw {
   if (!Array.isArray(p.lines)) return p;
   const rcd = isRaw(p.cfg) && p.cfg.prot === 'rcd';

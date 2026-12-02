@@ -1,7 +1,7 @@
 import type { Project } from '../core/types';
 import { normProject, sampleProject } from '../core/project';
 import { SCHEMA, needsMigration } from '../core/migrate';
-import { isSealedRecord, lockEnabled, openJson, openText, sealJson, sealText, vaultOpen } from './vault';
+import { VaultLocked, isSealedRecord, lockEnabled, openJson, openText, sealJson, sealText, vaultOpen } from './vault';
 
 export { SCHEMA };
 
@@ -143,6 +143,8 @@ export function sealBoot(rec: BootRecord): Promise<void> {
   return bootChain;
 }
 
+export const bootIdle = (): Promise<void> => bootChain;
+
 export function saveBoot(cur: Project, order: string[]): boolean {
   try {
     const rec: BootRecord = { schema: SCHEMA, cur: cur.id, order, project: cur };
@@ -259,7 +261,7 @@ export async function readProjects(): Promise<Project[]> {
 export async function writeProjects(put: Project[], del: string[], clear = false): Promise<void> {
   if (!put.length && !del.length && !clear) return;
   const lock = lockEnabled();
-  if (lock && !vaultOpen()) throw new Error('vault locked');
+  if (lock && !vaultOpen()) throw new VaultLocked();
   const recs = lock ? await Promise.all(put.map(p => sealJson(p, 'p:' + p.id))) : put;
   const t = await tx('readwrite');
   const s = t.objectStore(STORE);

@@ -11,15 +11,41 @@ const PUE_134_COPPER = {
   threeInPipe: [17, 25, 35, 42, 60, 80, 100, 125]
 };
 
-describe('ampacity table equals ПУЭ 1.3.4 for copper', () => {
+const PUE_136_COPPER_AIR = {
+  twoCore: [19, 27, 38, 50, 70, 90, 115, 140],
+  threeCore: [19, 25, 35, 42, 55, 75, 95, 120]
+};
+
+describe('ampacity table for copper cables by ПУЭ 1.3.4 and 1.3.6', () => {
   it('sections', () => expect(SECTIONS).toEqual(PUE_134_COPPER.sections));
-  it('open laying', () => {
-    expect(IZ.open[1]).toEqual(PUE_134_COPPER.open);
-    expect(IZ.open[3]).toEqual(PUE_134_COPPER.open);
+  it('open laying of two-core and three-core cables', () => {
+    expect(IZ.open[1]).toEqual(PUE_136_COPPER_AIR.twoCore);
+    expect(IZ.open[3]).toEqual(PUE_136_COPPER_AIR.threeCore);
   });
-  it('wires in a pipe', () => {
-    expect(IZ.wall[1]).toEqual(PUE_134_COPPER.twoInPipe);
-    expect(IZ.wall[3]).toEqual(PUE_134_COPPER.threeInPipe);
+  it('hidden laying takes the lower of wires in a pipe and a cable in air', () => {
+    expect(IZ.wall[1]).toEqual(PUE_134_COPPER.twoInPipe.map((v, k) => Math.min(v, PUE_136_COPPER_AIR.twoCore[k])));
+    expect(IZ.wall[3]).toEqual(PUE_134_COPPER.threeInPipe.map((v, k) => Math.min(v, PUE_136_COPPER_AIR.threeCore[k])));
+  });
+  it('single wire values are never used for a cable', () => {
+    SECTIONS.forEach((_s, k) => {
+      expect(IZ.open[1][k]).toBeLessThanOrEqual(PUE_134_COPPER.open[k]);
+      expect(IZ.open[3][k]).toBeLessThan(PUE_134_COPPER.open[k]);
+    });
+  });
+});
+
+describe('open laying picks the section by the cable table', () => {
+  it('4.4 kW power group gets 2.5 mm² for C20, not 1.5 mm²', () => {
+    const c = cfgN({ ...defaultCfg(), method: 'open', minS: 'norm' });
+    const r = calcLine(mkLine('Духовка', 'power', 10, [['Духовка', 4400, 1]]), c);
+    expect(r.In).toBe(20);
+    expect(r.S).toBe(2.5);
+  });
+  it('24 kW three-phase line gets 10 mm² for C40, not 6 mm²', () => {
+    const c = cfgN({ ...defaultCfg(), supply: 3, method: 'open', minS: 'norm' });
+    const r = calcLine(mkLine('Котёл', 'power', 10, [['Котёл', 24000, 1]], '3'), c);
+    expect(r.In).toBe(40);
+    expect(r.S).toBe(10);
   });
 });
 
