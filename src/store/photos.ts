@@ -1,4 +1,4 @@
-import { isSealedRecord, lockEnabled, openRecord, sealRecord, vaultOpen } from './vault';
+import { VaultLocked, isSealedRecord, lockEnabled, openRecord, sealRecord, vaultOpen } from './vault';
 import type { SealedRecord } from './vault';
 
 const DB_NAME = 'ampli-photos';
@@ -12,7 +12,7 @@ interface Rec {
 
 export async function toRec(id: string, type: string, data: ArrayBuffer): Promise<Rec> {
   if (!lockEnabled()) return { type, data };
-  if (!vaultOpen()) throw new Error('vault locked');
+  if (!vaultOpen()) throw new VaultLocked();
   return { type, sealed: await sealRecord(new Uint8Array(data), 'f:' + id) };
 }
 

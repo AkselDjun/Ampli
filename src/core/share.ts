@@ -2,6 +2,7 @@ import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import type { Project } from './types';
 import { normWork } from './labor';
 import { normProject } from './project';
+import { NewerSchema, SCHEMA, isNewer } from './migrate';
 import { ESTIMATE_PREFIX, OWNER_PREFIX, SHARE_PREFIX, LOCKED_VERSION, normMarkup } from './links';
 import { openBytes, sealBytes } from './crypto';
 import type { EstimateShare } from './links';
@@ -27,6 +28,7 @@ const unb64 = (t: string): Uint8Array => {
 };
 
 const slimProject = (p: Project) => ({
+  schema: SCHEMA,
   name: p.name,
   updated: p.updated,
   address: p.address,
@@ -62,12 +64,21 @@ export function packProject(p: Project): string {
   return packJson(slimProject(p));
 }
 
+const newerGuard = (o: unknown): unknown => {
+  if (isNewer(o)) throw new NewerSchema();
+  return o;
+};
+
+const passNewer = (e: unknown): null => {
+  if (e instanceof NewerSchema) throw e;
+  return null;
+};
+
 export function unpackProject(text: string): Project | null {
   try {
-    return normProject(unpackJson(text));
+    return normProject(newerGuard(unpackJson(text)));
   } catch (e) {
-    void e;
-    return null;
+    return passNewer(e);
   }
 }
 
@@ -102,10 +113,9 @@ export async function unlockProject(text: string, password: string): Promise<Pro
     return null;
   }
   try {
-    return normProject(inflateJson(plain));
+    return normProject(newerGuard(inflateJson(plain)));
   } catch (e) {
-    void e;
-    return null;
+    return passNewer(e);
   }
 }
 
@@ -129,7 +139,7 @@ export function packEstimate(e: EstimateShare): string {
 export function unpackEstimate(text: string): EstimateShare | null {
   try {
     const o = unpackJson(text) as Partial<Record<keyof EstimateShare, unknown>> | null;
-    const p = o ? normProject(o.p) : null;
+    const p = o ? normProject(newerGuard(o.p)) : null;
     if (!o || !p) return null;
     const tiers = normMarkup(o.tiers);
     return {
@@ -142,8 +152,7 @@ export function unpackEstimate(text: string): EstimateShare | null {
       ...(tiers ? { tiers } : {})
     };
   } catch (e) {
-    void e;
-    return null;
+    return passNewer(e);
   }
 }
 

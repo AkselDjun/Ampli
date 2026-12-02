@@ -4,7 +4,7 @@ import { fmt } from '../core/format';
 import { buildSpec } from '../core/spec';
 import { SHOPS, bestOffers, searchUrl, shopQuery } from '../core/shop';
 import type { Offer } from '../core/shop';
-import { MAX_FILE, parsePriceFile } from '../core/pricelist';
+import { MAX_FILE, PriceTooBig, parsePriceFile } from '../core/pricelist';
 import { MAX_LISTS, addList, loadLists, saveLists } from '../store/pricelists';
 import type { PriceList } from '../store/pricelists';
 import { useLib } from '../store/LibContext';
@@ -45,7 +45,14 @@ export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => 
       note('Не удалось прочитать файл', true);
       return;
     }
-    const parsed = parsePriceFile(f.name, buf);
+    let parsed: ReturnType<typeof parsePriceFile>;
+    try {
+      parsed = parsePriceFile(f.name, buf);
+    } catch (e) {
+      if (!(e instanceof PriceTooBig)) throw e;
+      note('Таблица прайса слишком большая: больше 256 колонок или 500 000 ячеек. Оставьте в файле только наименование и цену.', true);
+      return;
+    }
     if (!parsed) {
       note('В файле нет колонок «Наименование» и «Цена». Нужен CSV или Excel (.xlsx).', true);
       return;

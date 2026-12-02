@@ -29,6 +29,19 @@ export interface SealedRecord {
 }
 
 let key: CryptoKey | null = null;
+let keyRec = '';
+const watchers = new Set<() => void>();
+const flushers = new Set<() => Promise<unknown>>();
+
+export class VaultLocked extends Error {
+  constructor() { super('vault locked'); }
+}
+
+const setKey = (k: CryptoKey | null, rec = ''): void => {
+  key = k;
+  keyRec = k ? rec : '';
+  watchers.forEach(f => f());
+};
 
 const toB64 = (bytes: Uint8Array): string => {
   let s = '';
@@ -62,13 +75,31 @@ export const lockEnabled = (): boolean => {
 };
 export const lockPresent = (): boolean => lockMeta() !== null;
 export const vaultOpen = (): boolean => key !== null;
+export const keyMatches = (): boolean => key !== null && lockMeta()?.rec.data === keyRec;
 
 export function resetVault(): void {
   key = null;
+  keyRec = '';
 }
 
 export function forgetKey(): void {
-  key = null;
+  setKey(null);
+}
+
+export function watchVault(fn: () => void): () => void {
+  watchers.add(fn);
+  return () => { watchers.delete(fn); };
+}
+
+export function beforeLock(fn: () => Promise<unknown>): () => void {
+  flushers.add(fn);
+  return () => { flushers.delete(fn); };
+}
+
+export async function lockVault(): Promise<void> {
+  const k = key;
+  await Promise.all([...flushers].map(f => f().catch(() => undefined)));
+  if (key === k) forgetKey();
 }
 
 const importKey = (raw: Uint8Array<ArrayBuffer>): Promise<CryptoKey> => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
@@ -95,7 +126,7 @@ export async function createVault(password: string, code: string): Promise<LockM
   if (!password) throw new Error('empty password');
   const raw = crypto.getRandomValues(new Uint8Array(32));
   const meta: LockMeta = { v: 1, iter: SEAL_ITER, pass: await wrap(raw, password, SEAL_ITER), rec: await wrap(raw, normCode(code), RECOVERY_ITER) };
-  key = await importKey(raw);
+  setKey(await importKey(raw), meta.rec.data);
   raw.fill(0);
   return meta;
 }
@@ -109,7 +140,7 @@ export async function unlockVault(password: string): Promise<void> {
   const meta = lockMeta();
   if (!meta) throw new Error('no lock');
   const raw = await unwrap(meta.pass, password, meta.iter);
-  key = await importKey(raw);
+  setKey(await importKey(raw), meta.rec.data);
   raw.fill(0);
 }
 
@@ -131,7 +162,7 @@ export async function recoverVault(code: string, password: string): Promise<void
   if (!password) throw new Error('empty password');
   const raw = await unwrap(meta.rec, normCode(code), RECOVERY_ITER);
   saveLockMeta({ ...meta, iter: SEAL_ITER, pass: await wrap(raw, password, SEAL_ITER) });
-  key = await importKey(raw);
+  setKey(await importKey(raw), meta.rec.data);
   raw.fill(0);
 }
 
@@ -142,7 +173,7 @@ export function isSealedRecord(o: unknown): o is SealedRecord {
 const aad = (id: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(AAD_PREFIX + id);
 
 const need = (): CryptoKey => {
-  if (!key) throw new Error('vault locked');
+  if (!key) throw new VaultLocked();
   return key;
 };
 
