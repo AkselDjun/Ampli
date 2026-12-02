@@ -29,6 +29,7 @@ export const HEAT_PLUG_KW = 5;
 export const TYPE_A_RX = /стиральн|сушильн|посудомо|индукц|варочн|электроплит|кондицион|тепловой насос|электромобил|зарядная станц|wallbox/i;
 export const VR_STD = [40, 50, 63];
 export const SN_CH2_DATE = '07.12.2026';
+export const SN_CH2_AT = Date.UTC(2026, 11, 6, 21, 0);
 export const RCD_STD = [16, 25, 40, 63, 80, 100];
 export const RCD10_MAX_IN = 40;
 export const MOTOR_RX = /кондицион|тепловой насос|насос|компрессор/i;

@@ -39,7 +39,7 @@ import { Button, DataTable, Field, MoneyInput } from './kit';
 import { ChoiceField, Empty, SecTitle, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
-import { APP_VERSION, NORMS_EDITION } from '../core/version';
+import { APP_VERSION, normsEdition } from '../core/version';
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
@@ -174,7 +174,7 @@ export function ProjectsSheet({
   };
   const exportFile = async () => {
     try {
-      const plain = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: NORMS_EDITION, ...p }, null, 2);
+      const plain = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...p }, null, 2);
       const text = pass ? await seal(plain, pass, 'project') : plain;
       const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a');

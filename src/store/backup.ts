@@ -1,5 +1,5 @@
 import type { Project } from '../core/types';
-import { APP_VERSION, NORMS_EDITION } from '../core/version';
+import { APP_VERSION, normsEdition } from '../core/version';
 import { SCHEMA } from './storage';
 import { getPhoto, putPhotos } from './photos';
 import { referencedPhotoIds } from '../core/photos';
@@ -47,7 +47,7 @@ export function backupDue(list: Project[], now = Date.now()): boolean {
 }
 
 export function backupFile(list: Project[], now = Date.now()): { name: string; text: string } {
-  const data = { app: 'ampli', kind: 'backup', version: 1, schema: SCHEMA, appVersion: APP_VERSION, norms: NORMS_EDITION, created: now, list: own(list) };
+  const data = { app: 'ampli', kind: 'backup', version: 1, schema: SCHEMA, appVersion: APP_VERSION, norms: normsEdition(), created: now, list: own(list) };
   return { name: 'ampli-backup-' + new Date(now).toISOString().slice(0, 10) + '.json', text: JSON.stringify(data) };
 }
 

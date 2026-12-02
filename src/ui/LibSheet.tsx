@@ -7,7 +7,7 @@ import { toastBad, toastOk } from './toast';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
 import { Button, Field } from './kit';
-import { APP_VERSION, NORMS_CHECKED, NORMS_EDITION } from '../core/version';
+import { APP_VERSION, NORMS_CHECKED, normsEdition } from '../core/version';
 import { CHANGELOG_URL } from './release';
 import { SecTitle } from './fields';
 
@@ -80,7 +80,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
       <SecTitle id="themeT" tipLabel="О теме" tip="«Авто» следует настройке телефона или компьютера. Выбор хранится на этом устройстве.">Тема оформления</SecTitle>
       <Seg<Theme> name="theme" labelledBy="themeT" value={theme} onChange={setTheme} items={(Object.keys(THEME_LABEL) as Theme[]).map(k => [k, THEME_LABEL[k]])} />
       <h3 className="sec-t">О программе</h3>
-      <p className="muted">Ampli {APP_VERSION}. Нормы: {NORMS_EDITION}, сверено {NORMS_CHECKED}.</p>
+      <p className="muted">Ampli {APP_VERSION}. Нормы: {normsEdition()}, сверено {NORMS_CHECKED}.</p>
       <p><a className="link" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">Что нового</a></p>
       </TabPanel>
     </Sheet>
