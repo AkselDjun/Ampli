@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+});
+
+const clipped = (page: Page) =>
+  page.getByRole('complementary', { name: 'Итоги расчёта' }).evaluate(col =>
+    Array.from(col.querySelectorAll<HTMLElement>('.box'))
+      .filter(b => b.getClientRects().length > 0)
+      .map(b => ({ box: b.className, scroll: b.scrollHeight, client: b.clientHeight }))
+      .filter(b => b.scroll > b.client + 1)
+  );
+
+const openNetwork = async (page: Page) => {
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Параметры сети');
+  await page.keyboard.press('Enter');
+  return page.getByRole('dialog', { name: 'Параметры сети' });
+};
+
+const addPowerGroup = async (page: Page) => {
+  await page.getByRole('button', { name: 'Добавить группу' }).locator('visible=true').first().click();
+  await page.getByRole('menuitem', { name: 'Силовая' }).click();
+};
+
+for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
+  test(`правая колонка ${size.width}×${size.height} прокручивается и не обрезает щиток, итоги и проверки`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'три колонки только на компьютере');
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /^Группа \d+/ }).nth(8)).toBeVisible();
+    const col = page.getByRole('complementary', { name: 'Итоги расчёта' });
+    await expect(col.locator('.box').nth(2)).toBeVisible();
+    expect(await clipped(page)).toEqual([]);
+
+    const net = await openNetwork(page);
+    await net.getByRole('radio', { name: '3 фазы · 400 В' }).check();
+    await page.keyboard.press('Escape');
+    await expect(net).toBeHidden();
+    await expect(col.getByText(/4P/).first()).toBeVisible();
+    expect(await clipped(page)).toEqual([]);
+  });
+}
+
+test('группа в ванной получает совет об УЗО 10 мА по ТКП 339-2022 п. 4.3.18.5 и СН 4.04.01-2019 п. 16.3.13', async ({ page }) => {
+  await page.goto('/');
+  await addPowerGroup(page);
+  const ed = page.getByRole('region', { name: 'Редактор группы' });
+  await ed.getByRole('combobox', { name: 'Помещение для УЗО' }).fill('Санузел');
+  await ed.getByRole('searchbox', { name: 'Найти прибор' }).fill('Водонагреватель');
+  await ed.getByRole('button', { name: /Водонагреватель/ }).first().click();
+  await expect(ed.getByText(/УЗО «Санузел» 30 мА/)).toBeVisible();
+  const advice = ed.getByRole('note').filter({ hasText: 'Помещение похоже на мокрое: УЗО 10 мА' });
+  await expect(advice).toContainText('ТКП 339-2022 с изм. № 1, п. 4.3.18.5; СН 4.04.01-2019, п. 16.3.13');
+  await expect(ed.getByRole('radiogroup', { name: 'Условия' })).toBeVisible();
+  await expect(ed.getByRole('radio', { name: 'Обычные' })).toBeChecked();
+
+  await advice.getByRole('button', { name: 'Отметить как мокрое' }).click();
+  await expect(ed.getByText(/УЗО «Санузел» 10 мА/)).toBeVisible();
+  await expect(advice).toHaveCount(0);
+  await expect(ed.getByRole('radio', { name: 'Вне помещения или особо опасные' })).toBeChecked();
+});
+
+test('на телефоне новая группа открывается сразу, а сообщение не закрывает поля', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'телефон');
+  await page.goto('/');
+  await addPowerGroup(page);
+  const ed = page.getByRole('region', { name: 'Редактор группы' });
+  await expect(ed.getByRole('textbox', { name: 'Название группы' })).toHaveValue('Силовая');
+  const zone = page.getByRole('status').filter({ hasText: 'Добавлена группа: Силовая' });
+  const toast = zone.locator('> *').first();
+  await expect(toast).toBeVisible();
+  await expect(zone.getByRole('button', { name: 'Открыть' })).toHaveCount(0);
+  const t = await toast.boundingBox();
+  const fields = await ed.locator('input, select, textarea').evaluateAll(els =>
+    els.filter(e => e.getClientRects().length > 0).map(e => {
+      const r = e.getBoundingClientRect();
+      return { name: e.getAttribute('aria-label') ?? '', top: r.top, bottom: r.bottom };
+    })
+  );
+  expect(fields.filter(f => t && f.bottom > t.y && f.top < t.y + t.height)).toEqual([]);
+});

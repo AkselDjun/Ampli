@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 import { buildXlsx } from '../../core/export';
-import { decodeText, gridToOffers, MAX_FILE, parseCsv, parsePrice, parsePriceFile, parseXlsx } from '../../core/pricelist';
+import { decodeText, gridToOffers, MAX_CELLS, MAX_COLS, MAX_FILE, PriceTooBig, parseCsv, parsePrice, parsePriceFile, parseXlsx } from '../../core/pricelist';
 
 const buf = (s: string): ArrayBuffer => strToU8(s).buffer.slice(0) as ArrayBuffer;
 
@@ -85,6 +85,22 @@ describe('parseXlsx', () => {
       'xl/worksheets/sheet2.xml': strToU8('<worksheet><sheetData><row><c><v>2</v></c></row></sheetData></worksheet>')
     };
     expect(parseXlsx(zipSync(files).buffer.slice(0) as ArrayBuffer)).toEqual([['2']]);
+  });
+  const sheet = (rows: string) => zipSync({ 'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData>' + rows + '</sheetData></worksheet>') }).buffer.slice(0) as ArrayBuffer;
+  it('refuses a far column reference instead of building a huge row', () => {
+    const t = performance.now();
+    expect(() => parseXlsx(sheet('<row r="1"><c r="ZZZZZZ1" t="inlineStr"><is><t>Кабель</t></is></c></row>'))).toThrow(PriceTooBig);
+    expect(performance.now() - t).toBeLessThan(2000);
+    expect(MAX_COLS).toBe(256);
+    expect(parseXlsx(sheet('<row r="1"><c r="IV1"><v>7</v></c></row>'))?.[0]).toHaveLength(MAX_COLS);
+    expect(() => parseXlsx(sheet('<row r="1"><c r="IW1"><v>7</v></c></row>'))).toThrow(PriceTooBig);
+  });
+  it('refuses a sheet with too many cells in total', () => {
+    const row = '<row><c r="IV1"><v>1</v></c></row>';
+    const rows = Math.floor(MAX_CELLS / MAX_COLS) + 1;
+    expect(() => parseXlsx(sheet(row.repeat(rows)))).toThrow(PriceTooBig);
+    expect(() => parsePriceFile('p.xlsx', sheet(row.repeat(rows)))).toThrow(PriceTooBig);
+    expect(parseXlsx(sheet(row.repeat(rows - 1)))).toHaveLength(rows - 1);
   });
   it('returns null for broken or empty archives', () => {
     expect(parseXlsx(buf('не zip'))).toBeNull();

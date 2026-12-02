@@ -1,5 +1,6 @@
 import type { Calc } from './types';
-import { fmt, pn } from './format';
+import { fmt } from './format';
+import { appW } from './calc';
 import { inName, protName } from './protection';
 
 export interface PassItem {
@@ -44,7 +45,7 @@ export function passportRows(a: Calc): PassRow[] {
     const r = x.r;
     if (r.empty || !r.In) return;
     const items: PassItem[] = x.l.apps
-      .map(ap => ({ name: ap.name.trim(), watts: pn(ap.w, 0) * Math.max(1, pn(ap.n, 1)) }))
+      .map(ap => ({ name: ap.name.trim(), watts: appW(ap) }))
       .filter(it => it.name && it.watts > 0)
       .sort((p, q) => q.watts - p.watts);
     const u = r.three ? 400 * Math.sqrt(3) : 230;

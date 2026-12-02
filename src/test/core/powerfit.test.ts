@@ -8,7 +8,7 @@ import { newProject, normProject } from '../../core/project';
 import { packProject, unpackProject } from '../../core/share';
 import { assumptions } from '../../core/assumptions';
 import { cfgN } from '../../core/calc';
-import { checksOf } from '../../ui/Checks';
+import { checksOf } from '../../core/checks';
 import type { Cfg, Line, Project } from '../../core/types';
 
 const stove = (o: Partial<Line> = {}): Line => ({ ...mkLine('Плита', 'power', 8, [['Электроплита', 7000, 1]]), ...o });

@@ -4,6 +4,12 @@ import type { Offer } from './shop';
 export const MAX_ROWS = 5000;
 export const MAX_FILE = 5_000_000;
 export const MAX_UNZIP = 20_000_000;
+export const MAX_COLS = 256;
+export const MAX_CELLS = 500_000;
+
+export class PriceTooBig extends Error {
+  constructor() { super('price list too big'); }
+}
 
 export type Grid = string[][];
 
@@ -86,11 +92,13 @@ export function parseXlsx(buf: ArrayBuffer): Grid | null {
       ? Array.from(dom(files['xl/sharedStrings.xml']).getElementsByTagName('si')).map(textOf)
       : [];
     const grid: Grid = [];
+    let cells = 0;
     Array.from(dom(files[sheetName]).getElementsByTagName('row')).forEach(r => {
       const row: string[] = [];
       Array.from(r.getElementsByTagName('c')).forEach((c, i) => {
         const at = c.getAttribute('r');
         const col = at ? colIndex(at) : i;
+        if (col >= MAX_COLS) throw new PriceTooBig();
         const t = c.getAttribute('t');
         const v = c.getElementsByTagName('v')[0]?.textContent ?? '';
         let val = v;
@@ -98,12 +106,14 @@ export function parseXlsx(buf: ArrayBuffer): Grid | null {
         else if (t === 'inlineStr') val = textOf(c);
         row[col] = val;
       });
+      cells += row.length;
+      if (cells > MAX_CELLS) throw new PriceTooBig();
       for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = '';
       if (row.some(x => x.trim() !== '')) grid.push(row);
     });
     return grid;
   } catch (e) {
-    void e;
+    if (e instanceof PriceTooBig) throw e;
     return null;
   }
 }

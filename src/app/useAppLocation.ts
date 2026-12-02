@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import type { EstimateShare } from '../core/links';
 import { isLockedLink } from '../core/links';
+import { NewerSchema } from '../core/migrate';
 import { LINK_FAIL_TEXT, getCodec, loadCodec } from '../ui/linkCodec';
 import { toastBad } from '../ui/toast';
 import { useSheetStack } from './useSheetStack';
@@ -13,6 +14,7 @@ import type { AppSheet, SheetId, SheetNav } from './types';
 type Codec = NonNullable<ReturnType<typeof getCodec>>;
 
 export const BROKEN_LINK_TEXT = 'Ссылка повреждена или обрезана, её не удалось открыть. Попросите отправить её ещё раз.';
+export const NEWER_LINK_TEXT = 'Ссылка из более новой версии Ampli. Обновите страницу.';
 
 export interface LockedLink {
   kind: 'project' | 'owner';
@@ -32,13 +34,27 @@ const NONE: Opened = { incoming: null, owner: null, shared: null, locked: null }
 
 const lockedOf = (link: AppLink | undefined): LockedLink | null => (link && link.kind !== 'estimate' && isLockedLink(link.data) ? { kind: link.kind, data: link.data } : null);
 
-const unpack = (c: Codec, link: AppLink | undefined): Opened => {
+const unpackRaw = (c: Codec, link: AppLink | undefined): Opened => {
   if (!link) return NONE;
   const locked = lockedOf(link);
   if (locked) return { ...NONE, locked };
   if (link.kind === 'project') return { ...NONE, incoming: c.unpackProject(link.data) };
   if (link.kind === 'owner') return { ...NONE, owner: c.unpackProject(link.data) };
   return { ...NONE, shared: c.unpackEstimate(link.data) };
+};
+
+const unpackOr = (c: Codec, link: AppLink | undefined): Opened | 'newer' => {
+  try {
+    return unpackRaw(c, link);
+  } catch (e) {
+    if (e instanceof NewerSchema) return 'newer';
+    throw e;
+  }
+};
+
+const unpack = (c: Codec, link: AppLink | undefined): Opened => {
+  const o = unpackOr(c, link);
+  return o === 'newer' ? NONE : o;
 };
 
 const opened = (o: Opened): boolean => !!(o.incoming || o.owner || o.shared || o.locked);
@@ -98,10 +114,11 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   useEffect(() => {
     let live = true;
     const applyLink = (c: Codec, loc: AppLocation, full: boolean) => {
-      const next = unpack(c, loc.link);
+      const got = unpackOr(c, loc.link);
+      const next = got === 'newer' ? NONE : got;
       if (full) setLinks(prev => ({ incoming: loc.link?.kind === 'project' ? next.incoming : prev.incoming, owner: next.owner, shared: next.shared, locked: next.locked && prev.locked?.data === next.locked.data ? prev.locked : next.locked }));
       if (!loc.link || opened(next)) return;
-      toastBad(BROKEN_LINK_TEXT);
+      toastBad(got === 'newer' ? NEWER_LINK_TEXT : BROKEN_LINK_TEXT);
       clearLocation();
     };
     const handle = (loc: AppLocation, full: boolean) => {
@@ -146,17 +163,19 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   const unlock = useCallback(async (password: string): Promise<UnlockResult> => {
     if (!locked) return 'broken';
     let p: Project | null;
+    let newer = false;
     try {
       const c = await loadCodec();
       p = await c.unlockProject(locked.data, password);
     } catch (e) {
       if (e instanceof Error && e.message === 'wrong password') return 'wrong';
       p = null;
+      if (e instanceof NewerSchema) newer = true;
     }
     if (!p) {
       setLinks(prev => ({ ...prev, locked: null }));
       clearLocation();
-      toastBad(BROKEN_LINK_TEXT);
+      toastBad(newer ? NEWER_LINK_TEXT : BROKEN_LINK_TEXT);
       return 'broken';
     }
     const found = p;

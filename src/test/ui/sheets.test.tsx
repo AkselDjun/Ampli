@@ -212,9 +212,28 @@ describe('ProjectsSheet', () => {
     await importFile(d, '{bad');
     expect(status()).toContain('не похож');
     await importFile(d, JSON.stringify(5));
+    expect(status()).toContain('не похож');
+    await importFile(d, 'null');
+    expect(status()).toContain('не похож');
+    await importFile(d, JSON.stringify({ list: [] }));
     expect(status()).toContain('нет проекта');
     fireEvent.change(d.querySelector('input[type="file"]') as HTMLElement, { target: { files: [] } });
     expect(stored().order.length).toBeGreaterThan(3);
+  });
+
+  it('refuses a project or backup from a newer version of Ampli', async () => {
+    render(<App />);
+    const d = open('Проекты');
+    const before = stored().list.length;
+    await importFile(d, JSON.stringify({ schema: 99, name: 'Будущее', lines: [], cfg: {} }));
+    expect(toastText()).toBe('Файл из более новой версии Ampli. Обновите страницу');
+    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 3, name: 'Будущее', lines: [], cfg: {} }]));
+    expect(toastText()).toContain('более новой версии');
+    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 3, list: [{ name: 'X', cfg: {}, lines: [] }] }));
+    expect(toastText()).toContain('более новой версии');
+    await act(async () => { await new Promise(r => setTimeout(r, 450)); });
+    expect(stored().list).toHaveLength(before);
+    expect(document.body.textContent).not.toContain('Будущее');
   });
 
   it('rejects oversized and damaged backup files before changing projects', async () => {
