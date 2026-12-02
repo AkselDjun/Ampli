@@ -509,7 +509,7 @@ describe('Side folds', () => {
 });
 
 describe('App flows', () => {
-  it('adding through the menu on a narrow screen keeps the list and offers a toast', async () => {
+  it('adding through the menu on a narrow screen opens the new group right away', async () => {
     wide(false);
     const user = userEvent.setup();
     render(<App />);
@@ -517,11 +517,9 @@ describe('App flows', () => {
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
     await user.click(screen.getByRole('menuitem', { name: 'Силовая' }));
     expect(rowsOf().length).toBe(n0 + 1);
-    expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
-    expect(screen.getByRole('status')).toHaveTextContent('Добавлена группа: Силовая');
-    await user.click(screen.getByRole('button', { name: 'Открыть' }));
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
-    expect(document.querySelector('.toast')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Добавлена группа: Силовая');
+    expect(screen.queryByRole('button', { name: 'Открыть' })).toBeNull();
   });
   it('adding on a wide screen shows a toast without the open action', async () => {
     wide(true);
