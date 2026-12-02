@@ -171,3 +171,35 @@ describe('splitApps', () => {
     expect(sum(r?.move ?? [])).toBe(1100);
   });
 });
+
+describe('wet room advice', () => {
+  const ref = 'ТКП 339-2022 с изм. № 1, п. 4.3.18.5; СН 4.04.01-2019, п. 16.3.13';
+  it('offers to mark a group in a bathroom as wet so the RCD gets 10 mA', () => {
+    const l = line('power', 8, [ap('a', 2000, 1, 'Водонагреватель')], { zone: 'Ванная' });
+    const c = cfg();
+    expect(calcLine(l, c).ma).toBe(30);
+    const f = fix(l, c);
+    expect(f?.act).toEqual({ k: 'wet' });
+    expect(f?.label).toBe('Отметить как мокрое');
+    expect(f?.text).toContain('Помещение похоже на мокрое: УЗО 10 мА');
+    expect(f?.text).toContain(ref);
+    expect(calcLine({ ...l, wet: true }, c).ma).toBe(10);
+  });
+  it('stays quiet once the group is marked, outdoors, or in a dry room', () => {
+    expect(fix(line('power', 8, [ap('a', 2000, 1)], { zone: 'санузел', wet: true }))).toBeNull();
+    expect(fix(line('power', 8, [ap('a', 2000, 1)], { zone: 'Кухня' }))).toBeNull();
+    expect(fix(line('power', 8, [ap('a', 2000, 1)], {}))).toBeNull();
+  });
+  it('skips lighting in a flat, where the condition is not set for light groups', () => {
+    expect(fix(line('light', 8, [ap('a', 60, 2)], { zone: 'Ванная' }))).toBeNull();
+  });
+  it('lets a real violation come first', () => {
+    const l = line('power', 600, [ap('a', 3500, 1)], { zone: 'Душевая' });
+    expect(fix(l)?.act).toEqual({ k: 'len', len: expect.any(Number) });
+  });
+  it('skips groups without an RCD', () => {
+    const l = line('power', 8, [ap('a', 2000, 1)], { zone: 'Сауна' });
+    const r = { ...calcLine(l, cfg()), rcd: false, ma: 0 };
+    expect(fixFor(l, r, cfg())).toBeNull();
+  });
+});

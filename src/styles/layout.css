@@ -10,7 +10,7 @@
 
 @media (--above-tablet){
   .workspace{height:calc(100vh - var(--bar) - var(--tabs) - env(safe-area-inset-top,0px));height:calc(100dvh - var(--bar) - var(--tabs) - env(safe-area-inset-top,0px));display:grid;gap:var(--s-4);padding-block:var(--s-4) 0;grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}
-  .col-list,.main-col,.col-edit,.col-res{overflow-y:auto;min-height:0;scrollbar-width:thin;padding-bottom:var(--s-6)}
+  .col-list,.main-col,.col-edit,.col-res{overflow-y:auto;min-height:0;scrollbar-width:thin;padding-bottom:var(--s-6);grid-auto-rows:max-content}
   .col-res{display:none}
   #app[data-view="panel"] .col-list,#app[data-view="panel"] .col-edit{display:none}
   #app[data-view="panel"] .col-res{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(280px,400px);align-items:start;gap:var(--s-4)}

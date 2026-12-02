@@ -2,8 +2,11 @@ import type { CfgN, Line, LineResult } from './types';
 import { calcLine } from './calc';
 import { pn } from './format';
 import { LINE_MAX } from './limits';
+import { isWetRoom } from './wet';
 
-export type FixAct = { k: 'len'; len: number } | { k: 'largest' } | { k: 'half' };
+export const WET_REF = 'ТКП 339-2022 с изм. № 1, п. 4.3.18.5; СН 4.04.01-2019, п. 16.3.13';
+
+export type FixAct = { k: 'len'; len: number } | { k: 'largest' } | { k: 'half' } | { k: 'wet' };
 
 export interface Fix {
   text: string;
@@ -57,6 +60,9 @@ export function fixFor(l: Line, r: LineResult, c: CfgN): Fix | null {
     if (L !== null) return { text: 'Сократите линию до ' + L + ' м.', label: 'Сократить до ' + L + ' м', act: { k: 'len', len: L } };
     if (canSplit(l)) return { text: 'Линия слишком длинная для такой нагрузки: разделите её на две.', label: 'Разделить', act: { k: 'half' } };
     return { text: 'Линия слишком длинная для этой нагрузки: уменьшите длину или мощность.', label: null, act: null };
+  }
+  if (r.rcd && r.ma > 10 && !l.wet && !l.out && (c.house || l.type !== 'light') && isWetRoom(l.zone)) {
+    return { text: 'Помещение похоже на мокрое: УЗО 10 мА (' + WET_REF + '), а сейчас ' + r.ma + ' мА.', label: 'Отметить как мокрое', act: { k: 'wet' } };
   }
   if (l.type === 'socket' && r.In > 16 && canSplit(l)) {
     const big = [...l.apps].sort((x, y) => appPower(y) - appPower(x))[0];
