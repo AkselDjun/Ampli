@@ -1,7 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { Checks, checksOf } from '../../ui/Checks';
+import { Checks } from '../../ui/Checks';
+import { checksOf } from '../../core/checks';
 import { Sheet } from '../../ui/common';
 import { PACK_DEFAULT, PACK_KEY, loadPack } from '../../ui/pack';
 import { calcAll } from '../../core/calc';
@@ -48,7 +49,7 @@ describe('actionable checks', () => {
     const onFix = vi.fn();
     const { unmount } = render(<Checks a={a} onGroup={onGroup} onFix={onFix} />);
     fireEvent.click(screen.getByRole('button', { name: /^Проверки по нормам/ }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Открыть группу Г1' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Открыть группу 01' })[0]);
     expect(onGroup).toHaveBeenCalledWith(ls[0].id);
     unmount();
     render(<Checks a={calc([ls[1]], { supply: 3 })} onGroup={onGroup} onFix={onFix} />);

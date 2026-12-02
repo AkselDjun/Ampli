@@ -4,7 +4,7 @@ import { defaultCfg, mkLine, contentFor, tplLines } from '../../core/templates';
 import { houseChecks, houseSpec, pickSip, SIP_DROP_MAX } from '../../core/house';
 import { buildSpec } from '../../core/spec';
 import { assumptions } from '../../core/assumptions';
-import { checksOf } from '../../ui/Checks';
+import { checksOf } from '../../core/checks';
 import { cur, init, reducer } from '../../store/reducer';
 import { newProject } from '../../core/project';
 import type { Cfg, Line } from '../../core/types';

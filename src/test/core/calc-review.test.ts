@@ -6,7 +6,7 @@ import { normProject } from '../../core/project';
 import { assumptions } from '../../core/assumptions';
 import { cableName } from '../../core/protection';
 import { whyRows } from '../../core/why';
-import { checksOf, inputBySelectivity } from '../../ui/Checks';
+import { checksOf, inputBySelectivity } from '../../core/checks';
 import type { Cfg, Line } from '../../core/types';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcbo', ...o });
