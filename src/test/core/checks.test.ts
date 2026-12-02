@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
-import { checksOf, groupNo } from '../../core/checks';
+import { checksOf } from '../../core/checks';
+import { groupNo } from '../../core/format';
 import { allocAmps } from '../../core/powerfit';
 import { defaultCfg, mkLine } from '../../core/templates';
 

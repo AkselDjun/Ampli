@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import type { Calc } from '../core/types';
-import { checksOf, checksState, groupNo } from '../core/checks';
+import { checksOf, checksState } from '../core/checks';
+import { groupNo } from '../core/format';
 import type { CheckFix } from '../core/checks';
 import { IconAlert, IconDone } from './Icons';
 import { usePop } from './pop';

@@ -80,6 +80,7 @@
 .zone-h{margin:0;font-size:var(--t-xs);font-weight:400;background:var(--subtle);border-bottom:1px solid var(--line-soft)}
 .zone-h button{display:flex;align-items:center;gap:var(--s-2);width:100%;min-height:36px;padding:0 var(--s-3) 0 var(--s-2);border:0;background:none;color:var(--ink-2);font:inherit;text-align:left;cursor:pointer}
 .zone-h button:hover{background:var(--hover)}
+@media (--tablet){.zone-h button{min-height:var(--tap)}}
 .zone-h b{color:var(--ink);font-size:var(--t-sm);font-weight:600}
 .zone-h small{font-size:inherit}
 .zone-m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

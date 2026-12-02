@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { Fragment, Suspense, memo, useEffect, useRef, useState } from 'react';
 import type { Calc, CfgN, LineType, Project, Row } from '../core/types';
-import { NB, fmt, fs, plural } from '../core/format';
+import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
 import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconLan, IconNote, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
@@ -32,7 +32,7 @@ import { same } from './hold';
 const TYPE_IC: Record<LineType, JSX.Element> = { light: <IconBulb />, socket: <IconSocket />, power: <IconBolt /> };
 const ST_IC = { ok: <IconStOk />, warn: <IconStWarn />, bad: <IconStBad /> };
 
-export const no2 = (i: number): string => String(i + 1).padStart(2, '0');
+export const no2 = groupNo;
 
 function rowMeta(x: Row, three: boolean): string {
   const { l, r } = x;
@@ -260,7 +260,7 @@ export const GroupList = memo(function GroupList({
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
-      {!p.sample && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
+      {!p.sample && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
       {p.sample && (
         <div className="sample">
           Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её.{' '}

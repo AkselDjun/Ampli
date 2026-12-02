@@ -3,6 +3,7 @@ import '../styles/peek.css';
 import type { Note } from '../core/notes';
 import { peekOf } from '../core/peek';
 import { STATUS } from '../core/norms';
+import { groupNo } from '../core/format';
 
 export function RowPeek({ x, no, top, left, since, notes }: {
   x: Row;
@@ -17,7 +18,7 @@ export function RowPeek({ x, no, top, left, since, notes }: {
   return (
     <div className="peek" aria-hidden="true" style={{ top, left }}>
       <div className="peek-h">
-        <span className="no" data-t={x.l.type}>Г{no}</span>
+        <span className="no" data-t={x.l.type}>{groupNo(no - 1)}</span>
         <span className="peek-n">
           <b>{x.l.name || 'Без названия'}</b>
           <small>{(x.l.zone || 'Без помещения') + (x.r.empty ? '' : ' · ' + STATUS[x.r.status])}</small>

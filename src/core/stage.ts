@@ -1,3 +1,5 @@
+import { plural } from './format';
+
 export interface StageAct {
   label: string;
   sheet: 'report' | 'work';
@@ -15,7 +17,7 @@ export const STAGES: readonly Stage[] = [
   {
     name: 'Расчёт',
     sub: 'Группы, щиток, проверки',
-    next: 'Уберите нарушения и отправьте смету заказчику',
+    next: 'Отправьте смету заказчику',
     act: { label: 'Открыть смету', sheet: 'report', tab: 'estimate' }
   },
   {
@@ -52,3 +54,16 @@ export function normStage(v: unknown): number | undefined {
 }
 
 export const stageOf = (p: { stage?: number }): number => normStage(p.stage) ?? 0;
+
+export interface StageCtx {
+  live: number;
+  bad: number;
+}
+
+export function stageNext(n: number, ctx: StageCtx): { next: string; act?: StageAct } {
+  const st = STAGES[n] ?? STAGES[0];
+  if (st !== STAGES[0]) return { next: st.next, act: st.act };
+  if (!ctx.live) return { next: 'Впишите приборы в группы' };
+  if (ctx.bad) return { next: 'Исправьте ' + plural(ctx.bad, ['нарушение', 'нарушения', 'нарушения']) + ' в ' + ctx.bad + ' ' + plural(ctx.bad, ['группе', 'группах', 'группах']), act: st.act };
+  return { next: 'Нарушений нет: отправьте смету заказчику', act: st.act };
+}

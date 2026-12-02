@@ -52,7 +52,7 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
               <button type="button" className="net-sub" onClick={onNetwork} data-tour="network"><span className="vh">Параметры сети: </span><span className="mono">{net}</span><IconChev className="chev" /></button>
             </span>
           </nav>
-          {staged && <Suspense fallback={<span className="stg-pill stg-wait" aria-hidden="true" />}><StageBar pill n={stage} sentAt={p.sent ? whenLabel(p.sent.at, time) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
+          {staged && <Suspense fallback={<span className="stg-pill stg-wait" aria-hidden="true" />}><StageBar pill n={stage} ctx={{ live: calc.rows.filter(x => !x.r.empty).length, bad: calc.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, time) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
           <button type="button" className="net-chip mono" onClick={onNetwork} data-tip="Параметры сети"><span className="vh">Параметры сети: </span>{net}</button>
           <span className="grow" />
           <span className={'save-indicator' + (saveStatus === 'error' || saveStatus === 'conflict' ? ' bad' : '')} aria-live="polite"><IconTick wait={saveStatus === 'saving'} />{SAVE[saveStatus]}</span>
