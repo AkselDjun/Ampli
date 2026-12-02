@@ -35,14 +35,20 @@ export function LockSettings({ list, cur }: { list: Project[]; cur: string }) {
     if (pass !== again) return setErr({ field: 'lkAgain', e: bad('Пароли не совпадают') });
     setBusy(true);
     try {
-      const { enableLock } = await import('../store/lock');
-      await enableLock(pass, code, list, cur, order);
+      const { LockUnfinished, enableLock } = await import('../store/lock');
+      try {
+        await enableLock(pass, code, list, cur, order);
+      } catch (e) {
+        if (e instanceof LockUnfinished) toastBad('Замок не включился, часть данных ещё зашифрована. Не закрывайте страницу и нажмите «Включить замок» ещё раз');
+        else toastBad('Не удалось включить замок. Данные не зашифрованы, попробуйте ещё раз');
+        return;
+      }
       setOn(true);
       reset('idle');
       toastOk('Замок включён. Данные на устройстве зашифрованы');
     } catch (e) {
       void e;
-      toastBad('Не удалось включить замок. Данные остались как были');
+      toastBad('Не удалось включить замок. Данные не зашифрованы, попробуйте ещё раз');
     } finally {
       setBusy(false);
     }

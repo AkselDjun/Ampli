@@ -15,6 +15,7 @@ import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
 import { download, exportBackup } from './download';
 import { IconChev, IconDownload, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
+import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import type { ProjStart } from '../app/types';
 import { Assumptions } from './Assumptions';
@@ -202,6 +203,10 @@ export function ProjectsSheet({
       note('Файл не похож на проект Ampli', true);
       return;
     }
+    if (!o || typeof o !== 'object') {
+      note('Файл не похож на проект Ampli', true);
+      return;
+    }
     if (isSealed(o)) {
       setLocked(o);
       setUnlock('');
@@ -210,14 +215,18 @@ export function ProjectsSheet({
       return;
     }
     const list = (o as { list?: unknown }).list;
-    const restore = (o as { kind?: unknown } | null)?.kind === 'backup';
+    const restore = (o as { kind?: unknown }).kind === 'backup';
+    const arr: unknown[] = (Array.isArray(o) ? o : (Array.isArray(list) ? list : [o])).slice(0, MAX_PROJECTS);
+    if (isNewer(o) || arr.some(isNewer)) {
+      note('Файл из более новой версии Ampli. Обновите страницу', true);
+      return;
+    }
     if (restore) {
       try { validateBackup(o); } catch {
         note('Резервная копия повреждена или создана несовместимой версией', true);
         return;
       }
     }
-    const arr: unknown[] = (Array.isArray(o) ? o : (Array.isArray(list) ? list : [o])).slice(0, MAX_PROJECTS);
     const parsed = arr.map(x => { try { return normProject(x, restore); } catch (e) { void e; return null; } }).filter((x): x is Project => !!x);
     const have = new Set(state.list.map(x => x.id));
     const added = restore ? parsed.filter(x => !have.has(x.id)) : parsed;
