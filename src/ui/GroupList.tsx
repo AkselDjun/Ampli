@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import { Fragment, Suspense, memo, useEffect, useRef, useState } from 'react';
 import type { Calc, CfgN, LineType, Project, Row } from '../core/types';
+import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
@@ -153,7 +154,7 @@ export const GroupList = memo(function GroupList({
   a: Calc;
   sel: string | null;
   onSelect: (id: string) => void;
-  onAdd: (t: LineType) => void;
+  onAdd: (t: AddKind) => void;
   onOpenProj: () => void;
   onOpenNet: () => void;
   onOpenOld: () => void;

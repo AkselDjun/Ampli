@@ -7,6 +7,8 @@ import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS } from '../core/norms';
 import { balanceLines, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
+import { generalSockets } from '../core/gensock';
+import type { AddKind } from '../core/gensock';
 import { nid } from '../core/ids';
 import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project';
 import type { WorkKey } from '../core/labor';
@@ -34,7 +36,7 @@ export type MeasField = 'zs' | 'ins' | 'leak' | 'rcd';
 
 export type Action =
   | { t: 'select'; id: string }
-  | { t: 'addLine'; type: LineType }
+  | { t: 'addLine'; type: AddKind }
   | { t: 'delLine'; id: string }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
@@ -118,7 +120,7 @@ export function reducer(s: State, a: Action): State {
     case 'select':
       return { ...s, sel: a.id };
     case 'addLine': {
-      const nl = mkLine(TYPES[a.type].label, a.type, 15, []);
+      const nl = a.type === 'general' ? generalSockets() : mkLine(TYPES[a.type].label, a.type, 15, []);
       let next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
       next = { ...next, sel: nl.id };
       if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));

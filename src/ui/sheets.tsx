@@ -44,6 +44,7 @@ import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { isEvLine } from '../core/ev';
+import { hasSocketLoad } from '../core/gensock';
 
 export function NetSheet({
   open, onClose, p, dispatch, onOld, oldLabel
@@ -578,7 +579,7 @@ export function ReportSheet({
       </TabPanel>
       <TabPanel scope="rep" id="notes" cur={tab} lazy>
       <h3 className="sec-t">Допущения и источники</h3>
-      <Assumptions cfg={cfgN(p.cfg)} ev={p.lines.some(isEvLine)} uzo={p.lines.some(l => lineRcd(l, cfgN(p.cfg)))} />
+      <Assumptions cfg={cfgN(p.cfg)} ev={p.lines.some(isEvLine)} sock={hasSocketLoad(p.lines)} uzo={p.lines.some(l => lineRcd(l, cfgN(p.cfg)))} />
       <div className="foot">
         <p>Допустимые токи медных кабелей взяты из главы 1.3 ПУЭ, на которую ссылается ТКП 339-2022: при открытой прокладке табл. 1.3.6 для двух- и трёхжильных кабелей, при скрытой меньшее из табл. 1.3.4 и 1.3.6; трёхфазная группа считается по трёхжильному кабелю (п. 1.3.10). Значения умножены на поправку; прокладка по ГОСТ 30331.15. Групповые сети выполняются медными жилами, наименьшее сечение жилы 1,5 мм² (ГОСТ 30331.15-2001, табл. 52J).</p>
         <p>УЗО до 30 мА предусмотрены для розеток и светильников (ТКП 339-2022 с изм. № 1, п. 4.3.18.5) и по практике для мощных приборов, при расчётном токе больше 32 А до 100 мА (СН 4.04.01-2019, п. 16.3.13). Время отключения УЗО в протоколе сравнивается с табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Коэффициенты спроса и одновременности приняты по практике, их сверка с таблицами СН 4.04.01-2019 не выполнена.</p>

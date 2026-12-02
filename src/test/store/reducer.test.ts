@@ -41,6 +41,14 @@ describe('lines', () => {
     expect(selLine(s).apps).toEqual([]);
     expect(cur(s).sample).toBe(false);
   });
+  it('adds a general purpose socket group with sockets counted', () => {
+    const s = run(mk(), { t: 'addLine', type: 'general' });
+    expect(selLine(s).name).toBe('Розетки общего пользования');
+    expect(selLine(s).type).toBe('socket');
+    expect(selLine(s).sockets).toBe(6);
+    expect(selLine(s).perSocket).toBe(300);
+    expect(cur(s).sample).toBe(false);
+  });
   it('balances phases when adding on three phase', () => {
     const s = run(mk(3), { t: 'addLine', type: 'socket' });
     const phases = new Set(lines(s).map(l => l.phase));
