@@ -39,7 +39,6 @@ describe('report a problem', () => {
     expect(d.textContent).toContain('Сообщить о проблеме');
     expect(d.textContent).toContain('записано: 1 ошибка');
     fireEvent.change(d.querySelector('#problemNote') as HTMLTextAreaElement, { target: { value: 'Смета не открывается' } });
-    await waitFor(() => expect(d.querySelector('.problem-pre')?.textContent).toContain('Смета не открывается'));
     click(d, 'Скачать отчёт');
     await waitFor(() => expect(toastText()).toContain('Отчёт скачан'));
     const [text] = await blobs(create);

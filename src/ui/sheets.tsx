@@ -13,7 +13,7 @@ import { cableName, protName } from '../core/protection';
 import { reportText } from '../core/report';
 import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
 import { download, exportBackup } from './download';
-import { IconBook, IconChev, IconDownload, IconFolder, IconWire } from './Icons';
+import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconTrash, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
@@ -35,7 +35,7 @@ import { useLib } from '../store/LibContext';
 import { estimate } from '../core/spec';
 import { DrawingA3 } from './parts';
 import type { PrintMode } from './WorkSheet';
-import { Button, DataTable, Field, MoneyInput } from './kit';
+import { Button, DataTable, Field, IconButton, MoneyInput } from './kit';
 import { ChoiceField, Empty, SecTitle, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
@@ -118,6 +118,20 @@ export function NetSheet({
       </button>
     </Sheet>
   );
+}
+
+function PjDelete({ onRun }: { onRun: () => void }) {
+  const [armed, setArmed] = useState(false);
+  const t = useRef<number | undefined>(undefined);
+  const ok = useRef<HTMLButtonElement>(null);
+  useEffect(() => () => window.clearTimeout(t.current), []);
+  useEffect(() => {
+    if (armed) ok.current?.focus();
+  }, [armed]);
+  if (armed) {
+    return <Button ref={ok} size="sm" variant="danger" className="pj-del" onClick={() => { window.clearTimeout(t.current); setArmed(false); onRun(); }}>Точно удалить?</Button>;
+  }
+  return <IconButton className="pj-act" label="Удалить" tip="Удалить проект" onClick={() => { setArmed(true); t.current = window.setTimeout(() => setArmed(false), 3000); }}><IconTrash /></IconButton>;
 }
 
 export function ProjectsSheet({
@@ -289,8 +303,8 @@ export function ProjectsSheet({
                 <span className="pj-name">{x.name || 'Без названия'}</span>
                 <span className="pj-sub">{cur ? 'Открыт · ' : ''}{x.lines.length} {plural(x.lines.length, ['группа', 'группы', 'групп'])} · {dfmt(x.updated)}</span>
               </button>
-              <Button size="sm" onClick={() => { dispatch({ t: 'dupProject', id: x.id }); note('Копия создана'); }}>Копировать</Button>
-              <ArmButton size="sm" variant="danger" label="Удалить" armedLabel="Точно удалить?" onRun={() => { dispatch({ t: 'delProject', id: x.id }); toastOk('Проект удалён: ' + (x.name || 'Без названия')); }} />
+              <IconButton className="pj-act" label="Копировать" tip="Копировать проект" onClick={() => { dispatch({ t: 'dupProject', id: x.id }); note('Копия создана'); }}><IconCopy /></IconButton>
+              <PjDelete onRun={() => { dispatch({ t: 'delProject', id: x.id }); toastOk('Проект удалён: ' + (x.name || 'Без названия')); }} />
             </div>
           );
         })}

@@ -157,9 +157,8 @@ describe('ProjectsSheet', () => {
     expect(isOpen('Проекты')).toBe(false);
     expect(stored().cur).toBe(stored().order[0]);
     d = open('Проекты');
-    const del = d.querySelectorAll<HTMLElement>('.pj .btn.danger')[2];
-    fireEvent.click(del);
-    fireEvent.click(del);
+    fireEvent.click(d.querySelectorAll<HTMLElement>('.pj [aria-label="Удалить"]')[2]);
+    click(d, 'Точно удалить?');
     expect(stored().order.length).toBe(2);
   });
 

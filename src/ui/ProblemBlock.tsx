@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NOTE_MAX, problemReport } from '../core/problem';
-import type { ProblemEnv } from '../core/problem';
+import { useState } from 'react';
+import { NOTE_MAX } from '../core/problem';
 import { dfmt } from '../core/format';
 import { clearErrors, readErrors } from '../store/errlog';
 import { ArmButton } from './common';
@@ -8,7 +7,7 @@ import { download } from './download';
 import { SecTitle } from './fields';
 import { Button, Field, buttonClass } from './kit';
 import { IconDownload } from './Icons';
-import { canShareFile, problemEnv, problemFile, shareProblem } from './problem';
+import { canShareFile, problemFile, shareProblem } from './problem';
 import { SUPPORT_URL } from './release';
 import { toastBad, toastOk } from './toast';
 
@@ -23,16 +22,9 @@ const countText = (n: number): string => {
 export function ProblemBlock() {
   const [log, setLog] = useState(readErrors);
   const [note, setNote] = useState('');
-  const [env, setEnv] = useState<{ at: number; env: ProblemEnv } | null>(null);
   const [share] = useState(() => canShareFile('ampli.txt', 'Ampli'));
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void problemEnv().then(e => { if (live) setEnv({ at: Date.now(), env: e }); });
-    return () => { live = false; };
-  }, []);
   const last = log.length ? log.reduce((a, b) => (b.t > a.t ? b : a)) : null;
-  const preview = env ? problemReport(log, env.env, env.at, note) : '';
   const save = async () => {
     setBusy(true);
     try {
@@ -69,10 +61,6 @@ export function ProblemBlock() {
           <textarea id="problemNote" rows={3} maxLength={NOTE_MAX} value={note} onChange={e => setNote(e.target.value)} />
         </Field>
       </div>
-      <details className="problem-d">
-        <summary>Что увидит разработчик</summary>
-        <pre className="problem-pre" tabIndex={0} aria-label="Текст отчёта">{preview || 'Готовлю отчёт…'}</pre>
-      </details>
       <div className="data-row problem-act">
         {share && <Button disabled={busy} onClick={() => void send()}>Отправить отчёт</Button>}
         <Button disabled={busy} onClick={() => void save()}><IconDownload />Скачать отчёт</Button>
