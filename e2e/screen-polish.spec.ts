@@ -67,11 +67,11 @@ test.describe('wide desktop 1920 × 1080', () => {
     const name = page.locator('.pj-name');
     expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     const tab = (await page.getByRole('tablist', { name: 'Разделы отчёта' }).getByRole('tab').first().boundingBox())!;
-    const body = (await page.getByRole('button', { name: 'Excel' }).boundingBox())!;
+    const body = (await page.locator('#rep-tp-estimate .est-main').boundingBox())!;
     expect(Math.abs(tab.x + 10 - body.x)).toBeLessThanOrEqual(12);
-    const tot = (await page.locator('#rep-tp-estimate .tot').boundingBox())!;
-    const foot = (await page.locator('.sheet[data-kind=page]:not([hidden]) .sheet-foot').boundingBox())!;
-    expect(foot.y - (tot.y + tot.height)).toBeLessThanOrEqual(2);
+    const tot = page.locator('#rep-tp-estimate .est-sum .tot');
+    await expect(tot).toBeInViewport();
+    expect((await tot.boundingBox())!.x).toBeGreaterThan(body.x + body.width);
     await expect(page.locator('#rep-tp-estimate .tot-none')).toHaveCSS('font-family', /Ampli Sans/);
   });
 });

@@ -452,6 +452,7 @@ export function ReportSheet({
   const three = a.c.supply === 3;
   const { lib, dispatch: libDispatch } = useLib();
   const est = estimate(buildSpec(a), lib.prices);
+  const priced = est.rows.filter(r => r.sum !== null).length;
   const empty = !a.rows.some(x => x.r.In);
   const nBad = a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length;
   const nWarn = a.rows.filter(x => !x.r.empty && x.r.status === 'warn').length;
@@ -556,18 +557,38 @@ export function ReportSheet({
       <AssemblyView a={a} />
       </TabPanel>
       <TabPanel scope="rep" id="estimate" cur={tab} lazy>
-      <div className="copy-row">
-        <Button onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
-        <Button onClick={() => saveFile('csv')} data-tip="Смета в CSV"><IconDownload /> CSV</Button>
-        <Button onClick={onShop}>Где купить</Button>
+      <div className="est-grid">
+      <div className="est-side">
+        <section className="box wk-prog est-sum" aria-labelledby="est-sum-h">
+          <div className="wk-prog-h">
+            <h3 id="est-sum-h">Итог сметы</h3>
+            {est.rows.length > 0 && <span className={'pill ' + (priced === est.rows.length ? 'ok' : 'none')}>{priced === est.rows.length ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + est.rows.length}</span>}
+          </div>
+          {est.rows.length > 0 && (
+            <div className="meter" role="img" aria-label={'Цены заданы для ' + priced + ' из ' + est.rows.length + ' позиций'}>
+              <i className={priced === est.rows.length ? 'ok' : undefined} style={{ width: priced / est.rows.length * 100 + '%' }} />
+            </div>
+          )}
+          <Totals {...totals(a, p, lib.prices, lib.labor)} />
+          <div className="copy-row">
+            <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
+            <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV"><IconDownload /> CSV</Button>
+            <Button size="sm" onClick={onShop}>Где купить</Button>
+          </div>
+        </section>
+        <div className="est-more">
+          <TierSettings p={p} dispatch={dispatch} />
+          <ShareBlock p={p} kind="estimate" />
+        </div>
       </div>
-      {est.rows.length > 0 && est.rows.every(r => r.sum === null) && (
+      <div className="est-main">
+      {est.rows.length > 0 && priced === 0 && (
         <div className="sample est-hint">
           Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет, или{' '}
           <button className="link" type="button" onClick={onShop}>загрузите прайс магазина</button>.
         </div>
       )}
-      <h3 className="sec-t">Спецификация</h3>
+      <h3 className="sec-t">Спецификация · {est.rows.length}</h3>
       <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>} foot={(
         <tr>
           <td className="c-t" colSpan={3}>Материалы</td>
@@ -588,9 +609,8 @@ export function ReportSheet({
       </DataTable>
       {est.missing > 0 && Object.keys(lib.prices).length > 0 && <p className="muted">Для {est.missing} поз. цена или количество не заданы, они не входят в итог.</p>}
       <LaborTable p={p} a={a} dispatch={dispatch} />
-      <Totals {...totals(a, p, lib.prices, lib.labor)} />
-      <TierSettings p={p} dispatch={dispatch} />
-      <ShareBlock p={p} kind="estimate" />
+      </div>
+      </div>
       </TabPanel>
       <TabPanel scope="rep" id="notes" cur={tab} lazy>
       <h3 className="sec-t">Допущения и источники</h3>
