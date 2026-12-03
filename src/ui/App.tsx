@@ -49,6 +49,7 @@ export function App() {
   const [tourAtStart] = useState(() => boot.source === 'empty' && !readLocation().link && onboardingPending());
   const loc = useAppLocation({ bootSheet: !tourAtStart });
   const { sheet, setSheet, pushSheet, openSheet, tabOf, setTab, incoming, shared, owner } = loc;
+  const pk = state.cur;
   const wide = useMedia(BP.desktop);
   const beside = useMedia(BP.aboveTablet);
   const [whyOpen, setWhyOpen] = useState(false);
@@ -85,8 +86,12 @@ export function App() {
   if (viewOf !== state.cur) {
     setViewOf(state.cur);
     setView(APP_VIEW.GROUPS);
+    setWhyOpen(false);
+    setHot(null);
+    loc.resetTabs(sheet);
   }
   useEffect(() => {
+    scrollPos.current = 0;
     window.scrollTo(0, 0);
   }, [state.cur]);
 
@@ -241,8 +246,13 @@ export function App() {
     closePalette,
     onBlank
   });
+  const switchProject = useStable((id: string) => {
+    if (id === state.cur) return;
+    setSheet(null);
+    dispatch({ t: 'openProject', id });
+  });
   const nav: NavActions = useMemo(() => ({
-    project: (id: string) => dispatch({ t: 'openProject', id }),
+    project: switchProject,
     newProject: () => projectsAt('new'),
     projects: () => projectsAt('main'),
     share: () => projectsAt('share'),
@@ -255,7 +265,7 @@ export function App() {
     floor: openFloor,
     weak: openWeak,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [dispatch, projectsAt, setSheet, tour.startTour, openRooms, openOld, openFloor, openWeak]);
+  }), [switchProject, projectsAt, setSheet, tour.startTour, openRooms, openOld, openFloor, openWeak]);
   const { tourOpen, sheetNav } = tour;
   const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint });
   const tab = (v: AppView) => {
@@ -320,6 +330,7 @@ export function App() {
 
         <main className="workspace">
           <GroupList
+            key={pk}
             p={dp}
             a={da}
             sel={state.sel}
@@ -349,6 +360,7 @@ export function App() {
             {beside || view === APP_VIEW.EDITOR ? (
             <Suspense fallback={<section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы" />}>
             <Editor
+              key={pk}
               l={selected}
               idx={idx}
               a={a}
@@ -364,18 +376,18 @@ export function App() {
             <aside className="col col-res" aria-label="Итоги расчёта">
               {view === APP_VIEW.PANEL ? (
                 <Suspense fallback={null}>
-                  <PanelPane a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} />
+                  <PanelPane key={pk} a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} />
                   <div className="pp-side">
-                    <PanelSel a={da} sel={state.sel} onOpen={id => { dispatch({ t: 'select', id }); tab(APP_VIEW.GROUPS); }} />
-                    <Summary key="s-panel" a={da} solo onBalance={balance} />
+                    <PanelSel key={pk} a={da} sel={state.sel} onOpen={id => { dispatch({ t: 'select', id }); tab(APP_VIEW.GROUPS); }} />
+                    <Summary key={'s-panel-' + pk} a={da} solo onBalance={balance} />
                   </div>
                 </Suspense>
               ) : wide && (
                 <Suspense fallback={null}>
-                  <PanelPane mini a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMore={() => tab(APP_VIEW.PANEL)} />
-                  <SumBox a={da} onNet={openNet} />
-                  <ChecksBox a={da} onGroup={pick} onFix={onCheckFix} />
-                  <Summary key="s-side" a={da} onBalance={balance} />
+                  <PanelPane key={pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMore={() => tab(APP_VIEW.PANEL)} />
+                  <SumBox key={pk} a={da} onNet={openNet} />
+                  <ChecksBox key={pk} a={da} onGroup={pick} onFix={onCheckFix} />
+                  <Summary key={'s-side-' + pk} a={da} onBalance={balance} />
                 </Suspense>
               )}
             </aside>
@@ -383,20 +395,20 @@ export function App() {
         </main>
 
         <SheetNavContext.Provider value={sheetNav}>
-        <Hold open={sheet === APP_SHEET.NETWORK}><NetSheet open={sheet === APP_SHEET.NETWORK} onClose={closeSheet} p={p} dispatch={dispatch} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} /></Hold>
-        <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
+        <Hold open={sheet === APP_SHEET.NETWORK}><NetSheet key={pk} open={sheet === APP_SHEET.NETWORK} onClose={closeSheet} p={p} dispatch={dispatch} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} /></Hold>
+        <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} start={projStart} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onBlank={onBlank} onSample={onSample} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
-        <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
-        <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.REPORT}><ReportSheet open={sheet === APP_SHEET.REPORT} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} tab={tabOf(APP_SHEET.REPORT)} onTab={onRepTab} /></Hold>
+        <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
+        <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.REPORT}><ReportSheet key={pk} open={sheet === APP_SHEET.REPORT} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} tab={tabOf(APP_SHEET.REPORT)} onTab={onRepTab} /></Hold>
         <Hold open={pal} eager><Palette open={pal} onClose={closePalette} cmds={cmds} /></Hold>
-        <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} /></Hold>
+        <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} /></Hold>
         <Toaster />
         <HoverTips />
-        <Hold open={sheet === APP_SHEET.WORK}><WorkSheet open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} /></Hold>
+        <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} /></Hold>
         </SheetNavContext.Provider>
         {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
