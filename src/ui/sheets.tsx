@@ -1,8 +1,6 @@
 import type { JSX } from 'react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { Calc, Project } from '../core/types';
-import type { TplKey } from '../core/templates';
-import { TPL_LIST, TPL_NAME, contentFor } from '../core/templates';
 import { MAX_PROJECTS, cfgErr, fieldErr } from '../core/limits';
 import { cfgN, lineRcd } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
@@ -13,19 +11,20 @@ import { cableName, protName } from '../core/protection';
 import { reportText } from '../core/report';
 import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
 import { download, exportBackup } from './download';
-import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconPlan, IconTrash, IconWire } from './Icons';
+import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconSearch, IconTrash, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import type { ProjStart } from '../app/types';
 import { Assumptions } from './Assumptions';
-import { ArmButton, DoneFoot, Err, Seg, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
+import { ArmButton, DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
 import { Schematic } from './Schematic';
 import { toast, toastBad, toastOk } from './toast';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
 import { ShareBlock } from './ShareBlock';
 import { LockSettings } from './LockSettings';
+import { lockEnabled } from '../store/vault';
 import { AssemblyView } from './AssemblyView';
 import { ProblemBlock } from './ProblemBlock';
 import { LaborTable, Totals, totals } from './Labor';
@@ -83,7 +82,6 @@ export function NetSheet({
       <h3 className="sec-t net-sec">Кабель и защита</h3>
       <ChoiceField<string> name="met" label="Прокладка кабеля" tipLabel="О прокладке" tip="Скрытая: кабель в трубе в стене или кладке (способы 2 и 5A, табл. 52Н ГОСТ 30331.15). Открытая: в коробе или по поверхности (способы 4A и 11)." value={c.method} items={[['wall', 'Скрытая'], ['open', 'Открытая']]} onChange={set('method')} />
       <ChoiceField<string> name="prot" label="Защита групп по умолчанию" value={c.rcdMode ? 'rcd' : 'rcbo'} items={[['rcbo', 'Дифавтомат на группу'], ['rcd', 'УЗО на помещение + автоматы']]} onChange={set('prot')} tipLabel="О защите групп" tip="Дифавтомат на группу: при утечке отключится только одна группа, но щиток получится шире. УЗО на помещение: одно УЗО на помещение, за ним автоматы, у каждого УЗО своя шина N. Помещение указывается в карточке группы. В «Дополнительно» карточки любой группе можно поставить другую защиту, так УЗО и дифавтоматы стоят в одном щитке." />
-      <ChoiceField<string> name="afdd" label="УЗДП, защита от дугового пробоя" tipLabel="Об УЗДП" tip="Отключает линию при искрении в плохом контакте или повреждённом кабеле, которое автомат и УЗО не видят. Нормы РБ для квартир его не требуют: ставится по желанию, чаще на розетки спален и детских. Только для однофазных групп." value={c.afdd} items={[['off', 'Нет'], ['sock', 'На розетки'], ['all', 'На все группы']]} onChange={set('afdd')} />
       <fieldset className="net-opts">
         <legend className="lbl">Защита всего щитка</legend>
         <label>
@@ -95,6 +93,7 @@ export function NetSheet({
           <span><b>{c.house ? 'УЗИП тип 1+2' : 'УЗИП тип 2'}</b><small>{c.house ? 'Воздушный ввод: защита от грозовых импульсов с линии и перенапряжений в сети' : 'Защита техники от импульсных перенапряжений при грозе и переключениях в сети'}</small></span>
         </label>
       </fieldset>
+      <ChoiceField<string> name="afdd" label="УЗДП, защита от дугового пробоя" tipLabel="Об УЗДП" tip="Отключает линию при искрении в плохом контакте или повреждённом кабеле, которое автомат и УЗО не видят. Нормы РБ для квартир его не требуют: ставится по желанию, чаще на розетки спален и детских. Только для однофазных групп." value={c.afdd} items={[['off', 'Нет'], ['sock', 'На розетки'], ['all', 'На все группы']]} onChange={set('afdd')} />
       <details className="bd-help net-more">
         <summary>Для точного расчёта<small>{[IN_CABLE[c.inCable]].concat(c.grpCable !== 'vvg' ? ['группы ' + IN_CABLE[c.grpCable]] : []).concat([c.boxAuto ? 'коробки по прокладке' : 'коробки ' + BOX_NAME[c.box], 'петля сети ' + fmt(c.zs, 2) + ' Ом', 'одновременность ' + fs(c.ko), 'поправка на группировку ' + fs(c.k), c.safe ? 'сечение с запасом' : 'сечение по норме']).concat(c.margin > 1 ? ['запас по автомату ' + fs(c.margin)] : []).concat(c.feeder > 0 ? ['потеря до щитка ' + fs(c.feeder) + ' %'] : []).join(' · ')}</small></summary>
         <div className="net-more-b">
@@ -120,6 +119,8 @@ export function NetSheet({
   );
 }
 
+const PJ_FIND_FROM = 6;
+
 function PjDelete({ onRun }: { onRun: () => void }) {
   const [armed, setArmed] = useState(false);
   const t = useRef<number | undefined>(undefined);
@@ -135,7 +136,7 @@ function PjDelete({ onRun }: { onRun: () => void }) {
 }
 
 export function ProjectsSheet({
-  open, onClose, start = 'main', state, p, dispatch, onLib, onBlank, onSample, onPlan
+  open, onClose, start = 'main', state, p, dispatch, onLib, onNew, onBlank, onSample
 }: {
   open: boolean;
   onClose: () => void;
@@ -146,15 +147,12 @@ export function ProjectsSheet({
   onLib: () => void;
   onBlank: () => void;
   onSample: () => void;
-  onPlan: () => void;
+  onNew: () => void;
 }) {
-  const { lib, dispatch: libDispatch } = useLib();
-  const [tplOpen, setTplOpen] = useState(open && start === 'new');
-  const [offer, setOffer] = useState(false);
+  const { dispatch: libDispatch } = useLib();
   const [tab, setTab] = useState(open && start === 'share' ? 'share' : 'main');
-  const [elec, setElec] = useState(true);
+  const [find, setFind] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
   const [last, setLast] = useState(lastBackup);
   const [wasOpen, setWasOpen] = useState(open);
   const [pass, setPass] = useState('');
@@ -164,9 +162,8 @@ export function ProjectsSheet({
   const [busy, setBusy] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    setOffer(false);
+    setFind('');
     if (open) {
-      setTplOpen(start === 'new');
       setTab(start === 'share' ? 'share' : 'main');
       setLast(lastBackup());
     } else {
@@ -176,23 +173,7 @@ export function ProjectsSheet({
       setUnlockErr(null);
     }
   }
-  useEffect(() => {
-    if (!open || start !== 'new') return;
-    const t = window.setTimeout(() => document.getElementById('tpl')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0);
-    return () => window.clearTimeout(t);
-  }, [open, start]);
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
-  const create = (k: TplKey) => {
-    const nm = k === 'blank' ? 'Проект ' + (state.list.length + 1) : TPL_NAME[k];
-    dispatch({ t: 'addProject', content: contentFor(k, elec), name: nm });
-    setTplOpen(false);
-    setOffer(true);
-    note('Создан проект: ' + nm);
-    window.setTimeout(() => {
-      nameRef.current?.focus();
-      nameRef.current?.select();
-    }, 0);
-  };
   const exportFile = async () => {
     try {
       const plain = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...p }, null, 2);
@@ -289,17 +270,28 @@ export function ProjectsSheet({
     }
   };
   const n = state.list.length;
+  const q = find.trim().toLowerCase();
+  const shown = q ? state.list.filter(x => [x.name, x.address, x.client].some(v => (v || '').toLowerCase().includes(q))) : state.list;
   return (
     <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="panel" side="left" footer={tab === 'main' ? (
       <>
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
-        <Button variant="primary" aria-expanded={tplOpen} aria-controls="tpl" onClick={() => { setTplOpen(!tplOpen); if (!tplOpen) setTimeout(() => document.getElementById('tpl')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0); }}>+ Новый проект</Button>
+        <Button variant="primary" onClick={onNew}>+ Новый проект</Button>
       </>
     ) : <DoneFoot onDone={onClose} status="Пароль нигде не сохраняется" />} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
       <TabPanel scope="pj" id="main" cur={tab}>
-      <h3 className="sec-t">Все проекты</h3>
+      <div className="sec-row">
+        <h3 className="sec-t">Все проекты</h3>
+        <span className="muted">{n}</span>
+      </div>
+      {n > PJ_FIND_FROM && (
+        <div className="pj-find">
+          <IconSearch />
+          <input type="search" aria-label="Найти проект по названию, адресу или заказчику" placeholder="Название, адрес или заказчик" autoComplete="off" value={find} onChange={e => setFind(e.target.value)} />
+        </div>
+      )}
       <div className="pj-list">
-        {state.list.map(x => {
+        {shown.map(x => {
           const cur = x.id === state.cur;
           return (
             <div className={'pj' + (cur ? ' cur' : '')} key={x.id}>
@@ -312,69 +304,31 @@ export function ProjectsSheet({
             </div>
           );
         })}
+        {q && !shown.length && <p className="muted pj-none">Ничего не нашли. Проверьте написание или очистите поиск</p>}
       </div>
-      <div className="tpl" id="tpl" hidden={!tplOpen}>
-        <span className="lbl" id="l-stove">Плита</span>
-        <Seg<string> name="stove" labelledBy="l-stove" value={elec ? 'elec' : 'gas'} items={[['elec', 'Электрическая'], ['gas', 'Газовая']]} onChange={v => setElec(v === 'elec')} />
-        <span className="lbl">С чего начать</span>
-        <div className="tpl-grid">
-          {TPL_LIST.map(t => (
-            <button key={t.key} className="tpl-b" type="button" onClick={() => create(t.key)}>
-              <b>{t.title}</b>
-              <span>{t.sub}</span>
-            </button>
-          ))}
-        </div>
-        {lib.templates.length > 0 && (
-          <>
-            <span className="lbl">Мои шаблоны</span>
-            <div className="tpl-grid">
-              {lib.templates.map(t => (
-                <button key={t.id} className="tpl-b" type="button" onClick={() => {
-                  dispatch({ t: 'addProject', content: { sample: false, cfg: t.cfg, lines: t.lines, floor: t.floor, weak: t.weak }, name: t.name });
-                  setTplOpen(false);
-                  setOffer(true);
-                  note('Создан проект: ' + t.name);
-                }}>
-                  <b>{t.name}</b>
-                  <span>{t.lines.length} {plural(t.lines.length, ['группа', 'группы', 'групп'])}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-      <h3 className="sec-t">Текущий проект</h3>
+      <h3 className="sec-t">Открытый проект</h3>
       <div className="meta-grid">
-        <Field id="mName" label="Название" wide><input id="mName" ref={nameRef} type="text" autoComplete="off" maxLength={80} value={p.name} onChange={e => dispatch({ t: 'meta', field: 'name', value: e.target.value })} /></Field>
+        <Field id="mName" label="Название" wide><input id="mName" type="text" autoComplete="off" maxLength={80} value={p.name} onChange={e => dispatch({ t: 'meta', field: 'name', value: e.target.value })} /></Field>
         <Field id="mAddr" label="Объект, адрес" wide><input id="mAddr" type="text" autoComplete="off" maxLength={120} value={p.address} onChange={e => dispatch({ t: 'meta', field: 'address', value: e.target.value })} /></Field>
         <Field id="mClient" label="Заказчик"><input id="mClient" type="text" autoComplete="off" maxLength={80} value={p.client} onChange={e => dispatch({ t: 'meta', field: 'client', value: e.target.value })} /></Field>
         <Field id="mAuthor" label="Исполнитель"><input id="mAuthor" type="text" autoComplete="off" maxLength={80} value={p.author} onChange={e => dispatch({ t: 'meta', field: 'author', value: e.target.value })} /></Field>
       </div>
-      {offer && (
-        <section className="plan-offer" aria-labelledby="planOfferT">
-          <IconPlan />
-          <div className="plan-offer-t">
-            <b id="planOfferT">{p.cfg.obj === 'house' ? 'Есть план дома?' : 'Есть планировка квартиры?'}</b>
-            <span>Загрузите фото и коротко опишите, что нужно: помещения и группы соберутся сами. Можно и вручную, как обычно.</span>
+      <details className="bd-help pj-more">
+        <summary>Шаблон и замена групп<small>Сохранить как шаблон, загрузить пример, начать с нуля</small></summary>
+        <div className="pj-more-b">
+          <div className="data-row">
+            <Button onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
+            <Tip label="Что такое шаблон">Группы и параметры этого проекта станут заготовкой для новых проектов. Шаблоны лежат в «Моих данных».</Tip>
           </div>
-          <div className="plan-offer-a">
-            <Button onClick={() => { setOffer(false); onPlan(); }}>Загрузить планировку</Button>
-            <Button variant="ghost" onClick={() => setOffer(false)}>Заполню сам</Button>
+          <div className="pj-reset">
+            <span className="muted">Заменить группы и параметры сети этого проекта</span>
+            <div className="data-row">
+              <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={() => { onSample(); onClose(); }} />
+              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={() => { onBlank(); onClose(); }} />
+            </div>
           </div>
-        </section>
-      )}
-      <div className="data-row">
-        <Button onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
-        <Tip label="Что такое шаблон">Группы и параметры этого проекта станут заготовкой для новых проектов. Шаблоны лежат в «Моих данных».</Tip>
-      </div>
-      <div className="pj-reset">
-        <span className="muted">Заменить группы и параметры сети этого проекта</span>
-        <div className="data-row">
-          <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={() => { onSample(); onClose(); }} />
-          <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={() => { onBlank(); onClose(); }} />
         </div>
-      </div>
+      </details>
       </TabPanel>
       <TabPanel scope="pj" id="share" cur={tab}>
       <SecTitle tipLabel="Как перенести проект" tip="Ссылка и QR-код открывают этот проект на другом телефоне или компьютере. Файл подходит для архива и отправки почтой. С паролем проект шифруется, забытый пароль восстановить нельзя.">Перенести на другое устройство</SecTitle>
@@ -436,9 +390,15 @@ export function ProjectsSheet({
           } else note('Не удалось сохранить файл на этом устройстве', true);
         }); }}>Сохранить резервную копию</Button>
       </div>
-      <SecTitle tipLabel="Что делает замок" tip="Без замка данные хранятся в браузере в открытом виде. С замком их можно прочитать только после ввода пароля.">Замок на устройстве</SecTitle>
-      <LockSettings list={state.list} cur={state.cur} />
-      <ProblemBlock />
+      <h3 className="sec-t">Ещё</h3>
+      <details className="bd-help pj-more">
+        <summary>Замок на устройстве<small>{lockEnabled() ? 'Включён' : 'Пароль при запуске, проекты и фото зашифрованы'}</small></summary>
+        <div className="pj-more-b"><LockSettings list={state.list} cur={state.cur} /></div>
+      </details>
+      <details className="bd-help pj-more">
+        <summary>Сообщить о проблеме<small>Отчёт для разработчика без проектов и контактов</small></summary>
+        <div className="pj-more-b"><ProblemBlock bare /></div>
+      </details>
       <InstallBlock />
       <button className="netfold net-old" type="button" aria-label="Открыть мои данные" onClick={onLib}>
         <IconBook />

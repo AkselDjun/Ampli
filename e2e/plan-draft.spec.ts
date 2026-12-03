@@ -19,20 +19,20 @@ const quiet = async (page: Page) => {
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`черновик по планировке, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: после обычного создания проекта фото и описание заменяют группы шаблона, мокрые зоны отдельно (ТКП 339-2022)`, async ({ page }) => {
+  test(`новый проект по планировке, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: способ выбирается сразу, адрес сохраняется, мокрые зоны отдельно (ТКП 339-2022)`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
     await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
     await page.getByRole('menuitem', { name: /Новый проект/ }).click();
-    const pr = page.getByRole('dialog', { name: 'Проекты' });
+    const np = page.getByRole('dialog', { name: 'Новый проект' });
     await quiet(page);
-    await pr.getByRole('button', { name: /2-комнатная/ }).click();
-    await pr.getByLabel('Объект, адрес').fill('Минск, Притыцкого 101-45');
-    const offer = pr.getByRole('region', { name: 'Есть планировка квартиры?' });
-    await expect(offer).toBeVisible();
+    await expect(np.getByRole('radio', { name: /По планировке/ })).toBeChecked();
+    await expect(np.getByRole('radio', { name: /Вручную/ })).toBeVisible();
+    await np.getByLabel('Адрес квартиры').fill('Минск, Притыцкого 101-45');
     expect(await scan(page)).toEqual([]);
+    expect(await noSideScroll(page)).toBe(true);
     await quiet(page);
-    await offer.getByRole('button', { name: 'Загрузить планировку' }).click();
+    await np.getByRole('button', { name: 'Создать и добавить фото' }).click();
 
     const d = page.getByRole('dialog', { name: 'Черновик по планировке' });
     await expect(d).toBeVisible();
@@ -53,13 +53,36 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await scan(page)).toEqual([]);
     expect(await noSideScroll(page)).toBe(true);
     await quiet(page);
-    await d.getByRole('button', { name: 'Заменить группы' }).click();
-    await d.getByRole('button', { name: /Заменить \d+ групп/ }).click();
+    await d.getByRole('button', { name: 'Добавить группы' }).click();
 
     await expect(d).toBeHidden();
     await expect(page.getByText(/Группы собраны по планировке/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Минск, Притыцкого 101-45/ }).first()).toBeVisible();
   });
 }
+
+test('новый проект вручную: квартира по шаблону без окна планировки, пустой проект предлагает фото первым', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
+  await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+  let np = page.getByRole('dialog', { name: 'Новый проект' });
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /3-комнатная/ }).check();
+  await np.getByRole('button', { name: 'Создать проект' }).click();
+  await expect(np).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Черновик по планировке' })).toBeHidden();
+  await expect(page.getByText('Создан проект: 3-комнатная квартира')).toBeVisible();
+
+  await page.getByRole('button', { name: /3-комнатная квартира/ }).first().click();
+  await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+  np = page.getByRole('dialog', { name: 'Новый проект' });
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /Пустой проект/ }).check();
+  await quiet(page);
+  await np.getByRole('button', { name: 'Создать проект' }).click();
+  await page.getByRole('button', { name: /По фото планировки/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Черновик по планировке' })).toBeVisible();
+});
 
 const planImage = async (page: Page): Promise<Buffer> => {
   const p = await page.context().newPage();
@@ -89,11 +112,8 @@ test('фото планировки с подписями: помещения с
   await page.goto('/');
   await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
   await page.getByRole('menuitem', { name: /Новый проект/ }).click();
-  const pr = page.getByRole('dialog', { name: 'Проекты' });
   await quiet(page);
-  await pr.getByRole('button', { name: /Пустой/ }).click();
-  await quiet(page);
-  await pr.getByRole('region', { name: 'Есть планировка квартиры?' }).getByRole('button', { name: 'Загрузить планировку' }).click();
+  await page.getByRole('dialog', { name: 'Новый проект' }).getByRole('button', { name: 'Создать и добавить фото' }).click();
 
   const d = page.getByRole('dialog', { name: 'Черновик по планировке' });
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: await planImage(page) });

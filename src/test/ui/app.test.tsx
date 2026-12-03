@@ -187,7 +187,10 @@ describe('App', () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
     click(d, '+ Новый проект');
-    click(d, /Студия/);
+    const np = dlg('Новый проект');
+    fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
+    fireEvent.click(within(np).getByRole('radio', { name: /Студия/ }));
+    click(np, 'Создать проект');
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
     expect(toastText()).toContain('Создан проект');
   });

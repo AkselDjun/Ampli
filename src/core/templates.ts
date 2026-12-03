@@ -131,12 +131,35 @@ export function blank(): Content {
   return { sample: false, cfg: defaultCfg(), lines: [] };
 }
 
+const houseCfg = (): Cfg => ({ ...defaultCfg(), supply: 3, alloc: 15, zs: 0.8, obj: 'house', sip: 20, spd: 'on' });
+
 export function contentFor(k: TplKey, elec: boolean): Content {
   if (k === 'blank') return blank();
   if (k === 'house') {
-    const cfg: Cfg = { ...defaultCfg(), supply: 3, alloc: 15, zs: 0.8, obj: 'house', sip: 20, spd: 'on' };
     const ph: Phase[] = ['L1', 'L2', 'L3'];
-    return { sample: false, cfg, lines: tplLines(k, elec).map((l, i) => ({ ...l, phase: ph[i % 3] })) };
+    return { sample: false, cfg: houseCfg(), lines: tplLines(k, elec).map((l, i) => ({ ...l, phase: ph[i % 3] })) };
   }
   return { sample: false, cfg: defaultCfg(), lines: tplLines(k, elec) };
+}
+
+export interface Start {
+  house: boolean;
+  tpl: TplKey;
+  elec: boolean;
+}
+
+export function startTemplates(house: boolean): typeof TPL_LIST {
+  return TPL_LIST.filter(t => t.key === 'blank' || (t.key === 'house') === house);
+}
+
+export function startContent(s: Start): Content {
+  if (s.tpl === 'blank') return s.house ? { sample: false, cfg: houseCfg(), lines: [] } : blank();
+  return contentFor(s.house ? 'house' : s.tpl === 'house' ? 'k2' : s.tpl, s.elec);
+}
+
+export function startName(o: { name: string; address: string; house: boolean; tpl: TplKey; n: number }): string {
+  const own = o.name.trim() || o.address.trim();
+  if (own) return own;
+  if (o.house) return TPL_NAME.house;
+  return o.tpl === 'blank' ? 'Проект ' + (o.n + 1) : TPL_NAME[o.tpl];
 }

@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch } from 'react';
-import { blank } from '../core/templates';
-import { uniqName } from '../core/project';
 import type { Line } from '../core/types';
 import type { Action } from '../store/reducer';
-import { toast, toastOk } from '../ui/toast';
+import { toast } from '../ui/toast';
 import { useStable } from '../ui/hold';
 import { BP, mediaMatches } from '../ui/media';
 import type { TourFinish } from '../ui/Onboarding';
@@ -32,14 +30,13 @@ export interface TourDeps {
   nav: SheetNav;
   busy: boolean;
   lines: Line[];
-  names: string[];
   sample: boolean;
   dispatch: Dispatch<Action>;
   setSheet: (sheet: SheetId) => void;
   openSheet: (sheet: AppSheet, tab?: string) => void;
   setView: (view: AppView) => void;
   closePalette: () => void;
-  onBlank: () => void;
+  onOwn: () => void;
 }
 
 export interface TourApi {
@@ -54,7 +51,7 @@ export interface TourApi {
 }
 
 export function useTour(d: TourDeps): TourApi {
-  const { atStart, quiet, sheet, nav, busy, lines, names, sample, dispatch, setSheet, openSheet, setView, closePalette, onBlank } = d;
+  const { atStart, quiet, sheet, nav, busy, lines, sample, dispatch, setSheet, openSheet, setView, closePalette, onOwn } = d;
   const [tourOpen, setTourOpen] = useState(atStart);
   const [tourChapter, setTourChapter] = useState<TourChapter | undefined>(undefined);
   const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
@@ -106,10 +103,10 @@ export function useTour(d: TourDeps): TourApi {
     if (!sampleOpen || freshAsk || !sampleHintPending() || !mediaMatches(BP.tablet)) return;
     const t = window.setTimeout(() => {
       markSampleHint();
-      toast(SAMPLE_TEXT, { label: 'Начать с нуля', run: onBlank });
+      toast(SAMPLE_TEXT, { label: 'Создать свой', run: onOwn });
     }, 1200);
     return () => window.clearTimeout(t);
-  }, [sampleOpen, freshAsk, onBlank]);
+  }, [sampleOpen, freshAsk, onOwn]);
 
   const hintOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.REPORT));
   const sheetNav = useMemo(() => (hintOn && hintCh ? {
@@ -131,11 +128,7 @@ export function useTour(d: TourDeps): TourApi {
   }, [setSheet, setView]);
 
   const finishTour = useStable((choice: TourFinish) => {
-    if (choice !== 'create') return;
-    const name = uniqName(names, 'Мой объект');
-    dispatch({ t: 'addProject', content: blank(), name });
-    setSheet(APP_SHEET.ROOMS);
-    toastOk('Создан проект: ' + name);
+    if (choice === 'create') setSheet(APP_SHEET.NEW_PROJECT);
   });
 
   const startTour = useCallback(() => {

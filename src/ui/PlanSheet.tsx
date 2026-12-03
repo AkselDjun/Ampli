@@ -53,12 +53,13 @@ function DraftRow({ l, r, i }: { l: Line; r: LineResult; i: number }) {
 }
 
 export function PlanSheet({
-  open, onClose, p, dispatch
+  open, onClose, p, dispatch, gas = false
 }: {
   open: boolean;
   onClose: () => void;
   p: Project;
   dispatch: (a: Action) => void;
+  gas?: boolean;
 }) {
   const [step, setStep] = useState<Step>(0);
   const [text, setText] = useState('');
@@ -98,7 +99,7 @@ export function PlanSheet({
   const hint = readPlanText(note);
   const got = scan.st === 'done' ? scan.got : null;
   const counts = planCounts(house, { counts: { ...hint.counts, ...got?.counts }, touched });
-  const elec = !/газ/i.test(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
+  const elec = !gas && !/газ/i.test(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
   const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, counts, text: note, names: got?.names }) : null;
   const calc = draft ? calcAll(draft.content.lines, p.cfg) : null;
   const where = house ? 'дома' : 'квартиры';
@@ -242,7 +243,7 @@ export function PlanSheet({
           </section>
           <section className="plan-what" aria-labelledby={uid + 'wh'}>
             <h3 className="sec-t" id={uid + 'wh'}>Что нужно</h3>
-            <Field id={uid + 't'} label="Коротко о квартире и пожеланиях заказчика" hint="Пишите как в мессенджере. Строки вида «Кухня: кофемашина 1450» тоже подойдут">
+            <Field id={uid + 't'} label={'Коротко о ' + (house ? 'доме' : 'квартире') + ' и пожеланиях заказчика'} hint="Пишите как в мессенджере. Строки вида «Кухня: кофемашина 1450» тоже подойдут">
               <textarea id={uid + 't'} rows={4} maxLength={PLAN_NOTE_MAX} placeholder={house ? 'Два этажа, 4 комнаты, электрокотёл, бойлер, сауна, зарядка для электромобиля' : 'Трёшка, раздельный санузел, индукция и духовка, бойлер, тёплый пол в ванной, кондиционеры в спальнях'} value={text} onChange={e => setText(e.target.value)} />
             </Field>
             {hint.found.length > 0 && (

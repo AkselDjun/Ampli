@@ -21,7 +21,8 @@ export const APP_SHEET = {
   OLD_WIRING: 'old',
   FLOOR: 'floor',
   WEAK: 'weak',
-  PLAN: 'plan'
+  PLAN: 'plan',
+  NEW_PROJECT: 'new'
 } as const;
 
 export type AppSheet = typeof APP_SHEET[keyof typeof APP_SHEET];
@@ -87,4 +88,4 @@ export interface AppTabsProps {
   onReport: () => void;
 }
 
-export type ProjStart = 'main' | 'share' | 'new';
+export type ProjStart = 'main' | 'share';

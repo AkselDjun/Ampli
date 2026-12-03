@@ -53,7 +53,13 @@ export function OldSheet({ open, onClose, p, a, dispatch, onPrint }: { open: boo
   const bad = v.findings.filter(f => f.k === 'bad').length;
   const warn = v.findings.filter(f => f.k === 'warn').length;
   return (
-    <Sheet open={open} onClose={onClose} title="Старая проводка" kind="panel" footer={<DoneFoot onDone={onClose} status={v.label} />} tip="Обследование проводки перед ремонтом: что можно оставить, что заменить и что сделать с PE и УЗО. Выводы со ссылками на ТКП 339-2022, СН 4.04.01-2019, ПУЭ и ГОСТ 30331.15. Пометка «практика» означает совет без прямой нормы.">
+    <Sheet open={open} onClose={onClose} title="Старая проводка" kind="panel" footer={v.status === 'none' ? <DoneFoot onDone={onClose} status={v.label} /> : (
+      <>
+        <span className="foot-st" role="status">{v.label}</span>
+        <Button variant="ghost" onClick={onClose}>Готово</Button>
+        <Button variant="primary" onClick={() => onPrint('old')}>Печать заключения</Button>
+      </>
+    )} tip="Обследование проводки перед ремонтом: что можно оставить, что заменить и что сделать с PE и УЗО. Выводы со ссылками на ТКП 339-2022, СН 4.04.01-2019, ПУЭ и ГОСТ 30331.15. Пометка «практика» означает совет без прямой нормы.">
       <div className={'ow-head k-' + v.status}>
         <span className={'pill ' + pillK(v.status)}>{v.label}</span>
         <span className="muted">{v.status === 'none' ? 'Ответьте на вопросы ниже, вывод появится сразу' : [bad ? bad + ' ' + plural(bad, ['замечание', 'замечания', 'замечаний']) : '', warn ? warn + ' ' + plural(warn, ['условие', 'условия', 'условий']) : ''].filter(Boolean).join(', ') || 'Замечаний нет'}</span>
@@ -83,7 +89,6 @@ export function OldSheet({ open, onClose, p, a, dispatch, onPrint }: { open: boo
           <h3 className="sec-t">Вывод</h3>
           <Findings o={p.old} a={a} />
           <div className="copy-row">
-            <Button variant="primary" onClick={() => onPrint('old')}>Печать заключения</Button>
             <ArmButton label="Очистить ответы" onRun={() => { dispatch({ t: 'oldReset' }); toastOk('Ответы очищены'); }} />
           </div>
         </>

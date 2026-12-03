@@ -80,17 +80,16 @@ describe('first-run onboarding in the app', () => {
     expect(document.querySelector('.pj-name')).toHaveTextContent('Пример: двухкомнатная квартира');
   });
 
-  it('creates the first own project and opens the room quick start', async () => {
+  it('opens the new project window from the last step', async () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
     await start(user);
     for (let i = 0; i < TOTAL; i++) fireEvent.keyDown(tour(), { key: 'ArrowRight' });
-    await user.click(screen.getByRole('button', { name: 'Создать свой проект' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Готово, основное вы знаете' })).getByRole('button', { name: 'Создать свой проект' }));
     expect(screen.queryByRole('dialog', { name: 'Готово, основное вы знаете' })).toBeNull();
-    await waitFor(() => expect(document.querySelector('[data-tour-view="rooms"]')).toBeVisible());
-    expect(toastText()).toBe('Создан проект: Мой объект');
-    expect(document.querySelector('.pj-name')).toHaveTextContent('Мой объект');
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Новый проект' })).toBeVisible());
+    expect(screen.getByRole('radio', { name: /По планировке/ })).toBeChecked();
   });
 
   it('jumps straight into a chapter from the welcome screen', async () => {

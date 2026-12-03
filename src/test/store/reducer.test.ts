@@ -295,6 +295,10 @@ describe('replace and projects', () => {
     s = run(s, { t: 'addProject', content: { ...blank(), lines: [] }, name: 'Пустой' });
     expect(s.sel).toBeNull();
   });
+  it('keeps address and client from the new project form', () => {
+    const s = run(mk(), { t: 'addProject', content: blank(), name: 'Минск', address: 'Минск, Притыцкого 101-45', client: 'Иванов' });
+    expect([cur(s).name, cur(s).address, cur(s).client]).toEqual(['Минск', 'Минск, Притыцкого 101-45', 'Иванов']);
+  });
   it('duplicates projects after the source', () => {
     const a = sampleProject();
     const b = sampleProject();

@@ -13,8 +13,9 @@ const tools = () => within(screen.getByRole('navigation', { name: 'Раздел�
 const addProject = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(switcher());
   await user.click(screen.getByRole('menuitem', { name: /^Новый проект/ }));
-  await user.click(screen.getByRole('button', { name: /^Пустой проект/ }));
-  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('radio', { name: /^Вручную/ }));
+  await user.click(screen.getByRole('radio', { name: /^Пустой проект/ }));
+  await user.click(screen.getByRole('button', { name: 'Создать проект' }));
 };
 
 describe('навигация в шапке', () => {
@@ -36,18 +37,19 @@ describe('навигация в шапке', () => {
     expect(switcher()).toHaveFocus();
   });
 
-  it('«Новый проект» открывает шаблоны, «Все проекты» список', async () => {
+  it('«Новый проект» открывает окно создания с выбором способа, «Все проекты» список', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(switcher());
     await user.click(screen.getByRole('menuitem', { name: /^Новый проект/ }));
-    expect(isOpen('Проекты')).toBe(true);
-    expect(document.getElementById('tpl')).not.toHaveAttribute('hidden');
+    expect(isOpen('Новый проект')).toBe(true);
+    expect(screen.getByRole('radio', { name: /^По планировке/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Вручную/ })).not.toBeChecked();
     await user.keyboard('{Escape}');
     await user.click(switcher());
     await user.click(screen.getByRole('menuitem', { name: /^Все проекты/ }));
     expect(isOpen('Проекты')).toBe(true);
-    expect(document.getElementById('tpl')).toHaveAttribute('hidden');
+    expect(isOpen('Новый проект')).toBe(false);
     expect(screen.getByRole('tab', { name: 'Проекты' })).toHaveAttribute('aria-selected', 'true');
   });
 

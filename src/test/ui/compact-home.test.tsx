@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { AddMenu } from '../../ui/AddMenu';
 import { markSampleHint, sampleHintPending } from '../../features/onboarding/storage';
 import { currentToast } from '../../ui/toast';
-import { toastText } from './util';
+import { isOpen, toastText } from './util';
 
 const phone = () => {
   window.matchMedia = ((q: string) => ({
@@ -52,7 +52,7 @@ describe('sample hint on the phone', () => {
     expect(sampleHintPending()).toBe(false);
   });
 
-  it('shows the sample hint once and lets the user undo starting from scratch', () => {
+  it('shows the sample hint once and leads to the new project window', () => {
     vi.useFakeTimers();
     phone();
     render(<App />);
@@ -60,13 +60,10 @@ describe('sample hint on the phone', () => {
     expect(before).toBeGreaterThan(0);
     act(() => { vi.advanceTimersByTime(1300); });
     expect(toastText()).toContain('пример двухкомнатной квартиры');
-    expect(currentToast()?.label).toBe('Начать с нуля');
+    expect(currentToast()?.label).toBe('Создать свой');
     expect(sampleHintPending()).toBe(false);
     act(() => currentToast()?.run?.());
-    expect(rows()).toBe(0);
-    expect(toastText()).toBe('Проект очищен');
-    expect(currentToast()?.label).toBe('Отменить');
-    act(() => currentToast()?.run?.());
+    expect(isOpen('Новый проект')).toBe(true);
     expect(rows()).toBe(before);
   });
 

@@ -13,7 +13,8 @@ const openShare = async (page: Page) => {
   await page.getByRole('button', { name: 'Настройки и обучение' }).click();
   await page.getByRole('menuitem', { name: /^Обмен и резервные копии/ }).click();
   await sheet(page).getByRole('tab', { name: 'Обмен и данные' }).click();
-  await expect(sheet(page).getByRole('heading', { name: 'Сообщить о проблеме' })).toBeVisible();
+  await sheet(page).getByText(/^Сообщить о проблеме/).click();
+  await expect(sheet(page).getByRole('button', { name: 'Скачать отчёт' })).toBeVisible();
 };
 
 test('записывает сбой в журнал и отдаёт отчёт без данных заказчика', async ({ page }) => {

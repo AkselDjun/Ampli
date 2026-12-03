@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { plural } from '../core/format';
 import { useLib } from '../store/LibContext';
-import { ArmButton, DoneFoot, Seg, Sheet, TabPanel, Tabs, Tip } from './common';
+import { ArmButton, DoneFoot, Seg, Sheet, Tip } from './common';
 import { scaleLogo } from './logo';
 import { toastBad, toastOk } from './toast';
 import { THEME_LABEL, useTheme } from './theme';
@@ -14,13 +14,11 @@ import { SecTitle } from './fields';
 export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { lib, dispatch } = useLib();
   const file = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState('brand');
   const b = lib.brand;
   const nPrices = Object.keys(lib.prices).length;
   const [theme, setTheme] = useTheme();
   return (
-    <Sheet open={open} onClose={onClose} title="Мои данные" kind="panel" tip="Реквизиты, логотип, подпись, шаблоны и цены хранятся на этом устройстве и подставляются во все сметы и документы." footer={<DoneFoot onDone={onClose} status="Хранится на этом устройстве" />} bar={<Tabs scope="lib" label="Разделы данных" cur={tab} onChange={setTab} items={[{ id: 'brand', label: 'Реквизиты' }, { id: 'tpl', label: 'Шаблоны и цены' }, { id: 'view', label: 'Оформление' }]} />}>
-      <TabPanel scope="lib" id="brand" cur={tab}>
+    <Sheet open={open} onClose={onClose} title="Мои данные" kind="panel" tip="Реквизиты, логотип, подпись, шаблоны и цены хранятся на этом устройстве и подставляются во все сметы и документы." footer={<DoneFoot onDone={onClose} status="Хранится на этом устройстве" />}>
       <h3 className="sec-t">Реквизиты для отчёта<Tip>Печатаются в шапке отчёта, сметы, актов и паспорта. Хранятся только на этом устройстве и не уходят в ссылку на проект.</Tip></h3>
       <div className="meta-grid">
         <Field id="bCo" label="Организация или ФИО" wide><input id="bCo" type="text" maxLength={80} autoComplete="off" value={b.company} onChange={e => dispatch({ t: 'brand', field: 'company', value: e.target.value })} /></Field>
@@ -51,13 +49,12 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
         />
       </div>
 
-      </TabPanel>
-      <TabPanel scope="lib" id="tpl" cur={tab}>
+      <hr className="lib-hr" />
       <div className="sec-row">
         <h3 className="sec-t">Мои шаблоны</h3>
         <span className="muted">{lib.templates.length} {plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов'])}</span>
       </div>
-      {lib.templates.length === 0 && <p className="muted">Пока пусто. Сохраните текущий проект как шаблон в окне «Проекты», под карточкой проекта.</p>}
+      {lib.templates.length === 0 && <p className="muted">Пока пусто. Сохранить текущий проект как шаблон можно в «Проектах», раздел «Шаблон и замена групп».</p>}
       <div className="lib-list">
         {lib.templates.map(t => (
           <div className="lib-r" key={t.id}>
@@ -75,14 +72,12 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
       <div className="data-row">
         <ArmButton variant="ghost" label="Очистить все цены" armedLabel="Точно очистить?" disabled={nPrices === 0} onRun={() => { dispatch({ t: 'clearPrices' }); toastOk('Цены очищены'); }} />
       </div>
-      </TabPanel>
-      <TabPanel scope="lib" id="view" cur={tab}>
+      <hr className="lib-hr" />
       <SecTitle id="themeT" tipLabel="О теме" tip="«Авто» следует настройке телефона или компьютера. Выбор хранится на этом устройстве.">Тема оформления</SecTitle>
       <Seg<Theme> name="theme" labelledBy="themeT" value={theme} onChange={setTheme} items={(Object.keys(THEME_LABEL) as Theme[]).map(k => [k, THEME_LABEL[k]])} />
       <h3 className="sec-t">О программе</h3>
       <p className="muted">Ampli {APP_VERSION}. Нормы: {normsEdition()}, сверено {NORMS_CHECKED}.</p>
       <p><a className="link" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">Что нового</a></p>
-      </TabPanel>
     </Sheet>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { click, dlg, toastText } from './util';
 
@@ -12,8 +12,9 @@ describe('feedback for actions without a visible result', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
     click(dlg('Проекты'), /Новый проект/);
-    const menu = document.querySelector('[role="menu"]') ?? dlg('Проекты');
-    click(menu, /Пустой/);
+    fireEvent.click(within(dlg('Новый проект')).getByRole('radio', { name: /Вручную/ }));
+    fireEvent.click(within(dlg('Новый проект')).getByRole('radio', { name: /Пустой проект/ }));
+    click(dlg('Новый проект'), 'Создать проект');
     fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
     fireEvent.click(screen.getByRole('button', { name: /Пример: двухкомнатная/ }));
     expect(toastText()).toBe('Открыт проект: Пример: двухкомнатная квартира');
@@ -38,7 +39,6 @@ describe('feedback for actions without a visible result', () => {
     click(pj, 'Сохранить как шаблон');
     click(pj, 'Открыть мои данные');
     const lib = dlg('Мои данные');
-    click(lib, 'Шаблоны и цены');
     const row = lib.querySelector('.lib-r') as HTMLElement;
     click(row, 'Удалить');
     click(row, 'Точно?');
