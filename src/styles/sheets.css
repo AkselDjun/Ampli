@@ -451,3 +451,11 @@ html:has(.sheet[data-kind=page]:not([hidden])) .addmenu.fab{visibility:hidden}
   .sheet[data-kind=page] .sheet-hint{max-width:calc(1560px - 2 * var(--gutter))}
 }
 .sheet-body .tablewrap{box-shadow:var(--sh-1)}
+
+.plan-offer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-3);align-items:start;padding:var(--s-3-5) var(--s-4);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:var(--r-l);background:var(--accent-soft)}
+.plan-offer>svg{width:36px;height:36px;padding:var(--s-1-5);border-radius:var(--r-m);background:var(--surface);color:var(--accent)}
+.plan-offer-t{display:grid;gap:var(--s-0-5)}
+.plan-offer-t b{font-size:var(--t-base)}
+.plan-offer-t span{color:var(--ink-2);font-size:var(--t-sm)}
+.plan-offer-a{grid-column:2;display:flex;flex-wrap:wrap;gap:var(--s-2)}
+@media (--phone){.plan-offer-a{grid-column:1/-1;flex-direction:column}}

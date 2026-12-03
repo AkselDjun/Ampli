@@ -29,6 +29,7 @@ export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, add
     { id: 'add-s', group: 'Добавить', label: 'Добавить розеточную группу', words: 'розетки новая', run: () => addGroup('socket') },
     { id: 'add-g', group: 'Добавить', label: 'Добавить розетки общего пользования', words: 'розетки общие', run: () => addGroup('general') },
     { id: 'add-p', group: 'Добавить', label: 'Добавить мощный прибор', words: 'плита бойлер новая группа', run: () => addGroup('power') },
+    { id: 'plan', group: 'Добавить', label: 'Собрать группы по планировке', words: 'планировка фото чертёж квартира', run: () => setSheet(APP_SHEET.PLAN) },
     { id: 'rooms', group: 'Добавить', label: 'Собрать группы из комнат', words: 'комнаты', run: () => setSheet(APP_SHEET.ROOMS) },
     { id: 'floor', group: 'Добавить', label: 'Тёплый пол', words: 'нагревательный мат кабель плёнка терморегулятор обогрев', run: () => setSheet(APP_SHEET.FLOOR) },
     { id: 'weak', group: 'Добавить', label: 'Слаботочка: интернет, ТВ, камеры', words: 'utp rj45 lan телевидение домофон коаксиальный роутер коммутатор', run: () => setSheet(APP_SHEET.WEAK) },

@@ -20,7 +20,8 @@ export const APP_SHEET = {
   SHOP: 'shop',
   OLD_WIRING: 'old',
   FLOOR: 'floor',
-  WEAK: 'weak'
+  WEAK: 'weak',
+  PLAN: 'plan'
 } as const;
 
 export type AppSheet = typeof APP_SHEET[keyof typeof APP_SHEET];
@@ -51,6 +52,7 @@ export interface NavActions {
   tour: () => void;
   keys: () => void;
   rooms: () => void;
+  plan: () => void;
   oldWiring: () => void;
   compare: () => void;
   floor: () => void;

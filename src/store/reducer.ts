@@ -92,6 +92,7 @@ export type Action =
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string }
+  | { t: 'planApply'; lines: Line[]; rooms: Room[] }
   | { t: 'dupProject'; id: string }
   | { t: 'delProject'; id: string }
   | { t: 'importProjects'; projects: Project[] }
@@ -169,6 +170,11 @@ export function reducer(s: State, a: Action): State {
       }));
     case 'roomAppDel':
       return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: r.apps.filter(x => x.id !== a.aid) } : r)) }));
+    case 'planApply': {
+      if (!a.lines.length) return s;
+      const next = patch(s, q => ({ ...q, lines: a.lines, rooms: a.rooms }));
+      return { ...next, sel: a.lines[0].id };
+    }
     case 'assemble': {
       const lines = assemble(p.rooms ?? []);
       if (!lines.length) return s;

@@ -119,6 +119,12 @@ export const IconRooms = make(0, (
     <path d="M12 4v7H3M12 15v5M16 11h5" />
   </>
 ));
+export const IconPlan = make(0, (
+  <>
+    <path d="M3 4h18v16H3z" />
+    <path d="M10 4v6M3 13h7v7M14 13h7M17 13v-3" />
+  </>
+));
 export const IconWire = make(0, (
   <>
     <path d="M3 17h4c3 0 3-10 6-10s3 10 6 10h2" />
