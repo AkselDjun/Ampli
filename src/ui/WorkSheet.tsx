@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import { plural, ymd } from '../core/format';
-import { CHECK_ITEMS, progress } from '../core/checklist';
+import { checkGroups, nextCheck, progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
 import { MeasBoard } from './MeasBoard';
 import type { Action } from '../store/reducer';
@@ -37,6 +37,9 @@ export function WorkSheet({
   };
   const checks = p.checks ?? {};
   const pr = progress(p.checks);
+  const groups = checkGroups(p.checks);
+  const next = nextCheck(p.checks);
+  const allDone = pr.total > 0 && pr.done === pr.total;
   const rows = protocolRows(a);
   const proto = p.proto ?? { date: '', device: '', by: '' };
   const acts = actsOf(p.acts);
@@ -71,27 +74,57 @@ export function WorkSheet({
     )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }, { id: 'docs', label: 'Документы' }]} />} tip="Во вкладке «Замеры» щиток показан так же, как он собран: нажмите на автомат и введите замеры. Цвет рычажка: зелёный соответствует, красный не соответствует, серый ещё не измерено. Те же значения есть в карточке группы.">
       <TabPanel scope="wk" id="check" cur={tab}>
       <div className="wk-grid">
-      <div className="box wk-prog">
-        <span>Выполнено <b>{pr.done}</b> из {pr.total}</span>
-        <div className="meter" role="img" aria-label={'Выполнено ' + pr.done + ' из ' + pr.total}>
-          <i style={{ width: (pr.total ? pr.done / pr.total * 100 : 0) + '%' }} />
+      <aside className="box wk-prog" aria-labelledby="wk-prog-h">
+        <div className="wk-prog-h">
+          <h3 id="wk-prog-h">Готовность к сдаче</h3>
+          <span className={'pill ' + (allDone ? 'ok' : 'none')}>{allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)}</span>
         </div>
-      </div>
-      <section className="wk-ck" aria-labelledby="wk-ck-h">
-      <h3 id="wk-ck-h" className="grp-t">Чек-лист монтажа</h3>
-      <ul className="box ck">
-        {CHECK_ITEMS.map(it => (
-          <li key={it.id} className={checks[it.id] ? 'on' : undefined}>
-            <label>
-              <input type="checkbox" checked={!!checks[it.id]} onChange={e => dispatch({ t: 'check', id: it.id, on: e.target.checked })} />
-              <span className="ck-t"><b>{it.title}</b><small>{it.hint}</small></span>
-            </label>
-          </li>
+        <p className="wk-big"><b>{pr.done}</b> из {pr.total}</p>
+        <div className="meter" role="img" aria-label={'Выполнено ' + pr.done + ' из ' + pr.total}>
+          <i className={allDone ? 'ok' : undefined} style={{ width: (pr.total ? pr.done / pr.total * 100 : 0) + '%' }} />
+        </div>
+        <p className="wk-next">{next ? <>Дальше: <b>{next.title}</b></> : 'Можно печатать акт сдачи-приёмки.'}</p>
+        <ul className="wk-secs" aria-label="Разделы чек-листа">
+          {groups.map(g => (
+            <li key={g.id} className={g.done === g.items.length ? 'on' : undefined}>
+              <span>{g.title}</span>
+              <b>{g.done}/{g.items.length}</b>
+            </li>
+          ))}
+        </ul>
+        {rows.length > 0 && (
+          <div className="wk-meas">
+            <span>Замеры групп <b>{done}/{rows.length}</b>{failed ? <>, <em>не соответствуют: {failed}</em></> : null}</span>
+            <Button size="sm" onClick={() => setTab('meas')}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
+          </div>
+        )}
+      </aside>
+      <div className="wk-ck">
+        {groups.map(g => (
+          <section key={g.id} className="box wk-sec" aria-labelledby={'wk-g-' + g.id}>
+            <div className="wk-sec-h">
+              <h3 id={'wk-g-' + g.id}>{g.title}</h3>
+              <span className={'pill ' + (g.done === g.items.length ? 'ok' : 'none')}>{g.done}/{g.items.length}</span>
+            </div>
+            <ul className="ck">
+              {g.items.map(it => (
+                <li key={it.id} className={checks[it.id] ? 'on' : undefined}>
+                  <label>
+                    <input type="checkbox" checked={!!checks[it.id]} onChange={e => dispatch({ t: 'check', id: it.id, on: e.target.checked })} />
+                    <span className="ck-t">
+                      <b>{it.title}</b>
+                      <small>{it.hint}</small>
+                      {it.norm && <span className="ck-n">{it.norm}</span>}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
-      </section>
+        <p className="wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
       </div>
-      <p className="note wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
+      </div>
       </TabPanel>
       <TabPanel scope="wk" id="meas" cur={tab}>
       <MeasBoard open={open} a={a} dispatch={dispatch}>
