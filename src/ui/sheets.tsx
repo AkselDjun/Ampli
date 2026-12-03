@@ -13,7 +13,7 @@ import { cableName, protName } from '../core/protection';
 import { reportText } from '../core/report';
 import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
 import { download, exportBackup } from './download';
-import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconTrash, IconWire } from './Icons';
+import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconPlan, IconTrash, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
@@ -135,7 +135,7 @@ function PjDelete({ onRun }: { onRun: () => void }) {
 }
 
 export function ProjectsSheet({
-  open, onClose, start = 'main', state, p, dispatch, onLib, onBlank, onSample
+  open, onClose, start = 'main', state, p, dispatch, onLib, onBlank, onSample, onPlan
 }: {
   open: boolean;
   onClose: () => void;
@@ -146,6 +146,7 @@ export function ProjectsSheet({
   onLib: () => void;
   onBlank: () => void;
   onSample: () => void;
+  onPlan: () => void;
 }) {
   const { lib, dispatch: libDispatch } = useLib();
   const [tplOpen, setTplOpen] = useState(open && start === 'new');
@@ -314,6 +315,11 @@ export function ProjectsSheet({
         <Seg<string> name="stove" labelledBy="l-stove" value={elec ? 'elec' : 'gas'} items={[['elec', 'Электрическая'], ['gas', 'Газовая']]} onChange={v => setElec(v === 'elec')} />
         <span className="lbl">С чего начать</span>
         <div className="tpl-grid">
+          <button className="tpl-b tpl-plan" type="button" onClick={() => { setTplOpen(false); onPlan(); }}>
+            <IconPlan />
+            <b>По планировке</b>
+            <span>Фото планировки и пара слов о том, что нужно. Помещения и группы соберутся сами</span>
+          </button>
           {TPL_LIST.map(t => (
             <button key={t.key} className="tpl-b" type="button" onClick={() => create(t.key)}>
               <b>{t.title}</b>

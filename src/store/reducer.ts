@@ -91,7 +91,7 @@ export type Action =
   | { t: 'meta'; field: 'name' | 'address' | 'client' | 'author'; value: string }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
-  | { t: 'addProject'; content: Content; name: string }
+  | { t: 'addProject'; content: Content; name: string; extra?: Partial<Pick<Project, 'address' | 'client' | 'author' | 'rooms'>> }
   | { t: 'dupProject'; id: string }
   | { t: 'delProject'; id: string }
   | { t: 'importProjects'; projects: Project[] }
@@ -444,7 +444,7 @@ export function reducer(s: State, a: Action): State {
       return t ? { ...s, cur: t.id, sel: firstId(t) } : s;
     }
     case 'addProject': {
-      const pr = newProject(a.content, uniqName(s.list.map(x => x.name), a.name));
+      const pr = newProject({ ...a.content, ...a.extra } as Content, uniqName(s.list.map(x => x.name), a.name));
       return { ...s, list: [...s.list, pr], cur: pr.id, sel: firstId(pr) };
     }
     case 'dupProject': {

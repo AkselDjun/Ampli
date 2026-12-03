@@ -126,7 +126,7 @@ describe('ProjectsSheet', () => {
     click(d, '+ Новый проект');
     fireEvent.click(d.querySelector('input[name="stove"][value="gas"]') as HTMLElement);
     fireEvent.click(d.querySelector('input[name="stove"][value="elec"]') as HTMLElement);
-    const tpls = Array.from(d.querySelectorAll<HTMLElement>('.tpl-b'));
+    const tpls = Array.from(d.querySelectorAll<HTMLElement>('.tpl-b:not(.tpl-plan)'));
     expect(tpls.length).toBeGreaterThan(2);
     fireEvent.click(tpls[0]);
     act(() => { vi.advanceTimersByTime(10); });
@@ -149,7 +149,7 @@ describe('ProjectsSheet', () => {
     render(<App />);
     let d = open('Проекты');
     click(d, '+ Новый проект');
-    fireEvent.click(d.querySelector('.tpl-b') as HTMLElement);
+    fireEvent.click(d.querySelector('.tpl-b:not(.tpl-plan)') as HTMLElement);
     click(d, 'Копировать');
     expect(stored().order.length).toBe(3);
     const opens = d.querySelectorAll<HTMLElement>('.pj-open');

@@ -451,3 +451,7 @@ html:has(.sheet[data-kind=page]:not([hidden])) .addmenu.fab{visibility:hidden}
   .sheet[data-kind=page] .sheet-hint{max-width:calc(1560px - 2 * var(--gutter))}
 }
 .sheet-body .tablewrap{box-shadow:var(--sh-1)}
+
+.tpl-plan{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s-3);align-items:center;border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:var(--accent-soft)}
+.tpl-plan svg{grid-row:1/3;width:36px;height:36px;padding:var(--s-1-5);border-radius:var(--r-m);background:var(--surface);color:var(--accent)}
+.tpl-plan span{color:var(--ink-2)}
