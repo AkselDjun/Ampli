@@ -98,14 +98,19 @@ test('highlights every step and never covers the highlighted element', async ({ 
   expect(errs).toEqual([]);
 });
 
-test('turns the finish into the first own project', async ({ page }) => {
+test('turns the finish into the new project window and creates the first own project', async ({ page }) => {
   await start(page);
   for (let i = 0; i < TOTAL; i++) await page.keyboard.press('ArrowRight');
   await expect(card(page)).toHaveAccessibleName('Готово, основное вы знаете');
   await card(page).getByRole('button', { name: 'Создать свой проект' }).click();
-  await expect(page.getByRole('dialog', { name: 'Комнаты' })).toBeVisible();
+  const np = page.getByRole('dialog', { name: 'Новый проект' });
+  await expect(np).toBeVisible();
+  await expect(np.getByRole('radio', { name: /По планировке/ })).toBeChecked();
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /Пустой проект/ }).check();
+  await np.getByLabel('Название').fill('Мой объект');
+  await np.getByRole('button', { name: 'Создать проект' }).click();
   await expect(page.locator('.toast')).toContainText('Создан проект: Мой объект');
-  await page.getByRole('dialog', { name: 'Комнаты' }).getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.locator('.appbar .pj-name')).toHaveText('Мой объект');
   await expect(page.locator('.sheet:not([hidden])')).toHaveCount(0);
   await page.waitForFunction(() => !(history.state as { ampliLayer?: boolean } | null)?.ampliLayer);
