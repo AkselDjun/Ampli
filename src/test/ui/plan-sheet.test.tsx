@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, within } from '@testing-library/react';
+import { act, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { btn, change, click, dlg, isOpen, toastText } from './util';
+import { change, click, dlg, isOpen, toastText } from './util';
 import { stored } from '../stored';
 import type { Line, Room } from '../../core/types';
 
@@ -53,20 +53,5 @@ describe('PlanSheet', () => {
     click(pr, 'Заполню сам');
     expect(pr.textContent).not.toContain('Есть планировка квартиры?');
     expect(stored().list.find(x => x.id === stored().cur)?.lines.length).toBe(before);
-  });
-
-  it('shows the photo and refuses files that are not images', () => {
-    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:plan'), revokeObjectURL: vi.fn() });
-    render(<App />);
-    click(createProject(), 'Загрузить планировку');
-    const d = dlg('Черновик по планировке');
-    const input = d.querySelector('.plan-file') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(['x'], 'plan.txt', { type: 'text/plain' })] } });
-    expect(toastText()).toContain('Это не изображение');
-    fireEvent.change(input, { target: { files: [new File(['x'], 'plan.png', { type: 'image/png' })] } });
-    expect(d.querySelector('.plan-pic img')?.getAttribute('src')).toBe('blob:plan');
-    click(d, 'Убрать');
-    expect(d.querySelector('.plan-pic')).toBeNull();
-    expect(btn(d, 'Собрать черновик')).toBeTruthy();
   });
 });

@@ -1,6 +1,10 @@
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import type { Line, LineResult, Project } from '../core/types';
 import type { PlanCounts, PlanKey } from '../core/plan';
+import type { PlanLabels } from '../core/planlabels';
+import { readPlanScans } from '../core/planlabels';
+import type { OcrJob } from './planOcr';
+import { readPlanPhoto } from './planOcr';
 import { OUTDOOR, PLAN_KEYS, PLAN_NOTE_MAX, PLAN_PHOTO_MAX, planCounts, planDraft, readPlanText } from '../core/plan';
 import { calcAll, cfgN } from '../core/calc';
 import { fmt, groupNo, plural } from '../core/format';
@@ -21,7 +25,15 @@ const PREVIEW_APPS = 3;
 interface Photo {
   url: string;
   name: string;
+  file: File;
 }
+
+type Scan =
+  | { st: 'idle' }
+  | { st: 'reading'; share: number }
+  | { st: 'done'; got: PlanLabels }
+  | { st: 'none' }
+  | { st: 'fail' };
 
 function DraftRow({ l, r, i }: { l: Line; r: LineResult; i: number }) {
   const apps = l.apps.map(a => a.name.replace(/^[^:]+: /, ''));
@@ -53,6 +65,8 @@ export function PlanSheet({
   const [touched, setTouched] = useState<Partial<PlanCounts>>({});
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [drag, setDrag] = useState(false);
+  const [scan, setScan] = useState<Scan>({ st: 'idle' });
+  const job = useRef<OcrJob | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   const file = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -64,8 +78,15 @@ export function PlanSheet({
       setText('');
       setTouched({});
       setPhoto(null);
+      setScan({ st: 'idle' });
     }
   }
+  useEffect(() => {
+    if (open) return;
+    job.current?.stop();
+    job.current = null;
+  }, [open]);
+  useEffect(() => () => job.current?.stop(), []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   useEffect(() => {
     const body = top.current?.closest('.sheet-body');
@@ -75,9 +96,10 @@ export function PlanSheet({
   const house = c.house;
   const note = useDeferredValue(text);
   const hint = readPlanText(note);
-  const counts = planCounts(house, { counts: hint.counts, touched });
+  const got = scan.st === 'done' ? scan.got : null;
+  const counts = planCounts(house, { counts: { ...hint.counts, ...got?.counts }, touched });
   const elec = !/газ/i.test(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
-  const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, counts, text: note }) : null;
+  const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, counts, text: note, names: got?.names }) : null;
   const calc = draft ? calcAll(draft.content.lines, p.cfg) : null;
   const where = house ? 'дома' : 'квартиры';
   const setCount = (k: PlanKey, v: number) => {
@@ -95,7 +117,33 @@ export function PlanSheet({
       toastBad('Фото больше 15 МБ. Выберите снимок поменьше');
       return;
     }
-    setPhoto({ url: URL.createObjectURL(f), name: f.name });
+    setPhoto({ url: URL.createObjectURL(f), name: f.name, file: f });
+    read(f);
+  };
+  const read = (f: File) => {
+    job.current?.stop();
+    setScan({ st: 'reading', share: 0 });
+    const j = readPlanPhoto(f, share => { if (job.current === j) setScan({ st: 'reading', share }); });
+    job.current = j;
+    j.done.then(
+      texts => {
+        if (job.current !== j) return;
+        job.current = null;
+        const r = readPlanScans(texts);
+        setScan(r.labels.length ? { st: 'done', got: r } : { st: 'none' });
+      },
+      () => {
+        if (job.current !== j) return;
+        job.current = null;
+        setScan({ st: 'fail' });
+      }
+    );
+  };
+  const dropPhoto = () => {
+    job.current?.stop();
+    job.current = null;
+    setPhoto(null);
+    setScan({ st: 'idle' });
   };
   const lines = draft?.content.lines.length ?? 0;
   const apply = () => {
@@ -133,7 +181,7 @@ export function PlanSheet({
     </ol>
   );
   return (
-    <Sheet open={open} onClose={onClose} title="Черновик по планировке" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото планировки и коротко опишите, что нужно. Помещения и группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
+    <Sheet open={open} onClose={onClose} title="Черновик по планировке" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото планировки и коротко опишите, что нужно. Помещения посчитаются по подписям на фото, группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
       <div ref={top} className="plan-top" />
       {step === 0 && (
         <div className="plan-grid">
@@ -145,7 +193,7 @@ export function PlanSheet({
                 <figcaption>
                   <span className="muted">{photo.name}</span>
                   <Button size="sm" onClick={() => file.current?.click()}>Заменить</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setPhoto(null)}><IconClose />Убрать</Button>
+                  <Button size="sm" variant="ghost" onClick={dropPhoto}><IconClose />Убрать</Button>
                 </figcaption>
               </figure>
             ) : (
@@ -163,7 +211,34 @@ export function PlanSheet({
               </button>
             )}
             <input ref={file} className="pj-file plan-file" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
-            <small className="muted plan-ph-note">Фото помогает сверить помещения со списком. В проект и ссылки оно не сохраняется.</small>
+            {photo && scan.st !== 'idle' && (
+              <div className={'plan-scan ' + scan.st} aria-live="polite">
+                {scan.st === 'reading' && (
+                  <>
+                    <span className="plan-scan-t">Читаем подписи помещений…<span className="plan-pct" aria-hidden="true">{Math.round(scan.share * 100) + '\u202f%'}</span></span>
+                    <progress className="plan-bar" max={1} value={scan.share} aria-label="Чтение подписей на фото" />
+                    <small className="muted">В первый раз загрузится около 4 МБ, потом быстрее</small>
+                  </>
+                )}
+                {scan.st === 'done' && (
+                  <>
+                    <span className="plan-scan-t">Нашли на фото</span>
+                    <ul className="chips all">
+                      {scan.got.labels.map(l => <li key={l.name} className="chip plan-chip">{l.name}{l.n > 1 ? ' × ' + l.n : ''}</li>)}
+                    </ul>
+                    <small className="muted">Помещения ниже заполнены по подписям. Проверьте их</small>
+                  </>
+                )}
+                {scan.st === 'none' && <span className="plan-scan-t">Подписей помещений на фото не нашли. Укажите помещения ниже вручную</span>}
+                {scan.st === 'fail' && (
+                  <>
+                    <span className="plan-scan-t">Не получилось прочитать фото. Укажите помещения ниже вручную или попробуйте ещё раз</span>
+                    <Button size="sm" onClick={() => read(photo.file)}>Прочитать ещё раз</Button>
+                  </>
+                )}
+              </div>
+            )}
+            <small className="muted plan-ph-note">Подписи читаются на этом устройстве: фото никуда не отправляется и в проект не сохраняется.</small>
           </section>
           <section className="plan-what" aria-labelledby={uid + 'wh'}>
             <h3 className="sec-t" id={uid + 'wh'}>Что нужно</h3>
@@ -181,13 +256,14 @@ export function PlanSheet({
             <h3 className="sec-t">Помещения на планировке</h3>
             <ul className="plan-rooms">
               {PLAN_KEYS.map(k => {
+                const byPhoto = touched[k.key] === undefined && got?.counts[k.key] !== undefined;
                 const auto = touched[k.key] === undefined && hint.counts[k.key] !== undefined;
                 const sub = k.key === 'room' && counts.room > 1 ? 'гостиная, спальни' + (hint.child ? ', детская' : '') : k.sub;
                 return (
                   <li key={k.key} className="plan-room">
                     <span className="plan-room-t">
                       <b>{k.title}</b>
-                      {(sub || auto) && <small>{auto ? 'по описанию' : sub}</small>}
+                      {(sub || auto || byPhoto) && <small>{byPhoto ? 'по фото' : auto ? 'по описанию' : sub}</small>}
                     </span>
                     <Stepper value={counts[k.key]} label={k.title + ', количество'} less={'Меньше: ' + k.title} more={'Больше: ' + k.title} d={1} min={k.min} max={k.max} step={1} onChange={v => setCount(k.key, Number(v))} onStep={d => setCount(k.key, counts[k.key] + d)} />
                   </li>

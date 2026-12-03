@@ -60,3 +60,53 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByText(/Группы собраны по планировке/)).toBeVisible();
   });
 }
+
+const planImage = async (page: Page): Promise<Buffer> => {
+  const p = await page.context().newPage();
+  await p.setViewportSize({ width: 900, height: 640 });
+  const wall = 'stroke="#222" stroke-width="8" fill="none"';
+  const room = (x: number, y: number, name: string, area: string) =>
+    `<text x="${x}" y="${y}" font-family="Arial" font-size="20" text-anchor="middle" fill="#333">${name}</text><text x="${x}" y="${y + 24}" font-family="Arial" font-size="16" text-anchor="middle" fill="#777">${area}</text>`;
+  await p.setContent(`<body style="margin:0;background:#fff"><svg width="900" height="640" xmlns="http://www.w3.org/2000/svg">
+    <rect x="30" y="30" width="840" height="580" ${wall}/>
+    <line x1="330" y1="30" x2="330" y2="330" ${wall}/><line x1="30" y1="330" x2="560" y2="330" ${wall}/>
+    <line x1="560" y1="30" x2="560" y2="610" ${wall}/><line x1="300" y1="330" x2="300" y2="610" ${wall}/>
+    <line x1="560" y1="260" x2="870" y2="260" ${wall}/><line x1="560" y1="430" x2="870" y2="430" ${wall}/>
+    <line x1="715" y1="430" x2="715" y2="610" ${wall}/>
+    ${room(180, 170, 'Гостиная', '18,4 м²')}${room(445, 170, 'Спальня', '13,1 м²')}${room(165, 470, 'Детская', '11,2 м²')}
+    ${room(430, 470, 'Коридор', '8,6 м²')}${room(715, 150, 'Кухня', '10,2 м²')}${room(715, 345, 'Спальня', '12,0 м²')}
+    ${room(637, 520, 'Ванная', '4,1')}${room(792, 520, 'С/у', '1,4')}
+  </svg></body>`);
+  const shot = await p.screenshot();
+  await p.close();
+  return shot;
+};
+
+test('фото планировки с подписями: помещения считаются по подписям на устройстве, без запросов на чужие серверы', async ({ page }) => {
+  test.setTimeout(120000);
+  const foreign: string[] = [];
+  page.on('request', r => { if (!r.url().startsWith('http://localhost') && !/^(data|blob):/.test(r.url())) foreign.push(r.url()); });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
+  await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+  const pr = page.getByRole('dialog', { name: 'Проекты' });
+  await quiet(page);
+  await pr.getByRole('button', { name: /Пустой/ }).click();
+  await quiet(page);
+  await pr.getByRole('region', { name: 'Есть планировка квартиры?' }).getByRole('button', { name: 'Загрузить планировку' }).click();
+
+  const d = page.getByRole('dialog', { name: 'Черновик по планировке' });
+  await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: await planImage(page) });
+  await expect(d.getByText('Нашли на фото')).toBeVisible({ timeout: 90000 });
+  await expect(d.getByText('Спальня × 2')).toBeVisible();
+  await expect(d.getByRole('textbox', { name: 'Жилые комнаты, количество' })).toHaveValue('4');
+  await expect(d.getByRole('textbox', { name: 'Туалет, количество' })).toHaveValue('1');
+  await expect(d.getByText('по фото').first()).toBeVisible();
+  expect(await scan(page)).toEqual([]);
+  expect(await noSideScroll(page)).toBe(true);
+
+  await d.getByRole('button', { name: 'Собрать черновик' }).click();
+  await expect(d.getByRole('region', { name: 'Ванная' }).getByText('мокрая зона')).toBeVisible();
+  await expect(d.getByText(/Детская/).first()).toBeVisible();
+  expect(foreign).toEqual([]);
+});
