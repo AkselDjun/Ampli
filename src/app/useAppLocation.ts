@@ -67,6 +67,7 @@ export interface AppLocationApi {
   openSheet: (sheet: AppSheet, tab?: string) => void;
   tabOf: (sheet: AppSheet) => string | undefined;
   setTab: (sheet: AppSheet, tab: string) => void;
+  resetTabs: (keep: SheetId) => void;
   incoming: Project | null;
   owner: Project | null;
   shared: EstimateShare | null;
@@ -101,6 +102,12 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   }, [setSheet]);
   const setTab = useCallback((id: AppSheet, tab: string) => {
     setTabs(t => (t[id] === tab ? t : { ...t, [id]: tab }));
+  }, []);
+  const resetTabs = useCallback((keep: SheetId) => {
+    setTabs(t => {
+      const kept = keep ? t[keep] : undefined;
+      return kept ? { [keep as AppSheet]: kept } : {};
+    });
   }, []);
   const tabOf = useCallback((id: AppSheet) => tabs[id] ?? defaultTab(id), [tabs]);
   const sheetTab = sheet ? tabs[sheet] ?? defaultTab(sheet) : undefined;
@@ -187,5 +194,5 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
     clearLocation();
   }, []);
 
-  return { sheet, nav, setSheet, pushSheet, openSheet, tabOf, setTab, ...links, unlock, dropLocked, dropIncoming, closeShared, ownerToIncoming };
+  return { sheet, nav, setSheet, pushSheet, openSheet, tabOf, setTab, resetTabs, ...links, unlock, dropLocked, dropIncoming, closeShared, ownerToIncoming };
 }
