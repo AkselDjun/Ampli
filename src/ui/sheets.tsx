@@ -150,6 +150,7 @@ export function ProjectsSheet({
 }) {
   const { lib, dispatch: libDispatch } = useLib();
   const [tplOpen, setTplOpen] = useState(open && start === 'new');
+  const [offer, setOffer] = useState(false);
   const [tab, setTab] = useState(open && start === 'share' ? 'share' : 'main');
   const [elec, setElec] = useState(true);
   const file = useRef<HTMLInputElement>(null);
@@ -163,6 +164,7 @@ export function ProjectsSheet({
   const [busy, setBusy] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
+    setOffer(false);
     if (open) {
       setTplOpen(start === 'new');
       setTab(start === 'share' ? 'share' : 'main');
@@ -184,6 +186,7 @@ export function ProjectsSheet({
     const nm = k === 'blank' ? 'Проект ' + (state.list.length + 1) : TPL_NAME[k];
     dispatch({ t: 'addProject', content: contentFor(k, elec), name: nm });
     setTplOpen(false);
+    setOffer(true);
     note('Создан проект: ' + nm);
     window.setTimeout(() => {
       nameRef.current?.focus();
@@ -315,11 +318,6 @@ export function ProjectsSheet({
         <Seg<string> name="stove" labelledBy="l-stove" value={elec ? 'elec' : 'gas'} items={[['elec', 'Электрическая'], ['gas', 'Газовая']]} onChange={v => setElec(v === 'elec')} />
         <span className="lbl">С чего начать</span>
         <div className="tpl-grid">
-          <button className="tpl-b tpl-plan" type="button" onClick={() => { setTplOpen(false); onPlan(); }}>
-            <IconPlan />
-            <b>По планировке</b>
-            <span>Фото планировки и пара слов о том, что нужно. Помещения и группы соберутся сами</span>
-          </button>
           {TPL_LIST.map(t => (
             <button key={t.key} className="tpl-b" type="button" onClick={() => create(t.key)}>
               <b>{t.title}</b>
@@ -335,6 +333,7 @@ export function ProjectsSheet({
                 <button key={t.id} className="tpl-b" type="button" onClick={() => {
                   dispatch({ t: 'addProject', content: { sample: false, cfg: t.cfg, lines: t.lines, floor: t.floor, weak: t.weak }, name: t.name });
                   setTplOpen(false);
+                  setOffer(true);
                   note('Создан проект: ' + t.name);
                 }}>
                   <b>{t.name}</b>
@@ -352,6 +351,19 @@ export function ProjectsSheet({
         <Field id="mClient" label="Заказчик"><input id="mClient" type="text" autoComplete="off" maxLength={80} value={p.client} onChange={e => dispatch({ t: 'meta', field: 'client', value: e.target.value })} /></Field>
         <Field id="mAuthor" label="Исполнитель"><input id="mAuthor" type="text" autoComplete="off" maxLength={80} value={p.author} onChange={e => dispatch({ t: 'meta', field: 'author', value: e.target.value })} /></Field>
       </div>
+      {offer && (
+        <section className="plan-offer" aria-labelledby="planOfferT">
+          <IconPlan />
+          <div className="plan-offer-t">
+            <b id="planOfferT">{p.cfg.obj === 'house' ? 'Есть план дома?' : 'Есть планировка квартиры?'}</b>
+            <span>Загрузите фото и коротко опишите, что нужно: помещения и группы соберутся сами. Можно и вручную, как обычно.</span>
+          </div>
+          <div className="plan-offer-a">
+            <Button onClick={() => { setOffer(false); onPlan(); }}>Загрузить планировку</Button>
+            <Button variant="ghost" onClick={() => setOffer(false)}>Заполню сам</Button>
+          </div>
+        </section>
+      )}
       <div className="data-row">
         <Button onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
         <Tip label="Что такое шаблон">Группы и параметры этого проекта станут заготовкой для новых проектов. Шаблоны лежат в «Моих данных».</Tip>

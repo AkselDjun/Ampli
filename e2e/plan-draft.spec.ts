@@ -19,25 +19,23 @@ const quiet = async (page: Page) => {
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`черновик по планировке, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: данные объекта, фото и описание дают проект с мокрыми зонами отдельно (ТКП 339-2022)`, async ({ page }) => {
+  test(`черновик по планировке, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: после обычного создания проекта фото и описание заменяют группы шаблона, мокрые зоны отдельно (ТКП 339-2022)`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
     await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
     await page.getByRole('menuitem', { name: /Новый проект/ }).click();
-    await page.getByRole('button', { name: /По планировке/ }).click();
+    const pr = page.getByRole('dialog', { name: 'Проекты' });
+    await quiet(page);
+    await pr.getByRole('button', { name: /2-комнатная/ }).click();
+    await pr.getByLabel('Объект, адрес').fill('Минск, Притыцкого 101-45');
+    const offer = pr.getByRole('region', { name: 'Есть планировка квартиры?' });
+    await expect(offer).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+    await quiet(page);
+    await offer.getByRole('button', { name: 'Загрузить планировку' }).click();
+
     const d = page.getByRole('dialog', { name: 'Черновик по планировке' });
     await expect(d).toBeVisible();
-    await quiet(page);
-
-    await d.getByLabel('Название', { exact: true }).fill('Квартира Ивановых');
-    await d.getByLabel('Объект, адрес').fill('Минск, Притыцкого 101-45');
-    await d.getByLabel('Заказчик').fill('Иванов');
-    expect(await scan(page)).toEqual([]);
-    expect(await noSideScroll(page)).toBe(true);
-    await quiet(page);
-    await d.getByRole('button', { name: 'Дальше: планировка' }).click();
-
-    await d.getByRole('button', { name: /Добавить фото планировки/ }).waitFor();
     await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: PNG });
     await expect(d.getByRole('img', { name: /Планировка квартиры: plan.png/ })).toBeVisible();
     await d.getByLabel('Коротко о квартире и пожеланиях заказчика').fill('Трёшка, раздельный санузел, индукция, бойлер, тёплый пол в ванной');
@@ -55,10 +53,10 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await scan(page)).toEqual([]);
     expect(await noSideScroll(page)).toBe(true);
     await quiet(page);
-    await d.getByRole('button', { name: 'Создать проект' }).click();
+    await d.getByRole('button', { name: 'Заменить группы' }).click();
+    await d.getByRole('button', { name: /Заменить \d+ групп/ }).click();
 
     await expect(d).toBeHidden();
-    await expect(page.getByText('Создан проект: Квартира Ивановых')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Квартира Ивановых/ }).first()).toBeVisible();
+    await expect(page.getByText(/Группы собраны по планировке/)).toBeVisible();
   });
 }

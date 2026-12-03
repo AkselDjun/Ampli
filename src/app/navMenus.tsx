@@ -2,7 +2,7 @@ import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import type { Project } from '../core/types';
 import { STAGES, stageOf } from '../core/stage';
-import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconPlus, IconRooms, IconWire } from '../ui/Icons';
+import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconPlan, IconPlus, IconRooms, IconWire } from '../ui/Icons';
 import type { MenuGroup } from '../ui/MenuButton';
 import type { NavActions } from './types';
 
@@ -35,6 +35,7 @@ export const toolsMenu = (go: NavActions): MenuGroup[] => [
     id: 'build',
     title: 'Собрать',
     items: [
+      { id: 'plan', label: 'По планировке', hint: 'Фото планировки и пара слов о том, что нужно', icon: <IconPlan />, run: go.plan },
       { id: 'rooms', label: 'Комнаты', hint: 'Группы по списку помещений', icon: <IconRooms />, run: go.rooms },
       { id: 'old', label: 'Старая проводка', hint: 'Обследование и заключение', icon: <IconWire />, run: go.oldWiring }
     ]

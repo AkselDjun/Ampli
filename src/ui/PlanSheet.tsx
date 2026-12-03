@@ -1,23 +1,22 @@
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
-import type { Line, LineResult } from '../core/types';
+import type { Line, LineResult, Project } from '../core/types';
 import type { PlanCounts, PlanKey } from '../core/plan';
 import { OUTDOOR, PLAN_KEYS, PLAN_NOTE_MAX, PLAN_PHOTO_MAX, planCounts, planDraft, readPlanText } from '../core/plan';
-import { calcAll } from '../core/calc';
+import { calcAll, cfgN } from '../core/calc';
 import { fmt, groupNo, plural } from '../core/format';
 import { TYPES } from '../core/norms';
 import type { Action } from '../store/reducer';
-import { Sheet, Stepper } from './common';
+import { ArmButton, Sheet, Stepper } from './common';
 import { Button, Field } from './kit';
-import { ChoiceField, SecTitle, StepField } from './fields';
 import { IconClose, IconPlan } from './Icons';
 import { toastBad, toastOk } from './toast';
 import '../styles/plan.css';
 
-type Step = 0 | 1 | 2;
+type Step = 0 | 1;
 
-const STEPS = ['Объект', 'Планировка', 'Черновик'];
+const STEPS = ['Планировка', 'Черновик'];
+const STOVE_RX = /варочн|плит|духов/i;
 const PREVIEW_APPS = 3;
-const NUM_RX = /^\d+(?:[.,]\d+)?$/;
 
 interface Photo {
   url: string;
@@ -42,22 +41,14 @@ function DraftRow({ l, r, i }: { l: Line; r: LineResult; i: number }) {
 }
 
 export function PlanSheet({
-  open, onClose, author, dispatch
+  open, onClose, p, dispatch
 }: {
   open: boolean;
   onClose: () => void;
-  author: string;
+  p: Project;
   dispatch: (a: Action) => void;
 }) {
   const [step, setStep] = useState<Step>(0);
-  const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [client, setClient] = useState('');
-  const [by, setBy] = useState(author);
-  const [house, setHouse] = useState(false);
-  const [elec, setElec] = useState(true);
-  const [supply, setSupply] = useState(1);
-  const [alloc, setAlloc] = useState('15');
   const [text, setText] = useState('');
   const [touched, setTouched] = useState<Partial<PlanCounts>>({});
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -70,14 +61,6 @@ export function PlanSheet({
     setWasOpen(open);
     if (open) {
       setStep(0);
-      setName('');
-      setAddress('');
-      setClient('');
-      setBy(author);
-      setHouse(false);
-      setElec(true);
-      setSupply(1);
-      setAlloc('15');
       setText('');
       setTouched({});
       setPhoto(null);
@@ -88,14 +71,14 @@ export function PlanSheet({
     const body = top.current?.closest('.sheet-body');
     if (open && body) body.scrollTop = 0;
   }, [step, open]);
+  const c = cfgN(p.cfg);
+  const house = c.house;
   const note = useDeferredValue(text);
   const hint = readPlanText(note);
   const counts = planCounts(house, { counts: hint.counts, touched });
-  const allocN = Number(alloc.replace(',', '.'));
-  const allocOk = NUM_RX.test(alloc.trim()) && allocN >= 1 && allocN <= 500;
-  const draft = step === 2 ? planDraft({ name, house, elec, supply, alloc: allocN, counts, text: note }) : null;
-  const calc = draft ? calcAll(draft.content.lines, draft.content.cfg) : null;
-  const title = name.trim() || (house ? 'Частный дом' : 'Квартира по планировке');
+  const elec = !/газ/i.test(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
+  const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, counts, text: note }) : null;
+  const calc = draft ? calcAll(draft.content.lines, p.cfg) : null;
   const where = house ? 'дома' : 'квартиры';
   const setCount = (k: PlanKey, v: number) => {
     const d = PLAN_KEYS.find(x => x.key === k);
@@ -114,17 +97,12 @@ export function PlanSheet({
     }
     setPhoto({ url: URL.createObjectURL(f), name: f.name });
   };
-  const create = () => {
+  const lines = draft?.content.lines.length ?? 0;
+  const apply = () => {
     if (!draft) return;
-    dispatch({
-      t: 'addProject',
-      content: draft.content,
-      name: title,
-      extra: { address: address.trim(), client: client.trim(), author: by.trim(), rooms: draft.rooms }
-    });
+    dispatch({ t: 'planApply', lines: draft.content.lines, rooms: draft.rooms });
     onClose();
-    const n = draft.content.lines.length;
-    toastOk('Создан проект: ' + title + ', ' + n + ' ' + plural(n, ['группа', 'группы', 'групп']));
+    toastOk('Группы собраны по планировке: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']));
   };
   const byZone = new Map<string, { l: Line; r: LineResult; i: number }[]>();
   calc?.rows.forEach((row, i) => {
@@ -132,23 +110,22 @@ export function PlanSheet({
     byZone.set(z, [...(byZone.get(z) ?? []), { ...row, i }]);
   });
   const zones = [...byZone.entries()];
-  const next = () => setStep(s => (s < 2 ? ((s + 1) as Step) : s));
-  const back = () => setStep(s => (s > 0 ? ((s - 1) as Step) : s));
-  const lines = draft?.content.lines.length ?? 0;
+  const had = p.lines.length;
   const footer = (
     <>
-      <span className="foot-st">{step === 2 ? lines + ' ' + plural(lines, ['группа', 'группы', 'групп']) + ' в черновике' : 'Шаг ' + (step + 1) + ' из 3'}</span>
-      {step > 0 && <Button variant="ghost" onClick={back}>Назад</Button>}
-      {step < 2
-        ? <Button variant="primary" disabled={step === 0 && !allocOk} onClick={next}>{step === 0 ? 'Дальше: планировка' : 'Собрать черновик'}</Button>
-        : <Button variant="primary" disabled={!lines} onClick={create}>Создать проект</Button>}
+      <span className="foot-st">{step === 1 ? (had ? 'Заменит ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + ' проекта' : lines + ' ' + plural(lines, ['группа', 'группы', 'групп']) + ' в черновике') : 'Шаг 1 из 2'}</span>
+      {step > 0 && <Button variant="ghost" onClick={() => setStep(0)}>Назад</Button>}
+      {step === 0 && <Button variant="primary" onClick={() => setStep(1)}>Собрать черновик</Button>}
+      {step === 1 && (had
+        ? <ArmButton variant="primary" label="Заменить группы" armedLabel={'Заменить ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + '?'} disabled={!lines} onRun={apply} />
+        : <Button variant="primary" disabled={!lines} onClick={apply}>Добавить группы</Button>)}
     </>
   );
   const bar = (
     <ol className="plan-steps" aria-label="Шаги">
       {STEPS.map((s, i) => (
         <li key={s} className={i === step ? 'on' : i < step ? 'done' : undefined} aria-current={i === step ? 'step' : undefined}>
-          <button type="button" disabled={i > step || (i === 2 && !allocOk)} onClick={() => setStep(i as Step)}>
+          <button type="button" disabled={i > step} onClick={() => setStep(i as Step)}>
             <span className="plan-n" aria-hidden="true">{i + 1}</span>{s}
           </button>
         </li>
@@ -156,42 +133,9 @@ export function PlanSheet({
     </ol>
   );
   return (
-    <Sheet open={open} onClose={onClose} title="Черновик по планировке" sub="Новый проект" bar={bar} footer={footer} tip="Заполните данные объекта, приложите фото планировки и коротко опишите, что нужно. Ampli соберёт помещения и группы по нормам, дальше их можно поправить как обычно.">
+    <Sheet open={open} onClose={onClose} title="Черновик по планировке" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото планировки и коротко опишите, что нужно. Помещения и группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
       <div ref={top} className="plan-top" />
       {step === 0 && (
-        <div className="plan-form">
-          <section className="plan-sec">
-          <SecTitle>Объект</SecTitle>
-          <div className="meta-grid">
-            <Field id={uid + 'n'} label="Название" wide><input id={uid + 'n'} type="text" autoComplete="off" maxLength={80} placeholder={house ? 'Частный дом' : 'Квартира по планировке'} value={name} onChange={e => setName(e.target.value)} /></Field>
-            <Field id={uid + 'a'} label="Объект, адрес" wide><input id={uid + 'a'} type="text" autoComplete="off" maxLength={120} value={address} onChange={e => setAddress(e.target.value)} /></Field>
-            <Field id={uid + 'c'} label="Заказчик"><input id={uid + 'c'} type="text" autoComplete="off" maxLength={80} value={client} onChange={e => setClient(e.target.value)} /></Field>
-            <Field id={uid + 'b'} label="Исполнитель"><input id={uid + 'b'} type="text" autoComplete="off" maxLength={80} value={by} onChange={e => setBy(e.target.value)} /></Field>
-          </div>
-          </section>
-          <section className="plan-sec">
-          <SecTitle>Сеть</SecTitle>
-          <ChoiceField<string> name="plan-obj" label="Объект" value={house ? 'house' : 'flat'} items={[['flat', 'Квартира'], ['house', 'Частный дом']]} onChange={v => { const h = v === 'house'; setHouse(h); setSupply(h ? 3 : 1); setTouched({}); }} />
-          <ChoiceField<string> name="plan-stove" label="Плита" value={elec ? 'elec' : 'gas'} items={[['elec', 'Электрическая'], ['gas', 'Газовая']]} onChange={v => setElec(v === 'elec')} />
-          <ChoiceField<number> name="plan-sup" label="Питание" value={supply} items={[[1, '1 фаза · 230 В'], [3, '3 фазы · 400 В']]} onChange={setSupply} />
-          <StepField
-            label="Выделенная мощность, кВт"
-            aria="Выделенная мощность, кВт"
-            tipLabel="О выделенной мощности"
-            tip={'Из технических условий на ' + (house ? 'дом' : 'квартиру') + '. Не знаете, оставьте 15 кВт и уточните позже в параметрах сети.'}
-            value={alloc}
-            d={1}
-            min={1}
-            max={500}
-            step={0.5}
-            onChange={setAlloc}
-            onStep={d => setAlloc(String(Math.min(500, Math.max(1, (allocOk ? allocN : 15) + d))))}
-            err={allocOk ? null : { msg: 'Введите число от 1 до 500', hard: true }}
-          />
-          </section>
-        </div>
-      )}
-      {step === 1 && (
         <div className="plan-grid">
           <section className="plan-photo" aria-labelledby={uid + 'ph'}>
             <h3 className="sec-t" id={uid + 'ph'}>Фото планировки</h3>
@@ -259,7 +203,7 @@ export function PlanSheet({
           </section>
         </div>
       )}
-      {step === 2 && draft && calc && (
+      {step === 1 && draft && calc && (
         <div className="plan-draft">
           <dl className="plan-sum">
             <div><dt>Помещений</dt><dd>{draft.rooms.length}</dd></div>
@@ -269,10 +213,10 @@ export function PlanSheet({
           </dl>
           <div className="plan-again">
             <span className="muted">Не то? Поправьте помещения или описание, черновик соберётся заново.</span>
-            <Button size="sm" onClick={() => setStep(1)}>Изменить</Button>
+            <Button size="sm" onClick={() => setStep(0)}>Изменить</Button>
           </div>
-          {calc.P / 1000 > allocN && (
-            <p className="plan-warn" role="status">Расчётная мощность {fmt(calc.P / 1000, 1)} кВт больше выделенной {fmt(allocN, Number.isInteger(allocN) ? 0 : 1)} кВт. После создания откройте «Параметры сети»: там будет подсказка, как уложиться.</p>
+          {calc.P / 1000 > c.alloc && (
+            <p className="plan-warn" role="status">Расчётная мощность {fmt(calc.P / 1000, 1)} кВт больше выделенной {fmt(c.alloc, Number.isInteger(c.alloc) ? 0 : 1)} кВт. Откройте потом «Параметры сети»: там будет подсказка, как уложиться.</p>
           )}
           {draft.found.length > 0 && (
             <div className="plan-found">

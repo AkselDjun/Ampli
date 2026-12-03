@@ -208,6 +208,7 @@ export function App() {
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
   const openWeak = useStable(() => setSheet(APP_SHEET.WEAK));
   const openRooms = useStable(() => setSheet(APP_SHEET.ROOMS));
+  const openPlan = useStable(() => setSheet(APP_SHEET.PLAN));
   const projectsAt = useStable((at: ProjStart) => { setProjStart(at); setSheet(APP_SHEET.PROJECTS); });
   const onBlank = useStable(() => {
     const was = { sample: !!p.sample, cfg: p.cfg, lines: p.lines };
@@ -260,12 +261,13 @@ export function App() {
     tour: tour.startTour,
     keys: () => setKeys(true),
     rooms: openRooms,
+    plan: openPlan,
     oldWiring: openOld,
     compare: () => setSheet(APP_SHEET.COMPARE),
     floor: openFloor,
     weak: openWeak,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, projectsAt, setSheet, tour.startTour, openRooms, openOld, openFloor, openWeak]);
+  }), [switchProject, projectsAt, setSheet, tour.startTour, openRooms, openPlan, openOld, openFloor, openWeak]);
   const { tourOpen, sheetNav } = tour;
   const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint });
   const tab = (v: AppView) => {
@@ -400,7 +402,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} start={projStart} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onBlank={onBlank} onSample={onSample} onPlan={() => pushSheet(APP_SHEET.PLAN)} /></Hold>
-        <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet open={sheet === APP_SHEET.PLAN} onClose={closeSheet} author={p.author} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
