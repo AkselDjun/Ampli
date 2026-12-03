@@ -36,6 +36,7 @@ describe('old wiring survey', () => {
     expect(d.querySelector('.ow-pr')?.textContent).toBe('практика');
     fireEvent.click(screen.getByLabelText('Изоляция крошится или трескается'));
     expect(stored().list[0].old.signs).toEqual([]);
+    expect(d.querySelector('.sheet-foot')?.textContent).toContain('Печать заключения');
     fireEvent.click(screen.getByRole('button', { name: 'Печать заключения' }));
     expect(document.querySelector('.printdoc.act h1')?.textContent).toBe('Заключение по состоянию электропроводки');
     act(() => { vi.advanceTimersByTime(60); });

@@ -91,7 +91,7 @@ describe('sheets use tabs and one panel at a time', () => {
     fireEvent.click(within(d).getByRole('tab', { name: 'Схема' }));
     expect(d.querySelector('#rep-tp-scheme svg')).toBeTruthy();
   });
-  it('projects and data: two sections each and Мои данные has three', () => {
+  it('projects keep two tabs, Мои данные is one page without tabs', () => {
     seed();
     render(<App />);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
@@ -99,9 +99,8 @@ describe('sheets use tabs and one panel at a time', () => {
     expect(within(d).getAllByRole('tab').map(t => t.textContent)).toEqual(['Проекты', 'Обмен и данные']);
     click(d, 'Открыть мои данные');
     const l = dlg('Мои данные');
-    expect(within(l).getAllByRole('tab').map(t => t.textContent)).toEqual(['Реквизиты', 'Шаблоны и цены', 'Оформление']);
-    fireEvent.click(within(l).getByRole('tab', { name: 'Шаблоны и цены' }));
-    expect(visible(l)).toEqual(['lib-tp-tpl']);
+    expect(within(l).queryAllByRole('tab')).toEqual([]);
+    expect(Array.from(l.querySelectorAll('h3')).map(h => h.firstChild?.textContent)).toEqual(['Реквизиты для отчёта', 'Мои шаблоны', 'Цены в смете', 'Тема оформления', 'О программе']);
   });
   it('where to buy switches to the list after a price list is loaded', () => {
     seed();

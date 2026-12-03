@@ -57,11 +57,8 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page), 'net').toEqual([]);
       await page.keyboard.press('Escape');
       await palette(page, 'Мои данные');
-      const d = page.getByRole('dialog', { name: 'Мои данные' });
-      for (const t of ['Реквизиты', 'Шаблоны и цены', 'Оформление']) {
-        await d.getByRole('tab', { name: t }).click();
-        expect(await scan(page), t).toEqual([]);
-      }
+      await expect(page.getByRole('dialog', { name: 'Мои данные' }).getByRole('radio', { name: 'Тёмная' })).toBeVisible();
+      expect(await scan(page), 'lib').toEqual([]);
     });
 
     test('guided onboarding from welcome to finish', async ({ page }) => {

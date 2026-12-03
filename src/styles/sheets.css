@@ -197,6 +197,7 @@ dialog.pal::backdrop{background:var(--scrim);overflow:hidden;overscroll-behavior
 .pj-find{position:relative;display:flex;align-items:center}
 .pj-find svg{position:absolute;left:var(--s-3);width:18px;height:18px;color:var(--ink-2);pointer-events:none}
 .pj-find input{width:100%;padding-left:var(--s-10)}
+.lib-hr{width:100%;margin:var(--s-3) 0 0;border:0;border-top:1px solid var(--line)}
 .pj-none{margin:0;padding:var(--s-3) 0;font-size:var(--t-sm)}
 .pass-d summary,.pj-more summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-2);width:100%;min-height:52px;padding:var(--s-2) 0;font-size:var(--t-base);color:var(--ink)}
 .pass-d summary::after,.pj-more summary::after{grid-column:2;grid-row:1/span 2;color:var(--ink-2)}

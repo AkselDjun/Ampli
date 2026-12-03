@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { CHANGELOG_URL, SEEN_KEY, WHATS_NEW, updateNote, updatedFrom } from '../../ui/release';
 import { APP_VERSION } from '../../core/version';
@@ -40,7 +40,6 @@ describe('release notice', () => {
     expect(currentToast()?.label).toBe('Что нового');
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(dlg('Проекты'), 'Открыть мои данные');
-    fireEvent.click(screen.getByRole('tab', { name: 'Оформление' }));
     expect(dlg('Мои данные').textContent).toContain('Ampli ' + APP_VERSION);
     expect(screen.getByRole('link', { name: 'Что нового' })).toHaveAttribute('href', CHANGELOG_URL);
   });

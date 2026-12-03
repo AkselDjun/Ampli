@@ -39,7 +39,6 @@ describe('feedback for actions without a visible result', () => {
     click(pj, 'Сохранить как шаблон');
     click(pj, 'Открыть мои данные');
     const lib = dlg('Мои данные');
-    click(lib, 'Шаблоны и цены');
     const row = lib.querySelector('.lib-r') as HTMLElement;
     click(row, 'Удалить');
     click(row, 'Точно?');
