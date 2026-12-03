@@ -19,14 +19,13 @@
 .wk-secs b{font-family:var(--font-num);font-size:var(--t-xs);font-weight:400;color:var(--ink-2)}
 .wk-secs li.on b{color:var(--ok);font-weight:600}
 .wk-meas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);padding-top:var(--s-2-5);border-top:1px solid var(--line-soft);font-size:var(--t-sm)}
-.wk-meas b{font-family:var(--font-num);font-weight:600}
+.wk-meas b,.pmb-leg b{font-family:var(--font-num);font-weight:600}
 .wk-meas em{font-style:normal;color:var(--bad)}
 .wk-foot{margin:0 0 0 var(--s-1);font-size:var(--t-xs);color:var(--ink-2);line-height:1.45}
 .wk-ck{display:grid;gap:var(--s-3);min-width:0}
 .wk-sec-h{min-height:44px;padding:var(--s-2) var(--s-3-5);background:var(--subtle);border-bottom:1px solid var(--line)}
 .wk-sec-h h3{margin:0;font-size:var(--t-sm);font-weight:600;color:var(--ink)}
 .wk-sec-h .pill{font-family:var(--font-num)}
-.grp-t{margin:0 0 0 var(--s-1);font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}
 .ck{margin:0;padding:0;list-style:none;display:grid}
 .ck li{display:flex;align-items:center}
 .ck li+li{border-top:1px solid var(--line-soft)}
@@ -169,12 +168,6 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 @keyframes sheet-down{to{opacity:0;transform:translateY(40px)}}
 @media (prefers-reduced-motion:reduce){.sheet-panel,.sheet.out,.sheet.out .sheet-panel{animation:none}}
 
-.proj-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:clip}
-.proj-box .projbar,.proj-box .netfold{border:0;border-radius:0;background:transparent}
-.proj-box .projbar:hover,.proj-box .netfold:hover{background:var(--field)}
-.proj-box .netchips{border-top:1px solid var(--line)}
-.proj-box .nf-body{margin:0;border:0;border-top:1px dashed var(--line);border-radius:0;background:var(--field)}
-.proj-box .projbar:focus-visible,.proj-box .netfold:focus-visible{outline-offset:-3px}
 
 .labor tr.idle td{color:var(--ink-2)}
 .lb-q{display:inline-flex;align-items:center;gap:var(--s-1-5);justify-content:flex-end}

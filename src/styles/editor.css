@@ -24,7 +24,6 @@
 
 
 
-.ed-load{font-size:var(--t-sm);color:var(--ink-2);margin-top:-8px}
 .notes{margin:0;padding:0;list-style:none;display:grid;gap:var(--s-1-5)}
 .notes:empty{display:none}
 .room{display:grid;gap:var(--s-3)}
@@ -114,8 +113,6 @@
 .blk>.link,.blk>button.link{min-height:44px}
 .ed-end .btn{white-space:normal;line-height:1.25;padding-top:var(--s-2);padding-bottom:var(--s-2);padding-inline:var(--s-3)}
 
-.ed-links{display:flex;flex-wrap:wrap;gap:0 var(--s-5)}
-.ed-links .link{min-height:44px}
 .fold-in{border-top:1px solid var(--line);padding-top:var(--s-0-5);gap:0}
 .fold-in>.why-t{width:100%;justify-content:flex-start;gap:var(--s-3)}
 .fold-in>.why-t>small{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-weight:400;font-size:var(--t-sm)}

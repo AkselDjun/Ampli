@@ -44,6 +44,8 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
   }
   const cur = pick && order.includes(pick) ? pick : (firstOpen ?? null);
   const done = rows.filter(r => r.verdict !== 'none').length;
+  const ok = rows.filter(r => r.verdict === 'ok').length;
+  const bad = rows.filter(r => r.verdict === 'bad').length;
   const rl = ROWLEN[a.size];
   const [railRef, cols] = useFitCols<HTMLDivElement>(rl, 42, 2);
   const { gapBefore, free } = railCells(a.devs, cols, rl, a.size);
@@ -94,9 +96,19 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
       {rows.length === 0 && <p className="muted">Добавьте группы с приборами, они появятся здесь.</p>}
       {rows.length > 0 && (
         <>
-          <div className="pmb-top">
-            <span><b>{done}</b> из {rows.length} групп измерено</span>
-            <span className="pmb-leg"><i className="v-ok" />соответствует <i className="v-bad" />нет <i className="v-none" />не измерено</span>
+          <div className="box wk-prog pmb-top">
+            <div className="wk-prog-h pmb-sum">
+              <p className="wk-big"><b>{done}</b> из {rows.length} групп измерено</p>
+              <span className={'pill ' + (bad ? 'bad' : (done === rows.length ? 'ok' : 'none'))}>{bad ? 'Не соответствуют: ' + bad : (done === rows.length ? 'Все измерены' : 'Осталось ' + (rows.length - done))}</span>
+            </div>
+            <div className="meter" role="img" aria-label={'Измерено ' + done + ' из ' + rows.length}>
+              <i className={bad ? 'bad' : (done === rows.length ? 'ok' : undefined)} style={{ width: done / rows.length * 100 + '%' }} />
+            </div>
+            <p className="pmb-leg">
+              <span><i className="v-ok" />соответствует <b>{ok}</b></span>
+              <span><i className="v-bad" />нет <b>{bad}</b></span>
+              <span><i className="v-none" />не измерено <b>{rows.length - done}</b></span>
+            </p>
           </div>
           <div className="pmb-box">
             <div className="pmb-rail" ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }}>
@@ -217,7 +229,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                       <b>{row.prot}</b>
                       <small>{measText(row) || row.name}</small>
                     </span>
-                    <span className={'pill ' + (row.verdict === 'ok' ? 'ok' : (row.verdict === 'bad' ? 'bad' : 'warn'))}>{VERDICT[row.verdict]}</span>
+                    <span className={'pill ' + pillOf(row.verdict)}>{VERDICT[row.verdict]}</span>
                   </button>
                 </li>
               );
