@@ -132,8 +132,12 @@ test('restores a downloaded backup in a clean browser context', async ({ page, b
   await page.goto('/');
   let sheet = await openProjects(page);
   await sheet.getByRole('button', { name: '+ Новый проект' }).click();
-  await sheet.getByRole('button', { name: /Пустой проект/ }).click();
-  await sheet.getByRole('textbox', { name: 'Название' }).fill('Проект из резервной копии');
+  const np = page.getByRole('dialog', { name: 'Новый проект' });
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /Пустой проект/ }).check();
+  await np.getByLabel('Название').fill('Проект из резервной копии');
+  await np.getByRole('button', { name: 'Создать проект' }).click();
+  sheet = await openProjects(page);
   await sheet.getByRole('tab', { name: 'Обмен и данные' }).click();
   const downloadPromise = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Сохранить резервную копию' }).click();

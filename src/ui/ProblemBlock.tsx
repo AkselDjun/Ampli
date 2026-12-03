@@ -19,7 +19,7 @@ const countText = (n: number): string => {
   return n + ' ошибок';
 };
 
-export function ProblemBlock() {
+export function ProblemBlock({ bare = false }: { bare?: boolean }) {
   const [log, setLog] = useState(readErrors);
   const [note, setNote] = useState('');
   const [share] = useState(() => canShareFile('ampli.txt', 'Ampli'));
@@ -52,7 +52,7 @@ export function ProblemBlock() {
   };
   return (
     <>
-      <SecTitle tipLabel="Что в отчёте" tip="Версия приложения, браузер, экран и последние ошибки. Проектов, адресов, имён и контактов в отчёте нет.">Сообщить о проблеме</SecTitle>
+      {!bare && <SecTitle tipLabel="Что в отчёте" tip="Версия приложения, браузер, экран и последние ошибки. Проектов, адресов, имён и контактов в отчёте нет.">Сообщить о проблеме</SecTitle>}
       <p className="muted" role="status">
         {last ? 'На этом устройстве записано: ' + countText(log.length) + ', последняя ' + dfmt(last.t) + '.' : 'Ошибок на этом устройстве не записано.'}
       </p>

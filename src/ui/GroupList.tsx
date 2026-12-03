@@ -5,7 +5,7 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconLan, IconNote, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { stageOf } from '../core/stage';
@@ -26,6 +26,7 @@ import type { ListFilter, ListSort } from '../core/listview';
 import { ListBar } from './ListBar';
 import type { ChipDef } from './ListBar';
 import { ArmButton } from './common';
+import { Button } from './kit';
 import { AddMenu } from './AddMenu';
 import { useSwipe } from './swipe';
 import { same } from './hold';
@@ -140,7 +141,7 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onCheckFix = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onRooms, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onCheckFix = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onRooms, onPlan, onNew, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined
 }: {
   onRenumber?: () => void;
   onPanel?: () => void;
@@ -164,6 +165,8 @@ export const GroupList = memo(function GroupList({
   hot?: string | null;
   onHot?: (id: string | null) => void;
   onRooms: () => void;
+  onPlan?: () => void;
+  onNew?: () => void;
   onBlank: () => void;
   onSample?: () => void;
 }) {
@@ -264,8 +267,8 @@ export const GroupList = memo(function GroupList({
       {!p.sample && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
       {p.sample && (
         <div className="sample">
-          Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её.{' '}
-          <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} />
+          <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span>
+          {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой проект</Button>}
         </div>
       )}
       {count > 0 && <div className="home" data-tour="summary"><Suspense fallback={<div className="home-wait" aria-hidden="true" />}><HomeSum a={a} onNet={onOpenNet} onGroup={onSelect} onFix={onCheckFix} /></Suspense></div>}
@@ -328,7 +331,13 @@ export const GroupList = memo(function GroupList({
           ) : (
             <div className="start">
               <h3 className="start-t">С чего начать</h3>
-              <button className="start-b main" type="button" onClick={onRooms}>
+              {onPlan && (
+                <button className="start-b main" type="button" onClick={onPlan}>
+                  <span className="start-ic"><IconPlan /></span>
+                  <span className="start-tx"><b>По фото планировки</b><small>Фото и пара слов о пожеланиях: помещения и группы соберутся сами</small></span>
+                </button>
+              )}
+              <button className={'start-b' + (onPlan ? ' alt' : ' main')} type="button" onClick={onRooms}>
                 <span className="start-ic"><IconRooms /></span>
                 <span className="start-tx"><b>Собрать по комнатам</b><small>Отметьте помещения, группы и приборы появятся сами</small></span>
               </button>

@@ -20,8 +20,7 @@ const openPlan = (): HTMLElement => {
   click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
   const pr = dlg('Проекты');
   click(pr, '+ Новый проект');
-  click(pr, /Пустой проект/);
-  click(pr, 'Загрузить планировку');
+  click(dlg('Новый проект'), 'Создать и добавить фото');
   return dlg('Черновик по планировке');
 };
 

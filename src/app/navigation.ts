@@ -15,7 +15,8 @@ export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
   [APP_SHEET.OLD_WIRING]: 'Старая проводка',
   [APP_SHEET.FLOOR]: 'Тёплый пол',
   [APP_SHEET.WEAK]: 'Слаботочка',
-  [APP_SHEET.PLAN]: 'Черновик по планировке'
+  [APP_SHEET.PLAN]: 'Черновик по планировке',
+  [APP_SHEET.NEW_PROJECT]: 'Новый проект'
 };
 
 const TOUR_SHEET: Partial<Record<TourScene, AppSheet>> = {

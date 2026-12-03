@@ -82,6 +82,7 @@ export const ReportSheet = part(() => import('./sheets').then(m => m.ReportSheet
 export const LibSheet = part(() => import('./LibSheet').then(m => m.LibSheet));
 export const CompareSheet = part(() => import('./CompareSheet').then(m => m.CompareSheet));
 export const PlanSheet = part(() => import('./PlanSheet').then(m => m.PlanSheet));
+export const NewProjectSheet = part(() => import('./NewProject').then(m => m.NewProjectSheet));
 export const RoomsSheet = part(() => import('./RoomsSheet').then(m => m.RoomsSheet));
 export const EstimateView = part(() => import('./EstimateView').then(m => m.EstimateView));
 export const OwnerView = part(() => import('./Passport').then(m => m.OwnerView));

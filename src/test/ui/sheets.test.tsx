@@ -122,34 +122,62 @@ describe('ProjectsSheet', () => {
   it('creates projects from templates, blank, own templates; stove toggle', () => {
     vi.useFakeTimers();
     render(<App />);
-    const d = open('Проекты');
-    click(d, '+ Новый проект');
-    fireEvent.click(d.querySelector('input[name="stove"][value="gas"]') as HTMLElement);
-    fireEvent.click(d.querySelector('input[name="stove"][value="elec"]') as HTMLElement);
-    const tpls = Array.from(d.querySelectorAll<HTMLElement>('.tpl-b'));
-    expect(tpls.length).toBeGreaterThan(2);
-    fireEvent.click(tpls[0]);
-    act(() => { vi.advanceTimersByTime(10); });
+    const radio = (d: HTMLElement, name: string | RegExp) => fireEvent.click(within(d).getByRole('radio', { name }));
+    const make = (pickTpl: string | RegExp, gas = false) => {
+      click(open('Проекты'), '+ Новый проект');
+      const np = dlg('Новый проект');
+      radio(np, /Вручную/);
+      if (gas) radio(np, 'Газовая');
+      radio(np, pickTpl);
+      click(np, 'Создать проект');
+      act(() => { vi.advanceTimersByTime(10); });
+    };
+    make(/Студия/, true);
     expect(stored().order.length).toBe(2);
-    click(d, '+ Новый проект');
-    fireEvent.click(tpls[tpls.length - 1]);
+    expect(stored().list.find(x => x.id === stored().cur)?.name).toBe('Студия');
+    make(/Пустой проект/);
     expect(stored().order.length).toBe(3);
-    expect(stored().list[0].name).toContain('Проект 3');
+    expect(stored().list.find(x => x.id === stored().cur)?.name).toContain('Проект 3');
+    const d = open('Проекты');
     click(d, 'Сохранить как шаблон');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).templates.length).toBe(1);
-    click(d, '+ Новый проект');
-    const mine = d.querySelectorAll<HTMLElement>('.tpl-grid')[1].querySelector('.tpl-b') as HTMLElement;
-    fireEvent.click(mine);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    make(/Мой шаблон/);
     expect(stored().order.length).toBe(4);
     act(() => { vi.advanceTimersByTime(6000); });
     expect(toastText()).toBe('');
+  });
+
+  it('finds a project by name, address or client when the list is long', () => {
+    render(<App />);
+    let d = open('Проекты');
+    expect(within(d).queryByRole('searchbox')).toBeNull();
+    for (let i = 0; i < 6; i++) click(d, 'Копировать');
+    change(d.querySelector('#mAddr') as HTMLElement, 'Гомель, Советская 5');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    d = open('Проекты');
+    const q = within(d).getByRole('searchbox', { name: /Найти проект/ });
+    change(q, 'гомель');
+    expect(d.querySelectorAll('.pj').length).toBe(1);
+    change(q, 'нет такого');
+    expect(d.querySelectorAll('.pj').length).toBe(0);
+    expect(d.textContent).toContain('Ничего не нашли');
+  });
+
+  it('opens the new project window from the sample banner', () => {
+    render(<App />);
+    click(list(), 'Создать свой проект');
+    expect(isOpen('Новый проект')).toBe(true);
   });
 
   it('opens, duplicates and deletes projects', () => {
     render(<App />);
     let d = open('Проекты');
     click(d, '+ Новый проект');
-    fireEvent.click(d.querySelector('.tpl-b') as HTMLElement);
+    const np = dlg('Новый проект');
+    fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
+    click(np, 'Создать проект');
+    d = open('Проекты');
     click(d, 'Копировать');
     expect(stored().order.length).toBe(3);
     const opens = d.querySelectorAll<HTMLElement>('.pj-open');
