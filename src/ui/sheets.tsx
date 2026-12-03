@@ -7,7 +7,7 @@ import { BOX_NAME, IN_CABLE } from '../core/norms';
 import { dfmt, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS } from '../core/norms';
 import { buildSpec } from '../core/spec';
-import { cableName, protName } from '../core/protection';
+import { cableName, inOf, protName } from '../core/protection';
 import { reportText } from '../core/report';
 import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
 import { download, exportBackup } from './download';
@@ -453,6 +453,10 @@ export function ReportSheet({
   const { lib, dispatch: libDispatch } = useLib();
   const est = estimate(buildSpec(a), lib.prices);
   const empty = !a.rows.some(x => x.r.In);
+  const nBad = a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length;
+  const nWarn = a.rows.filter(x => !x.r.empty && x.r.status === 'warn').length;
+  const brands = new Set(a.rows.filter(x => x.r.In).map(x => x.r.cab || 'ВВГнг(А)-LS'));
+  const brand = brands.size === 1 ? [...brands][0] : '';
   const [ownTab, setOwnTab] = useState(tabIn ?? 'groups');
   const tab = tabIn ?? ownTab;
   const setTab = (t: string) => {
@@ -480,8 +484,24 @@ export function ReportSheet({
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label="Текст отчёта" />}
       <TabPanel scope="rep" id="groups" cur={tab} lazy>
       {empty && <Empty className="rep-empty">В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица, схема и смета.</Empty>}
-      <h3 className="sec-t">Группы линий</h3>
-      <DataTable label="Таблица групп" className="gtab" head={<><th>Гр.</th><th>Название</th>{three && <th>Фаза</th>}<th className="num">Установл., Вт</th><th className="num">Ток, А</th><th>Защита</th><th>Кабель</th><th className="num" title="Потеря напряжения">Потеря U, %</th><th>Статус</th></>} foot={(
+      {!empty && (
+        <section className="box rep-sum" aria-labelledby="rep-sum-h">
+          <div className="box-h">
+            <h3 id="rep-sum-h" className="grow">Итоги расчёта</h3>
+            {nBad > 0 && <span className="pill bad">{nBad} {plural(nBad, ['нарушение', 'нарушения', 'нарушений'])}</span>}
+            {nWarn > 0 && <span className="pill warn">{nWarn} {plural(nWarn, ['совет', 'совета', 'советов'])}</span>}
+            {!nBad && !nWarn && <span className="pill ok">Нарушений нет</span>}
+          </div>
+          <dl className="kvs">
+            <div className="kv"><dt>Расчётная мощность</dt><dd className="strong">{fmt(a.P / 1000, 1)} кВт</dd></div>
+            <div className="kv"><dt>Установленная</dt><dd>{fmt(a.sumInst / 1000, 1)} кВт</dd></div>
+            <div className="kv"><dt>{three ? 'Ток макс. фазы' : 'Ток ввода'}</dt><dd className="strong">{fmt(a.Itot, 1)} А</dd></div>
+            <div className="kv"><dt>Вводной автомат</dt><dd className={!a.inIn && a.P > 0 ? 'bad' : undefined}>{inOf(a)}</dd></div>
+          </dl>
+        </section>
+      )}
+      <h3 className="sec-t">Группы линий · {a.rows.length}</h3>
+      <DataTable label="Таблица групп" className="gtab" head={<><th>Гр.</th><th>Название</th>{three && <th>Фаза</th>}<th className="num">Установл., Вт</th><th className="num">Ток, А</th><th>Защита</th><th>{brand ? 'Кабель ' + brand : 'Кабель'}</th><th className="num" title="Потеря напряжения">Потеря U, %</th><th>Статус</th></>} foot={(
         <tr>
           <td className="c-t" colSpan={three ? 3 : 2}>Всего</td>
           <td className="num c-m" data-k="Установлено">{fmt(a.sumInst, 0)}<span className="dt-u"> Вт</span></td>
@@ -494,7 +514,7 @@ export function ReportSheet({
           const head = (
             <>
               <td className="mono c-k">{groupNo(i)}</td>
-              <td className="c-t">{x.l.name}</td>
+              <td className="c-t">{x.l.name}{x.l.zone?.trim() && <small className="gt-z">{x.l.zone.trim()}</small>}</td>
               {three && <td className="mono c-m" data-k="Фаза">{r.three ? '3Ф' : (x.l.phase === '3' ? '3Ф' : x.l.phase)}</td>}
             </>
           );
@@ -514,7 +534,7 @@ export function ReportSheet({
               <td className="num c-m">{fmt(r.pInst, 0)}<span className="dt-u"> Вт</span></td>
               <td className="num c-m">{fmt(r.I, 1)}<span className="dt-u"> А</span></td>
               <td className="mono c-v">{r.In ? protName(r) : '—'}</td>
-              <td className="mono c-m">{r.In ? cableName(r) : '—'}</td>
+              <td className="mono c-m" data-k={brand || undefined}>{r.In ? (brand ? cableName(r).slice(brand.length + 1) : cableName(r)) : '—'}</td>
               <td className="num c-m" data-k="ΔU">{r.In ? fmt(r.drop, 1) : '—'}<span className="dt-u"> %</span></td>
               <td className="c-s">{r.status === 'ok' ? <span className="st-ok">{STATUS.ok}</span> : <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}</td>
             </tr>

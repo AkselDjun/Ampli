@@ -47,6 +47,20 @@ describe('data tables', () => {
     expect(t.querySelectorAll('.pill.ok').length).toBe(0);
   });
 
+  it('opens the group report with totals, rooms under names and one cable brand in the header', () => {
+    seed();
+    render(<App />);
+    click(nav(), /Отчёт/);
+    const d = dlg('Отчёт и спецификация');
+    const sum = d.querySelector('.rep-sum') as HTMLElement;
+    expect(Array.from(sum.querySelectorAll('dt')).map(x => x.textContent)).toEqual(['Расчётная мощность', 'Установленная', 'Ток ввода', 'Вводной автомат']);
+    expect(sum.querySelector('.pill')?.textContent).toBe('Нарушений нет');
+    const t = within(d).getByRole('region', { name: 'Таблица групп' });
+    expect(t.querySelector('thead')?.textContent).toContain('Кабель ВВГнг(А)-LS');
+    expect(t.querySelector('tbody .c-t .gt-z')?.textContent).toBe('Комнаты');
+    expect(t.querySelector('tbody td.c-m[data-k="ВВГнг(А)-LS"]')?.textContent).toBe('3×1,5');
+  });
+
   it('puts the note under the item name and the materials total in the table foot', () => {
     seed();
     render(<App />);
