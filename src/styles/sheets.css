@@ -387,6 +387,18 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 .st-ok{color:var(--ink-2);font-size:var(--t-xs)}
 .dt tfoot td{background:var(--surface-2);border-top:1px solid var(--line);border-bottom:0}
 .gtab{min-width:760px}
+.est-grid{display:flex;flex-direction:column;gap:var(--pad)}
+.est-side{display:contents}
+.est-main{order:1}
+.est-more{order:2}
+.est-main,.est-more{display:grid;gap:var(--pad);min-width:0}
+.est-sum .tot{margin:0;padding:0;border:0}
+@media (--desktop){
+  .est-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+  .est-side{display:grid;gap:var(--pad);grid-column:2;grid-row:1;align-self:stretch;align-content:start}
+  .est-main{grid-column:1;grid-row:1}
+  .est-sum{position:sticky;top:0;z-index:var(--z-local-2)}
+}
 .gt-z{display:block;font-size:var(--t-xs);font-weight:400;color:var(--ink-2)}
 .rep-sum .kvs{display:grid;grid-template-columns:1fr 1fr}
 .rep-sum .kv{flex-direction:column;align-items:flex-start;gap:var(--s-0-5);border:0;padding:var(--s-2-5) var(--s-3-5)}
