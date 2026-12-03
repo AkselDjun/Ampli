@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_ITEMS, progress } from '../../core/checklist';
+import { CHECK_GROUPS, CHECK_ITEMS, checkGroups, nextCheck, progress } from '../../core/checklist';
 import { ADDONS, compareRows, variantCalc } from '../../core/compare';
 import { NB, dfmt, fmt, fs, plural, pn, round2 } from '../../core/format';
 import { cableName, poles, protFull, protName } from '../../core/protection';
@@ -85,6 +85,24 @@ describe('checklist', () => {
     expect(progress({ marks: true, pe: true, zs: false, nope: true }).done).toBe(2);
     expect(CHECK_ITEMS.length).toBe(10);
     expect(new Set(CHECK_ITEMS.map(i => i.id)).size).toBe(10);
+  });
+
+  it('splits items into sections with their own counters', () => {
+    const g = checkGroups({ marks: true, terminals: true, phases: true, zs: true });
+    expect(g.map(x => x.id)).toEqual(CHECK_GROUPS.map(x => x.id));
+    expect(g.flatMap(x => x.items).length).toBe(CHECK_ITEMS.length);
+    expect(g.find(x => x.id === 'panel')).toMatchObject({ done: 3 });
+    expect(g.find(x => x.id === 'circuits')).toMatchObject({ done: 1 });
+  });
+
+  it('names the next unchecked item in screen order', () => {
+    expect(nextCheck(undefined)?.id).toBe('marks');
+    expect(nextCheck({ marks: true, terminals: true })?.id).toBe('phases');
+    expect(nextCheck(Object.fromEntries(CHECK_ITEMS.map(i => [i.id, true])))).toBeUndefined();
+  });
+
+  it('keeps norm references apart from the hint', () => {
+    expect(CHECK_ITEMS.filter(i => i.norm).every(i => !i.hint.includes('ТКП') && !i.hint.includes('СН 4'))).toBe(true);
   });
 });
 

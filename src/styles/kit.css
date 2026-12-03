@@ -75,6 +75,7 @@ a.chip{color:var(--ink);text-decoration:none}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:var(--r-xs);transition:width .25s}
 .meter i.warn{background:var(--warn-mark)}
 .meter i.bad{background:var(--bad)}
+.meter i.ok{background:var(--ok)}
 
 .data-row{display:flex;flex-wrap:wrap;gap:var(--s-3);padding-top:var(--s-1)}
 .copy-row{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center}
