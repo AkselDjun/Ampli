@@ -15,6 +15,7 @@ export const PLAN_NOTE_MAX = 1000;
 export const PLAN_PHOTO_MAX = 15 * 1024 * 1024;
 export const OUTDOOR = 'Улица';
 export const ROOMS_ZONE = 'Комнаты';
+const KL = 'Кухня-гостиная';
 
 export const PLAN_KEYS: { key: PlanKey; title: string; sub: string; min: number; max: number }[] = [
   { key: 'room', title: 'Жилые комнаты', sub: 'гостиная, спальни, детская', min: 1, max: 8 },
@@ -47,6 +48,7 @@ export interface PlanInput {
   alloc: number;
   counts: PlanCounts;
   text: string;
+  names?: string[];
 }
 
 export interface PlanPlaced {
@@ -213,9 +215,9 @@ const mk = (name: string, defs: AppDef[], kitchen = false): Room => ({
 
 const numbered = (title: string, n: number): string[] => Array.from({ length: n }, (_, i) => (i ? title + ' ' + (i + 1) : title));
 
-function livingNames(n: number, kitchenLiving: boolean, t: PlanText): string[] {
+function defaultNames(n: number, kitchenLiving: boolean, t: PlanText): string[] {
   if (n <= 0) return [];
-  const first = kitchenLiving ? 'Кухня-гостиная' : n === 1 ? 'Комната' : 'Гостиная';
+  const first = kitchenLiving ? KL : n === 1 ? 'Комната' : 'Гостиная';
   const names = [first];
   if (n >= 2) names.push('Спальня');
   if (n >= 3 && t.child) names.push('Детская');
@@ -223,6 +225,29 @@ function livingNames(n: number, kitchenLiving: boolean, t: PlanText): string[] {
   let k = 2;
   while (names.length < n) names.push('Спальня ' + k++);
   return names;
+}
+
+const baseName = (s: string): string => s.replace(/\s+\d+$/, '');
+
+function livingNames(n: number, kitchenLiving: boolean, t: PlanText, photo: string[] = []): string[] {
+  if (n <= 0) return [];
+  const own = photo.map(x => (x === KL && !kitchenLiving ? 'Гостиная' : x));
+  if (kitchenLiving && !own.includes(KL)) own.unshift(KL);
+  const taken = own.map(baseName);
+  const rest = defaultNames(n, kitchenLiving, t).filter(x => {
+    const i = taken.indexOf(baseName(x));
+    if (i < 0) return true;
+    taken.splice(i, 1);
+    return false;
+  });
+  const used = new Set<string>();
+  return [...own, ...rest].slice(0, n).map(x => {
+    let name = x;
+    let k = 2;
+    while (used.has(name)) name = baseName(x) + ' ' + k++;
+    used.add(name);
+    return name;
+  });
 }
 
 const livingDefs = (name: string): AppDef[] => (/^Спальня/.test(name) ? BEDROOM : name === 'Детская' || name === 'Кабинет' ? DESK : LIVING);
@@ -252,7 +277,7 @@ export function planDraft(input: PlanInput): PlanDraft {
   const c = input.counts;
   const has = (id: string): boolean => t.found.some(f => f.id === id);
   const kitchenLiving = c.kitchen === 0 && c.room > 0;
-  const living = livingNames(clamp('room', c.room), kitchenLiving, t).map(n => (n === 'Кухня-гостиная' ? mk(n, [...KITCHEN, ...LIVING.slice(1)], true) : mk(n, livingDefs(n))));
+  const living = livingNames(clamp('room', c.room), kitchenLiving, t, input.names).map(n => (n === KL ? mk(n, [...KITCHEN, ...LIVING.slice(1)], true) : mk(n, livingDefs(n))));
   const kitchens = numbered('Кухня', clamp('kitchen', c.kitchen)).map(n => mk(n, KITCHEN, true));
   const baths = numbered('Ванная', clamp('bath', c.bath)).map(n => mk(n, BATH));
   const wcs = numbered(c.bath ? 'Туалет' : 'Санузел', clamp('wc', c.wc)).map(n => mk(n, WC));

@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { createReadStream, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
@@ -38,6 +41,34 @@ const csp = (): Plugin => ({
   }
 });
 
+const need = createRequire(import.meta.url);
+const pkgDir = (name: string): string => dirname(need.resolve(name + '/package.json'));
+const OCR: Record<string, string> = {
+  'worker.min.js': join(pkgDir('tesseract.js'), 'dist/worker.min.js'),
+  ...Object.fromEntries(['', 'simd-', 'relaxedsimd-'].map(v => ['tesseract-core-' + v + 'lstm.wasm.js', join(pkgDir('tesseract.js-core'), 'tesseract-core-' + v + 'lstm.wasm.js')])),
+  'rus.traineddata.gz': join(pkgDir('@tesseract.js-data/rus'), '4.0.0_best_int/rus.traineddata.gz')
+};
+
+const ocrAssets = (): Plugin => {
+  const serve = (server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) => {
+    server.middlewares.use((req, res, next) => {
+      const m = (req.url ?? '').split('?')[0].match(/\/ocr\/([^/]+)$/);
+      const file = m ? OCR[m[1]] : undefined;
+      if (!file) return next();
+      res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'application/octet-stream');
+      createReadStream(file).pipe(res as unknown as NodeJS.WritableStream);
+    });
+  };
+  return {
+    name: 'ampli-ocr-assets',
+    configureServer: serve,
+    configurePreviewServer: serve,
+    generateBundle() {
+      for (const [name, file] of Object.entries(OCR)) this.emitFile({ type: 'asset', fileName: 'ocr/' + name, source: readFileSync(file) });
+    }
+  };
+};
+
 const preloadFont = (match: RegExp): Plugin => ({
   name: 'ampli-preload-font',
   apply: 'build',
@@ -64,6 +95,7 @@ export default defineConfig({
   },
   plugins: [
     csp(),
+    ocrAssets(),
     react(),
     preloadFont(/ampli-sans-wght-[^/]*\.woff2$/),
     preloadFont(/ampli-mono-400-[^/]*\.woff2$/),
