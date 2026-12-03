@@ -320,6 +320,9 @@ describe('compact estimate and measurements', () => {
     expect(rowsEl[1].querySelector('small')?.textContent).toBe('Розетки');
     expect(document.querySelector('.proto-d summary')?.textContent).toBe('Данные протокола: Иванов');
     expect(document.querySelector('.pmb-top')?.textContent).toContain('1 из 3 групп измерено');
+    expect(document.querySelector('.pmb-top .meter')?.getAttribute('aria-label')).toBe('Измерено 1 из 3');
+    expect(document.querySelector('.pmb-sum .pill')?.textContent).toBe('Осталось 2');
+    expect(Array.from(document.querySelectorAll('.pmb-leg b')).map(b => b.textContent)).toEqual(['1', '0', '2']);
     fireEvent.click(rowsEl[1]);
     expect(rowsEl[1]).toHaveAttribute('aria-pressed', 'true');
     expect(document.querySelector('.pm-name')?.textContent).toBe('Розетки');
