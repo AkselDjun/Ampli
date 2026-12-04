@@ -51,9 +51,9 @@ describe('assembly tab of the report', () => {
     assembly(a).lines.forEach(l => expect(doc.textContent).toContain(l.g + l.name));
   });
 
-  it('explains what to do in an empty project', () => {
-    render(<AssemblyView a={calcAll([], sample().cfg)} />);
-    expect(screen.getByText(/Добавьте группу с приборами/)).toBeTruthy();
+  it('draws nothing in an empty project', () => {
+    const { container } = render(<AssemblyView a={calcAll([], sample().cfg)} />);
+    expect(container.innerHTML).toBe('');
   });
 
   it('names wire colours in words, not by colour alone', () => {

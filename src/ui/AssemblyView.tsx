@@ -4,8 +4,8 @@ import type { Calc } from '../core/types';
 import type { AsmWire, Core } from '../core/assembly';
 import { assembly } from '../core/assembly';
 import { fs, plural } from '../core/format';
-import { Button, DataTable } from './kit';
-import { Empty } from './fields';
+import { Button, DataTable, Facts, Pill, SumCard } from './kit';
+import { RepLayout } from './report/RepLayout';
 import { MountView } from './MountView';
 import '../styles/assembly.css';
 
@@ -37,7 +37,7 @@ const go = (id: string) => {
 export function AssemblyView({ a, print }: { a: Calc; print?: boolean }) {
   const uid = useId();
   const asm = assembly(a);
-  if (!asm.rails.length) return <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится порядок сборки щитка: монтажная схема, ряды, гребёнки, шины и подключение кабелей.</Empty>;
+  if (!asm.rails.length) return null;
   const three = a.c.supply === 3;
   const nDev = asm.rails.reduce((n, r) => n + r.devs.length, 0);
   const nComb = asm.rails.reduce((n, r) => n + r.combs.length, 0);
@@ -131,27 +131,22 @@ export function AssemblyView({ a, print }: { a: Calc; print?: boolean }) {
   );
   if (print) return <div className="asm asm-print">{main}</div>;
   return (
-    <div className="rep-grid asm-grid">
-      <aside className="rep-side">
-        <section className="box wk-prog rep-card" aria-labelledby={sid('sum')}>
-          <div className="wk-prog-h">
-            <h3 id={sid('sum')}>Состав щитка</h3>
-            <span className="pill none">{a.size} мод.</span>
-          </div>
-          <dl className="rep-facts">
-            <div><dt>Рядов</dt><dd>{asm.rails.length}</dd></div>
-            <div><dt>Аппаратов</dt><dd>{nDev}</dd></div>
-            <div><dt>Гребёнок</dt><dd>{nComb || 'нет'}</dd></div>
-            <div><dt>Шин N и PE</dt><dd>{nBus}</dd></div>
-            <div><dt>Перемычек</dt><dd>{asm.wires.length || 'нет'}</dd></div>
-            <div><dt>Кабелей групп</dt><dd>{asm.lines.length}</dd></div>
-          </dl>
-          <nav className="asm-nav" aria-label="Разделы листа сборки">
-            {parts.map(([k, t]) => <Button key={k} size="sm" variant="ghost" onClick={() => go(sid(k))}>{t}</Button>)}
-          </nav>
-        </section>
-      </aside>
-      <div className="rep-main asm">{main}</div>
-    </div>
+    <RepLayout className="asm-grid" side={(
+      <SumCard title="Состав щитка" pill={<Pill tone="none">{a.size} мод.</Pill>} className="rep-card">
+        <Facts items={[
+          ['Рядов', asm.rails.length],
+          ['Аппаратов', nDev],
+          ['Гребёнок', nComb || 'нет'],
+          ['Шин N и PE', nBus],
+          ['Перемычек', asm.wires.length || 'нет'],
+          ['Кабелей групп', asm.lines.length]
+        ]} />
+        <nav className="asm-nav" aria-label="Разделы листа сборки">
+          {parts.map(([k, t]) => <Button key={k} size="sm" variant="ghost" onClick={() => go(sid(k))}>{t}</Button>)}
+        </nav>
+      </SumCard>
+    )}>
+      <div className="asm">{main}</div>
+    </RepLayout>
   );
 }

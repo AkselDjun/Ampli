@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
+import { ReportSheet } from '../../ui/report/ReportSheet';
+import { REPORT_TABS } from '../../ui/report/tabs';
+import { calcAll } from '../../core/calc';
+import { newProject } from '../../core/project';
+import { defaultCfg } from '../../core/templates';
 import { dlg, wide } from './util';
 
 const open = (tab: string) => {
@@ -39,5 +44,13 @@ describe('report tabs', () => {
     expect(d.querySelectorAll('svg.a3')).toHaveLength(0);
     fireEvent.click(within(d).getByRole('button', { name: 'Показать лист А3' }));
     expect(d.querySelectorAll('svg.a3').length).toBeGreaterThan(0);
+  });
+
+  it.each(REPORT_TABS.map(t => [t.id, t]))('explains the %s tab of an empty project and blocks printing', (_id, t) => {
+    const p = newProject({ sample: false, cfg: defaultCfg(), lines: [] }, 'Т');
+    const r = render(<ReportSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} tab={t.id} onPrint={() => undefined} onShop={() => undefined} />);
+    if (t.empty) expect(r.getByText(t.empty)).toBeTruthy();
+    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать ' + t.print.doc)).toBeTruthy();
+    expect((r.getByRole('button', { name: t.print.label }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

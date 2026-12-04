@@ -12,7 +12,7 @@ import { oldStarted } from '../core/oldwire';
 import { tracedCount, wallPhotos } from '../core/traces';
 import { IconPrint } from './Icons';
 import { usePack } from './pack';
-import { Button, Field, IconButton } from './kit';
+import { Button, Field, IconButton, Meter, Pill, SumCard } from './kit';
 import { SecTitle } from './fields';
 
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly';
@@ -74,15 +74,9 @@ export function WorkSheet({
     )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }, { id: 'docs', label: 'Документы' }]} />} tip="Во вкладке «Замеры» щиток показан так же, как он собран: нажмите на автомат и введите замеры. Цвет рычажка: зелёный соответствует, красный не соответствует, серый ещё не измерено. Те же значения есть в карточке группы.">
       <TabPanel scope="wk" id="check" cur={tab}>
       <div className="wk-grid">
-      <aside className="box wk-prog" aria-labelledby="wk-prog-h">
-        <div className="wk-prog-h">
-          <h3 id="wk-prog-h">Готовность к сдаче</h3>
-          <span className={'pill ' + (allDone ? 'ok' : 'none')}>{allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)}</span>
-        </div>
+      <SumCard tag="aside" title="Готовность к сдаче" pill={<Pill tone={allDone ? 'ok' : 'none'}>{allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)}</Pill>}>
         <p className="wk-big"><b>{pr.done}</b> из {pr.total}</p>
-        <div className="meter" role="img" aria-label={'Выполнено ' + pr.done + ' из ' + pr.total}>
-          <i className={allDone ? 'ok' : undefined} style={{ width: (pr.total ? pr.done / pr.total * 100 : 0) + '%' }} />
-        </div>
+        <Meter done={pr.done} total={pr.total} tone={allDone ? 'ok' : undefined} label={'Выполнено ' + pr.done + ' из ' + pr.total} />
         <p className="wk-next">{next ? <>Дальше: <b>{next.title}</b></> : 'Можно печатать акт сдачи-приёмки.'}</p>
         <ul className="wk-secs" aria-label="Разделы чек-листа">
           {groups.map(g => (
@@ -98,7 +92,7 @@ export function WorkSheet({
             <Button size="sm" onClick={() => setTab('meas')}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
           </div>
         )}
-      </aside>
+      </SumCard>
       <div className="wk-ck">
         {groups.map(g => (
           <section key={g.id} className="box wk-sec" aria-labelledby={'wk-g-' + g.id}>

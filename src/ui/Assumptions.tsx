@@ -1,12 +1,20 @@
-import type { CfgN } from '../core/types';
-import type { Basis } from '../core/assumptions';
+import type { Project } from '../core/types';
+import type { Assumption, Basis } from '../core/assumptions';
 import { BASIS_LABEL, assumptions } from '../core/assumptions';
+import { cfgN, lineRcd } from '../core/calc';
+import { isEvLine } from '../core/ev';
+import { hasSocketLoad } from '../core/gensock';
 import { DataTable } from './kit';
 
-export function Assumptions({ cfg, ev = false, sock = false, uzo, only }: { cfg: CfgN; ev?: boolean; sock?: boolean; uzo?: boolean; only?: Basis | null }) {
+export function assumptionsOf(p: Project): Assumption[] {
+  const cfg = cfgN(p.cfg);
+  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)) });
+}
+
+export function Assumptions({ list, only }: { list: Assumption[]; only?: Basis | null }) {
   return (
     <DataTable label="Допущения и источники" className="assum" head={<><th>Параметр</th><th>Значение</th><th>Основание</th></>}>
-      {assumptions(cfg, { ev, sock, uzo }).filter(a => !only || a.basis === only).map(a => (
+      {list.filter(a => !only || a.basis === only).map(a => (
         <tr key={a.name}>
           <td className="c-t">{a.name}</td>
           <td className="c-m as-v">{a.value}</td>

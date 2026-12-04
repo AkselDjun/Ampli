@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
 export type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
@@ -57,5 +58,41 @@ export function MoneyInput({ className, ...rest }: ComponentProps<'input'>) {
       <input className="price-in" type="text" inputMode="decimal" {...rest} />
       <span className="money-u" aria-hidden="true">BYN</span>
     </span>
+  );
+}
+
+type Tone = 'ok' | 'bad' | 'warn' | 'none';
+
+export function SumCard({ title, pill, tag = 'section', className, children }: { title: ReactNode; pill?: ReactNode; tag?: 'section' | 'aside'; className?: string; children?: ReactNode }) {
+  const id = useId();
+  const Tag = tag;
+  return (
+    <Tag className={'box wk-prog' + (className ? ' ' + className : '')} aria-labelledby={id}>
+      <div className="wk-prog-h">
+        <h3 id={id}>{title}</h3>
+        {pill}
+      </div>
+      {children}
+    </Tag>
+  );
+}
+
+export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <span className={'pill ' + tone}>{children}</span>;
+}
+
+export function Meter({ done, total, tone, label }: { done: number; total: number; tone?: Tone; label: string }) {
+  return (
+    <div className="meter" role="img" aria-label={label}>
+      <i className={tone && tone !== 'none' ? tone : undefined} style={{ width: (total ? done / total * 100 : 0) + '%' }} />
+    </div>
+  );
+}
+
+export function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
+  return (
+    <dl className="rep-facts">
+      {items.map(([k, v, muted]) => <div key={k}><dt>{k}</dt><dd className={muted ? 'muted' : undefined}>{v}</dd></div>)}
+    </dl>
   );
 }
