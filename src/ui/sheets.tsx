@@ -1,54 +1,34 @@
 import type { JSX } from 'react';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import type { Calc, Project } from '../core/types';
-import { MAX_PROJECTS, cfgErr, fieldErr } from '../core/limits';
-import { cfgN, lineRcd } from '../core/calc';
+import { useEffect, useRef, useState } from 'react';
+import type { Project } from '../core/types';
+import { MAX_PROJECTS, cfgErr } from '../core/limits';
+import { cfgN } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
-import { dfmt, fmt, fs, groupNo, plural } from '../core/format';
-import { STATUS } from '../core/norms';
-import { buildSpec } from '../core/spec';
-import { cableName, inOf, protName } from '../core/protection';
-import { reportText } from '../core/report';
-import { buildXlsx, exportName, exportTables, toCsv } from '../core/export';
-import { download, exportBackup } from './download';
+import { dfmt, fmt, fs, plural } from '../core/format';
+import { exportBackup } from './download';
 import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconSearch, IconTrash, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import type { ProjStart } from '../app/types';
-import { Assumptions } from './Assumptions';
-import '../styles/report.css';
-import { BASIS_LABEL, assumptions } from '../core/assumptions';
-import type { Basis } from '../core/assumptions';
 import { ArmButton, DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
-import { Schematic } from './Schematic';
-import { toast, toastBad, toastOk } from './toast';
+import { toastBad, toastOk } from './toast';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
 import { ShareBlock } from './ShareBlock';
 import { LockSettings } from './LockSettings';
 import { lockEnabled } from '../store/vault';
-import { AssemblyView } from './AssemblyView';
 import { ProblemBlock } from './ProblemBlock';
-import { LaborTable, Totals, totals } from './Labor';
 import { PowerFitBlock } from './PowerFit';
-import { TierSettings } from './Tiers';
 import { useLib } from '../store/LibContext';
-import { estimate } from '../core/spec';
-import { DrawingA3 } from './parts';
-import type { PrintMode } from './WorkSheet';
-import { Button, DataTable, Field, IconButton, MoneyInput } from './kit';
-import { ChoiceField, Empty, SecTitle, StepField } from './fields';
+import { Button, Field, IconButton } from './kit';
+import { ChoiceField, SecTitle, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
 import { APP_VERSION, normsEdition } from '../core/version';
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
-import { isEvLine } from '../core/ev';
-import { hasSocketLoad } from '../core/gensock';
-
-const BASES: Basis[] = ['norm', 'calc', 'practice', 'user'];
 
 export function NetSheet({
   open, onClose, p, dispatch, onOld, oldLabel
@@ -415,291 +395,6 @@ export function ProjectsSheet({
   );
 }
 
-export function ReportSheet({
-  open, onClose, p, a, onPrint, onShop, dispatch, tab: tabIn, onTab
-}: {
-  open: boolean;
-  onClose: () => void;
-  p: Project;
-  a: Calc;
-  dispatch: (x: Action) => void;
-  tab?: string;
-  onPrint: (m: PrintMode) => void;
-  onShop: () => void;
-  onTab?: (tab: string) => void;
-}) {
-  const [fallback, setFallback] = useState<string | null>(null);
-  const ta = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (fallback !== null && ta.current) {
-      ta.current.focus();
-      ta.current.select();
-    }
-  }, [fallback]);
-  const copy = async () => {
-    const txt = reportText(p, a, lib.prices);
-    try {
-      await navigator.clipboard.writeText(txt);
-      setFallback(null);
-      toastOk('Отчёт скопирован');
-    } catch (e) {
-      void e;
-      setFallback(txt);
-      toast('Текст выделен, скопируйте его вручную');
-    }
-  };
-  const saveFile = (kind: 'xlsx' | 'csv') => {
-    const tables = exportTables(a, lib.prices, lib.labor, p.work);
-    if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    else download(exportName(p.name, 'csv'), toCsv(...tables), 'text/csv;charset=utf-8');
-    toastOk(kind === 'xlsx' ? 'Файл Excel сохранён' : 'Файл CSV сохранён');
-  };
-  const three = a.c.supply === 3;
-  const { lib, dispatch: libDispatch } = useLib();
-  const est = estimate(buildSpec(a), lib.prices);
-  const priced = est.rows.filter(r => r.sum !== null).length;
-  const empty = !a.rows.some(x => x.r.In);
-  const nBad = a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length;
-  const nWarn = a.rows.filter(x => !x.r.empty && x.r.status === 'warn').length;
-  const brands = new Set(a.rows.filter(x => x.r.In).map(x => x.r.cab || 'ВВГнг(А)-LS'));
-  const brand = brands.size === 1 ? [...brands][0] : '';
-  const [ownTab, setOwnTab] = useState(tabIn ?? 'groups');
-  const [a3, setA3] = useState(false);
-  const [basis, setBasis] = useState<Basis | null>(null);
-  const ev = p.lines.some(isEvLine);
-  const sock = hasSocketLoad(p.lines);
-  const uzoOn = p.lines.some(l => lineRcd(l, cfgN(p.cfg)));
-  const asList = assumptions(cfgN(p.cfg), { ev, sock, uzo: uzoOn });
-  const tab = tabIn ?? ownTab;
-  const setTab = (t: string) => {
-    setOwnTab(t);
-    onTab?.(t);
-  };
-  return (
-    <Sheet open={open} onClose={onClose} title="Отчёт и спецификация" tourId="report" kind="page" sub={p.name || 'Без названия'} footer={tab === 'scheme' ? (
-      <>
-        <span className="foot-st">Лист А3 по ГОСТ 21.613</span>
-        <Button key="a3" variant="primary" disabled={empty} onClick={() => onPrint('a3')}>Печать А3 по ГОСТ</Button>
-      </>
-    ) : tab === 'assembly' ? (
-      <>
-        <span className="foot-st">{empty ? 'Добавьте группу с приборами, чтобы напечатать лист' : 'Лист для сборки щитка на столе'}</span>
-        <Button key="asm" variant="primary" disabled={empty} onClick={() => onPrint('assembly')}>Печать листа сборки</Button>
-      </>
-    ) : (
-      <>
-        <span className="foot-st">{empty ? 'Добавьте группу с приборами, чтобы напечатать отчёт' : ''}</span>
-        <Button key="copy" disabled={empty} onClick={copy}>Скопировать отчёт</Button>
-        <Button key="rep" variant="primary" disabled={empty} onClick={() => onPrint('report')}>Печать / PDF</Button>
-      </>
-    )} bar={<Tabs scope="rep" label="Разделы отчёта" cur={tab} onChange={setTab} items={[{ id: 'groups', label: 'Группы' }, { id: 'scheme', label: 'Схема' }, { id: 'assembly', label: 'Сборка' }, { id: 'estimate', label: 'Смета' }, { id: 'notes', label: 'Основания' }]} />}>
-      {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label="Текст отчёта" />}
-      <TabPanel scope="rep" id="groups" cur={tab} lazy>
-      {empty && <Empty className="rep-empty">В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица, схема и смета.</Empty>}
-      {!empty && (
-        <section className="box rep-sum" aria-labelledby="rep-sum-h">
-          <div className="box-h">
-            <h3 id="rep-sum-h" className="grow">Итоги расчёта</h3>
-            {nBad > 0 && <span className="pill bad">{nBad} {plural(nBad, ['нарушение', 'нарушения', 'нарушений'])}</span>}
-            {nWarn > 0 && <span className="pill warn">{nWarn} {plural(nWarn, ['совет', 'совета', 'советов'])}</span>}
-            {!nBad && !nWarn && <span className="pill ok">Нарушений нет</span>}
-          </div>
-          <dl className="kvs">
-            <div className="kv"><dt>Расчётная мощность</dt><dd className="strong">{fmt(a.P / 1000, 1)} кВт</dd></div>
-            <div className="kv"><dt>Установленная</dt><dd>{fmt(a.sumInst / 1000, 1)} кВт</dd></div>
-            <div className="kv"><dt>{three ? 'Ток макс. фазы' : 'Ток ввода'}</dt><dd className="strong">{fmt(a.Itot, 1)} А</dd></div>
-            <div className="kv"><dt>Вводной автомат</dt><dd className={!a.inIn && a.P > 0 ? 'bad' : undefined}>{inOf(a)}</dd></div>
-          </dl>
-        </section>
-      )}
-      <h3 className="sec-t">Группы линий · {a.rows.length}</h3>
-      <DataTable label="Таблица групп" className="gtab" head={<><th>Гр.</th><th>Название</th>{three && <th>Фаза</th>}<th className="num">Установл., Вт</th><th className="num">Ток, А</th><th>Защита</th><th>{brand ? 'Кабель ' + brand : 'Кабель'}</th><th className="num" title="Потеря напряжения">Потеря U, %</th><th>Статус</th></>} foot={(
-        <tr>
-          <td className="c-t" colSpan={three ? 3 : 2}>Всего</td>
-          <td className="num c-m" data-k="Установлено">{fmt(a.sumInst, 0)}<span className="dt-u"> Вт</span></td>
-          <td className="num c-m" data-k="Ток">{fmt(a.Itot, 1)}<span className="dt-u"> А</span></td>
-          <td colSpan={4} className="c-v">Расчётная мощность {fmt(a.P / 1000, 1)} кВт</td>
-        </tr>
-      )}>
-        {a.rows.map((x, i) => {
-          const r = x.r;
-          const head = (
-            <>
-              <td className="mono c-k">{groupNo(i)}</td>
-              <td className="c-t">{x.l.name}{x.l.zone?.trim() && <small className="gt-z">{x.l.zone.trim()}</small>}</td>
-              {three && <td className="mono c-m" data-k="Фаза">{r.three ? '3Ф' : (x.l.phase === '3' ? '3Ф' : x.l.phase)}</td>}
-            </>
-          );
-          if (r.empty) {
-            return (
-              <tr key={x.l.id}>
-                {head}
-                <td className="num c-x">0</td>
-                <td className="num c-x">—</td>
-                <td colSpan={4} className="muted c-m">нет приборов</td>
-              </tr>
-            );
-          }
-          return (
-            <tr key={x.l.id}>
-              {head}
-              <td className="num c-m">{fmt(r.pInst, 0)}<span className="dt-u"> Вт</span></td>
-              <td className="num c-m">{fmt(r.I, 1)}<span className="dt-u"> А</span></td>
-              <td className="mono c-v">{r.In ? protName(r) : '—'}</td>
-              <td className="mono c-m" data-k={brand || undefined}>{r.In ? (brand ? cableName(r).slice(brand.length + 1) : cableName(r)) : '—'}</td>
-              <td className="num c-m" data-k="ΔU">{r.In ? fmt(r.drop, 1) : '—'}<span className="dt-u"> %</span></td>
-              <td className="c-s">{r.status === 'ok' ? <span className="st-ok">{STATUS.ok}</span> : <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}</td>
-            </tr>
-          );
-        })}
-      </DataTable>
-      </TabPanel>
-      <TabPanel scope="rep" id="scheme" cur={tab} lazy>
-      {empty ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.</Empty> : (
-      <div className="rep-grid">
-        <aside className="rep-side">
-          <section className="box wk-prog rep-card rep-after" aria-labelledby="sch-h">
-            <div className="wk-prog-h">
-              <h3 id="sch-h">Лист А3</h3>
-              <span className="pill none">ГОСТ 21.613-2014</span>
-            </div>
-            <dl className="rep-facts">
-              <div><dt>Групп</dt><dd>{a.rows.filter(x => x.r.In).length}</dd></div>
-              <div><dt>УЗО</dt><dd>{a.uzos.length || 'нет'}</dd></div>
-              <div><dt>Вводной автомат</dt><dd>{inOf(a)}</dd></div>
-              <div><dt>Организация</dt><dd className={lib.brand.company ? undefined : 'muted'}>{lib.brand.company || 'не указана'}</dd></div>
-            </dl>
-            <p className="muted rep-note">На листе схема, таблица групп и основная надпись. Организация берётся из «Моих данных», разработчик из карточки проекта.</p>
-            <Button aria-expanded={a3} onClick={() => setA3(v => !v)}>{a3 ? 'Скрыть лист А3' : 'Показать лист А3'}</Button>
-          </section>
-        </aside>
-        <div className="rep-main">
-          <h3 className="sec-t">Однолинейная схема</h3>
-          <p className="muted schem-hint">Схема шире экрана: листайте её вбок или поверните телефон.</p>
-          <div className="schem-wrap" role="region" aria-label="Однолинейная схема, прокручивается" tabIndex={0}><Schematic a={a} /></div>
-          {a3 && (
-            <section className="a3-prev" aria-labelledby="a3-h">
-              <h3 className="sec-t" id="a3-h">Лист А3 со штампом</h3>
-              <div className="a3-wrap"><Suspense fallback={null}><DrawingA3 p={p} a={a} company={lib.brand.company} /></Suspense></div>
-            </section>
-          )}
-        </div>
-      </div>
-      )}
-      </TabPanel>
-      <TabPanel scope="rep" id="assembly" cur={tab} lazy>
-      <AssemblyView a={a} />
-      </TabPanel>
-      <TabPanel scope="rep" id="estimate" cur={tab} lazy>
-      <div className="rep-grid">
-      <div className="rep-side">
-        <section className="box wk-prog est-sum" aria-labelledby="est-sum-h">
-          <div className="wk-prog-h">
-            <h3 id="est-sum-h">Итог сметы</h3>
-            {est.rows.length > 0 && <span className={'pill ' + (priced === est.rows.length ? 'ok' : 'none')}>{priced === est.rows.length ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + est.rows.length}</span>}
-          </div>
-          {est.rows.length > 0 && (
-            <div className="meter" role="img" aria-label={'Цены заданы для ' + priced + ' из ' + est.rows.length + ' позиций'}>
-              <i className={priced === est.rows.length ? 'ok' : undefined} style={{ width: priced / est.rows.length * 100 + '%' }} />
-            </div>
-          )}
-          <Totals {...totals(a, p, lib.prices, lib.labor)} />
-          <div className="copy-row">
-            <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
-            <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV"><IconDownload /> CSV</Button>
-            <Button size="sm" onClick={onShop}>Где купить</Button>
-          </div>
-        </section>
-        <section className="box rep-more rep-client" aria-label="Для клиента">
-          <TierSettings p={p} dispatch={dispatch} />
-          <ShareBlock p={p} kind="estimate" />
-        </section>
-      </div>
-      <div className="rep-main">
-      {est.rows.length > 0 && priced === 0 && (
-        <div className="sample est-hint">
-          Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет, или{' '}
-          <button className="link" type="button" onClick={onShop}>загрузите прайс магазина</button>.
-        </div>
-      )}
-      <h3 className="sec-t">Спецификация · {est.rows.length}</h3>
-      <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>} foot={(
-        <tr>
-          <td className="c-t" colSpan={3}>Материалы</td>
-          <td className={'num c-v' + (est.total > 0 ? '' : ' muted')}>{est.total > 0 ? fmt(est.total, 2) + ' BYN' : 'цены не заданы'}</td>
-        </tr>
-      )}>
-        {est.rows.map(({ item, sum }, i) => (
-          <tr key={i}>
-            <td className="c-t">{item.name}{item.note && <small className="dt-note">{item.note}</small>}</td>
-            <td className="num c-m">{item.qty}</td>
-            <td className="num c-v">
-              <MoneyInput placeholder="0,00" aria-label={'Цена: ' + item.name} {...errAttrs(fieldErr('price', lib.prices[item.name]), 'e-pr-' + i)} value={lib.prices[item.name] ?? ''} onChange={e => libDispatch({ t: 'price', name: item.name, value: e.target.value })} />
-              <Err e={fieldErr('price', lib.prices[item.name])} id={'e-pr-' + i} />
-            </td>
-            <td className={'num c-m' + (sum === null ? ' dt-nil' : '')} data-k="Сумма">{sum === null ? '—' : fmt(sum, 2)}</td>
-          </tr>
-        ))}
-      </DataTable>
-      {est.missing > 0 && Object.keys(lib.prices).length > 0 && <p className="muted">Для {est.missing} поз. цена или количество не заданы, они не входят в итог.</p>}
-      <LaborTable p={p} a={a} dispatch={dispatch} />
-      </div>
-      </div>
-      </TabPanel>
-      <TabPanel scope="rep" id="notes" cur={tab} lazy>
-      <div className="rep-grid">
-        <aside className="rep-side">
-          <section className="box wk-prog rep-card" aria-labelledby="as-h">
-            <div className="wk-prog-h">
-              <h3 id="as-h">Основания расчёта</h3>
-            </div>
-            <div className="rep-filter" role="group" aria-label="Показать основания">
-              <button type="button" className="chip" aria-pressed={!basis} onClick={() => setBasis(null)}>Все <b>{asList.length}</b></button>
-              {BASES.filter(k => asList.some(x => x.basis === k)).map(k => (
-                <button key={k} type="button" className="chip" aria-pressed={basis === k} onClick={() => setBasis(basis === k ? null : k)}>{BASIS_LABEL[k]} <b>{asList.filter(x => x.basis === k).length}</b></button>
-              ))}
-            </div>
-            <p className="muted rep-note">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</p>
-          </section>
-        </aside>
-        <div className="rep-main">
-          <h3 className="sec-t">Допущения и источники</h3>
-          <Assumptions cfg={cfgN(p.cfg)} ev={ev} sock={sock} uzo={uzoOn} only={basis} />
-          <h3 className="sec-t">Как считает Ampli</h3>
-          <div className="rep-why">
-            <section className="rep-why-s">
-              <h4>Сечения и допустимые токи</h4>
-              <p>Допустимые токи медных кабелей взяты из главы 1.3 ПУЭ, на которую ссылается ТКП 339-2022: при открытой прокладке табл. 1.3.6 для двух- и трёхжильных кабелей, при скрытой меньшее из табл. 1.3.4 и 1.3.6; трёхфазная группа считается по трёхжильному кабелю (п. 1.3.10). Значения умножены на поправку; прокладка по ГОСТ 30331.15. Групповые сети выполняются медными жилами, наименьшее сечение жилы 1,5 мм² (ГОСТ 30331.15-2001, табл. 52J).</p>
-            </section>
-            <section className="rep-why-s">
-              <h4>УЗО и потеря напряжения</h4>
-              <p>УЗО до 30 мА предусмотрены для розеток и светильников (ТКП 339-2022 с изм. № 1, п. 4.3.18.5) и по практике для мощных приборов, при расчётном токе больше 32 А до 100 мА (СН 4.04.01-2019, п. 16.3.13). Время отключения УЗО в протоколе сравнивается с табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Коэффициенты спроса и одновременности приняты по практике, их сверка с таблицами СН 4.04.01-2019 не выполнена.</p>
-            </section>
-            <section className="rep-why-s">
-              <h4>Ввод и короткое замыкание</h4>
-              <p>Ввод: до 12 кВт расчётной нагрузки однофазный, больше 12 кВт трёхфазный (СН 4.04.01-2019, п. 9.12). Вводной автомат выбирается на две ступени выше наибольшего группового (п. 10.5). Отключение короткого замыкания проверяется при времени 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, табл. 4.3.1) по сопротивлению петли фаза-нуль питающей сети, которое задаёт пользователь; сопротивление жил считается без учёта индуктивности, расчёт по ГОСТ 28249 не выполнялся.</p>
-            </section>
-            <section className="rep-why-s">
-              <h4>ГОСТ 30331.15</h4>
-              <p>ГОСТ 30331.15-2001, п. 525 рекомендует потерю напряжения не более 4 % от номинального напряжения установки; в расчёте применяются пределы СН 4.04.01-2019, п. 9.14. Сечение нулевого проводника принято равным фазному до 16 мм² (п. 524.2). Допустимые токи самого ГОСТ 30331.15 не содержит (п. 523 отсылает к другому стандарту), поэтому значения взяты из ПУЭ и не сверены с таблицами МЭК 364-5-523.</p>
-            </section>
-            <section className="rep-why-s">
-              <h4>Длины кабеля</h4>
-              <p>Длины кабеля в спецификации взяты из длин групп с запасом 10 %. Сам ввод, трассу в щиток и расход мелочи уточняйте по месту.</p>
-            </section>
-            <section className="rep-why-s">
-              <h4>Нормативная база</h4>
-              <p>Нормативная база: ТКП 339-2022 с изменением № 1 (действует с 01.08.2025); СН 4.04.01-2019 «Системы электрооборудования жилых и общественных зданий»; ПУЭ, табл. 1.3.3, 1.3.4 и 1.3.6; ГОСТ 30331.15-2001. Изменение № 2 к СН 4.04.01-2019 (постановление Минстройархитектуры от 17.09.2026 № 75, действует с 07.12.2026) учтено: по п. 14.4 водонагреватели и приборы отопления питаются отдельной линией и подключаются без вилки и розетки; остальные пункты изменения касаются общественных зданий, электрощитовых и ссылок на другие нормы. ТКП 339-2022 остаётся основным документом по защитным мерам. Раздел 8 ТКП 339-2022 исключён изменением № 1, требования к жилым зданиям перенесены в СП 4.04.04-2023, сверка с ним не выполнена.</p>
-            </section>
-          </div>
-          <p className="muted">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
-        </div>
-      </div>
-      </TabPanel>
-    </Sheet>
-  );
-}
-
 export function InstallBlock() {
   const s = usePwa();
   let body: JSX.Element | null = null;
@@ -721,3 +416,4 @@ export function InstallBlock() {
     </>
   );
 }
+export { ReportSheet } from './report/ReportSheet';

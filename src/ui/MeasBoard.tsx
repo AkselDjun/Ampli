@@ -10,7 +10,7 @@ import { cableName, inPoles } from '../core/protection';
 import type { Action, MeasField } from '../store/reducer';
 import { Err, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
-import { Button } from './kit';
+import { Button, Meter, Pill } from './kit';
 
 const FIELDS: { f: MeasField; label: string; unit: string; step: number }[] = [
   { f: 'zs', label: 'Петля фаза-нуль', unit: 'Ом', step: 0.01 },
@@ -90,6 +90,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     if (f === 'leak') return r.leakMeas === null ? null : r.leakMeas <= r.leakLim;
     return r.rcdMeas === null ? null : r.rcdMeas <= r.rcdLim;
   };
+  const tone = bad ? 'bad' : (done === rows.length ? 'ok' : 'none');
   const plate = (key: string) => <div key={key} className="pmb-dev pmb-free" aria-hidden="true"><span className="pmb-strip" /><span className="pmb-blank" /></div>;
   return (
     <div className="mb">
@@ -99,11 +100,9 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
           <div className="box wk-prog pmb-top">
             <div className="wk-prog-h pmb-sum">
               <p className="wk-big"><b>{done}</b> из {rows.length} групп измерено</p>
-              <span className={'pill ' + (bad ? 'bad' : (done === rows.length ? 'ok' : 'none'))}>{bad ? 'Не соответствуют: ' + bad : (done === rows.length ? 'Все измерены' : 'Осталось ' + (rows.length - done))}</span>
+              <Pill tone={tone}>{bad ? 'Не соответствуют: ' + bad : (done === rows.length ? 'Все измерены' : 'Осталось ' + (rows.length - done))}</Pill>
             </div>
-            <div className="meter" role="img" aria-label={'Измерено ' + done + ' из ' + rows.length}>
-              <i className={bad ? 'bad' : (done === rows.length ? 'ok' : undefined)} style={{ width: done / rows.length * 100 + '%' }} />
-            </div>
+            <Meter done={done} total={rows.length} tone={tone} label={'Измерено ' + done + ' из ' + rows.length} />
             <p className="pmb-leg">
               <span><i className="v-ok" />соответствует <b>{ok}</b></span>
               <span><i className="v-bad" />нет <b>{bad}</b></span>

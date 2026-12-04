@@ -1,0 +1,38 @@
+import { Suspense, useState } from 'react';
+import type { Calc, Project } from '../../core/types';
+import { inOf } from '../../core/protection';
+import { useLib } from '../../store/LibContext';
+import { Schematic } from '../Schematic';
+import { DrawingA3 } from '../parts';
+import { Button, Facts, Pill, SumCard } from '../kit';
+import { RepLayout } from './RepLayout';
+
+export function SchemeTab({ p, a }: { p: Project; a: Calc }) {
+  const [a3, setA3] = useState(false);
+  const { lib } = useLib();
+  const company = lib.brand.company;
+  return (
+    <RepLayout side={(
+      <SumCard title="Лист А3" pill={<Pill tone="none">ГОСТ 21.613-2014</Pill>} className="rep-card rep-after">
+        <Facts items={[
+          ['Групп', a.rows.filter(x => x.r.In).length],
+          ['УЗО', a.uzos.length || 'нет'],
+          ['Вводной автомат', inOf(a)],
+          ['Организация', company || 'не указана', !company]
+        ]} />
+        <p className="muted rep-note">На листе схема, таблица групп и основная надпись. Организация берётся из «Моих данных», разработчик из карточки проекта.</p>
+        <Button aria-expanded={a3} onClick={() => setA3(v => !v)}>{a3 ? 'Скрыть лист А3' : 'Показать лист А3'}</Button>
+      </SumCard>
+    )}>
+      <h3 className="sec-t">Однолинейная схема</h3>
+      <p className="muted schem-hint">Схема шире экрана: листайте её вбок или поверните телефон.</p>
+      <div className="schem-wrap" role="region" aria-label="Однолинейная схема, прокручивается" tabIndex={0}><Schematic a={a} /></div>
+      {a3 && (
+        <section className="a3-prev" aria-labelledby="a3-h">
+          <h3 className="sec-t" id="a3-h">Лист А3 со штампом</h3>
+          <div className="a3-wrap"><Suspense fallback={null}><DrawingA3 p={p} a={a} company={company} /></Suspense></div>
+        </section>
+      )}
+    </RepLayout>
+  );
+}
