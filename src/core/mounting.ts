@@ -6,7 +6,8 @@ import { ROWLEN } from './norms';
 import type { Calc, Device, Row } from './types';
 
 export const MOD = 18;
-const DH = 64;
+const DH = 76;
+export const PINY = 6;
 const TAG = 46;
 const TAGH = 30;
 const TAGY = 10;
@@ -187,8 +188,8 @@ export function mounting(a: Calc): Mount | null {
   let gl = 0;
   let gr = 0;
   const raws: Raw[] = [];
-  const top = (k: number, p: MPin): End => ({ x: p.x, y: () => railTop[rowOf(k)], ch: 2 * rowOf(k) });
-  const bot = (k: number, p: MPin): End => ({ x: p.x, y: () => railTop[rowOf(k)] + DH, ch: 2 * rowOf(k) + 1 });
+  const top = (k: number, p: MPin): End => ({ x: p.x, y: () => railTop[rowOf(k)] + PINY, ch: 2 * rowOf(k) });
+  const bot = (k: number, p: MPin): End => ({ x: p.x, y: () => railTop[rowOf(k)] + DH - PINY, ch: 2 * rowOf(k) + 1 });
   const lane = (ch: number): Y => {
     const i = lanes[ch]++;
     return () => chLane[ch] + i * LG;
@@ -211,7 +212,7 @@ export function mounting(a: Calc): Mount | null {
     const rx = devs[tk].x - 3 - i * 3;
     const yb: Y = () => railTop[r] + DH + 4 + i * 3;
     const yt: Y = () => railTop[r] - 15 - i * 3;
-    raws.push({ c: sp.c, ref, pts: [[sp.x, () => railTop[r] + DH], [sp.x, yb], [rx, yb], [rx, yt], [tp.x, yt], [tp.x, () => railTop[r]]], li: 3, ...(w ? { s: w } : {}) });
+    raws.push({ c: sp.c, ref, pts: [[sp.x, () => railTop[r] + DH - PINY], [sp.x, yb], [rx, yb], [rx, yt], [tp.x, yt], [tp.x, () => railTop[r] + PINY]], li: 3, ...(w ? { s: w } : {}) });
   };
   const pick = (ps: MPin[], c: Core): MPin | undefined => ps.find(p => p.c === c) ?? ps.find(p => p.c !== 'N' && p.c !== 'PE');
   const jump = (sk: number, tk: number, cores: Core[], ref: string, w?: number) => {
@@ -247,7 +248,7 @@ export function mounting(a: Calc): Mount | null {
     tags.push(tag);
     tagOf.set(l.g, { k, tag });
     const r = rowOf(k);
-    d.bot.forEach(p => raws.push({ c: p.c, ref: l.g, pts: [[p.x, () => railTop[r] + DH], [p.x, () => railTop[r] + DH + TAGY]] }));
+    d.bot.forEach(p => raws.push({ c: p.c, ref: l.g, pts: [[p.x, () => railTop[r] + DH - PINY], [p.x, () => railTop[r] + DH + TAGY]] }));
   });
   const tagEnd = (g: string, c: 'N' | 'PE'): End | null => {
     const t = tagOf.get(g);
@@ -302,7 +303,7 @@ export function mounting(a: Calc): Mount | null {
   });
   jobs.sort((p, q) => p.key - q.key).forEach(j => route(j.from, j.to, 'r', j.c, j.ref));
   if (input) {
-    devs[inK].top.forEach(p => raws.push({ c: p.c, ref: 'Ввод', pts: [[p.x, inTagBot], [p.x, () => railTop[0]]] }));
+    devs[inK].top.forEach(p => raws.push({ c: p.c, ref: 'Ввод', pts: [[p.x, inTagBot], [p.x, () => railTop[0] + PINY]] }));
   }
   let y = M;
   for (let k = 0; k < R; k++) {
@@ -361,6 +362,6 @@ export function mounting(a: Calc): Mount | null {
     const cores: Core[] = cb.poles === '1P' ? [lead] : cb.poles === '2P' ? [lead, 'N'] : cb.poles === '3P' ? [...PH] : [...PH, 'N'];
     return { x: first.x + 2, y: railTop[ri] - 5, w: lastD.x + lastD.w - first.x - 4, cores, teeth: ks.flatMap(k => devs[k].top) };
   }));
-  const rails = Array.from({ length: R }, (_, k) => ({ x: ox - 3, y: railTop[k] + DH / 2 - 5, w: railW + 6 }));
+  const rails = Array.from({ length: R }, (_, k) => ({ x: ox - 3, y: railTop[k] + DH / 2 - 9, w: railW + 6 }));
   return { w, h, rails, devs, combs, tags, buses: holes, wires, input };
 }

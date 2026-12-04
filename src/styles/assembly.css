@@ -22,40 +22,50 @@
 .mnt-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mnt{display:block;width:100%;height:auto;max-width:960px;margin:0 auto;font-family:var(--font-num);color:var(--ink)}
 .mnt text{fill:var(--ink)}
-.mnt .mnt-sb,.mnt .mnt-hl,.mnt .mnt-bn,.mnt .mnt-cap{fill:var(--ink-2)}
-.mnt-rail{fill:var(--line-strong);opacity:.5}
-.mnt-dev rect{fill:var(--surface);stroke:var(--line-strong);stroke-width:1}
-.mnt-dev.k-uzo rect,.mnt-dev.k-rcd rect{stroke:var(--accent);stroke-width:1.4}
-.mnt-dev.k-in rect{stroke:var(--ink);stroke-width:1.6}
-.mnt-pin{fill:var(--surface);stroke:var(--ink-2);stroke-width:1}
-.mnt-wires path,.mnt-comb path{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.mnt .mnt-hl,.mnt .mnt-bn,.mnt .mnt-cap{fill:var(--ink-2)}
+.mnt-plate{fill:var(--hw-rail);stroke:var(--hw-box-edge);stroke-width:2}
+.mnt-rail rect{fill:var(--hw-din-1)}
+.mnt-rail .mnt-rail-f{fill:var(--hw-din-2)}
+.mnt-rail .mnt-slot{fill:var(--hw-din-4)}
+.mnt-body{fill:var(--hw-strip);stroke:var(--hw-dev-edge);stroke-width:1}
+.mnt-dev.k-uzo .mnt-body,.mnt-dev.k-rcd .mnt-body{stroke:var(--hw-rcd-edge);stroke-width:1.4}
+.mnt-dev.k-in .mnt-body{stroke:var(--hw-dev-ink);stroke-width:1.6}
+.mnt-term{fill:var(--hw-strip-edge)}
+.mnt-pole{stroke:var(--hw-strip-edge);stroke-width:1}
+.mnt .mnt-dev text{fill:var(--hw-dev-ink)}
+.mnt .mnt-dev .mnt-sb{fill:var(--hw-sub)}
+.mnt-lv{fill:var(--hw-dev-ink)}
+.mnt-dev.k-uzo .mnt-lv,.mnt-dev.k-rcd .mnt-lv{fill:var(--hw-rcd)}
+.mnt-dev.k-spd .mnt-lv{fill:var(--hw-warn)}
+.mnt-dev.k-vr .mnt-lv,.mnt-dev.k-prio .mnt-lv{fill:var(--hw-sub)}
+.mnt-test{fill:var(--hw-warn)}
+.mnt-screw circle{fill:var(--hw-screw);stroke:var(--hw-screw-edge);stroke-width:.8}
+.mnt-screw path{stroke:var(--hw-screw-slot);stroke-width:1.1;stroke-linecap:round}
+.mnt-fer{fill:var(--hw-screw-hi);stroke:var(--hw-screw-edge);stroke-width:.6}
+.mnt-wires path,.mnt-tooth{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.mnt-wires .mnt-case{stroke:var(--hw-dev-ink);stroke-width:3.6;opacity:.35}
 .mnt .w-l1{stroke:var(--l1);color:var(--l1)}
 .mnt .w-l2{stroke:var(--l2);color:var(--l2)}
 .mnt .w-l3{stroke:var(--l3);color:var(--l3)}
 .mnt .w-n{stroke:var(--wire-n);color:var(--wire-n)}
 .mnt .w-pe-a{stroke:var(--wire-pe)}
 .mnt .w-pe-b{stroke:var(--wire-pe-2);stroke-dasharray:4 4}
+.mnt-tooth{stroke:var(--hw-screw-edge);stroke-width:1.6}
 .mnt-bar{fill:currentColor;stroke:none}
-.mnt-tag rect{fill:var(--surface-2);stroke:var(--ink-2);stroke-width:1}
-.mnt-in rect{stroke:var(--ink)}
-.mnt-s{paint-order:stroke;stroke:var(--surface);stroke-width:3;stroke-linejoin:round}
-.mnt-bus-bar{fill:var(--l3);stroke:var(--line-strong)}
-.mnt-bus.k-n .mnt-bus-bar{fill:var(--wire-n)}
-.mnt-bus.k-pe .mnt-bus-bar{fill:var(--wire-pe-2)}
-.mnt-hole{fill:var(--surface);stroke:var(--ink-2);stroke-width:.8}
-.mnt-hole.on{fill:var(--ink)}
+.mnt-tag rect{fill:var(--hw-dev-ink);stroke:var(--hw-sub);stroke-width:1}
+.mnt .mnt-tag text{fill:var(--hw-strip)}
+.mnt-s{paint-order:stroke;stroke:var(--hw-rail);stroke-width:3;stroke-linejoin:round}
+.mnt-bus-bar{fill:var(--hw-screw-hi);stroke:var(--hw-screw-edge);stroke-width:.8}
+.mnt-bus.k-n .mnt-bus-ins{fill:var(--wire-n)}
+.mnt-bus.k-pe .mnt-bus-ins{fill:var(--wire-pe-2)}
 .mnt-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s-1-5) var(--s-4);font-size:var(--t-sm)}
 .mnt-key li{display:inline-flex;align-items:center;gap:var(--s-1)}
 .printdoc .mnt-wrap{border:0;padding:0;overflow:visible;background:transparent;break-inside:avoid}
 .printdoc .mnt{max-width:100%;max-height:200mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.printdoc .mnt-key{font-size:9pt}
 .printdoc .mnt text{fill:var(--print-ink)}
-.printdoc .mnt .mnt-sb,.printdoc .mnt .mnt-hl,.printdoc .mnt .mnt-bn,.printdoc .mnt .mnt-cap{fill:var(--print-ink-3)}
+.printdoc .mnt .mnt-hl,.printdoc .mnt .mnt-bn,.printdoc .mnt .mnt-cap{fill:var(--print-ink-3)}
+.printdoc .mnt-plate{fill:var(--print-paper);stroke:var(--print-line)}
 .printdoc .mnt .mnt-s{stroke:var(--print-paper)}
-.printdoc .mnt-rail{fill:var(--print-line-2)}
-.printdoc .mnt-dev rect,.printdoc .mnt-pin,.printdoc .mnt-hole{fill:var(--print-paper);stroke:var(--print-ink-3)}
-.printdoc .mnt-dev.k-uzo rect,.printdoc .mnt-dev.k-rcd rect{stroke:var(--print-rcd)}
-.printdoc .mnt-dev.k-in rect,.printdoc .mnt-in rect{stroke:var(--print-ink)}
-.printdoc .mnt-tag rect{fill:var(--print-fill-2);stroke:var(--print-ink-3)}
-.printdoc .mnt-hole.on{fill:var(--print-ink)}
+.printdoc .mnt .mnt-tag text{fill:var(--print-paper)}
 .printdoc .mnt .w-l2{stroke:var(--print-black);color:var(--print-black)}
+.printdoc .mnt-key{font-size:9pt}
