@@ -1,0 +1,40 @@
+@import './media.css';
+.rep-grid{display:flex;flex-direction:column;gap:var(--pad)}
+.rep-side{display:contents}
+.rep-main{order:1}
+.rep-more,.rep-after{order:2}
+.rep-main,.rep-more{display:grid;gap:var(--pad);min-width:0}
+.est-sum .tot{margin:0;padding:0;border:0}
+.rep-facts{display:grid;gap:0;margin:0}
+.rep-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:var(--s-1-5) 0;border-bottom:1px solid var(--line)}
+.rep-facts>div:last-child{border-bottom:0}
+.rep-facts dt{font-size:var(--t-sm);color:var(--ink-2)}
+.rep-facts dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.rep-note{margin:0;font-size:var(--t-xs);line-height:1.5}
+.rep-card .btn{justify-self:stretch}
+.rep-client{padding:var(--s-4);align-content:start}
+.rep-client .share .btn{width:100%}
+.rep-client .tier-set .sec-t{margin:0}
+.rep-client .share{padding-top:var(--s-3);border-top:1px solid var(--line)}
+.rep-filter{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}
+.rep-filter .chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
+.rep-filter .chip b{font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.rep-filter .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.rep-filter .chip[aria-pressed="true"] b{color:inherit}
+.rep-why{display:grid;gap:var(--s-3)}
+.rep-why-s{padding:var(--s-3-5) var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.rep-why-s h4{margin:0 0 var(--s-1-5);font-size:var(--t-base);font-weight:600}
+.rep-why-s p{margin:0;font-size:var(--t-sm);line-height:1.6;color:var(--ink-2);max-width:72ch}
+@media (--desktop){
+  .rep-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+  .rep-side{display:grid;gap:var(--pad);grid-column:2;grid-row:1;align-self:stretch;align-content:start}
+  .rep-main{grid-column:1;grid-row:1}
+  .est-sum,.rep-card{position:sticky;top:0;z-index:var(--z-local-2)}
+  .rep-why{grid-template-columns:1fr 1fr}
+}
+.rep-sum .kvs{display:grid;grid-template-columns:1fr 1fr}
+.rep-sum .kv{flex-direction:column;align-items:flex-start;gap:var(--s-0-5);border:0;padding:var(--s-2-5) var(--s-3-5)}
+.rep-sum .kv>dt{font-size:var(--t-sm)}
+.rep-sum .kv>dd{font-size:var(--t-l)}
+@media (--above-tablet){.rep-sum .kvs{grid-template-columns:repeat(4,1fr)}}
+.rep-client .tier-set{margin:0}

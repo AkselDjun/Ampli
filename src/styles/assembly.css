@@ -1,3 +1,4 @@
+@import './media.css';
 .asm{display:grid;gap:var(--s-3)}
 .asm-rails{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-3)}
 .asm-rail{border:1px solid var(--line);border-radius:var(--r-m);padding:var(--s-3);background:var(--surface);display:grid;gap:var(--s-2)}
@@ -69,3 +70,10 @@
 .printdoc .mnt .mnt-tag text{fill:var(--print-paper)}
 .printdoc .mnt .w-l2{stroke:var(--print-black);color:var(--print-black)}
 .printdoc .mnt-key{font-size:9pt}
+.asm-part{display:grid;gap:var(--s-3);min-width:0;scroll-margin-top:var(--s-3)}
+.asm-part:focus{outline:0}
+.asm-part:focus-visible{outline:2px solid var(--accent);outline-offset:var(--s-1);border-radius:var(--r-s)}
+.asm-part>.sec-t{margin-bottom:0}
+.asm-nav{display:grid;gap:var(--s-0-5);padding-top:var(--s-2);border-top:1px solid var(--line)}
+.asm-nav .btn{width:100%;text-align:left}
+@media (--narrow){.asm-nav{display:none}}

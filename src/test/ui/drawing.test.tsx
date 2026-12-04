@@ -86,6 +86,7 @@ describe('A3 drawing', () => {
     render(<App />);
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Схема' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Показать лист А3' }));
     expect(screen.getByText('Лист А3 со штампом')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Печать А3 по ГОСТ' }));
     expect(document.querySelector('.printdoc.a3doc')).not.toBeNull();
