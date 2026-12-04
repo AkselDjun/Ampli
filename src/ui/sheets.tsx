@@ -17,6 +17,9 @@ import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import type { ProjStart } from '../app/types';
 import { Assumptions } from './Assumptions';
+import '../styles/report.css';
+import { BASIS_LABEL, assumptions } from '../core/assumptions';
+import type { Basis } from '../core/assumptions';
 import { ArmButton, DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
 import { Schematic } from './Schematic';
 import { toast, toastBad, toastOk } from './toast';
@@ -44,6 +47,8 @@ import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { isEvLine } from '../core/ev';
 import { hasSocketLoad } from '../core/gensock';
+
+const BASES: Basis[] = ['norm', 'calc', 'practice', 'user'];
 
 export function NetSheet({
   open, onClose, p, dispatch, onOld, oldLabel
@@ -459,6 +464,12 @@ export function ReportSheet({
   const brands = new Set(a.rows.filter(x => x.r.In).map(x => x.r.cab || 'ВВГнг(А)-LS'));
   const brand = brands.size === 1 ? [...brands][0] : '';
   const [ownTab, setOwnTab] = useState(tabIn ?? 'groups');
+  const [a3, setA3] = useState(false);
+  const [basis, setBasis] = useState<Basis | null>(null);
+  const ev = p.lines.some(isEvLine);
+  const sock = hasSocketLoad(p.lines);
+  const uzoOn = p.lines.some(l => lineRcd(l, cfgN(p.cfg)));
+  const asList = assumptions(cfgN(p.cfg), { ev, sock, uzo: uzoOn });
   const tab = tabIn ?? ownTab;
   const setTab = (t: string) => {
     setOwnTab(t);
@@ -468,18 +479,18 @@ export function ReportSheet({
     <Sheet open={open} onClose={onClose} title="Отчёт и спецификация" tourId="report" kind="page" sub={p.name || 'Без названия'} footer={tab === 'scheme' ? (
       <>
         <span className="foot-st">Лист А3 по ГОСТ 21.613</span>
-        <Button variant="primary" disabled={empty} onClick={() => onPrint('a3')}>Печать А3 по ГОСТ</Button>
+        <Button key="a3" variant="primary" disabled={empty} onClick={() => onPrint('a3')}>Печать А3 по ГОСТ</Button>
       </>
     ) : tab === 'assembly' ? (
       <>
         <span className="foot-st">{empty ? 'Добавьте группу с приборами, чтобы напечатать лист' : 'Лист для сборки щитка на столе'}</span>
-        <Button variant="primary" disabled={empty} onClick={() => onPrint('assembly')}>Печать листа сборки</Button>
+        <Button key="asm" variant="primary" disabled={empty} onClick={() => onPrint('assembly')}>Печать листа сборки</Button>
       </>
     ) : (
       <>
         <span className="foot-st">{empty ? 'Добавьте группу с приборами, чтобы напечатать отчёт' : ''}</span>
-        <Button disabled={empty} onClick={copy}>Скопировать отчёт</Button>
-        <Button variant="primary" disabled={empty} onClick={() => onPrint('report')}>Печать / PDF</Button>
+        <Button key="copy" disabled={empty} onClick={copy}>Скопировать отчёт</Button>
+        <Button key="rep" variant="primary" disabled={empty} onClick={() => onPrint('report')}>Печать / PDF</Button>
       </>
     )} bar={<Tabs scope="rep" label="Разделы отчёта" cur={tab} onChange={setTab} items={[{ id: 'groups', label: 'Группы' }, { id: 'scheme', label: 'Схема' }, { id: 'assembly', label: 'Сборка' }, { id: 'estimate', label: 'Смета' }, { id: 'notes', label: 'Основания' }]} />}>
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label="Текст отчёта" />}
@@ -544,21 +555,44 @@ export function ReportSheet({
       </DataTable>
       </TabPanel>
       <TabPanel scope="rep" id="scheme" cur={tab} lazy>
-      <h3 className="sec-t">Схема щитка</h3>
-      <p className="muted schem-hint">Схема шире экрана: листайте её вбок или поверните телефон. Для печати есть лист А3 в подвале.</p>
-      <div className="schem-wrap" role="region" aria-label="Однолинейная схема, прокручивается" tabIndex={0}><Schematic a={a} /></div>
-      <details className="bd-help a3-prev">
-        <summary>Лист А3 со штампом</summary>
-        <p className="muted">Принципиальная схема распределительной сети по ГОСТ 21.613 с таблицей групп и основной надписью. Реквизиты организации берутся из «Мои данные», разработчик из карточки проекта.</p>
-        <div className="a3-wrap"><Suspense fallback={null}><DrawingA3 p={p} a={a} company={lib.brand.company} /></Suspense></div>
-      </details>
+      {empty ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.</Empty> : (
+      <div className="rep-grid">
+        <aside className="rep-side">
+          <section className="box wk-prog rep-card rep-after" aria-labelledby="sch-h">
+            <div className="wk-prog-h">
+              <h3 id="sch-h">Лист А3</h3>
+              <span className="pill none">ГОСТ 21.613-2014</span>
+            </div>
+            <dl className="rep-facts">
+              <div><dt>Групп</dt><dd>{a.rows.filter(x => x.r.In).length}</dd></div>
+              <div><dt>УЗО</dt><dd>{a.uzos.length || 'нет'}</dd></div>
+              <div><dt>Вводной автомат</dt><dd>{inOf(a)}</dd></div>
+              <div><dt>Организация</dt><dd className={lib.brand.company ? undefined : 'muted'}>{lib.brand.company || 'не указана'}</dd></div>
+            </dl>
+            <p className="muted rep-note">На листе схема, таблица групп и основная надпись. Организация берётся из «Моих данных», разработчик из карточки проекта.</p>
+            <Button aria-expanded={a3} onClick={() => setA3(v => !v)}>{a3 ? 'Скрыть лист А3' : 'Показать лист А3'}</Button>
+          </section>
+        </aside>
+        <div className="rep-main">
+          <h3 className="sec-t">Однолинейная схема</h3>
+          <p className="muted schem-hint">Схема шире экрана: листайте её вбок или поверните телефон.</p>
+          <div className="schem-wrap" role="region" aria-label="Однолинейная схема, прокручивается" tabIndex={0}><Schematic a={a} /></div>
+          {a3 && (
+            <section className="a3-prev" aria-labelledby="a3-h">
+              <h3 className="sec-t" id="a3-h">Лист А3 со штампом</h3>
+              <div className="a3-wrap"><Suspense fallback={null}><DrawingA3 p={p} a={a} company={lib.brand.company} /></Suspense></div>
+            </section>
+          )}
+        </div>
+      </div>
+      )}
       </TabPanel>
       <TabPanel scope="rep" id="assembly" cur={tab} lazy>
       <AssemblyView a={a} />
       </TabPanel>
       <TabPanel scope="rep" id="estimate" cur={tab} lazy>
-      <div className="est-grid">
-      <div className="est-side">
+      <div className="rep-grid">
+      <div className="rep-side">
         <section className="box wk-prog est-sum" aria-labelledby="est-sum-h">
           <div className="wk-prog-h">
             <h3 id="est-sum-h">Итог сметы</h3>
@@ -576,12 +610,12 @@ export function ReportSheet({
             <Button size="sm" onClick={onShop}>Где купить</Button>
           </div>
         </section>
-        <div className="est-more">
+        <section className="box rep-more rep-client" aria-label="Для клиента">
           <TierSettings p={p} dispatch={dispatch} />
           <ShareBlock p={p} kind="estimate" />
-        </div>
+        </section>
       </div>
-      <div className="est-main">
+      <div className="rep-main">
       {est.rows.length > 0 && priced === 0 && (
         <div className="sample est-hint">
           Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет, или{' '}
@@ -613,16 +647,53 @@ export function ReportSheet({
       </div>
       </TabPanel>
       <TabPanel scope="rep" id="notes" cur={tab} lazy>
-      <h3 className="sec-t">Допущения и источники</h3>
-      <Assumptions cfg={cfgN(p.cfg)} ev={p.lines.some(isEvLine)} sock={hasSocketLoad(p.lines)} uzo={p.lines.some(l => lineRcd(l, cfgN(p.cfg)))} />
-      <div className="foot">
-        <p>Допустимые токи медных кабелей взяты из главы 1.3 ПУЭ, на которую ссылается ТКП 339-2022: при открытой прокладке табл. 1.3.6 для двух- и трёхжильных кабелей, при скрытой меньшее из табл. 1.3.4 и 1.3.6; трёхфазная группа считается по трёхжильному кабелю (п. 1.3.10). Значения умножены на поправку; прокладка по ГОСТ 30331.15. Групповые сети выполняются медными жилами, наименьшее сечение жилы 1,5 мм² (ГОСТ 30331.15-2001, табл. 52J).</p>
-        <p>УЗО до 30 мА предусмотрены для розеток и светильников (ТКП 339-2022 с изм. № 1, п. 4.3.18.5) и по практике для мощных приборов, при расчётном токе больше 32 А до 100 мА (СН 4.04.01-2019, п. 16.3.13). Время отключения УЗО в протоколе сравнивается с табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Коэффициенты спроса и одновременности приняты по практике, их сверка с таблицами СН 4.04.01-2019 не выполнена.</p>
-        <p>Ввод: до 12 кВт расчётной нагрузки однофазный, больше 12 кВт трёхфазный (СН 4.04.01-2019, п. 9.12). Вводной автомат выбирается на две ступени выше наибольшего группового (п. 10.5). Отключение короткого замыкания проверяется при времени 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, табл. 4.3.1) по сопротивлению петли фаза-нуль питающей сети, которое задаёт пользователь; сопротивление жил считается без учёта индуктивности, расчёт по ГОСТ 28249 не выполнялся.</p>
-        <p>ГОСТ 30331.15-2001, п. 525 рекомендует потерю напряжения не более 4 % от номинального напряжения установки; в расчёте применяются пределы СН 4.04.01-2019, п. 9.14. Сечение нулевого проводника принято равным фазному до 16 мм² (п. 524.2). Допустимые токи самого ГОСТ 30331.15 не содержит (п. 523 отсылает к другому стандарту), поэтому значения взяты из ПУЭ и не сверены с таблицами МЭК 364-5-523.</p>
-        <p>Длины кабеля в спецификации взяты из длин групп с запасом 10 %. Сам ввод, трассу в щиток и расход мелочи уточняйте по месту.</p>
-        <p>Нормативная база: ТКП 339-2022 с изменением № 1 (действует с 01.08.2025); СН 4.04.01-2019 «Системы электрооборудования жилых и общественных зданий»; ПУЭ, табл. 1.3.3, 1.3.4 и 1.3.6; ГОСТ 30331.15-2001. Изменение № 2 к СН 4.04.01-2019 (постановление Минстройархитектуры от 17.09.2026 № 75, действует с 07.12.2026) учтено: по п. 14.4 водонагреватели и приборы отопления питаются отдельной линией и подключаются без вилки и розетки; остальные пункты изменения касаются общественных зданий, электрощитовых и ссылок на другие нормы. ТКП 339-2022 остаётся основным документом по защитным мерам. Раздел 8 ТКП 339-2022 исключён изменением № 1, требования к жилым зданиям перенесены в СП 4.04.04-2023, сверка с ним не выполнена.</p>
-        <p>Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
+      <div className="rep-grid">
+        <aside className="rep-side">
+          <section className="box wk-prog rep-card" aria-labelledby="as-h">
+            <div className="wk-prog-h">
+              <h3 id="as-h">Основания расчёта</h3>
+            </div>
+            <div className="rep-filter" role="group" aria-label="Показать основания">
+              <button type="button" className="chip" aria-pressed={!basis} onClick={() => setBasis(null)}>Все <b>{asList.length}</b></button>
+              {BASES.filter(k => asList.some(x => x.basis === k)).map(k => (
+                <button key={k} type="button" className="chip" aria-pressed={basis === k} onClick={() => setBasis(basis === k ? null : k)}>{BASIS_LABEL[k]} <b>{asList.filter(x => x.basis === k).length}</b></button>
+              ))}
+            </div>
+            <p className="muted rep-note">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</p>
+          </section>
+        </aside>
+        <div className="rep-main">
+          <h3 className="sec-t">Допущения и источники</h3>
+          <Assumptions cfg={cfgN(p.cfg)} ev={ev} sock={sock} uzo={uzoOn} only={basis} />
+          <h3 className="sec-t">Как считает Ampli</h3>
+          <div className="rep-why">
+            <section className="rep-why-s">
+              <h4>Сечения и допустимые токи</h4>
+              <p>Допустимые токи медных кабелей взяты из главы 1.3 ПУЭ, на которую ссылается ТКП 339-2022: при открытой прокладке табл. 1.3.6 для двух- и трёхжильных кабелей, при скрытой меньшее из табл. 1.3.4 и 1.3.6; трёхфазная группа считается по трёхжильному кабелю (п. 1.3.10). Значения умножены на поправку; прокладка по ГОСТ 30331.15. Групповые сети выполняются медными жилами, наименьшее сечение жилы 1,5 мм² (ГОСТ 30331.15-2001, табл. 52J).</p>
+            </section>
+            <section className="rep-why-s">
+              <h4>УЗО и потеря напряжения</h4>
+              <p>УЗО до 30 мА предусмотрены для розеток и светильников (ТКП 339-2022 с изм. № 1, п. 4.3.18.5) и по практике для мощных приборов, при расчётном токе больше 32 А до 100 мА (СН 4.04.01-2019, п. 16.3.13). Время отключения УЗО в протоколе сравнивается с табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Коэффициенты спроса и одновременности приняты по практике, их сверка с таблицами СН 4.04.01-2019 не выполнена.</p>
+            </section>
+            <section className="rep-why-s">
+              <h4>Ввод и короткое замыкание</h4>
+              <p>Ввод: до 12 кВт расчётной нагрузки однофазный, больше 12 кВт трёхфазный (СН 4.04.01-2019, п. 9.12). Вводной автомат выбирается на две ступени выше наибольшего группового (п. 10.5). Отключение короткого замыкания проверяется при времени 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, табл. 4.3.1) по сопротивлению петли фаза-нуль питающей сети, которое задаёт пользователь; сопротивление жил считается без учёта индуктивности, расчёт по ГОСТ 28249 не выполнялся.</p>
+            </section>
+            <section className="rep-why-s">
+              <h4>ГОСТ 30331.15</h4>
+              <p>ГОСТ 30331.15-2001, п. 525 рекомендует потерю напряжения не более 4 % от номинального напряжения установки; в расчёте применяются пределы СН 4.04.01-2019, п. 9.14. Сечение нулевого проводника принято равным фазному до 16 мм² (п. 524.2). Допустимые токи самого ГОСТ 30331.15 не содержит (п. 523 отсылает к другому стандарту), поэтому значения взяты из ПУЭ и не сверены с таблицами МЭК 364-5-523.</p>
+            </section>
+            <section className="rep-why-s">
+              <h4>Длины кабеля</h4>
+              <p>Длины кабеля в спецификации взяты из длин групп с запасом 10 %. Сам ввод, трассу в щиток и расход мелочи уточняйте по месту.</p>
+            </section>
+            <section className="rep-why-s">
+              <h4>Нормативная база</h4>
+              <p>Нормативная база: ТКП 339-2022 с изменением № 1 (действует с 01.08.2025); СН 4.04.01-2019 «Системы электрооборудования жилых и общественных зданий»; ПУЭ, табл. 1.3.3, 1.3.4 и 1.3.6; ГОСТ 30331.15-2001. Изменение № 2 к СН 4.04.01-2019 (постановление Минстройархитектуры от 17.09.2026 № 75, действует с 07.12.2026) учтено: по п. 14.4 водонагреватели и приборы отопления питаются отдельной линией и подключаются без вилки и розетки; остальные пункты изменения касаются общественных зданий, электрощитовых и ссылок на другие нормы. ТКП 339-2022 остаётся основным документом по защитным мерам. Раздел 8 ТКП 339-2022 исключён изменением № 1, требования к жилым зданиям перенесены в СП 4.04.04-2023, сверка с ним не выполнена.</p>
+            </section>
+          </div>
+          <p className="muted">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
+        </div>
       </div>
       </TabPanel>
     </Sheet>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { assembly } from '../../core/assembly';
-import { MOD, mounting } from '../../core/mounting';
+import { MOD, PINY, mounting } from '../../core/mounting';
 import type { Mount, MWire } from '../../core/mounting';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Line } from '../../core/types';
@@ -77,12 +77,12 @@ describe('wiring diagram of the board', () => {
         const name = 'УЗО «' + u.zone + '»';
         const dev = m.devs.find(d => d.title === 'УЗО ' + u.In + ' А ' + u.ma + ' мА: ' + u.zone)!;
         const l = m.wires.find(w => w.ref === name && w.c === 'L')!;
-        expect(last(l)).toEqual([dev.top[0].x, dev.y]);
+        expect(last(l)).toEqual([dev.top[0].x, dev.y + PINY]);
         expect(l.s).toBe(asm.wires.find(w => w.to === name)!.s);
         const n = m.wires.find(w => w.ref === name && w.c === 'N')!;
         const main = m.buses.find(b => b.name === 'Шина N ввода')!;
         expect(n.pts[0]).toEqual([main.holes.find(h => h.t === name)!.x, main.y]);
-        expect(last(n)).toEqual([dev.top[1].x, dev.y]);
+        expect(last(n)).toEqual([dev.top[1].x, dev.y + PINY]);
       });
     });
 

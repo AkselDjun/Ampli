@@ -172,6 +172,7 @@ describe('A3 drawing with many groups', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Отчёт/ })[0]);
     fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Схема' }));
+    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('button', { name: 'Показать лист А3' }));
     expect(dlg('Отчёт и спецификация').querySelectorAll('svg.a3').length).toBeGreaterThan(0);
   });
 });
