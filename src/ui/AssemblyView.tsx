@@ -4,6 +4,7 @@ import { assembly } from '../core/assembly';
 import { fs, plural } from '../core/format';
 import { DataTable } from './kit';
 import { Empty } from './fields';
+import { MountView } from './MountView';
 import '../styles/assembly.css';
 
 const SW: Record<Core, string> = { L: 'l1', L1: 'l1', L2: 'l2', L3: 'l3', N: 'n', PE: 'pe' };
@@ -25,10 +26,11 @@ const devWord = (n: number): string => n + ' ' + plural(n, ['аппарат', '�
 
 export function AssemblyView({ a, print }: { a: Calc; print?: boolean }) {
   const asm = assembly(a);
-  if (!asm.rails.length) return <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится порядок сборки щитка: ряды, гребёнки, шины и подключение кабелей.</Empty>;
+  if (!asm.rails.length) return <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится порядок сборки щитка: монтажная схема, ряды, гребёнки, шины и подключение кабелей.</Empty>;
   const three = a.c.supply === 3;
   return (
     <div className={print ? 'asm asm-print' : 'asm'}>
+      <MountView a={a} print={print} />
       <h3 className="sec-t">Ряды щитка</h3>
       <p className="muted">Корпус на {a.size} мод.: {asm.rails.length} {plural(asm.rails.length, ['ряд', 'ряда', 'рядов'])} по {asm.rails[0].len} мод. Аппараты стоят слева направо, как на щитке.</p>
       <ol className="asm-rails">
