@@ -215,7 +215,7 @@ function AssemblyDoc({ p, a }: { p: Project; a: Calc }) {
   return (
     <>
       <h1>Сборка щитка</h1>
-      <p className="pd-sub">{p.name || 'Без названия'}{p.address ? ', ' + p.address : ''}. Порядок аппаратов, гребёнки, шины и подключение кабелей групп.</p>
+      <p className="pd-sub">{p.name || 'Без названия'}{p.address ? ', ' + p.address : ''}. Монтажная схема, порядок аппаратов, гребёнки, шины и подключение кабелей групп.</p>
       <AssemblyView a={a} print />
       <div className="pd-foot">{stamp(dfmt(now))}</div>
     </>
