@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyEvent } from 'react';
 import type { ReactNode } from 'react';
+import '../styles/palette.css';
 import { IconCheck, IconDoc, IconFolder, IconList, IconMoon, IconPlus, IconSearch } from './Icons';
 
 const GROUP_ICON: Record<string, ReactNode> = {

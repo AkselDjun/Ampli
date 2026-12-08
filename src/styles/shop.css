@@ -1,0 +1,15 @@
+@import './media.css';
+
+.shop-i{display:grid;gap:var(--s-2);padding:var(--s-3) var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.shop-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1) var(--s-3)}
+.shop-n{display:grid;gap:var(--s-0-5);min-width:0}
+.shop-n b{overflow-wrap:anywhere}
+.shop-go{flex:none;gap:var(--s-1);text-decoration:none}
+.shop-go svg{width:14px;height:14px}
+.shop-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);margin-bottom:var(--s-3)}
+.shop-top .sec-t{margin:0}
+.shop-where{display:flex;align-items:center;gap:var(--s-2);font-size:var(--t-sm);color:var(--ink-2)}
+.shop-where select{width:auto}
+.shop-offer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-3)}
+.shop-offer select{max-width:100%;min-width:0;flex:1 1 100%}
+.shop-price{font-family:var(--font-num);font-weight:700;font-variant-numeric:tabular-nums}

@@ -12,6 +12,7 @@ import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
 import { IconOut } from './Icons';
+import '../styles/shop.css';
 
 const BYN = ' BYN';
 const SHOP_KEY = 'ampli-shop';
