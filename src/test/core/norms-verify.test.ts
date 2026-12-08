@@ -57,7 +57,7 @@ describe('open laying picks the section by the cable table', () => {
 
 describe('protection constants', () => {
   it('trip multiples and disconnection time', () => {
-    expect(TRIP_MULT).toEqual({ B: 5, C: 10 });
+    expect(TRIP_MULT).toEqual({ B: 5, C: 10, D: 20 });
     expect(KZ_TIME).toBe(0.4);
   });
   it('loop resistance grows with length and shrinks with section', () => {

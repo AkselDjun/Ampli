@@ -1,7 +1,8 @@
 import type { Calc, Project, Row } from '../core/types';
 import { fmt, fs, plural, pn } from '../core/format';
 import { HEAT_RX, IN_CABLE } from '../core/norms';
-import { inCableName, inOf, inPoles, spdType } from '../core/protection';
+import { inCableName, inOf, inPoles, spdType, uzoTag } from '../core/protection';
+import { rcdTag } from '../core/devset';
 import { contactorIn, vrRating } from '../core/calc';
 import { useNow } from './now';
 
@@ -104,7 +105,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
   const cellVals = (o: { x: Row; i: number }, k: number): string[] => {
     const r = o.x.r;
     const vals: string[] = [label(r) + (k + 1), r.curve + r.In + (r.arc ? ' УЗДП' : '')];
-    if (labels.some(l => l[0] === 'Дифф. ток, мА')) vals.push(r.rcbo ? r.ma + (r.rcdA ? ', тип A' : '') : (zoneOf[k] !== null ? 'QD' + ((zoneOf[k] as number) + 1) + ' / ' + a.uzos[zoneOf[k] as number].ma + (a.uzos[zoneOf[k] as number].typeA ? ', тип A' : '') : '—'));
+    if (labels.some(l => l[0] === 'Дифф. ток, мА')) vals.push(r.rcbo ? r.ma + (rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : (zoneOf[k] !== null ? 'QD' + ((zoneOf[k] as number) + 1) + ' / ' + a.uzos[zoneOf[k] as number].ma + (uzoTag(a.uzos[zoneOf[k] as number]) ? ', ' + uzoTag(a.uzos[zoneOf[k] as number]) : '') : '—'));
     if (three) vals.push(r.three ? 'L1–L3' : o.x.l.phase);
     vals.push(r.cab, (r.three ? 5 : 3) + '×' + fs(r.S as number), r.cable > 0 ? fmt(r.cable, 0) : '—', fmt(r.pInst / 1000, 2), fmt(r.I, 1), fmt(r.drop, 1), 'Г' + (o.i + 1));
     return vals;
@@ -178,7 +179,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
           <g key={'u' + k}>
             <Breaker x={x0} y={busY} h={14} diff />
             <text x={x0 + 3.5} y={busY + 6} {...t} fontSize="2.4" fontWeight="700">QD{k + 1}</text>
-            <text x={x0 + 3.5} y={busY + 9.5} {...t} fontSize="2.2">{u.In} А, {u.ma} мА{u.typeA ? ', тип A' : ''}</text>
+            <text x={x0 + 3.5} y={busY + 9.5} {...t} fontSize="2.2">{u.In} А, {u.ma} мА{uzoTag(u) ? ', ' + uzoTag(u) : ''}</text>
             <path d={'M' + x0 + ' ' + (busY + 14) + 'V' + (brY - 2) + 'M' + (x0 - 1) + ' ' + (brY - 2) + 'H' + (x1 + 1)} strokeWidth="0.7" />
           </g>
         );

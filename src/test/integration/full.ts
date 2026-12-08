@@ -11,11 +11,11 @@ export const PROJECT_KEYS = {
 
 export const CFG_KEYS = {
   supply: 1, method: 1, drop: 1, ko: 1, k: 1, alloc: 1, minS: 1, zs: 1, feeder: 1, prot: 1, box: 1, inCable: 1,
-  spd: 1, vr: 1, afdd: 1, margin: 1, grpCable: 1, obj: 1, sip: 1, rz: 1
+  spd: 1, vr: 1, afdd: 1, margin: 1, grpCable: 1, obj: 1, sip: 1, rz: 1, uzoSet: 1
 } satisfies Record<keyof Cfg, 1>;
 
 export const LINE_KEYS = {
-  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, apps: 1, prio: 1, prot: 1, notes: 1
+  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1
 } satisfies Record<keyof Line, 1>;
 
 export const APP_KEYS = { id: 1, name: 1, w: 1, n: 1, br: 1, m: 1, cos: 1, alt: 1 } satisfies Record<keyof Appliance, 1>;
@@ -36,7 +36,7 @@ function raw(): Project {
   const lines: Line[] = [
     ...base.lines,
     { ...stove, phase: '3', zone: 'Кухня', prio: 'p' },
-    { ...mkLine('Котёл', 'power', 8, [['Электрокотёл', 6000, 1]]), phase: 'L2', zone: 'Котельная', prio: 's', prot: 'rcbo' },
+    { ...mkLine('Котёл', 'power', 8, [['Электрокотёл', 6000, 1]]), phase: 'L2', zone: 'Котельная', prio: 's', prot: 'rcbo', dev: { curve: 'C', poles: '2P', icu: 6, rt: 'A', brand: 'ABB' } },
     { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000 }
   ];
   const i = lines.findIndex(l => l.type === 'socket');
@@ -65,7 +65,7 @@ function raw(): Project {
       ...base.cfg,
       supply: 3, method: 'wall', drop: 0, ko: 0.6, k: 0.9, alloc: 25, minS: 'safe', zs: 0.4, feeder: 0.5,
       prot: 'rcd', box: 'gkl', inCable: 'frls', spd: 'on', vr: 'on', afdd: 'sock', margin: 1.1, grpCable: 'nym',
-      obj: 'house', sip: 35, rz: 8
+      obj: 'house', sip: 35, rz: 8, uzoSet: { Кухня: { rt: 'A', In: 40, brand: 'IEK' } }
     },
     lines: lines.map((l, k) => ({ ...l, id: ids[k], apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
     stage: 2,

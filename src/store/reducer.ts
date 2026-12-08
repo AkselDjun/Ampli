@@ -1,5 +1,5 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Appliance, Cfg, Content, Line, LineProt, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
+import type { Appliance, Cfg, Content, DevSet, Line, LineProt, UzoSet, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
 import { PHOTO_LIMIT } from '../core/photos';
 import { normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
@@ -15,6 +15,7 @@ import type { WorkKey } from '../core/labor';
 import { pn, round2 } from '../core/format';
 import { APP_MAX, LINE_MAX, MEAS_MAX, numIn } from '../core/limits';
 import { normActs } from '../core/acts';
+import { normDev, normUzoSet } from '../core/devset';
 import { normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
 import type { OldSign } from '../core/types';
@@ -61,6 +62,8 @@ export type Action =
   | { t: 'lineField'; id: string; field: 'name' | 'zone' | 'len' | 'sockets' | 'perSocket'; value: string | number }
   | { t: 'lineType'; id: string; type: LineType }
   | { t: 'lineProt'; id: string; prot: LineProt }
+  | { t: 'lineDev'; id: string; field: keyof DevSet; value: string | number | null }
+  | { t: 'uzoDev'; zone: string; field: keyof UzoSet; value: string | number | boolean | null }
   | { t: 'linePhase'; id: string; phase: Phase }
   | { t: 'lineWet'; id: string; wet: boolean; out?: boolean }
   | { t: 'prio'; set: Record<string, 'p' | 's' | ''> }
@@ -270,6 +273,18 @@ export function reducer(s: State, a: Action): State {
         const { prot, ...rest } = l;
         void prot;
         return (a.prot === 'rcd') === (cur(s).cfg.prot === 'rcd') ? rest : { ...rest, prot: a.prot };
+      });
+    case 'lineDev':
+      return patchLine(s, a.id, l => {
+        const { dev, ...rest } = l;
+        const next = normDev({ ...dev, [a.field]: a.value });
+        return next ? { ...rest, dev: next } : rest;
+      });
+    case 'uzoDev':
+      return patch(s, q => {
+        const { uzoSet, ...rest } = q.cfg;
+        const next = normUzoSet({ ...uzoSet, [a.zone]: { ...uzoSet?.[a.zone], [a.field]: a.value } });
+        return { ...q, cfg: next ? { ...rest, uzoSet: next } : rest };
       });
     case 'linePhase':
       return patchLine(s, a.id, l => ({ ...l, phase: a.phase }));

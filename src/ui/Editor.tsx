@@ -16,6 +16,7 @@ import { FixBar } from './FixBar';
 import { fixFor } from '../core/fixes';
 import { isWetRoom } from '../core/wet';
 import { cableName } from '../core/protection';
+import { rcdTag } from '../core/devset';
 import { ArmButton, Err, errAttrs } from './common';
 import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
 import { asLabel, fieldErr } from '../core/limits';
@@ -28,6 +29,7 @@ import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
 import { whenLabel } from '../core/recent';
 import { LineNotes } from './LineNotes';
+import { DevFields } from './DevFields';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
 
@@ -186,7 +188,7 @@ export function Editor({
     ['cos', showExt ? fieldErr('cos', ap.cos) : null, 'cos φ']
   ] as [string, FieldErr | null, string][]).flatMap(([f, e, label]) => (e ? [{ f, e: asLabel(label, e) }] : []));
   const measErr = { zs: fieldErr('zs', l.meas?.zs), ins: fieldErr('ins', l.meas?.ins), leak: fieldErr('leak', l.meas?.leak), rcd: fieldErr('rcd', l.meas?.rcd) };
-  const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && r.rcdA ? ', тип A' : '') : '';
+  const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
   const room = (l.zone ?? '').trim();
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
@@ -509,6 +511,7 @@ export function Editor({
             </div>
           </div>
         )}
+        {r && !r.empty && r.In ? <DevFields l={l} r={r} a={a} dispatch={dispatch} /> : null}
         <LineNotes
           key={l.id}
           notes={l.notes ?? []}

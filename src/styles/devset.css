@@ -1,0 +1,12 @@
+@import './media.css';
+@layer components{
+  .dv-set{display:grid;gap:var(--s-3);margin:0;padding:0;border:0;min-width:0}
+  .dv-set legend{display:flex;align-items:center;gap:var(--s-2);margin-bottom:var(--s-2);padding:0;font-weight:600;font-size:var(--t-sm)}
+  .dv-set legend .basis{margin:0}
+  .dv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3)}
+  .dv-grid .dv-wide{grid-column:1/-1}
+  .dv-grid select,.dv-grid input{width:100%}
+  .dv-note{margin:0;font-size:var(--t-sm);line-height:1.45}
+  .dv-set .btn{justify-self:start}
+  @media (--upto-480){.dv-grid{grid-template-columns:minmax(0,1fr)}}
+}

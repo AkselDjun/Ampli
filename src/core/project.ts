@@ -14,6 +14,7 @@ import { SCHEMA, migrate } from './migrate';
 import { normNotes } from './notes';
 import { normSent } from './sent';
 import { normStage } from './stage';
+import { normDev, normUzoSet } from './devset';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
@@ -39,6 +40,8 @@ function normCfg(o: Loose): Cfg {
       if ((typeof v === 'number' || typeof v === 'string') && Number.isFinite(x)) out[k] = Math.min(CLIMITS[k][1], Math.max(CLIMITS[k][0], x));
     }
   }
+  const us = normUzoSet(o.uzoSet);
+  if (us) out.uzoSet = us;
   return out as unknown as Cfg;
 }
 
@@ -74,6 +77,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
   const sockets = when(l.sockets, LINE_MAX.sockets);
   const perSocket = when(l.perSocket, LINE_MAX.perSocket);
   const notes = normNotes(l.notes);
+  const dev = normDev(l.dev);
   return {
     id,
     name: str(l.name, 80),
@@ -83,6 +87,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
     ...(l.out === true ? { out: true } : {}),
     ...(l.prio === 'p' || l.prio === 's' ? { prio: l.prio } : {}),
     ...(l.prot === 'rcd' || l.prot === 'rcbo' ? { prot: l.prot } : {}),
+    ...(dev ? { dev } : {}),
     ...(meas ? { meas } : {}),
     zone: z,
     ...(sockets !== undefined ? { sockets } : {}),
