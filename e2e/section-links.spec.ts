@@ -57,3 +57,16 @@ test.describe('landscape phone 740 × 360', () => {
     await expect(tabs).not.toHaveClass(/hide/);
   });
 });
+
+test('switches from one open section to another when the address changes in the same tab', async ({ page }) => {
+  await done(page);
+  await page.goto('/#work/meas');
+  await expect(title(page)).toHaveText('Приёмка');
+  await page.evaluate(() => { window.location.hash = '#report/scheme'; });
+  await expect(title(page)).toHaveText('Отчёт и спецификация');
+  await expect(page.getByRole('tab', { name: 'Схема' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => hash(page)).toBe('#report/scheme');
+  await page.evaluate(() => { window.location.hash = '#report/assembly'; });
+  await expect(page.getByRole('tab', { name: 'Сборка' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => hash(page)).toBe('#report/assembly');
+});
