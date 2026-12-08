@@ -155,9 +155,10 @@ test('shows returning users only what is new', async ({ page }) => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
   });
   await page.goto('/');
-  const toast = page.locator('.toast');
-  await expect(toast).toContainText('В Ampli новое');
-  await toast.getByRole('button', { name: 'Показать' }).click();
+  await expect(page.locator('.ab-dot')).toBeVisible();
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await page.getByRole('button', { name: /Настройки и обучение/ }).click();
+  await page.getByRole('menuitem', { name: /^Что нового/ }).click();
   const vp = page.viewportSize();
   if (!vp) throw new Error('no viewport');
   for (let i = 0; i < FRESH.length; i++) {
@@ -175,8 +176,7 @@ test('shows returning users only what is new', async ({ page }) => {
   await expect(page.locator('.tour')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
-  await page.waitForTimeout(2000);
-  await expect(page.getByText('В Ampli новое')).toHaveCount(0);
+  await expect(page.locator('.ab-dot')).toHaveCount(0);
   expect(errs).toEqual([]);
 });
 

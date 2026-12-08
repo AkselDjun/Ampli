@@ -1,6 +1,6 @@
 @import './media.css';
 
-dialog.pal{width:min(600px,calc(100vw - 24px));max-height:min(72dvh,600px);margin:12vh auto auto;padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);color:var(--ink);box-shadow:var(--sh-2),0 24px 80px rgba(0,0,0,0.3);overflow:hidden}
+dialog.pal{width:min(600px,calc(100vw - 24px));max-height:min(72dvh,600px);margin:12vh auto auto;padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);color:var(--ink);box-shadow:var(--sh-2);overflow:hidden}
 dialog.pal[open]{display:flex;flex-direction:column}
 dialog.pal:modal{overscroll-behavior:contain}
 dialog.pal::backdrop{background:var(--scrim);overflow:hidden;overscroll-behavior:contain}

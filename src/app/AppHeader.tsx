@@ -43,8 +43,8 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
               <MenuButton
                 className="pj-switch"
                 box="pj"
-                label={'Проект: ' + (name || 'Без названия') + ', ' + net + '. Сменить проект или параметры сети'}
-                trigger={<><span className="pj-l"><span className="pj-name">{name || 'Без названия'}</span><span className="save-tick"><IconTick wait={saveStatus === 'saving'} /></span><IconDown className="pj-chev" /></span><span className="pj-net">{net}</span></>}
+                label={'Проект: ' + (name || 'Без названия') + ' ' + net + '. Сменить проект или параметры сети'}
+                trigger={<><span className="pj-l"><span className="pj-name">{name || 'Без названия'}</span><span className="save-tick"><IconTick wait={saveStatus === 'saving'} /></span><IconDown className="pj-chev" /></span>{' '}<span className="pj-net">{net}</span></>}
                 menuClass="pj-menu"
                 groups={() => navMenus.get()?.projectMenu(list, cur, time, nav, net) ?? null}
                 load={navMenus.load}
