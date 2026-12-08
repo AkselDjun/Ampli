@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('shows the norm once in an empty measurement field and keeps the field looking editable', async ({ page }) => {
+test('shows the norm in the label and keeps the field empty and editable', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
@@ -10,7 +10,8 @@ test('shows the norm once in an empty measurement field and keeps the field look
   const form = page.locator('[role="dialog"]:visible .pm').last();
   await expect(form).toBeVisible();
   const input = form.locator('.pm-in input').first();
-  await expect(input).toHaveAttribute('placeholder', /^норма (до|от) /);
+  await expect(input).not.toHaveAttribute('placeholder', /.+/);
+  await expect(form.locator('.pm-in .lbl').first()).toContainText(/ · (до|от) /);
   const norm = form.locator('.pm-norm').first();
   await expect(norm).toBeHidden();
   const look = await input.evaluate(el => {
@@ -20,10 +21,9 @@ test('shows the norm once in an empty measurement field and keeps the field look
     document.body.append(probe);
     const want = getComputedStyle(probe).backgroundColor;
     probe.remove();
-    return { bg: getComputedStyle(el).backgroundColor, want, opacity: getComputedStyle(el, '::placeholder').opacity };
+    return { bg: getComputedStyle(el).backgroundColor, want };
   });
   expect(look.bg).toBe(look.want);
-  expect(look.opacity).toBe('1');
   await input.fill('0,5');
   await expect(norm).toBeVisible();
 });

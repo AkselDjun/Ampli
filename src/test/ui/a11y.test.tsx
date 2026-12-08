@@ -81,7 +81,7 @@ describe('menu keyboard', () => {
     wide(true);
     render(<App />);
     fireEvent.click(rows()[0]);
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     expect(screen.getByRole('menu', { name: 'Действия с группой' })).toBeTruthy();
     expect(document.activeElement?.textContent).toBe('Вставить список текстом');
   });
@@ -94,15 +94,15 @@ describe('reorder without dragging', () => {
     fireEvent.click(rowNo(3));
     const names = () => stored().list[0].lines.map((l: { name: string }) => l.name);
     const [first, kitchen, third] = names();
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     click(ed(), 'Переставить раньше, на место 01');
     expect(names().slice(0, 3)).toEqual([third, kitchen, first]);
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     expect(ed().textContent).not.toContain('Переставить раньше');
     click(ed(), 'Переставить позже, на место 03');
     expect(names().slice(0, 3)).toEqual([first, kitchen, third]);
     fireEvent.click(rows()[rows().length - 1]);
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     expect(ed().textContent).not.toContain('Переставить позже');
   });
 });

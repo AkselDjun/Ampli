@@ -50,8 +50,8 @@ export function checksOf(a: Calc): Check[] {
   out.push(...houseChecks(a));
   const gr = a.rows.filter(x => !x.r.empty && x.r.status !== 'ok' && !kzBad.includes(x));
   if (gr.length) out.push({ k: gr.some(x => x.r.status === 'bad') ? 'bad' : 'warn', t: 'Замечания в ' + plural(gr.length, ['группе', 'группах', 'группах']) + ' ' + gr.map(x => groupNo(a.rows.indexOf(x))).join(', ') + '. Подробности в карточке группы.', groups: gr.map(x => x.l.id) });
-  const adv = a.rows.filter(x => !x.r.empty && x.r.status === 'ok' && x.r.tips.length);
-  if (adv.length) out.push({ k: 'info', t: 'Советы в ' + plural(adv.length, ['группе', 'группах', 'группах']) + ' ' + adv.map(x => groupNo(a.rows.indexOf(x))).join(', ') + '. Это не нарушения норм, подробности в карточке группы.', groups: adv.map(x => x.l.id) });
+  const adv = adviceTopics(a);
+  if (adv.length) out.push({ k: 'info', t: 'Советы: ' + adv.map(x => x.topic + (x.room ? '' : ' (' + x.groups.map(id => groupNo(a.rows.findIndex(r => r.l.id === id))).join(', ') + ')')).join('; ') + '. Это не нарушения норм.', groups: [...new Set(adv.flatMap(x => x.groups))] });
   return out;
 }
 
@@ -74,3 +74,47 @@ export function checksState(list: Check[]): { k: 'ok' | 'warn' | 'bad'; n: numbe
   return { k, n, text: n ? n + ' ' + plural(n, ['замечание', 'замечания', 'замечаний']) : 'Всё в норме' };
 }
 
+
+export interface AdviceTopic {
+  topic: string;
+  groups: string[];
+  room?: boolean;
+}
+
+const TOPICS: [RegExp, string][] = [
+  [/^Автомат загружен/, 'Загрузка автомата выше 90 %'],
+  [/^УЗО типа A/, 'УЗО типа A для электроники'],
+  [/^Автомат не меньше/, 'Автомат не меньше 16 А'],
+  [/^Оценка утечки линии/, 'Утечка в группе'],
+  [/^Запас по автомату/, 'Запас по автомату'],
+  [/^Автомат .*заданный вами/, 'Автомат, заданный вами'],
+  [/^С \d.*неразъёмно/, 'Неразъёмное подключение'],
+  [/^cos φ/, 'cos φ прибора'],
+  [/[Зз]арядк/, 'Зарядка электромобиля'],
+  [/^На улице/, 'Улица'],
+  [/^Котёл/, 'Котёл'],
+  [/^УЗДП/, 'УЗДП']
+];
+
+export const tipTopic = (t: string): string => TOPICS.find(([rx]) => rx.test(t))?.[1] ?? 'Другие советы';
+
+export function adviceTopics(a: Calc): AdviceTopic[] {
+  const map = new Map<string, string[]>();
+  const rooms = new Set<string>();
+  const add = (topic: string, id: string) => {
+    const g = map.get(topic) ?? [];
+    if (!g.includes(id)) g.push(id);
+    map.set(topic, g);
+  };
+  a.uzos.forEach(u => {
+    if (!u.tips.length) return;
+    const topic = 'Утечка на УЗО «' + u.zone + '»';
+    rooms.add(topic);
+    u.groups.forEach(i => add(topic, a.rows[i].l.id));
+  });
+  a.rows.forEach(x => {
+    if (x.r.empty || x.r.status !== 'ok') return;
+    x.r.tips.forEach(t => add(tipTopic(t), x.l.id));
+  });
+  return [...map].map(([topic, groups]) => (rooms.has(topic) ? { topic, groups, room: true } : { topic, groups }));
+}

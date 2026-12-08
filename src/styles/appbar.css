@@ -18,11 +18,9 @@
 .save-tick{display:none;color:var(--ok)}
 .tick{flex:none;color:var(--ok)}
 .tick.wait{color:var(--ink-2)}
-.net-sub{display:none;align-items:center;gap:var(--s-0-5);min-height:24px;border:0;background:none;padding:0;color:var(--ink-2);font-size:var(--t-xs);cursor:pointer;max-width:100%}
-.net-sub .mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.01em}
-.net-sub .chev{width:14px;height:14px}
-.net-sub:hover{color:var(--ink)}
-.net-chip{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 var(--s-2);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--subtle);color:var(--ink-2);font-size:var(--t-xs);font-weight:500;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast)}
+.pj-l{display:inline-flex;align-items:center;gap:var(--s-1);min-width:0;max-width:100%}
+.pj-net{display:none}
+.net-chip{flex:none;display:inline-flex;align-items:center;height:28px;padding:0 var(--s-2);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--subtle);color:var(--ink-2);font-size:var(--t-xs);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast)}
 .net-chip:hover{background:var(--hover);border-color:var(--line-strong);color:var(--ink)}
 .save-indicator{flex:none;display:inline-flex;align-items:center;gap:var(--s-1-5);font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap}
 .save-indicator.bad{color:var(--bad)}
@@ -31,6 +29,8 @@
 .ab-ib svg{width:20px;height:20px}
 .ab-ib:hover{background:var(--hover);color:var(--ink)}
 .ab-ib:active{transform:scale(.9)}
+.ab-gear{position:relative}
+.ab-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 .ab-edit{display:none;align-items:center;gap:var(--s-2);height:100%}
 .ab-back{display:inline-flex;align-items:center;gap:var(--s-0-5);height:44px;padding:0 var(--s-2) 0 0;margin-left:calc(-1 * var(--s-1-5));border:0;background:none;color:var(--accent);font:inherit;font-weight:500;cursor:pointer;border-radius:var(--r-s)}
 .ab-back svg{width:22px;height:22px}
@@ -55,15 +55,14 @@
 
 @media (--narrow){
   .crumb-a,.crumb-s,.net-chip{display:none}
-  .net-sub{display:inline-flex}
-  .pj-switch{height:auto;padding:var(--s-0-5) var(--s-1-5);font-size:var(--t-l)}
+  .pj-switch{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:auto;min-height:var(--tap);padding:var(--s-0-5) var(--s-1-5);font-size:var(--t-l)}
+  .pj-net{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-size:var(--t-xs);font-weight:400;font-variant-numeric:tabular-nums}
 }
 @media (--tablet){
   .appbar .in{padding-inline:max(var(--s-4),env(safe-area-inset-left,0px)) max(var(--s-2),env(safe-area-inset-right,0px))}
   .logo,.save-indicator,.ab-main .stg-w{display:none}
   .pj-ava{display:grid}
   .save-tick{display:inline-flex}
-  .pj-switch .pj-chev{display:none}
   .ab-main{gap:var(--s-2)}
   .ab-ib{width:44px;height:44px}
   #app[data-view="edit"] .ab-main{display:none}

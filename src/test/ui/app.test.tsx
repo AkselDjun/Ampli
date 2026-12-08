@@ -13,7 +13,7 @@ describe('App', () => {
   it('renders the sample project with kpis and persists to storage', () => {
     render(<App />);
     expect(rowsOf().length).toBeGreaterThan(3);
-    expect(document.querySelector('.net-sub')?.textContent).toContain('кВт');
+    expect(document.querySelector('.pj-net')?.textContent).toContain('кВт');
     expect(stored().order).toHaveLength(1);
     expect(screen.getByText(/Пример двухкомнатной/)).toBeInTheDocument();
   });

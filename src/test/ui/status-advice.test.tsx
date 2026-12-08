@@ -12,7 +12,7 @@ describe('advice without violations', () => {
     const a = calcAll(p.lines, p.cfg);
     const list = checksOf(a);
     const info = list.find(x => x.k === 'info');
-    expect(info?.t).toMatch(/^Советы в групп/);
+    expect(info?.t).toMatch(/^Советы: /);
     expect(info?.groups?.length).toBeGreaterThan(0);
     const st = checksState(list);
     expect(st.n).toBe(list.filter(x => x.k === 'warn' || x.k === 'bad').length);
@@ -23,6 +23,6 @@ describe('advice without violations', () => {
     render(<App />);
     const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes('Варочная'));
     fireEvent.click(row as HTMLElement);
-    expect(screen.getByText(/^\d+ совет\S*, не нарушения норм$/)).toBeTruthy();
+    expect(screen.getByText(/^Советы · \d+$/)).toBeTruthy();
   });
 });

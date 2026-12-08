@@ -1,20 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Dispatch } from 'react';
 import type { Line } from '../core/types';
 import type { Action } from '../store/reducer';
-import { toast } from '../ui/toast';
 import { useStable } from '../ui/hold';
 import { BP, mediaMatches } from '../ui/media';
 import type { TourFinish } from '../ui/Onboarding';
-import { chapterHintPending, freshPending, markChapterHint, markFreshSeen, markSampleHint, onboardingPending, sampleHintPending } from '../features/onboarding/storage';
+import { chapterHintPending, freshPending, markChapterHint, markFreshSeen, onboardingPending } from '../features/onboarding/storage';
 import { TOUR_CHAPTER, TOUR_MODE, TOUR_SCENE } from '../features/onboarding/model';
 import type { TourChapter, TourMode, TourScene } from '../features/onboarding/model';
 import { sheetForTourScene } from './navigation';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppSheet, AppView, SheetId, SheetNav } from './types';
 
-export const FRESH_TEXT = 'В Ampli новое: частный дом, укладка в мощность, карта проводки и смета в трёх вариантах.';
-export const SAMPLE_TEXT = 'Это пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её.';
+export const FRESH_HINT = 'Частный дом, укладка в мощность, карта проводки, смета в трёх вариантах';
 
 const SCENE_TAB: Partial<Record<TourScene, string>> = {
   [TOUR_SCENE.REPORT]: 'groups',
@@ -27,16 +25,14 @@ export interface TourDeps {
   atStart: boolean;
   quiet: boolean;
   sheet: SheetId;
+  tab?: string;
   nav: SheetNav;
-  busy: boolean;
   lines: Line[];
-  sample: boolean;
   dispatch: Dispatch<Action>;
   setSheet: (sheet: SheetId) => void;
   openSheet: (sheet: AppSheet, tab?: string) => void;
   setView: (view: AppView) => void;
   closePalette: () => void;
-  onOwn: () => void;
 }
 
 export interface TourApi {
@@ -45,18 +41,19 @@ export interface TourApi {
   tourMode: TourMode;
   sheetNav: SheetNav;
   startTour: () => void;
+  fresh: boolean;
+  openFresh: () => void;
   onTourScene: (scene: TourScene) => void;
   closeTour: () => void;
   finishTour: (choice: TourFinish) => void;
 }
 
 export function useTour(d: TourDeps): TourApi {
-  const { atStart, quiet, sheet, nav, busy, lines, sample, dispatch, setSheet, openSheet, setView, closePalette, onOwn } = d;
+  const { atStart, quiet, sheet, tab, nav, lines, dispatch, setSheet, openSheet, setView, closePalette } = d;
   const [tourOpen, setTourOpen] = useState(atStart);
   const [tourChapter, setTourChapter] = useState<TourChapter | undefined>(undefined);
   const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
-  const [freshAsk, setFreshAsk] = useState(() => !atStart && !quiet && freshPending());
-  const freshDone = useRef(false);
+  const [fresh, setFresh] = useState(() => !atStart && !quiet && freshPending());
   const [hintCh, setHintCh] = useState<TourChapter | null>(null);
 
   const firstLine = lines[0]?.id;
@@ -78,17 +75,6 @@ export function useTour(d: TourDeps): TourApi {
   }, [firstLine, closePalette, dispatch, openSheet, setSheet, setView]);
 
   useEffect(() => {
-    if (!freshAsk || freshDone.current || busy) return;
-    const t = window.setTimeout(() => {
-      freshDone.current = true;
-      markFreshSeen();
-      setFreshAsk(false);
-      toast(FRESH_TEXT, { label: 'Показать', run: () => { setSheet(null); setTourMode(TOUR_MODE.FRESH); setTourOpen(true); } });
-    }, 1500);
-    return () => window.clearTimeout(t);
-  }, [freshAsk, busy, setSheet]);
-
-  useEffect(() => {
     const ch = sheet === APP_SHEET.WORK ? TOUR_CHAPTER.BUILD : (sheet === APP_SHEET.REPORT ? TOUR_CHAPTER.HANDOVER : null);
     if (!ch || tourOpen || onboardingPending() || !chapterHintPending(ch)) return;
     const t = window.setTimeout(() => {
@@ -98,16 +84,12 @@ export function useTour(d: TourDeps): TourApi {
     return () => window.clearTimeout(t);
   }, [sheet, tourOpen]);
 
-  const sampleOpen = sample && !tourOpen;
-  useEffect(() => {
-    if (!sampleOpen || freshAsk || !sampleHintPending() || !mediaMatches(BP.tablet)) return;
-    const t = window.setTimeout(() => {
-      markSampleHint();
-      toast(SAMPLE_TEXT, { label: 'Создать свой', run: onOwn });
-    }, 1200);
-    return () => window.clearTimeout(t);
-  }, [sampleOpen, freshAsk, onOwn]);
-
+  const [hintTab, setHintTab] = useState<string | undefined>(undefined);
+  if (hintCh !== null && hintTab === undefined && tab !== undefined) setHintTab(tab);
+  if (hintCh !== null && hintTab !== undefined && tab !== undefined && tab !== hintTab) {
+    setHintCh(null);
+    setHintTab(undefined);
+  }
   const hintOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.REPORT));
   const sheetNav = useMemo(() => (hintOn && hintCh ? {
     ...nav,
@@ -131,10 +113,18 @@ export function useTour(d: TourDeps): TourApi {
     if (choice === 'create') setSheet(APP_SHEET.NEW_PROJECT);
   });
 
+  const openFresh = useCallback(() => {
+    markFreshSeen();
+    setFresh(false);
+    setSheet(null);
+    setTourMode(TOUR_MODE.FRESH);
+    setTourOpen(true);
+  }, [setSheet]);
+
   const startTour = useCallback(() => {
     setSheet(null);
     setTourOpen(true);
   }, [setSheet]);
 
-  return { tourOpen, tourChapter, tourMode, sheetNav, startTour, onTourScene, closeTour, finishTour };
+  return { tourOpen, tourChapter, tourMode, sheetNav, startTour, fresh, openFresh, onTourScene, closeTour, finishTour };
 }

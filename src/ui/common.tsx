@@ -108,7 +108,7 @@ export function ArmButton({
     t.current = window.setTimeout(() => setArmed(false), 3000);
   };
   return (
-    <button className={link ? ['link', className].filter(Boolean).join(' ') : buttonClass(variant, size, className)} type="button" onClick={click} disabled={disabled}>
+    <button data-armed={armed || undefined} className={link ? ['link', className].filter(Boolean).join(' ') : buttonClass(variant, size, className)} type="button" onClick={click} disabled={disabled}>
       {armed ? armedLabel : label}
     </button>
   );

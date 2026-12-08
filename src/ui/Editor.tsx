@@ -23,7 +23,7 @@ import { asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
-import { appCos, lineRcd, zoneOf } from '../core/calc';
+import { appCos, appW, lineRcd, zoneOf } from '../core/calc';
 import { Button, IconButton } from './kit';
 import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
@@ -32,6 +32,8 @@ import { LineNotes } from './LineNotes';
 import { DevFields } from './DevFields';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
+
+const SOLO_W = 2000;
 
 const CHIP_MAX = 6;
 const CHIP_MAX_PHONE = 3;
@@ -146,7 +148,8 @@ export function Editor({
   const found = searchCatalog(cat, search, lib.usage, tag);
   const have = (name: string): boolean => l.type === 'power' && !search.trim() && l.apps.some(ap => ap.name.trim() !== '' && ap.name.toLowerCase().includes(name.toLowerCase()));
   const often = topUsed(cat, lib.usage, tag).filter(it => !have(it.name));
-  const presets = byUsage(catalog().filter(it => it.tags.indexOf(tag) >= 0 && !have(it.name) && (search.trim() || !often.some(o => o.key === it.key))), lib.usage);
+  const solo = l.type === 'power' && l.apps.some(x => appW(x) >= SOLO_W);
+  const presets = solo ? [] : byUsage(catalog().filter(it => it.tags.indexOf(tag) >= 0 && !have(it.name) && (search.trim() || !often.some(o => o.key === it.key))), lib.usage);
   const addFrom = (name: string, w: number) => {
     keepChips(() => dispatch({ t: 'addApp', line: l.id, name, w, ...(/лент/i.test(name) ? { m: 5 } : {}) }));
     libDispatch({ t: 'use', name });
@@ -191,6 +194,7 @@ export function Editor({
   const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
   const room = (l.zone ?? '').trim();
+  const uzoTips = r && r.uzo !== undefined && r.uzo !== null ? a.uzos[r.uzo]?.tips ?? [] : [];
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
   const fxRow = fx && r && !r.empty ? whyRows(l, r, a.c).find(w => w.title === FX_TITLE[fx]) ?? null : null;
   const cond = a.c.house ? (
@@ -209,7 +213,7 @@ export function Editor({
           <div className="ed-n">
             <span className="no" data-t={l.type}>{groupNo(idx)}</span>
             <input className="ed-name" aria-label="Название группы" value={l.name} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'name', value: e.target.value })} />
-            {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}
+            {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}{r.status === 'ok' && r.tips.length > 0 ? ' · ' + r.tips.length + ' ' + plural(r.tips.length, ['совет', 'совета', 'советов']) : ''}</span>}
           </div>
           <p className="ed-sub">
             <span className={'pill ty'} data-t={l.type}>{TYPES[l.type].short}</span>
@@ -278,9 +282,17 @@ export function Editor({
             </ul>
             {!r.empty && r.tips.length > 0 && (
               <details className="tips-fold" open={r.tips.length === 1}>
-                <summary>{r.tips.length + ' ' + plural(r.tips.length, ['совет', 'совета', 'советов']) + ', не нарушения норм'}<IconDown /></summary>
+                <summary>{'Советы · ' + r.tips.length}<IconDown /></summary>
                 <ul className="notes">
                   {r.tips.map(n => <li key={n} className="tip-n">{n}</li>)}
+                </ul>
+              </details>
+            )}
+            {!r.empty && r.rcd && !r.rcbo && uzoTips.length > 0 && (
+              <details className="tips-fold">
+                <summary>{'Для всего УЗО «' + r.zone + '»'}<IconDown /></summary>
+                <ul className="notes">
+                  {uzoTips.map(n => <li key={n} className="tip-n">{n}</li>)}
                 </ul>
               </details>
             )}
@@ -438,7 +450,8 @@ export function Editor({
               + Добавить «{search.trim()}»
             </button>
           )}
-          {!search.trim() && often.length > 0 && (
+          {solo && !search.trim() && <p className="muted ed-solo">Мощный прибор идёт своей группой. Другой мощный прибор добавьте новой группой.</p>}
+          {!solo && !search.trim() && often.length > 0 && (
             <div className="chips often" aria-label="Часто используемые">
               {often.map(it => (
                 <button key={'o' + it.key} className="chip hot" type="button" data-tip={it.w + ' Вт'} onClick={() => addFrom(it.name, it.w)}>
@@ -459,7 +472,7 @@ export function Editor({
             )}
           </div>
           <div className="ed-more" ref={menuRef}>
-            <button className="link ed-more-b" ref={mkTriggerRef} type="button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Ещё действия<IconDown /></button>
+            <button className="link ed-more-b" ref={mkTriggerRef} type="button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Ещё: список, отводы, порядок<IconDown /></button>
             {menuOpen && (
               <div className="ed-menu" popover="manual" role="menu" aria-label="Действия с группой" ref={el => { mkListRef.current = el; }} onKeyDown={mkKeyDown}>
                 <button type="button" role="menuitem" onClick={() => { mkBack(); setQuick(quick === null ? '' : null); setQuickMsg(''); }}>{quick === null ? 'Вставить список текстом' : 'Скрыть вставку списком'}</button>

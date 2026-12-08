@@ -126,7 +126,7 @@ describe('Editor', () => {
 
   it('has no action to save appliances', () => {
     boot();
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     expect(ed().textContent).not.toContain('Сохранить приборы');
     expect(ed().querySelector('.chip-mine')).toBeNull();
   });
@@ -134,7 +134,7 @@ describe('Editor', () => {
   it('quick paste adds appliances and reports skipped lines', () => {
     boot();
     const n0 = ed().querySelectorAll('.app:not(.app-h)').length;
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     click(ed(), 'Вставить список текстом');
     const ta = ed().querySelector('textarea') as HTMLTextAreaElement;
     change(ta, 'чайник 2200, духовка 2,5 кВт, лампы 60 x5');
@@ -149,7 +149,7 @@ describe('Editor', () => {
     change(ta, 'абракадабра');
     fireEvent.click(btn(ed(), 'Добавить'));
     expect(ed().querySelector('[role="status"]')?.textContent).toContain('Ничего не добавлено');
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     click(ed(), 'Скрыть вставку списком');
     expect(ed().querySelector('textarea')).toBeNull();
   });

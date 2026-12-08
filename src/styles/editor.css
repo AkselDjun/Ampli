@@ -112,6 +112,7 @@
 
 .blk>.link,.blk>button.link{min-height:44px}
 .ed-end .btn{white-space:normal;line-height:1.25;padding-top:var(--s-2);padding-bottom:var(--s-2);padding-inline:var(--s-3)}
+.ed-end .btn.danger:not([data-armed]){background:none;border-color:transparent;box-shadow:none}
 
 .fold-in{border-top:1px solid var(--line);padding-top:var(--s-0-5);gap:0}
 .fold-in>.why-t{width:100%;justify-content:flex-start;gap:var(--s-3)}

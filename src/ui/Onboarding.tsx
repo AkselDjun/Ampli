@@ -104,18 +104,22 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
     onFinish?.(choice);
   };
 
-  const go = (i: number) => {
+  const [until, setUntil] = useState(total - 1);
+  const go = (i: number, last = total - 1) => {
+    setUntil(last);
     setPhase('step');
     setStep(clampStep(steps, i));
   };
+  const calcLast = steps.findIndex(s => s.chapter !== steps[0]?.chapter) - 1;
+  const short = until < total - 1;
   const next = () => {
     if (phase === 'welcome') go(resume ?? 0);
     else if (phase === 'finish') finish('stay');
-    else if (step === total - 1) setPhase('finish');
+    else if (step >= until) setPhase('finish');
     else setStep(step + 1);
   };
   const back = () => {
-    if (phase === 'finish') go(total - 1);
+    if (phase === 'finish') go(until, until);
     else if (phase === 'step' && step > 0) setStep(step - 1);
     else if (phase === 'step' && !fresh) setPhase('welcome');
   };
@@ -272,6 +276,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <div className="tour-actions">
             <Button variant="ghost" onClick={() => close(false)}>Пропустить</Button>
             {resume && <Button onClick={() => go(0)}>Сначала</Button>}
+            {!resume && !fresh && calcLast > 0 && <Button onClick={() => go(0, calcLast)}>{'Только расчёт · ' + minutesFor(calcLast + 1) + ' мин'}</Button>}
             <Button ref={primary} variant="primary" onClick={next}>{resume ? 'Продолжить с шага ' + (resume + 1) : 'Начать · ' + minutesFor(total) + ' мин'}</Button>
           </div>
           <p className="tour-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> листать · <kbd>Esc</kbd> закрыть</p>
@@ -301,7 +306,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <div className="tour-actions">
             <button className="link tour-skip" type="button" onClick={() => close(true)}>Пропустить</button>
             {!(fresh && step === 0) && <Button onClick={back} aria-label={step === 0 ? 'Назад к приветствию' : 'Назад'}>Назад</Button>}
-            <Button ref={primary} variant="primary" onClick={next}>{step === total - 1 ? 'Завершить' : 'Далее'}</Button>
+            <Button ref={primary} variant="primary" onClick={next}>{step >= until ? 'Завершить' : 'Далее'}</Button>
           </div>
           <span className="vh" aria-live="polite">{'Шаг ' + (step + 1) + ' из ' + total + ': ' + current.title}</span>
         </section>
@@ -312,7 +317,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
           <span className="tour-badge" aria-hidden="true"><IconDone /></span>
           <h2 id="tour-title">{fresh ? 'Теперь вы знаете всё новое' : 'Готово, основное вы знаете'}</h2>
-          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: шестерёнка в шапке, «Обучение».' : 'Создайте свой объект: отметьте комнаты, и Ampli соберёт группы. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
+          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: шестерёнка в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Отчёт». ' : '') + 'Создайте свой объект: отметьте комнаты, и Ampli соберёт группы. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
           <ul className="tour-hints">
             <li><kbd className="tour-i"><IconGear /></kbd><span>в шапке, затем «Обучение»: пройти его заново</span></li>
             <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>

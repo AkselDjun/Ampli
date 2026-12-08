@@ -43,7 +43,8 @@ describe('data tables', () => {
     click(nav(), /Отчёт/);
     const d = dlg('Отчёт и спецификация');
     const t = within(d).getByRole('region', { name: 'Таблица групп' });
-    expect(t.querySelectorAll('.st-ok').length).toBeGreaterThan(0);
+    expect(within(t).queryByRole('columnheader', { name: 'Статус' })).toBeNull();
+    expect(t.querySelectorAll('.st-ok').length).toBe(0);
     expect(t.querySelectorAll('.pill.ok').length).toBe(0);
   });
 

@@ -30,7 +30,7 @@ import type { FixAct } from '../core/fixes';
 import type { CheckFix } from '../core/checks';
 import { onboardingPending } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
-import type { AppView, NavActions, ProjStart } from '../app/types';
+import type { AppSheet, AppView, NavActions, ProjStart } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
 import { AppTabs } from '../app/AppTabs';
 import { readLocation } from '../app/location';
@@ -234,21 +234,18 @@ export function App() {
   });
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? setSheet(APP_SHEET.NETWORK) : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
   const closePalette = useCallback(() => setPal(false), []);
-  const busy = sheet !== null || (view === APP_VIEW.EDITOR && !wide);
   const tour = useTour({
     atStart: tourAtStart,
     quiet: !!incoming || !!loc.locked || viewOnly,
     sheet,
+    tab: sheet ? loc.tabOf(sheet as AppSheet) : undefined,
     nav: loc.nav,
-    busy,
     lines: p.lines,
-    sample: !!p.sample && !viewOnly,
     dispatch,
     setSheet,
     openSheet,
     setView,
-    closePalette,
-    onOwn: openNew
+    closePalette
   });
   const switchProject = useStable((id: string) => {
     if (id === state.cur) return;
@@ -259,9 +256,11 @@ export function App() {
     project: switchProject,
     newProject: openNew,
     projects: () => projectsAt('main'),
+    network: openNet,
     share: () => projectsAt('share'),
     library: () => setSheet(APP_SHEET.LIBRARY),
     tour: tour.startTour,
+    whatsNew: tour.fresh ? tour.openFresh : undefined,
     keys: () => setKeys(true),
     rooms: openRooms,
     plan: openPlan,
@@ -270,7 +269,7 @@ export function App() {
     floor: openFloor,
     weak: openWeak,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, projectsAt, setSheet, tour.startTour, openRooms, openPlan, openNew, openOld, openFloor, openWeak]);
+  }), [switchProject, projectsAt, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak]);
   const { tourOpen, sheetNav } = tour;
   const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint });
   const tab = (v: AppView) => {
@@ -386,12 +385,13 @@ export function App() {
                   <PanelPane key={pk} a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} onZone={moveZone} />
                   <div className="pp-side">
                     <PanelSel key={pk} a={da} sel={state.sel} onOpen={id => { dispatch({ t: 'select', id }); tab(APP_VIEW.GROUPS); }} />
+                    <SumBox key={'sb-panel-' + pk} a={da} onNet={openNet} />
                     <Summary key={'s-panel-' + pk} a={da} solo onBalance={balance} />
                   </div>
                 </Suspense>
               ) : wide && (
                 <Suspense fallback={null}>
-                  <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMore={() => tab(APP_VIEW.PANEL)} />
+                  <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onMore={() => tab(APP_VIEW.PANEL)} />
                   <SumBox key={'sb-' + pk} a={da} onNet={openNet} />
                   <ChecksBox key={'cb-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />
                   <Summary key={'s-side-' + pk} a={da} onBalance={balance} />

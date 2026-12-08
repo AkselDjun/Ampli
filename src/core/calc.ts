@@ -407,15 +407,14 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
       const r = rows[i].r;
       r.uzo = k;
     });
-    if (leak > ma * LEAK_FRACTION) {
+    const tips: string[] = [];
+    if (leak > ma * LEAK_FRACTION && est.length) {
+      tips.push('Оценка суммарной утечки групп на УЗО «' + z + '» около ' + fmt(leak, 1) + ' мА больше трети уставки ' + ma + ' мА (СН 4.04.01-2019, п. 16.3.7). Оценка по 0,4 мА на 1 А нагрузки: замерьте утечку или разделите помещение на два УЗО.');
+    } else if (leak > ma * LEAK_FRACTION) {
       idx.forEach(i => {
         const r = rows[i].r;
-        if (est.length) {
-          r.tips.push('Оценка суммарной утечки групп на УЗО «' + z + '» около ' + fmt(leak, 1) + ' мА больше трети уставки ' + ma + ' мА (СН 4.04.01-2019, п. 16.3.7). Оценка по 0,4 мА на 1 А нагрузки: замерьте утечку или разделите помещение на два УЗО.');
-        } else {
-          r.status = r.status === 'bad' ? 'bad' : 'warn';
-          r.notes.push('Суммарная утечка групп на УЗО «' + z + '» по замерам ' + fmt(leak, 1) + ' мА больше трети уставки ' + ma + ' мА (СН 4.04.01-2019, п. 16.3.7). Разделите помещение на два УЗО.');
-        }
+        r.status = r.status === 'bad' ? 'bad' : 'warn';
+        r.notes.push('Суммарная утечка групп на УЗО «' + z + '» по замерам ' + fmt(leak, 1) + ' мА больше трети уставки ' + ma + ' мА (СН 4.04.01-2019, п. 16.3.7). Разделите помещение на два УЗО.');
       });
     }
     const set = uzoSetOf(c, z, lines[idx[0]]);
@@ -433,7 +432,7 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
         r.notes.push('Селективное УЗО (S) «' + z + '», заданное вами, отключает с задержкой: на ' + ma + ' мА оно не даёт дополнительной защиты от прикосновения (ТКП 339-2022 с изм. № 1, п. 4.3.18.5). Селективное ставят выше по цепи на 100 мА и больше, на помещение оставьте общий тип.');
       }
     });
-    return { zone: z, In, ma, four, typeA, rt, sel, brand: set.brand ?? '', groups: idx, leak, sumIn, load };
+    return { zone: z, In, ma, four, typeA, rt, sel, brand: set.brand ?? '', groups: idx, leak, sumIn, load, tips };
   });
   return { rows, uzos };
 }

@@ -81,10 +81,9 @@ export function NewProjectSheet({
       onClose={onClose}
       title="Новый проект"
       kind="dialog"
-      tip="Группы можно поправить после создания: добавить, удалить, сменить приборы. Название, адрес и заказчик печатаются в смете, актах и паспорте."
       footer={
         <>
-          <span className="foot-st">{way === 'plan' ? 'Дальше фото и описание' : 'Группы поправите после создания'}</span>
+          <span className="foot-st">{way === 'plan' ? 'Следующий шаг: фото планировки' : 'Группы можно поправить после создания'}</span>
           <Button variant="primary" onClick={create}>{way === 'plan' ? 'Создать и добавить фото' : 'Создать проект'}</Button>
         </>
       }
@@ -141,7 +140,7 @@ export function NewProjectSheet({
             <Field id={uid + 'a'} label={'Адрес ' + where} wide><input id={uid + 'a'} type="text" autoComplete="off" maxLength={120} value={address} onChange={e => setAddress(e.target.value)} /></Field>
             <Field id={uid + 'c'} label="Заказчик" wide><input id={uid + 'c'} type="text" autoComplete="off" maxLength={80} value={client} onChange={e => setClient(e.target.value)} /></Field>
           </div>
-          <small className="muted np-note">Можно оставить пустым и заполнить потом в «Проектах»</small>
+          <small className="muted np-note">Печатаются в смете, актах и паспорте. Можно заполнить потом в «Проектах»</small>
         </div>
       </div>
     </Sheet>

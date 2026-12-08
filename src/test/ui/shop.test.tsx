@@ -40,7 +40,12 @@ describe('Where to buy', () => {
     const items = d.querySelectorAll('.shop-i');
     expect(items.length).toBeGreaterThan(5);
     const links = Array.from(items[1].querySelectorAll('a')) as HTMLAnchorElement[];
-    expect(links.map(a => a.textContent)).toEqual(['Onliner', '21vek', 'shop.by', 'Везде']);
+    expect(links.map(a => a.textContent)).toEqual(['Найти']);
+    const where = screen.getByRole('combobox', { name: 'Искать' }) as HTMLSelectElement;
+    expect(Array.from(where.options).map(o => o.textContent)).toEqual(['на Onliner', 'на 21vek', 'на shop.by', 'во всех магазинах']);
+    fireEvent.change(where, { target: { value: 'onliner' } });
+    expect((items[1].querySelector('a') as HTMLAnchorElement).getAttribute('aria-label')).toMatch(/на Onliner$/);
+    expect(localStorage.getItem('ampli-shop')).toBe('onliner');
     links.forEach(a => {
       expect(a.href).toContain('google.com/search');
       expect(a.target).toBe('_blank');

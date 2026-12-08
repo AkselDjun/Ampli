@@ -119,7 +119,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     text: 'Базовый вариант — проект как есть, Надёжный и Максимум только добавляют защиту. Клиент откроет ссылку и выберет сам.',
     tip: 'Отметьте «Показывать варианты в ссылке для клиента» и задайте наценки.',
     fresh: true,
-    targets: ['[data-tour-view="report"] .tier-set', '[data-tour-view="report"]']
+    targets: ['[data-tour-view="report"] .tier-set .tier-on', '[data-tour-view="report"]']
   },
   {
     id: 'projects',

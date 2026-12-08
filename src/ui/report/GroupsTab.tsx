@@ -6,6 +6,7 @@ import { DataTable } from '../kit';
 
 export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const three = a.c.supply === 3;
+  const clean = a.rows.every(x => x.r.empty || x.r.status === 'ok');
   const live = a.rows.filter(x => !x.r.empty);
   const nBad = live.filter(x => x.r.status === 'bad').length;
   const nWarn = live.filter(x => x.r.status === 'warn').length;
@@ -30,12 +31,12 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
         </section>
       )}
       <h3 className="sec-t">Группы линий · {a.rows.length}</h3>
-      <DataTable label="Таблица групп" className="gtab" head={<><th>Гр.</th><th>Название</th>{three && <th>Фаза</th>}<th className="num">Установл., Вт</th><th className="num">Ток, А</th><th>Защита</th><th>{brand ? 'Кабель ' + brand : 'Кабель'}</th><th className="num" title="Потеря напряжения">Потеря U, %</th><th>Статус</th></>} foot={(
+      <DataTable label="Таблица групп" className="gtab" head={<><th>Гр.</th><th>Название</th>{three && <th>Фаза</th>}<th className="num">Установл., Вт</th><th className="num">Ток, А</th><th>Защита</th><th>{brand ? 'Кабель ' + brand : 'Кабель'}</th><th className="num" title="Потеря напряжения">Потеря U, %</th>{!clean && <th>Статус</th>}</>} foot={(
         <tr>
           <td className="c-t" colSpan={three ? 3 : 2}>Всего</td>
           <td className="num c-m" data-k="Установлено">{fmt(a.sumInst, 0)}<span className="dt-u"> Вт</span></td>
           <td className="num c-m" data-k="Ток">{fmt(a.Itot, 1)}<span className="dt-u"> А</span></td>
-          <td colSpan={4} className="c-v">Расчётная мощность {fmt(a.P / 1000, 1)} кВт</td>
+          <td colSpan={clean ? 3 : 4} className="c-v">Расчётная мощность {fmt(a.P / 1000, 1)} кВт</td>
         </tr>
       )}>
         {a.rows.map((x, i) => {
@@ -65,7 +66,7 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
               <td className="mono c-v">{r.In ? protName(r) : '—'}</td>
               <td className="mono c-m" data-k={brand || undefined}>{r.In ? (brand ? cableName(r).slice(brand.length + 1) : cableName(r)) : '—'}</td>
               <td className="num c-m" data-k="ΔU">{r.In ? fmt(r.drop, 1) : '—'}<span className="dt-u"> %</span></td>
-              <td className="c-s">{r.status === 'ok' ? <span className="st-ok">{STATUS.ok}</span> : <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}</td>
+              {!clean && <td className="c-s">{r.status === 'ok' ? <span className="st-ok">{STATUS.ok}</span> : <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}</td>}
             </tr>
           );
         })}

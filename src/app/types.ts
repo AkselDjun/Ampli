@@ -48,9 +48,11 @@ export interface NavActions {
   project: (id: string) => void;
   newProject: () => void;
   projects: () => void;
+  network: () => void;
   share: () => void;
   library: () => void;
   tour: () => void;
+  whatsNew?: () => void;
   keys: () => void;
   rooms: () => void;
   plan: () => void;

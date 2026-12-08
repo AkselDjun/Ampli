@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { AddMenu } from '../../ui/AddMenu';
-import { markSampleHint, sampleHintPending } from '../../features/onboarding/storage';
-import { currentToast } from '../../ui/toast';
 import { isOpen, toastText } from './util';
 
 const phone = () => {
@@ -46,37 +44,18 @@ describe('add menu extras', () => {
 });
 
 describe('sample hint on the phone', () => {
-  it('remembers that the hint was shown', () => {
-    expect(sampleHintPending()).toBe(true);
-    markSampleHint();
-    expect(sampleHintPending()).toBe(false);
-  });
-
-  it('shows the sample hint once and leads to the new project window', () => {
+  it('shows the sample note above the list instead of a toast over the work', () => {
     vi.useFakeTimers();
     phone();
     render(<App />);
     const before = rows();
     expect(before).toBeGreaterThan(0);
-    act(() => { vi.advanceTimersByTime(1300); });
-    expect(toastText()).toContain('пример двухкомнатной квартиры');
-    expect(currentToast()?.label).toBe('Создать свой');
-    expect(sampleHintPending()).toBe(false);
-    act(() => currentToast()?.run?.());
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(toastText() ?? '').not.toContain('пример');
+    const note = document.querySelector('.col-list > .sample');
+    expect(note).toHaveTextContent(/пример/i);
+    fireEvent.click(within(note as HTMLElement).getByRole('button', { name: /Создать свой/ }));
     expect(isOpen('Новый проект')).toBe(true);
     expect(rows()).toBe(before);
-  });
-
-  it('stays quiet on wide screens and after the first time', () => {
-    vi.useFakeTimers();
-    const { unmount } = render(<App />);
-    act(() => { vi.advanceTimersByTime(1300); });
-    expect(toastText()).not.toContain('пример двухкомнатной квартиры');
-    unmount();
-    phone();
-    markSampleHint();
-    render(<App />);
-    act(() => { vi.advanceTimersByTime(1300); });
-    expect(toastText()).not.toContain('пример двухкомнатной квартиры');
   });
 });

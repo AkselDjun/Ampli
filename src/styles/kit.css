@@ -271,5 +271,6 @@ input:where(:not([type=checkbox],[type=radio])):disabled,select:disabled,textare
 .st svg{width:16px;height:16px}
 .st.ok{color:var(--ok)}
 .st.warn{color:var(--warn)}
+.st.tip{color:var(--ink-2)}
 .st.bad{color:var(--bad)}
 .mono,.m{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}

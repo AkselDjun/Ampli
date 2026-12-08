@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
-import { checksOf } from '../../core/checks';
+import { adviceTopics, checksOf } from '../../core/checks';
 import { groupNo } from '../../core/format';
 import { allocAmps } from '../../core/powerfit';
 import { defaultCfg, mkLine } from '../../core/templates';
@@ -20,5 +20,24 @@ describe('project checks in the core', () => {
     const over = checksOf(a).find(x => x.t.includes('больше тока выделенной мощности'));
     if (over) expect(over.t).toContain(String(Math.round(allocAmps(a))) + ' А');
     expect(allocAmps(a)).toBeCloseTo(5000 / 230, 6);
+  });
+});
+
+describe('advice grouped by topic', () => {
+  it('names each topic once with its groups and keeps room advice on the RCD', () => {
+    const ls = [
+      { ...mkLine('Розетки', 'socket', 10, [['Обогреватель', 3500, 1]]), zone: 'Кухня' },
+      { ...mkLine('Плита', 'power', 8, [['Индукционная варочная панель', 7000, 1]]), zone: 'Кухня' },
+      { ...mkLine('Свет', 'light', 10, [['Люстра', 100, 1]]), zone: 'Кухня' }
+    ];
+    const a = calcAll(ls, defaultCfg());
+    const t = adviceTopics(a);
+    const load = t.find(x => x.topic === 'Загрузка автомата выше 90 %');
+    expect(load?.groups.length).toBeGreaterThan(0);
+    expect(new Set(t.map(x => x.topic)).size).toBe(t.length);
+    for (const u of a.uzos.filter(x => x.tips.length)) expect(t.find(x => x.topic === 'Утечка на УЗО «' + u.zone + '»')).toBeTruthy();
+  });
+  it('gives nothing when no group has advice', () => {
+    expect(adviceTopics(calcAll([mkLine('Свет', 'light', 5, [['Люстра', 60, 1]])], defaultCfg()))).toEqual([]);
   });
 });
