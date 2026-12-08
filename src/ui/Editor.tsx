@@ -461,7 +461,7 @@ export function Editor({
           </div>
           {quick !== null && (
             <div className="quick">
-              <textarea aria-label="Список приборов" rows={3} ref={el => { if (el && quickFocus.current) { quickFocus.current = false; el.focus(); el.scrollIntoView({ block: 'center' }); } }} placeholder="чайник 2200, духовка 2,5 кВт, лампы 60 x5" value={quick} onChange={e => setQuick(e.target.value)} />
+              <textarea aria-label="Список приборов" rows={3} ref={el => { if (el && quickFocus.current) { quickFocus.current = false; el.focus(); el.scrollIntoView?.({ block: 'center' }); } }} placeholder="чайник 2200, духовка 2,5 кВт, лампы 60 x5" value={quick} onChange={e => setQuick(e.target.value)} />
               <div className="copy-row">
                 <Button variant="primary" onClick={() => {
                   const r = parseApps(quick);
