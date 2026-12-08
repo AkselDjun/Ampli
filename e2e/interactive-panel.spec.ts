@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+});
+
+const openPanel = async (page: Page) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
+  const pane = page.getByRole('region', { name: 'Щиток' }).last();
+  await expect(pane.getByRole('button', { name: /УЗО .*: Кухня\./ })).toBeVisible();
+  return pane;
+};
+
+const center = async (page: Page, name: RegExp) => {
+  const b = await page.getByRole('region', { name: 'Щиток' }).last().getByRole('button', { name }).boundingBox();
+  if (!b) throw new Error('нет модуля');
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`«Что отключится», ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: УЗО помещения обесточивает только группы под ним`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const pane = await openPanel(page);
+    await pane.getByRole('button', { name: 'Что отключится' }).click();
+    const uzo = pane.getByRole('button', { name: /УЗО .*: Комнаты\./ });
+    await uzo.click();
+    await expect(uzo).toHaveAttribute('aria-pressed', 'true');
+    await expect(pane.getByText(/^Без питания 4 группы/)).toBeVisible();
+    await expect(pane.getByText('Помещения: Комнаты.')).toBeVisible();
+    await expect(pane.getByText(/Кухня|Ванная/).filter({ hasText: 'Помещения' })).toHaveCount(0);
+    await pane.getByRole('button', { name: /Вводной автомат/ }).click();
+    await expect(pane.getByText(/^Без питания 14 групп/)).toBeVisible();
+    await pane.getByRole('button', { name: 'Включить всё' }).click();
+    await expect(pane.getByText(/Нажмите на вводной, УЗО или автомат/)).toBeVisible();
+    await pane.getByRole('button', { name: 'Готово' }).click();
+    await expect(pane.getByRole('button', { name: 'Что отключится' })).toBeVisible();
+  });
+}
+
+test('наведение на УЗО показывает его группы и нагрузку', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'наведение только на компьютере');
+  const pane = await openPanel(page);
+  await pane.getByRole('button', { name: /УЗО .*: Кухня\./ }).hover();
+  await expect(page.getByText(/^При срабатывании отключит 6 групп$/)).toBeVisible();
+  await expect(page.getByText('Нагрузка', { exact: true }).filter({ visible: true })).toBeVisible();
+});
+
+test('перетаскивание мышью под УЗО другого помещения спрашивает и переносит группу', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'мышь только на компьютере');
+  const pane = await openPanel(page);
+  const from = await center(page, /03 Розетки: гостиная, \S+\. Открыть группу/);
+  const to = await center(page, /\. 06 .*Открыть группу/);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20, from.y, { steps: 3 });
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('Перенести «Розетки: гостиная» в помещение «Кухня»?');
+  await ask.getByRole('button', { name: 'Перенести' }).click();
+  await expect(ask).toBeHidden();
+  await pane.getByRole('button', { name: /Розетки: гостиная, \S+\. Открыть группу/ }).click();
+  await expect(page.getByRole('region', { name: 'Розетки: гостиная' }).getByText('Кухня')).toBeVisible();
+});
+
+test('на телефоне смахивание по щитку прокручивает страницу, а долгое нажатие перетаскивает модуль', async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, 'касания только на телефоне');
+  await openPanel(page);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+  const from = await center(page, /03 Розетки: гостиная, \S+\. Открыть группу/);
+  const to = await center(page, /\. 06 .*Открыть группу/);
+  const name = page.getByText('Розетки: гостиная', { exact: true });
+  const shown = await name.count();
+  await touch('touchStart', from);
+  await expect(name).toHaveCount(shown + 1);
+  for (let k = 1; k <= 8; k++) await touch('touchMove', { x: from.x + (to.x - from.x) * k / 8, y: from.y + (to.y - from.y) * k / 8 });
+  await touch('touchEnd');
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('в помещение «Кухня»');
+  await ask.getByRole('button', { name: 'Отмена' }).click();
+  await expect(ask).toBeHidden();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const start = await center(page, /03 Розетки: гостиная, \S+\. Открыть группу/);
+  await touch('touchStart', start);
+  for (let k = 1; k <= 6; k++) await touch('touchMove', { x: start.x, y: start.y - k * 30 });
+  await touch('touchEnd');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});

@@ -58,7 +58,7 @@ describe('board colours by group type', () => {
   it('marks modules with the group type and lists the types in the legend', () => {
     const a = calcAll([mkLine('Свет', 'light', 5, [['Лампа', 100, 1]]), mkLine('Плита', 'power', 5, [['Плита', 5000, 1]])], { ...defaultCfg(), prot: 'rcbo' });
     render(<PanelPane a={a} />);
-    const types = Array.from(document.querySelectorAll('.rail button.dev')).map(d => d.getAttribute('data-t'));
+    const types = Array.from(document.querySelectorAll('.rail button.dev[data-lid]')).map(d => d.getAttribute('data-t'));
     expect(types).toEqual(['light', 'power']);
     const legend = Array.from(document.querySelectorAll('.legend > span:not(.tip)')).map(s => s.textContent);
     expect(legend).toEqual(['Ввод', 'Свет', 'Силовая', 'Резерв']);

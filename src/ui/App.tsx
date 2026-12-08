@@ -200,6 +200,7 @@ export function App() {
     toastOk('Исправлено');
   });
   const moveLine = useStable((id: string, to: string) => { dispatch({ t: 'moveLine', id, to }); toastOk('Порядок групп изменён'); });
+  const moveZone = useStable((id: string, zone: string) => { dispatch({ t: 'lineField', id, field: 'zone', value: zone }); toastOk(zone ? 'Группа перенесена в помещение «' + zone + '»' : 'Группа перенесена в «Без помещения»'); });
   const renumber = useStable(() => { dispatch({ t: 'sortByZone' }); toastOk('Группы перенумерованы по помещениям'); });
   const balance = useStable(() => { dispatch({ t: 'balance' }); toastOk('Фазы выровнены'); });
   const openProj = useStable(() => { setProjStart('main'); setSheet(APP_SHEET.PROJECTS); });
@@ -382,7 +383,7 @@ export function App() {
             <aside className="col col-res" aria-label="Итоги расчёта">
               {view === APP_VIEW.PANEL ? (
                 <Suspense fallback={null}>
-                  <PanelPane key={pk} a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} />
+                  <PanelPane key={pk} a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} onZone={moveZone} />
                   <div className="pp-side">
                     <PanelSel key={pk} a={da} sel={state.sel} onOpen={id => { dispatch({ t: 'select', id }); tab(APP_VIEW.GROUPS); }} />
                     <Summary key={'s-panel-' + pk} a={da} solo onBalance={balance} />
