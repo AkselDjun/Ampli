@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyEvent } from 'react';
-import { IconSearch } from './Icons';
+import type { ReactNode } from 'react';
+import { IconCheck, IconDoc, IconFolder, IconList, IconMoon, IconPlus, IconSearch } from './Icons';
+
+const GROUP_ICON: Record<string, ReactNode> = {
+  'Группы': <IconList />,
+  'Добавить': <IconPlus />,
+  'Документы': <IconDoc />,
+  'Монтаж': <IconCheck />,
+  'Проект': <IconFolder />,
+  'Вид': <IconMoon />
+};
 
 export interface Cmd {
   id: string;
@@ -84,7 +94,7 @@ export function Palette({ open, onClose, cmds }: { open: boolean; onClose: () =>
           onChange={e => { setQ(e.target.value); setAct(0); }}
           onKeyDown={key}
         />
-        <button type="button" className="pal-x" onClick={onClose}>Закрыть</button>
+        <button type="button" className="pal-x" aria-label="Закрыть" onClick={onClose}><kbd>Esc</kbd></button>
       </div>
       <ul id="pal-list" role="listbox" aria-label="Результаты" className="pal-list">
         {list.map((c, i) => {
@@ -100,13 +110,15 @@ export function Palette({ open, onClose, cmds }: { open: boolean; onClose: () =>
                 onMouseMove={() => setAct(i)}
                 onClick={() => run(c)}
               >
-                <span>{c.label}</span>
+                <span className="pal-ic" aria-hidden="true">{GROUP_ICON[c.group]}</span>
+                <span className="pal-l">{c.label}</span>
                 {c.hint && <small>{c.hint}</small>}
               </div>
             </li>
           );
         })}
       </ul>
+      <p className="pal-keys" aria-hidden="true"><kbd>J</kbd><kbd>K</kbd> группы <kbd>E</kbd> карточка <kbd>N</kbd> новая группа <kbd>?</kbd> все клавиши</p>
       {!list.length && <p className="pal-empty">Ничего не нашлось. Попробуйте другое слово, например «смета» или «щиток».</p>}
     </dialog>
   );

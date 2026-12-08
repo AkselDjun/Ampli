@@ -119,7 +119,7 @@ const GroupRow = memo(function GroupRow({
         <span className="row-main">
           <span className="row-name">{x.l.name || 'Без названия'}</span>
           <span className="row-sub">
-            <span className="row-meta mono">{rowMeta(x, three)}{!x.r.empty && <span className="row-du-s"> · ΔU {fmt(x.r.drop, 1)}{NB}%</span>}</span>
+            <span className="row-meta">{rowMeta(x, three)}{!x.r.empty && <span className="row-du-s"> · ΔU {fmt(x.r.drop, 1)}{NB}%</span>}</span>
             {chg && <span className="row-mk chg" data-tip="Изменено после отправки сметы">изменено<span className="vh"> после отправки сметы</span></span>}
             {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
           </span>

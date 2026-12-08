@@ -45,6 +45,20 @@ describe('first-run onboarding in the app', () => {
     expect(document.documentElement.style.overflow).toBe('hidden');
   });
 
+  it('offers a short tour of the calculation only', async () => {
+    firstRun();
+    const user = userEvent.setup();
+    render(<App />);
+    const hello = await screen.findByRole('dialog', { name: WELCOME });
+    await user.click(within(hello).getByRole('button', { name: /^Только расчёт · \d мин$/ }));
+    const calc = ONBOARDING_STEPS.filter(s => s.chapter === ONBOARDING_STEPS[0].chapter);
+    for (let i = 0; i < calc.length; i++) {
+      expect(title()).toBe(calc[i].title);
+      await user.click(within(tour()).getByRole('button', { name: i === calc.length - 1 ? 'Завершить' : 'Далее' }));
+    }
+    expect(tour()).toHaveTextContent('Монтаж и документы покажем');
+  });
+
   it('walks through every real screen and ends with a choice', async () => {
     firstRun();
     const user = userEvent.setup();

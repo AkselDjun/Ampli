@@ -75,7 +75,7 @@ export const settingsMenu = (go: NavActions): MenuGroup[] => [
     items: [
       ...(go.whatsNew ? [{ id: 'fresh', label: 'Что нового', hint: FRESH_HINT, icon: <IconSpark />, run: go.whatsNew }] : []),
       { id: 'tour', label: 'Обучение', hint: 'Короткий тур по приложению', icon: <IconCap />, run: go.tour },
-      { id: 'keys', label: 'Горячие клавиши', hint: 'J, K, E, N, S и другие', icon: <IconKeys />, run: go.keys }
+      { id: 'keys', label: 'Горячие клавиши', hint: 'J, K, E, N и ?', icon: <IconKeys />, run: go.keys }
     ]
   }
 ];
