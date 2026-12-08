@@ -191,6 +191,7 @@ export function Editor({
   const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
   const room = (l.zone ?? '').trim();
+  const uzoTips = r && r.uzo !== undefined && r.uzo !== null ? a.uzos[r.uzo]?.tips ?? [] : [];
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
   const fxRow = fx && r && !r.empty ? whyRows(l, r, a.c).find(w => w.title === FX_TITLE[fx]) ?? null : null;
   const cond = a.c.house ? (
@@ -209,7 +210,7 @@ export function Editor({
           <div className="ed-n">
             <span className="no" data-t={l.type}>{groupNo(idx)}</span>
             <input className="ed-name" aria-label="Название группы" value={l.name} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'name', value: e.target.value })} />
-            {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}
+            {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}{r.status === 'ok' && r.tips.length > 0 ? ' · ' + r.tips.length + ' ' + plural(r.tips.length, ['совет', 'совета', 'советов']) : ''}</span>}
           </div>
           <p className="ed-sub">
             <span className={'pill ty'} data-t={l.type}>{TYPES[l.type].short}</span>
@@ -278,9 +279,17 @@ export function Editor({
             </ul>
             {!r.empty && r.tips.length > 0 && (
               <details className="tips-fold" open={r.tips.length === 1}>
-                <summary>{r.tips.length + ' ' + plural(r.tips.length, ['совет', 'совета', 'советов']) + ', не нарушения норм'}<IconDown /></summary>
+                <summary>{'Советы · ' + r.tips.length}<IconDown /></summary>
                 <ul className="notes">
                   {r.tips.map(n => <li key={n} className="tip-n">{n}</li>)}
+                </ul>
+              </details>
+            )}
+            {!r.empty && r.rcd && !r.rcbo && uzoTips.length > 0 && (
+              <details className="tips-fold">
+                <summary>{'Для всего УЗО «' + r.zone + '»'}<IconDown /></summary>
+                <ul className="notes">
+                  {uzoTips.map(n => <li key={n} className="tip-n">{n}</li>)}
                 </ul>
               </details>
             )}

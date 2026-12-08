@@ -59,9 +59,9 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
           <button type="button" className="ab-ib ab-theme" aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} data-tip="Сменить тему" onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <IconSun /> : <IconMoon />}</button>
           <MenuButton
             className="ab-ib ab-gear"
-            label="Настройки и обучение"
+            label={nav.whatsNew ? 'Настройки и обучение, есть новое' : 'Настройки и обучение'}
             tip="Мои данные, обмен, обучение"
-            trigger={<IconGear />}
+            trigger={<><IconGear />{nav.whatsNew && <span className="ab-dot" aria-hidden="true" />}</>}
             groups={() => navMenus.get()?.settingsMenu(nav) ?? null}
             load={navMenus.load}
             end

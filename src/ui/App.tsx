@@ -234,21 +234,17 @@ export function App() {
   });
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? setSheet(APP_SHEET.NETWORK) : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
   const closePalette = useCallback(() => setPal(false), []);
-  const busy = sheet !== null || (view === APP_VIEW.EDITOR && !wide);
   const tour = useTour({
     atStart: tourAtStart,
     quiet: !!incoming || !!loc.locked || viewOnly,
     sheet,
     nav: loc.nav,
-    busy,
     lines: p.lines,
-    sample: !!p.sample && !viewOnly,
     dispatch,
     setSheet,
     openSheet,
     setView,
-    closePalette,
-    onOwn: openNew
+    closePalette
   });
   const switchProject = useStable((id: string) => {
     if (id === state.cur) return;
@@ -262,6 +258,7 @@ export function App() {
     share: () => projectsAt('share'),
     library: () => setSheet(APP_SHEET.LIBRARY),
     tour: tour.startTour,
+    whatsNew: tour.fresh ? tour.openFresh : undefined,
     keys: () => setKeys(true),
     rooms: openRooms,
     plan: openPlan,
@@ -270,7 +267,7 @@ export function App() {
     floor: openFloor,
     weak: openWeak,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, projectsAt, setSheet, tour.startTour, openRooms, openPlan, openNew, openOld, openFloor, openWeak]);
+  }), [switchProject, projectsAt, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak]);
   const { tourOpen, sheetNav } = tour;
   const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint });
   const tab = (v: AppView) => {

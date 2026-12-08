@@ -11,7 +11,6 @@ import { KEY } from '../../store/storage';
 import { sampleProject } from '../../core/project';
 import { shareUrl } from '../../core/share';
 import { toastText } from './util';
-import { currentToast } from '../../ui/toast';
 
 const TOTAL = ONBOARDING_STEPS.length;
 const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.ESTIMATE]: 'report', [TOUR_SCENE.PANEL]: 'work' };
@@ -291,6 +290,12 @@ describe('onboarding component', () => {
 
 describe('what is new for those who already know Ampli', () => {
   const FRESH = ONBOARDING_STEPS.filter(s => s.fresh);
+  const openFresh = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Настройки и обучение, есть новое' }));
+    const item = screen.getByRole('menuitem', { name: /^Что нового/ });
+    expect(item).toHaveTextContent(/Частный дом.*мощность.*карта проводки.*трёх вариантах/);
+    await user.click(item);
+  };
   const veteran = () => {
     localStorage.setItem(ONBOARDING_KEY, 'done');
     localStorage.removeItem(ONBOARDING_FRESH_KEY);
@@ -302,11 +307,9 @@ describe('what is new for those who already know Ampli', () => {
     const user = userEvent.setup();
     render(<App />);
     expect(document.querySelector('.tour')).toBeNull();
-    await waitFor(() => expect(toastText()).toContain('В Ampli новое'), { timeout: 3000 });
-    expect(toastText()).toMatch(/частный дом.*мощность.*карта проводки.*трёх вариантах/);
+    expect(toastText() ?? '').not.toContain('новое');
+    await openFresh(user);
     expect(localStorage.getItem(ONBOARDING_FRESH_KEY)).toBe(ONBOARDING_REVISION);
-    expect(currentToast()?.label).toBe('Показать');
-    act(() => currentToast()?.run?.());
 
     for (let i = 0; i < FRESH.length; i++) {
       const s = FRESH[i];
@@ -335,8 +338,7 @@ describe('what is new for those who already know Ampli', () => {
     veteran();
     localStorage.setItem(ONBOARDING_STEP_KEY, '6');
     render(<App />);
-    await waitFor(() => expect(toastText()).toContain('В Ampli новое'), { timeout: 3000 });
-    act(() => currentToast()?.run?.());
+    await openFresh(userEvent.setup());
     fireEvent.keyDown(tour(), { key: 'ArrowRight' });
     expect(title()).toBe(FRESH[1].title);
     fireEvent.keyDown(tour(), { key: 'ArrowLeft' });
@@ -348,22 +350,18 @@ describe('what is new for those who already know Ampli', () => {
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
   });
 
-  it('waits until open windows are closed so the offer does not replace their messages', async () => {
+  it('marks the gear with a dot until the new features are opened', async () => {
     veteran();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      render(<App />);
-      fireEvent.click(screen.getAllByRole('button', { name: /Проекты/ })[0]);
-      const sheet = screen.getByRole('dialog', { name: 'Проекты' });
-      act(() => { vi.advanceTimersByTime(2000); });
-      expect(toastText() ?? '').not.toContain('В Ampli новое');
-      expect(localStorage.getItem(ONBOARDING_FRESH_KEY)).toBeNull();
-      fireEvent.click(within(sheet).getByRole('button', { name: 'Закрыть' }));
-      act(() => { vi.advanceTimersByTime(2000); });
-      expect(toastText()).toContain('В Ampli новое');
-    } finally {
-      vi.useRealTimers();
-    }
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+    expect(screen.getByRole('button', { name: 'Настройки и обучение, есть новое' }).querySelector('.ab-dot')).not.toBeNull();
+    await openFresh(user);
+    fireEvent.keyDown(tour(), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Настройки и обучение' }).querySelector('.ab-dot')).toBeNull();
+    unmount();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Настройки и обучение' }));
+    expect(screen.queryByRole('menuitem', { name: /^Что нового/ })).toBeNull();
   });
 
   it('stays quiet for new users, after the offer and for shared links', () => {
@@ -371,7 +369,7 @@ describe('what is new for those who already know Ampli', () => {
     const quiet = () => {
       const { unmount } = render(<App />);
       act(() => { vi.advanceTimersByTime(2000); });
-      expect(toastText() ?? '').not.toContain('В Ampli новое');
+      expect(document.querySelector('.ab-dot')).toBeNull();
       unmount();
     };
     try {

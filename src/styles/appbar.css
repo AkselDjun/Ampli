@@ -31,6 +31,8 @@
 .ab-ib svg{width:20px;height:20px}
 .ab-ib:hover{background:var(--hover);color:var(--ink)}
 .ab-ib:active{transform:scale(.9)}
+.ab-gear{position:relative}
+.ab-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 .ab-edit{display:none;align-items:center;gap:var(--s-2);height:100%}
 .ab-back{display:inline-flex;align-items:center;gap:var(--s-0-5);height:44px;padding:0 var(--s-2) 0 0;margin-left:calc(-1 * var(--s-1-5));border:0;background:none;color:var(--accent);font:inherit;font-weight:500;cursor:pointer;border-radius:var(--r-s)}
 .ab-back svg{width:22px;height:22px}

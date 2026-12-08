@@ -5,7 +5,7 @@ import '../styles/overview.css';
 import { fmt, plural } from '../core/format';
 import { inOf } from '../core/protection';
 import { FIX_LABEL } from './Checks';
-import { checksOf } from '../core/checks';
+import { adviceTopics, checksOf } from '../core/checks';
 import type { CheckFix } from '../core/checks';
 import { allocState } from './Totals';
 import { IconList, IconStBad, IconStOk, IconStWarn } from './Icons';
@@ -65,8 +65,8 @@ export const ChecksBox = memo(function ChecksBox({ a, onGroup, onFix }: { a: Cal
   const list = issuesOf(a);
   const bad = list.filter(x => x.k === 'bad').length;
   const warn = list.length - bad;
-  const tipped = a.rows.filter(x => !x.r.empty && x.r.tips.length > 0);
-  const no = (x: (typeof a.rows)[number]): string => String(a.rows.indexOf(x) + 1).padStart(2, '0');
+  const topics = adviceTopics(a);
+  const no = (id: string): string => String(a.rows.findIndex(x => x.l.id === id) + 1).padStart(2, '0');
   return (
     <section className="box ov-chk" aria-labelledby="ov-chk-h">
       <div className="box-h">
@@ -87,14 +87,18 @@ export const ChecksBox = memo(function ChecksBox({ a, onGroup, onFix }: { a: Cal
             </li>
           ))}
         </ul>
-      ) : tipped.length ? (
-        <p className="note ov-clean">
-          <span className="st ok"><IconStOk /></span>
-          <span>
-            Нарушений нет. Советы в {tipped.length > 1 ? 'карточках групп' : 'карточке группы'}{' '}
-            {tipped.map((x, i) => <Fragment key={x.l.id}>{i > 0 && ', '}<button type="button" className="link" aria-label={'Группа ' + no(x)} onClick={() => onGroup(x.l.id)}>{no(x)}</button></Fragment>)}
-          </span>
-        </p>
+      ) : topics.length ? (
+        <>
+          <p className="note ov-clean"><span className="st ok"><IconStOk /></span>Нарушений нет</p>
+          <ul className="ov-adv" aria-label="Советы">
+            {topics.map(t => (
+              <li key={t.topic}>
+                <span className="ov-adv-t">{t.topic}</span>
+                <span className="ov-adv-g">{(t.room ? t.groups.slice(0, 1) : t.groups).map((id, i) => <Fragment key={id}>{i > 0 && ' '}<button type="button" className="link mono" aria-label={'Группа ' + no(id)} onClick={() => onGroup(id)}>{no(id)}</button></Fragment>)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : <p className="note ov-clean"><span className="st ok"><IconStOk /></span>Нарушений и советов нет.</p>}
     </section>
   );

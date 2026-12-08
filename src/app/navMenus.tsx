@@ -2,9 +2,10 @@ import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import type { Project } from '../core/types';
 import { STAGES, stageOf } from '../core/stage';
-import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconPlan, IconPlus, IconRooms, IconWire } from '../ui/Icons';
+import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
 import type { MenuGroup } from '../ui/MenuButton';
 import type { NavActions } from './types';
+import { FRESH_HINT } from './useTour';
 
 export const RECENT_LIMIT = 5;
 
@@ -71,6 +72,7 @@ export const settingsMenu = (go: NavActions): MenuGroup[] => [
   {
     id: 'help',
     items: [
+      ...(go.whatsNew ? [{ id: 'fresh', label: 'Что нового', hint: FRESH_HINT, icon: <IconSpark />, run: go.whatsNew }] : []),
       { id: 'tour', label: 'Обучение', hint: 'Короткий тур по приложению', icon: <IconCap />, run: go.tour },
       { id: 'keys', label: 'Горячие клавиши', hint: 'J, K, E, N, S и другие', icon: <IconKeys />, run: go.keys }
     ]

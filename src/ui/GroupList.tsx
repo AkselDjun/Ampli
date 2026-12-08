@@ -6,7 +6,7 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { stageOf } from '../core/stage';
@@ -73,6 +73,7 @@ const GroupRow = memo(function GroupRow({
 }: RowProps) {
   const { dx, handlers } = useSwipe(() => onDelete(x.l.id), () => onCopy(x.l.id));
   const st = x.r.empty ? 'ok' : x.r.status;
+  const tip = !x.r.empty && x.r.status === 'ok' && x.r.tips.length > 0;
   const load = x.r.In ? Math.round(x.r.I / x.r.In * 100) : null;
   return (
     <div className={'row-wrap' + (dx > 0 ? ' sw-r' : (dx < 0 ? ' sw-l' : ''))} data-tour={tour ? 'group' : undefined}>
@@ -131,7 +132,7 @@ const GroupRow = memo(function GroupRow({
           {load !== null && <span className="vh">, загрузка автомата {load} %</span>}
         </span>
         <span className="row-du mono"><span className={x.r.drop > x.r.limit ? 'bad' : undefined}>{x.r.empty ? '—' : fmt(x.r.drop, 1)}</span><span className="vh"> % потери напряжения</span></span>
-        <span className={'st ' + st} data-tip={STATUS[st]}>{x.r.empty ? null : ST_IC[st]}<span className="vh">{x.r.empty ? '' : ', ' + STATUS[st]}</span></span>
+        <span className={'st ' + st + (tip ? ' tip' : '')} data-tip={tip ? 'Норма, есть совет' : STATUS[st]}>{x.r.empty ? null : (tip ? <IconInfo /> : ST_IC[st])}<span className="vh">{x.r.empty ? '' : ', ' + (tip ? 'норма, есть совет' : STATUS[st])}</span></span>
       </button>
       <div className="row-act">
         <button type="button" className="ra-b" tabIndex={-1} aria-label={'Копировать группу ' + no2(i)} data-tip="Копировать (Ctrl+D)" onClick={() => onCopy(x.l.id)}><IconCopy /></button>

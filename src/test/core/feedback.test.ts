@@ -177,7 +177,8 @@ describe('residual-current devices per room', () => {
     const a = calcAll(ls, cfg({ prot: 'rcd' }));
     const I = a.rows.reduce((s, x) => s + x.r.I, 0);
     expect(a.uzos[0].leak).toBeCloseTo(12 + I * 0.4, 5);
-    expect(a.rows[0].r.tips.join(' ')).toContain('Оценка суммарной утечки групп на УЗО «Дом»');
+    expect(a.uzos[0].tips.join(' ')).toContain('Оценка суммарной утечки групп на УЗО «Дом»');
+    expect(a.rows.some(x => x.r.tips.join(' ').includes('суммарной утечки'))).toBe(false);
     expect(a.rows[0].r.notes.join(' ')).not.toContain('Суммарная утечка');
     const m = calcAll(ls.map(l => ({ ...l, meas: { leak: 3 } })), cfg({ prot: 'rcd' }));
     expect(m.uzos[0].leak).toBeCloseTo(12, 5);

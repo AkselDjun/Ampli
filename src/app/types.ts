@@ -51,6 +51,7 @@ export interface NavActions {
   share: () => void;
   library: () => void;
   tour: () => void;
+  whatsNew?: () => void;
   keys: () => void;
   rooms: () => void;
   plan: () => void;

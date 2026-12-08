@@ -291,6 +291,7 @@ export interface Uzo {
   leak: number;
   sumIn: number;
   load: number;
+  tips: string[];
 }
 
 export interface Calc {

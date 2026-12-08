@@ -204,7 +204,8 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 }
 @media (--tablet){
   .col-list{gap:0;background:var(--surface)}
-  .col-list>.sample{display:none}
+  .col-list>.sample{margin:var(--s-3) var(--s-4) 0;padding:var(--s-2) var(--s-3)}
+  .col-list>.sample .sample-new{min-height:var(--tap)}
   .col-list>.stg,.col-list>.home,.col-list>.home-panel,.col-list>.extras{margin:var(--s-3) var(--s-4) 0}
   .col-list>.home{margin-top:var(--s-4)}
   .home-panel{display:block}

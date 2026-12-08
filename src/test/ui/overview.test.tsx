@@ -41,7 +41,8 @@ describe('overview boxes', () => {
     const onGroup = vi.fn();
     render(<ChecksBox a={a} onGroup={onGroup} onFix={vi.fn()} />);
     expect(screen.queryByText('Нарушений и советов нет.')).toBeNull();
-    expect(document.querySelector('.ov-clean')?.textContent).toMatch(/^Нарушений нет\. Советы в карточке группы 01/);
+    expect(document.querySelector('.ov-clean')?.textContent).toMatch(/^Нарушений нет/);
+    expect(document.querySelector('.ov-adv')?.textContent).toContain('УЗО типа A для электроники');
     fireEvent.click(screen.getByRole('button', { name: 'Группа 01' }));
     expect(onGroup).toHaveBeenCalledWith(a.rows[0].l.id);
   });
