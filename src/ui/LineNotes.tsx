@@ -3,7 +3,8 @@ import type { Note } from '../core/notes';
 import { NOTE_MAX, NOTES_MAX, openNotes } from '../core/notes';
 import { plural } from '../core/format';
 import { whenLabel } from '../core/recent';
-import { IconDown, IconTrash } from './Icons';
+import { IconTrash } from './Icons';
+import { Disclosure } from './fields';
 import { Button } from './kit';
 import '../styles/notes.css';
 
@@ -14,7 +15,6 @@ export function LineNotes({ notes, now, onAdd, onToggle, onDel }: {
   onToggle: (id: string) => void;
   onDel: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(notes.length > 0);
   const [text, setText] = useState('');
   const left = openNotes(notes);
   const full = notes.length >= NOTES_MAX;
@@ -24,13 +24,7 @@ export function LineNotes({ notes, now, onAdd, onToggle, onDel }: {
     setText('');
   };
   return (
-    <div className="blk fold-in gn">
-      <button className="why-t" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>Заметки</span>
-        <small className="muted">{notes.length ? (left ? left + ' ' + plural(left, ['открыта', 'открыты', 'открыто']) : 'все отмечены') : 'для себя, заказчик их не увидит'}</small>
-        <IconDown />
-      </button>
-      <div className="fold-in-b" hidden={!open}>
+    <Disclosure className="gn" title="Заметки" defaultOpen={notes.length > 0} summary={notes.length ? (left ? left + ' ' + plural(left, ['открыта', 'открыты', 'открыто']) : 'все отмечены') : 'для себя, заказчик их не увидит'}>
         {notes.length > 0 && (
           <ul className="gn-list">
             {notes.map(n => (
@@ -49,7 +43,6 @@ export function LineNotes({ notes, now, onAdd, onToggle, onDel }: {
           <input type="text" aria-label="Новая заметка" placeholder={full ? 'Заметок уже ' + NOTES_MAX + ', удалите лишние' : 'Например, перенести розетку к окну'} maxLength={NOTE_MAX} value={text} disabled={full} onChange={e => setText(e.target.value)} />
           <Button type="submit" disabled={full || !text.trim()}>Добавить</Button>
         </form>
-      </div>
-    </div>
+    </Disclosure>
   );
 }

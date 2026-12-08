@@ -34,7 +34,7 @@ input[inputmode=decimal],input[inputmode=numeric]{font-family:var(--font-num);fo
 :focus-within>.f-err.soft{display:none}
 input[data-err=hard],input[data-err=soft]:not(:focus){border-color:var(--bad)}
 .step:has(input[data-err=hard]),.step:has(input[data-err=soft]:not(:focus)){border-color:var(--bad)}
-.app>.f-err,.room-app>.f-err,.wk-row>.f-err,.sock>.f-err{grid-column:1/-1}
+.app>.f-err,.room-app>.f-err,.wk-row>.f-err{grid-column:1/-1}
 .fld{position:relative;display:block}
 .fld input{padding-right:var(--s-10);text-align:right;font-variant-numeric:tabular-nums}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}

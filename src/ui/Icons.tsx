@@ -157,6 +157,7 @@ export const IconGear = make(0, (
   </>
 ));
 export const IconTools = make(0, <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.7-.7-2.3z" />);
+export const IconMore = make(0, <path d="M6 12h.01M12 12h.01M18 12h.01" />, 3);
 export const IconPlus = make(0, <path d="M12 5v14M5 12h14" />, 2);
 export const IconGrid = make(0, (
   <>

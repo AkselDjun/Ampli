@@ -1,34 +1,19 @@
-import { useState } from 'react';
 import type { Calc, DevSet, Line, LineResult, Uzo, UzoSet } from '../core/types';
 import type { Action } from '../store/reducer';
 import { BRAND_MAX, CURVES, ICU, RCD_TYPES, polesFor } from '../core/devset';
 import { calcLine } from '../core/calc';
 import { RCD_STD, STD } from '../core/norms';
 import { fs } from '../core/format';
-import { IconDown } from './Icons';
+import { Disclosure, PickRow as Pick } from './fields';
 import { Button } from './kit';
 import '../styles/devset.css';
 
-type Opt = [string, string];
-
-function Pick({ id, label, value, auto, items, onChange }: { id: string; label: string; value: string; auto: string; items: Opt[]; onChange: (v: string) => void }) {
-  return (
-    <label className="f" htmlFor={id}>
-      <span className="lbl">{label}</span>
-      <select id={id} value={value} onChange={e => onChange(e.target.value)}>
-        <option value="">{'Авто: ' + auto}</option>
-        {items.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-      </select>
-    </label>
-  );
-}
-
 function Brand({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
-    <label className="f dv-wide" htmlFor={id}>
-      <span className="lbl">Производитель</span>
-      <input id={id} type="text" maxLength={BRAND_MAX} placeholder="Например, ABB или IEK" value={value} onChange={e => onChange(e.target.value)} />
-    </label>
+    <div className="f set-row">
+      <label className="lbl" htmlFor={id}>Производитель</label>
+      <input id={id} type="text" maxLength={BRAND_MAX} placeholder="ABB, IEK…" value={value} onChange={e => onChange(e.target.value)} />
+    </div>
   );
 }
 
@@ -41,7 +26,6 @@ export function devSum(r: LineResult, d: DevSet | undefined, u: Uzo | null): str
 }
 
 export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Calc; dispatch: (x: Action) => void }) {
-  const [open, setOpen] = useState(false);
   const d = l.dev ?? {};
   const base = calcLine({ ...l, dev: undefined }, a.c);
   const u = r.uzo !== null ? a.uzos[r.uzo] : null;
@@ -54,17 +38,11 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
   const reset = () => (Object.keys(d) as (keyof DevSet)[]).forEach(k => dispatch({ t: 'lineDev', id: l.id, field: k, value: null }));
   const resetU = () => u && (Object.keys(us) as (keyof UzoSet)[]).forEach(k => dispatch({ t: 'uzoDev', zone: u.zone, field: k, value: null }));
   return (
-    <div className="blk fold-in dv">
-      <button className="why-t" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>Аппарат</span>
-        <small className="muted">{r.In ? devSum(r, d, u) : ''}</small>
-        <IconDown />
-      </button>
-      <div className="fold-in-b" hidden={!open}>
-        <p className="muted dv-note">Тип, кривая и номинал подобраны по ТКП 339-2022. Если ставите другой аппарат, задайте его здесь: расчёт и проверки пойдут по вашим значениям, нарушения появятся в замечаниях группы.</p>
+    <Disclosure className="dv" title="Аппарат" summary={r.In ? devSum(r, d, u) : ''}>
+        <p className="muted dv-note">«Авто» подобрано по ТКП 339-2022. Заданное вами проверяется по нормам.</p>
         <fieldset className="dv-set">
           <legend>{r.rcbo ? 'Дифавтомат группы' : 'Автомат группы'}{own && <span className="basis user">Задано вами</span>}</legend>
-          <div className="dv-grid">
+          <div className="dv-grid set-list">
             <Pick id={id('curve')} label="Кривая" value={d.curve ?? ''} auto={base.curve} items={CURVES.map(c => [c, c])} onChange={set('curve')} />
             <Pick id={id('in')} label="Номинал" value={d.In ? String(d.In) : ''} auto={base.In ? base.In + ' А' : '—'} items={STD.map(x => [String(x), x + ' А'])} onChange={set('In')} />
             <Pick id={id('poles')} label="Полюса" value={d.poles && polesFor(r.three, r.rcbo).includes(d.poles) ? d.poles : ''} auto={base.poles} items={polesFor(r.three, r.rcbo).map(p => [p, p])} onChange={set('poles')} />
@@ -76,9 +54,8 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
         </fieldset>
         {u && (
           <fieldset className="dv-set">
-            <legend>{'УЗО помещения «' + u.zone + '»'}{ownU && <span className="basis user">Задано вами</span>}</legend>
-            <p className="muted dv-note">Меняет УЗО для всех групп помещения.</p>
-            <div className="dv-grid">
+            <legend>{'УЗО помещения «' + u.zone + '»'}{ownU && <span className="basis user">Задано вами</span>}<small className="muted">для всех групп помещения</small></legend>
+            <div className="dv-grid set-list">
               <Pick id={id('urt')} label="Тип по току утечки" value={us.rt ?? ''} auto={u.typeA ? 'A' : 'AC'} items={RCD_TYPES.map(t => [t, t])} onChange={setU('rt')} />
               <Pick id={id('usel')} label="Отключение" value={us.sel ? 'S' : ''} auto="общий тип" items={[['S', 'Селективное S']]} onChange={setU('sel')} />
               <Pick id={id('uin')} label="Номинал" value={us.In ? String(us.In) : ''} auto={ownU && us.In ? 'по нагрузке' : u.In + ' А'} items={RCD_STD.map(x => [String(x), x + ' А'])} onChange={setU('In')} />
@@ -87,7 +64,6 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
             {ownU && <Button size="sm" onClick={resetU}>Вернуть подобранные</Button>}
           </fieldset>
         )}
-      </div>
-    </div>
+    </Disclosure>
   );
 }

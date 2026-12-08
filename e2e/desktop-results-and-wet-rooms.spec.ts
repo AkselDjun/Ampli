@@ -59,7 +59,7 @@ test('группа в ванной получает совет об УЗО 10 м
   await advice.getByRole('button', { name: 'Отметить как мокрое' }).click();
   await expect(ed.getByText(/УЗО «Санузел» 10 мА/)).toBeVisible();
   await expect(advice).toHaveCount(0);
-  await expect(ed.getByRole('radio', { name: 'Вне помещения или особо опасные' })).toBeChecked();
+  await expect(ed.getByRole('radio', { name: 'Особо опасные' })).toBeChecked();
 });
 
 test('на телефоне новая группа открывается сразу, а сообщение не закрывает поля', async ({ page, isMobile }) => {

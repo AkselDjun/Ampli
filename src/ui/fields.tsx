@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Err, Seg, Stepper, Tip } from './common';
+import { Err, Seg, Stepper, Tip, errAttrs } from './common';
+import { IconDown } from './Icons';
 import { cx } from './kit';
 import type { FieldErr } from '../core/limits';
 
@@ -93,6 +94,77 @@ export function SecTitle({ id, tip, tipLabel, children }: { id?: string; tip?: R
     <div className="sec-tip">
       <h3 className="sec-t" id={id}>{children}</h3>
       <Tip label={tipLabel}>{tip}</Tip>
+    </div>
+  );
+}
+
+export function Disclosure({
+  title, summary, open, onToggle, defaultOpen = false, className, bodyTag = 'div', bodyClass = 'fold-in-b', children
+}: {
+  title: ReactNode;
+  summary?: ReactNode;
+  open?: boolean;
+  onToggle?: (v: boolean) => void;
+  defaultOpen?: boolean;
+  className?: string;
+  bodyTag?: 'div' | 'dl';
+  bodyClass?: string;
+  children: ReactNode;
+}) {
+  const [own, setOwn] = useState(defaultOpen);
+  const on = open ?? own;
+  const Body = bodyTag;
+  const toggle = () => {
+    if (open === undefined) setOwn(!on);
+    onToggle?.(!on);
+  };
+  return (
+    <div className={cx('blk fold-in', className)}>
+      <button className="why-t" type="button" aria-expanded={on} onClick={toggle}>
+        <span>{title}</span>
+        <small className="muted">{summary}</small>
+        <IconDown />
+      </button>
+      <Body className={bodyClass} hidden={!on}>{children}</Body>
+    </div>
+  );
+}
+
+export function PickRow({ id, label, value, auto, items, onChange }: { id: string; label: string; value: string; auto: string; items: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <div className="f set-row">
+      <label className="lbl" htmlFor={id}>{label}</label>
+      <select id={id} value={value} data-auto={value === '' ? '' : undefined} onChange={e => onChange(e.target.value)}>
+        <option value="">{'Авто: ' + auto}</option>
+        {items.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function UnitField({
+  label, aria, unit, value, onChange, err, inputMode = 'decimal', placeholder, row, className
+}: {
+  label: ReactNode;
+  aria: string;
+  unit: string;
+  value: string | number | undefined;
+  onChange: (v: string) => void;
+  err?: FieldErr | null;
+  inputMode?: 'decimal' | 'numeric';
+  placeholder?: string;
+  row?: boolean;
+  className?: string;
+}) {
+  const id = useId();
+  const errId = useId();
+  return (
+    <div className={cx('f', row && 'set-row', className)}>
+      <label className="lbl" htmlFor={id}>{label}</label>
+      <span className="fld" data-sfx={unit}>
+        <input id={id} type="text" inputMode={inputMode} aria-label={aria} placeholder={placeholder} {...errAttrs(err, errId)} value={String(value ?? '')} onChange={e => onChange(e.target.value)} />
+      </span>
+      <Err e={err} id={errId} />
     </div>
   );
 }

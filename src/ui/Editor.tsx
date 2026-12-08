@@ -8,17 +8,17 @@ import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
 import { whyRows } from '../core/why';
 import type { Action } from '../store/reducer';
 import { toastOk } from './toast';
-import { IconClose, IconDown, IconSearch } from './Icons';
+import { IconClose, IconDown, IconMore, IconSearch } from './Icons';
 import { usePop } from './pop';
 import { useMenuKeys, usePopLayer } from './menu';
-import { PhotoStrip } from './PhotoStrip';
 import { FixBar } from './FixBar';
 import { fixFor } from '../core/fixes';
 import { isWetRoom } from '../core/wet';
 import { cableName } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { ArmButton, Err, errAttrs } from './common';
-import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
+import { MeasFold, WhyFold } from './EditorFolds';
+import { ChoiceField, Disclosure, Empty, FieldLabel, StepField, UnitField } from './fields';
 import { asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
@@ -76,6 +76,7 @@ export function Editor({
   const now = useNow();
   const chips = useRef<HTMLDivElement>(null);
   const focusNew = useRef(false);
+  const quickFocus = useRef(false);
   const [measOpen, setMeasOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -152,9 +153,6 @@ export function Editor({
     libDispatch({ t: 'use', name });
     setSearch('');
   };
-  const nMeas = (['zs', 'ins', 'leak', 'rcd'] as const).filter(k => String(l.meas?.[k] ?? '').trim() !== '').length;
-  const nPhotos = photos.filter(ph => ph.line === l.id).length;
-  const measSum = [nMeas ? nMeas + ' ' + plural(nMeas, ['замер', 'замера', 'замеров']) : '', nPhotos ? nPhotos + ' фото' : ''].filter(Boolean).join(', ');
   const moreCond = a.c.house || l.type !== 'light';
   const condUp = moreCond && isWetRoom(l.zone);
   const uzoLine = lineRcd(l, a.c);
@@ -187,16 +185,15 @@ export function Editor({
     ['br', showBr ? fieldErr('br', ap.br) : null, 'Отвод от коробки'],
     ['cos', showExt ? fieldErr('cos', ap.cos) : null, 'cos φ']
   ] as [string, FieldErr | null, string][]).flatMap(([f, e, label]) => (e ? [{ f, e: asLabel(label, e) }] : []));
-  const measErr = { zs: fieldErr('zs', l.meas?.zs), ins: fieldErr('ins', l.meas?.ins), leak: fieldErr('leak', l.meas?.leak), rcd: fieldErr('rcd', l.meas?.rcd) };
   const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
   const room = (l.zone ?? '').trim();
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
   const fxRow = fx && r && !r.empty ? whyRows(l, r, a.c).find(w => w.title === FX_TITLE[fx]) ?? null : null;
   const cond = a.c.house ? (
-    <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.out ? 'out' : (l.wet ? 'wet' : 'dry')} items={[['dry', 'Обычные'], ['wet', 'Особо опасные'], ['out', 'На улице']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet', out: v === 'out' })} />
+    <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.out ? 'out' : (l.wet ? 'wet' : 'dry')} items={[['dry', 'Обычные'], ['wet', 'Особо опасные'], ['out', 'На улице']]} tipLabel="Что такое особо опасные условия" tip="Сырость, баня, сауна." onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet', out: v === 'out' })} />
   ) : (
-    <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.wet ? 'wet' : 'dry'} items={[['dry', 'Обычные'], ['wet', 'Вне помещения или особо опасные']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet' })} />
+    <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.wet ? 'wet' : 'dry'} items={[['dry', 'Обычные'], ['wet', 'Особо опасные']]} tipLabel="Что такое особо опасные условия" tip="Вне помещения или особо опасные условия: сырость, баня, сауна." onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet' })} />
   );
   const setLen = (v: number) => dispatch({ t: 'lineField', id: l.id, field: 'len', value: Math.max(0, Math.min(500, round2(v))) });
   return (
@@ -210,6 +207,18 @@ export function Editor({
             <span className="no" data-t={l.type}>{groupNo(idx)}</span>
             <input className="ed-name" aria-label="Название группы" value={l.name} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'name', value: e.target.value })} />
             {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}</span>}
+            <div className="ed-more" ref={menuRef}>
+              <IconButton className="ed-more-b" ref={mkTriggerRef} label="Ещё действия" tip="Ещё действия" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><IconMore /></IconButton>
+              {menuOpen && (
+                <div className="ed-menu" popover="manual" role="menu" aria-label="Действия с группой" ref={el => { mkListRef.current = el; }} onKeyDown={mkKeyDown}>
+                  <button type="button" role="menuitem" onClick={() => { mkBack(); quickFocus.current = quick === null; setQuick(quick === null ? '' : null); setQuickMsg(''); }}>{quick === null ? 'Вставить список текстом' : 'Скрыть вставку списком'}</button>
+                  {(brOn || !showBr) && <button type="button" role="menuitem" onClick={() => { mkBack(); setBrOn(!brOn); }}>{brOn ? 'Скрыть отводы к точкам' : 'Указать отводы к точкам'}</button>}
+                  {(extOn || !showExt) && <button type="button" role="menuitem" onClick={() => { mkBack(); setExtOn(!extOn); }}>{extOn ? 'Скрыть cos φ и одновременность' : 'Указать cos φ и одновременность'}</button>}
+                  {prevPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[prevPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(prevPeer)); }}>Переставить раньше, на место {groupNo(prevPeer)}</button>}
+                  {nextPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[nextPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(nextPeer)); }}>Переставить позже, на место {groupNo(nextPeer)}</button>}
+                </div>
+              )}
+            </div>
           </div>
           <p className="ed-sub">
             <span className={'pill ty'} data-t={l.type}>{TYPES[l.type].short}</span>
@@ -332,18 +341,10 @@ export function Editor({
           <div className="kvr ed-cab"><span className="lbl">Кабель</span><span className="mono">{cableName(r)}</span></div>
         ) : null}
         {l.type === 'socket' && (
-          <div className="grid3 sock">
-            <label className="f">
-              <span className="lbl">Розеток, шт</span>
-              <input type="text" inputMode="numeric" min={0} step={1} aria-label="Розеток в группе, шт" placeholder="0" {...errAttrs(sockErr, 'e-sock-' + l.id)} value={String(l.sockets ?? '')} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'sockets', value: e.target.value })} />
-            </label>
-            <label className="f">
-              <span className="lbl">На розетку, Вт</span>
-              <input type="text" inputMode="numeric" min={0} step="any" aria-label="Нагрузка на розетку, Вт" placeholder="0" {...errAttrs(perErr, 'e-per-' + l.id)} value={String(l.perSocket ?? '')} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'perSocket', value: e.target.value })} />
-            </label>
-            <Err e={sockErr && asLabel('Розеток', sockErr)} id={'e-sock-' + l.id} />
-            <Err e={perErr && asLabel('На розетку', perErr)} id={'e-per-' + l.id} />
-          </div>
+          <>
+            <UnitField row label="Розеток" unit="шт" inputMode="numeric" aria="Розеток в группе, шт" placeholder="0" value={l.sockets} err={sockErr && asLabel('Розеток', sockErr)} onChange={v => dispatch({ t: 'lineField', id: l.id, field: 'sockets', value: v })} />
+            <UnitField row label="На розетку" unit="Вт" inputMode="numeric" aria="Нагрузка на розетку, Вт" placeholder="0" value={l.perSocket} err={perErr && asLabel('На розетку', perErr)} onChange={v => dispatch({ t: 'lineField', id: l.id, field: 'perSocket', value: v })} />
+          </>
         )}
         </div>
         <div className="ed-sec blk">
@@ -458,21 +459,9 @@ export function Editor({
               <button className="chip more" type="button" aria-expanded={allChips} onClick={() => setAllChips(!allChips)}>{allChips ? 'Свернуть' : 'Ещё ' + (presets.length - chipMax)}</button>
             )}
           </div>
-          <div className="ed-more" ref={menuRef}>
-            <button className="link ed-more-b" ref={mkTriggerRef} type="button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Ещё действия<IconDown /></button>
-            {menuOpen && (
-              <div className="ed-menu" popover="manual" role="menu" aria-label="Действия с группой" ref={el => { mkListRef.current = el; }} onKeyDown={mkKeyDown}>
-                <button type="button" role="menuitem" onClick={() => { mkBack(); setQuick(quick === null ? '' : null); setQuickMsg(''); }}>{quick === null ? 'Вставить список текстом' : 'Скрыть вставку списком'}</button>
-                {(brOn || !showBr) && <button type="button" role="menuitem" onClick={() => { mkBack(); setBrOn(!brOn); }}>{brOn ? 'Скрыть отводы к точкам' : 'Указать отводы к точкам'}</button>}
-                {(extOn || !showExt) && <button type="button" role="menuitem" onClick={() => { mkBack(); setExtOn(!extOn); }}>{extOn ? 'Скрыть cos φ и одновременность' : 'Указать cos φ и одновременность'}</button>}
-                {prevPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[prevPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(prevPeer)); }}>Переставить раньше, на место {groupNo(prevPeer)}</button>}
-                {nextPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[nextPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(nextPeer)); }}>Переставить позже, на место {groupNo(nextPeer)}</button>}
-              </div>
-            )}
-          </div>
           {quick !== null && (
             <div className="quick">
-              <textarea aria-label="Список приборов" rows={3} placeholder="чайник 2200, духовка 2,5 кВт, лампы 60 x5" value={quick} onChange={e => setQuick(e.target.value)} />
+              <textarea aria-label="Список приборов" rows={3} ref={el => { if (el && quickFocus.current) { quickFocus.current = false; el.focus(); el.scrollIntoView({ block: 'center' }); } }} placeholder="чайник 2200, духовка 2,5 кВт, лампы 60 x5" value={quick} onChange={e => setQuick(e.target.value)} />
               <div className="copy-row">
                 <Button variant="primary" onClick={() => {
                   const r = parseApps(quick);
@@ -486,14 +475,7 @@ export function Editor({
           )}
         </div>
         <div className="ed-sec ed-folds">
-        {(
-          <div className="blk fold-in">
-            <button className="why-t" type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
-              <span>Дополнительно</span>
-              <small className="muted">{moreSum}</small>
-              <IconDown />
-            </button>
-            <div className="fold-in-b" hidden={!moreOpen}>
+          <Disclosure title="Дополнительно" summary={moreSum} open={moreOpen} onToggle={setMoreOpen}>
               <ChoiceField<LineProt> className="blk" name={'pt-' + l.id} label="Защита от утечки" value={uzoLine ? 'rcd' : 'rcbo'} items={[['rcd', 'УЗО помещения'], ['rcbo', 'Дифавтомат']]} onChange={v => dispatch({ t: 'lineProt', id: l.id, prot: v })} tipLabel="О защите группы" tip={'В проекте по умолчанию ' + (a.c.rcdMode ? 'УЗО на помещение' : 'дифавтомат на группу') + '. Группе можно поставить другую защиту: например, остальные группы под УЗО помещения, а стиральная машина или котёл на своём дифавтомате.'} />
               {moreZone && (
                 <div className="blk">
@@ -508,9 +490,7 @@ export function Editor({
                 <ChoiceField<string> className="blk" name={'pr-' + l.id} label="Реле приоритета нагрузки" value={l.prio ?? ''} items={[['', 'Нет'], ['p', 'Приоритетная'], ['s', 'Отключается']]} onChange={v => dispatch({ t: 'prio', set: { [l.id]: v === 'p' || v === 's' ? v : '' } })} />
               )}
               {moreCond && !condUp && cond}
-            </div>
-          </div>
-        )}
+          </Disclosure>
         {r && !r.empty && r.In ? <DevFields l={l} r={r} a={a} dispatch={dispatch} /> : null}
         <LineNotes
           key={l.id}
@@ -520,73 +500,8 @@ export function Editor({
           onToggle={id => dispatch({ t: 'noteToggle', line: l.id, id })}
           onDel={id => dispatch({ t: 'noteDel', line: l.id, id })}
         />
-        <div className="blk meas fold-in">
-          <button className="why-t" type="button" aria-expanded={measOpen} onClick={() => setMeasOpen(!measOpen)}>
-            <span>Замеры и фото</span>
-            <small className="muted">{measSum}</small>
-            <IconDown />
-          </button>
-          <div className="fold-in-b" hidden={!measOpen}>
-            <div className="grid3">
-              <label className="f">
-                <span className="lbl">Петля фаза-нуль, Ом</span>
-                <input type="text" inputMode="decimal" min={0} step={0.01} aria-label="Замер петли фаза-нуль, Ом" {...errAttrs(measErr.zs, 'e-mzs-' + l.id)} value={String(l.meas?.zs ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'zs', value: e.target.value })} />
-                <Err e={measErr.zs} id={'e-mzs-' + l.id} />
-              </label>
-              <label className="f">
-                <span className="lbl">Изоляция, МОм</span>
-                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер сопротивления изоляции, МОм" {...errAttrs(measErr.ins, 'e-mins-' + l.id)} value={String(l.meas?.ins ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'ins', value: e.target.value })} />
-                <Err e={measErr.ins} id={'e-mins-' + l.id} />
-              </label>
-              <label className="f">
-                <span className="lbl">Ток утечки, мА</span>
-                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер тока утечки, мА" {...errAttrs(measErr.leak, 'e-mleak-' + l.id)} value={String(l.meas?.leak ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'leak', value: e.target.value })} />
-                <Err e={measErr.leak} id={'e-mleak-' + l.id} />
-              </label>
-              {r?.rcd && (
-                <label className="f">
-                  <span className="lbl">УЗО при IΔn, мс</span>
-                  <input type="text" inputMode="numeric" min={0} step={1} aria-label="Замер времени отключения УЗО, мс" {...errAttrs(measErr.rcd, 'e-mrcd-' + l.id)} placeholder={'до ' + fmt(r.rcdLim, 0)} value={String(l.meas?.rcd ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'rcd', value: e.target.value })} />
-                  <Err e={measErr.rcd} id={'e-mrcd-' + l.id} />
-                </label>
-              )}
-            </div>
-            <div className="blk">
-              <span className="lbl">Фото группы</span>
-            <PhotoStrip
-              name={'line'}
-              line={l.id}
-              tags={['before', 'after', 'wall', 'plate', 'meas']}
-              total={photos.length}
-              photos={photos.filter(ph => ph.line === l.id)}
-              onAdd={photo => dispatch({ t: 'photoAdd', photo })}
-              onDel={id => dispatch({ t: 'photoDel', id })}
-              onNote={(id, value) => dispatch({ t: 'photoNote', id, value })}
-              onTraces={(id, traces) => dispatch({ t: 'photoTraces', id, traces })}
-            />
-            </div>
-          </div>
-        </div>
-        {r && !r.empty && (
-          <div className="blk fold-in why-in">
-            <button className="why-t" type="button" aria-expanded={whyOpen} onClick={() => setWhyOpen(!whyOpen)}>
-              <span>Как посчитано</span>
-              <small className="muted">формулы и пункты норм</small>
-              <IconDown />
-            </button>
-            <dl className="why-b" hidden={!whyOpen}>
-              {whyRows(l, r, a.c).map(w => (
-                <div key={w.title} style={{ display: 'contents' }}>
-                  <dt>{w.title}</dt>
-                  <dd>
-                    <span className="w-f">{w.formula}</span>
-                    {w.note && <span className="w-n">{w.note}</span>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
+        <MeasFold l={l} r={r} photos={photos} open={measOpen} onToggle={setMeasOpen} dispatch={dispatch} />
+        {r && !r.empty && <WhyFold l={l} r={r} a={a} open={whyOpen} onToggle={setWhyOpen} />}
         </div>
         <div className="ed-end">
           <Button onClick={() => { dispatch({ t: 'dupLine', id: l.id }); toastOk('Создана копия группы'); }} aria-label="Копировать группу">Копировать</Button>

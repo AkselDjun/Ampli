@@ -45,7 +45,7 @@ describe('Editor', () => {
     click(ed(), 'Длиннее');
     click(ed(), 'Длиннее');
     expect(len.value).toBe('500');
-    const nums = ed().querySelectorAll<HTMLInputElement>('.grid3 > label.f input');
+    const nums = ed().querySelectorAll<HTMLInputElement>('.meas-rows input');
     change(nums[0], '0.5');
     change(nums[1], '0.9');
     expect(nums[0].value).toBe('0.5');
@@ -58,7 +58,7 @@ describe('Editor', () => {
     expect(ed().textContent).not.toContain('Условия');
     fireEvent.click(radio('t', 'power'));
     expect(ed().textContent).toContain('Условия');
-    expect(ed().textContent).toContain('Вне помещения или особо опасные');
+    expect(ed().textContent).toContain('Особо опасные');
     fireEvent.click(radio('w', 'wet'));
     expect(radio('w', 'wet').checked).toBe(true);
     fireEvent.click(radio('w', 'dry'));
