@@ -2,14 +2,15 @@ import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import type { Project } from '../core/types';
 import { STAGES, stageOf } from '../core/stage';
-import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
+import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconNet, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
 import type { MenuGroup } from '../ui/MenuButton';
 import type { NavActions } from './types';
 import { FRESH_HINT } from './useTour';
 
 export const RECENT_LIMIT = 5;
 
-export const projectMenu = (list: readonly Project[], cur: string, now: number, go: NavActions): MenuGroup[] => [
+export const projectMenu = (list: readonly Project[], cur: string, now: number, go: NavActions, net = ''): MenuGroup[] => [
+  ...(net ? [{ id: 'net', items: [{ id: 'net', label: 'Параметры сети', hint: net, icon: <IconNet />, run: go.network }] }] : []),
   {
     id: 'recent',
     title: 'Недавние',

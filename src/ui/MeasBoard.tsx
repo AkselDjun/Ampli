@@ -176,7 +176,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
           <div className="pm-in">
             {FIELDS.filter(fd => fd.f !== 'rcd' || x.r.rcd).map(fd => (
               <label key={fd.f} className="f">
-                <span className="lbl">{fd.label}, {fd.unit}</span>
+                <span className="lbl">{fd.label}, {fd.unit}<span className="pm-lim"> · {hint(fd.f)}</span></span>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -185,7 +185,6 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                   aria-label={r.no + ': ' + fd.label + ', ' + fd.unit}
                   enterKeyHint="next"
                   onKeyDown={onEnter}
-                  placeholder={'норма ' + hint(fd.f)}
                   {...errAttrs(fieldErr(fd.f, (x.l.meas ?? {})[fd.f]), 'e-pm-' + fd.f)}
                   value={String((x.l.meas ?? {})[fd.f] ?? '')}
                   onChange={e => {
@@ -194,7 +193,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                   }}
                 />
                 <Err e={fieldErr(fd.f, (x.l.meas ?? {})[fd.f])} id={'e-pm-' + fd.f} />
-                <small className={'pm-norm' + (fit(fd.f) === true ? ' ok' : (fit(fd.f) === false ? ' bad' : ''))}>{fit(fd.f) === true ? 'В норме, ' : (fit(fd.f) === false ? 'Не в норме, нужно ' : 'Норма ')}{hint(fd.f)}</small>
+                {String((x.l.meas ?? {})[fd.f] ?? '').trim() !== '' && <small className={'pm-norm' + (fit(fd.f) === true ? ' ok' : (fit(fd.f) === false ? ' bad' : ''))}>{fit(fd.f) === true ? 'В норме, ' : (fit(fd.f) === false ? 'Не в норме, нужно ' : 'Норма ')}{hint(fd.f)}</small>}
               </label>
             ))}
           </div>
@@ -204,13 +203,13 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
             {r.rcdT !== null && <span>УЗО до {fmt(r.rcdLim, 0)} мс</span>}
           </div>
           <div className="pm-nav">
-            <Button disabled={at <= 0} onClick={() => go(at - 1)}>← {at > 0 ? noOf(order[at - 1]) : 'Назад'}</Button>
+            {at > 0 && <Button onClick={() => go(at - 1)}>← {noOf(order[at - 1])}</Button>}
             <Button variant="primary" disabled={at >= order.length - 1} onClick={() => go(at + 1)}>{at < order.length - 1 ? 'Дальше: ' + noOf(order[at + 1]) : 'Последняя группа'} →</Button>
           </div>
           {nextOpen && nextOpen !== order[at + 1] && (
             <Button size="sm" className="pm-skip" onClick={() => go(order.indexOf(nextOpen), true)}>К неизмеренной: {noOf(nextOpen)}</Button>
           )}
-          {done < 3 && <p className="pm-kb muted">Кнопка «Далее» на клавиатуре или Enter переходит к следующему полю, после последнего к следующей группе.</p>}
+          {done < 3 && <p className="pm-kb muted"><span className="pm-kb-t">Кнопка «Далее» на клавиатуре</span><span className="pm-kb-d">Enter</span> переходит к следующему полю, после последнего к следующей группе.</p>}
         </section>
       )}
       {rows.length > 0 && (

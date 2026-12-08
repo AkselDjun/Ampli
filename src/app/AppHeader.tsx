@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Brand, IconBack, IconChev, IconDown, IconGear, IconMoon, IconSun, IconTick } from '../ui/Icons';
+import { Brand, IconBack, IconDown, IconGear, IconMoon, IconSun, IconTick } from '../ui/Icons';
 import { MenuButton } from '../ui/MenuButton';
 import { useNow } from '../ui/now';
 import { Button } from '../ui/kit';
@@ -43,17 +43,16 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
               <MenuButton
                 className="pj-switch"
                 box="pj"
-                label={'Проект: ' + (name || 'Без названия') + '. Сменить проект'}
-                trigger={<><span className="pj-name">{name || 'Без названия'}</span><span className="save-tick"><IconTick wait={saveStatus === 'saving'} /></span><IconDown className="pj-chev" /></>}
+                label={'Проект: ' + (name || 'Без названия') + ', ' + net + '. Сменить проект или параметры сети'}
+                trigger={<><span className="pj-l"><span className="pj-name">{name || 'Без названия'}</span><span className="save-tick"><IconTick wait={saveStatus === 'saving'} /></span><IconDown className="pj-chev" /></span><span className="pj-net">{net}</span></>}
                 menuClass="pj-menu"
-                groups={() => navMenus.get()?.projectMenu(list, cur, time, nav) ?? null}
+                groups={() => navMenus.get()?.projectMenu(list, cur, time, nav, net) ?? null}
                 load={navMenus.load}
               />
-              <button type="button" className="net-sub" onClick={onNetwork} data-tour="network"><span className="vh">Параметры сети: </span><span className="mono">{net}</span><IconChev className="chev" /></button>
             </span>
           </nav>
           {staged && <Suspense fallback={<span className="stg-pill stg-wait" aria-hidden="true" />}><StageBar pill n={stage} ctx={{ live: calc.rows.filter(x => !x.r.empty).length, bad: calc.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, time) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
-          <button type="button" className="net-chip mono" onClick={onNetwork} data-tip="Параметры сети"><span className="vh">Параметры сети: </span>{net}</button>
+          <button type="button" className="net-chip" onClick={onNetwork} data-tip="Параметры сети"><span className="vh">Параметры сети: </span>{net}</button>
           <span className="grow" />
           <span className={'save-indicator' + (saveStatus === 'error' || saveStatus === 'conflict' ? ' bad' : '')} aria-live="polite"><IconTick wait={saveStatus === 'saving'} />{SAVE[saveStatus]}</span>
           <button type="button" className="ab-ib ab-theme" aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} data-tip="Сменить тему" onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <IconSun /> : <IconMoon />}</button>

@@ -36,7 +36,7 @@ test('gives every text field and select one size on every screen', async ({ page
   await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
   const ed = page.locator('#editor');
   for (const t of ['Дополнительно', 'Замеры и фото']) await ed.locator('.fold-in > .why-t', { hasText: t }).click();
-  await ed.getByRole('button', { name: /Ещё действия/ }).click();
+  await ed.getByRole('button', { name: /Ещё: список/ }).click();
   await page.getByRole('menuitem', { name: 'Вставить список текстом' }).click();
   all.push(...(await measure(page, 'editor')));
   if (isMobile) await page.getByRole('button', { name: 'Готово' }).click();

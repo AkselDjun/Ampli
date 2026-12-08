@@ -381,18 +381,18 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
       <div className="box-h">
         <h2 id={mini ? 'pp-h-m' : 'pp-h'}>Щиток</h2>
-        {!mini && <span className="note grow pp-rows">{rows} {plural(rows, ['ряд', 'ряда', 'рядов'])} по {rl} {plural(rl, ['модулю', 'модуля', 'модулей'])}</span>}
+        {!mini && <span className="note grow pp-rows">{a.rows.some(x => x.r.In) ? 'Корпус ' + a.size + ' мод. · ' + rows + ' ' + plural(rows, ['ряд', 'ряда', 'рядов']) + ' по ' + rl + ' · занято ' + a.modSum : ''}</span>}
         {mini && <span className="grow" />}
         {live && a.devs.length > 0 && <Button size="sm" className="pp-mode" aria-pressed={mode === 'off'} onClick={toggleMode}>{mode === 'off' ? 'Готово' : 'Что отключится'}</Button>}
-        <span className="mono note">{a.size} мод.</span>
+        {mini && <span className="mono note">{a.size} мод.</span>}
         {mini && onMore && <Button size="sm" onClick={onMore}>Подробно</Button>}
       </div>
       <div className="pp-body">
-        {!mini && mode === 'pick' && (a.rows.some(x => x.r.In) ? (
+        {!mini && mode === 'pick' && (a.rows.some(x => x.r.In) ? (!a.fits && (
           <p className="muted">
-            Приборов на {a.modSum} мод. Нужен корпус на <b>{a.size}</b> мод. с запасом 20 %{a.fits ? '.' : ', но и он тесен: разделите щиток на два.'}
+            Аппаратам на {a.modSum} мод. тесно даже в корпусе на <b>{a.size}</b> мод. с запасом 20 %: разделите щиток на два.
           </p>
-        ) : <p className="muted bd-empty">Щиток соберётся, когда в проекте появится группа с приборами.</p>)}
+        )) : <p className="muted bd-empty">Щиток соберётся, когда в проекте появится группа с приборами.</p>)}
         {mode === 'off' && (
           <div className="pp-out" aria-live="polite">
             {out.groups.length ? (
@@ -466,7 +466,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
           {a.devs.some(d => d.arc) && <span><i className="lg-arc" />УЗДП</span>}
           <span><i className="dev-free" />Резерв</span>
           {!cover && <span><i className="lg-comb" />Гребёнка</span>}
-          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё действия» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. Без крышки видны гребёнки и провода групп с цветом фазы, с крышкой щиток выглядит так, как его увидит заказчик.</Tip>
+          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё: список, отводы, порядок» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. Без крышки видны гребёнки и провода групп с цветом фазы, с крышкой щиток выглядит так, как его увидит заказчик.</Tip>
           <Button size="sm" className="pp-cover" onClick={() => setCover(!cover)}>{cover ? 'Снять крышку' : 'Поставить крышку'}</Button>
         </div>
         <details className="bd-fold" open={listOpen} onToggle={e => setListOpen(e.currentTarget.open)}>

@@ -23,7 +23,7 @@ import { asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
-import { appCos, lineRcd, zoneOf } from '../core/calc';
+import { appCos, appW, lineRcd, zoneOf } from '../core/calc';
 import { Button, IconButton } from './kit';
 import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
@@ -32,6 +32,8 @@ import { LineNotes } from './LineNotes';
 import { DevFields } from './DevFields';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
+
+const SOLO_W = 2000;
 
 const CHIP_MAX = 6;
 const CHIP_MAX_PHONE = 3;
@@ -146,7 +148,8 @@ export function Editor({
   const found = searchCatalog(cat, search, lib.usage, tag);
   const have = (name: string): boolean => l.type === 'power' && !search.trim() && l.apps.some(ap => ap.name.trim() !== '' && ap.name.toLowerCase().includes(name.toLowerCase()));
   const often = topUsed(cat, lib.usage, tag).filter(it => !have(it.name));
-  const presets = byUsage(catalog().filter(it => it.tags.indexOf(tag) >= 0 && !have(it.name) && (search.trim() || !often.some(o => o.key === it.key))), lib.usage);
+  const solo = l.type === 'power' && l.apps.some(x => appW(x) >= SOLO_W);
+  const presets = solo ? [] : byUsage(catalog().filter(it => it.tags.indexOf(tag) >= 0 && !have(it.name) && (search.trim() || !often.some(o => o.key === it.key))), lib.usage);
   const addFrom = (name: string, w: number) => {
     keepChips(() => dispatch({ t: 'addApp', line: l.id, name, w, ...(/лент/i.test(name) ? { m: 5 } : {}) }));
     libDispatch({ t: 'use', name });
@@ -447,7 +450,8 @@ export function Editor({
               + Добавить «{search.trim()}»
             </button>
           )}
-          {!search.trim() && often.length > 0 && (
+          {solo && !search.trim() && <p className="muted ed-solo">Мощный прибор идёт своей группой. Другой мощный прибор добавьте новой группой.</p>}
+          {!solo && !search.trim() && often.length > 0 && (
             <div className="chips often" aria-label="Часто используемые">
               {often.map(it => (
                 <button key={'o' + it.key} className="chip hot" type="button" data-tip={it.w + ' Вт'} onClick={() => addFrom(it.name, it.w)}>
@@ -468,7 +472,7 @@ export function Editor({
             )}
           </div>
           <div className="ed-more" ref={menuRef}>
-            <button className="link ed-more-b" ref={mkTriggerRef} type="button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Ещё действия<IconDown /></button>
+            <button className="link ed-more-b" ref={mkTriggerRef} type="button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Ещё: список, отводы, порядок<IconDown /></button>
             {menuOpen && (
               <div className="ed-menu" popover="manual" role="menu" aria-label="Действия с группой" ref={el => { mkListRef.current = el; }} onKeyDown={mkKeyDown}>
                 <button type="button" role="menuitem" onClick={() => { mkBack(); setQuick(quick === null ? '' : null); setQuickMsg(''); }}>{quick === null ? 'Вставить список текстом' : 'Скрыть вставку списком'}</button>

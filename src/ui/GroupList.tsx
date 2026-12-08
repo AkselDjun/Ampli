@@ -6,13 +6,13 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { whenLabel } from '../core/recent';
-import { HomeSum, PanelPane, RowPeek, StageBar } from './parts';
+import { HomeSum, RowPeek, StageBar } from './parts';
 import { MenuButton } from './MenuButton';
 import type { CheckFix } from '../core/checks';
 import { lineChanges } from '../core/sent';
@@ -269,12 +269,12 @@ export const GroupList = memo(function GroupList({
       {!p.sample && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
       {p.sample && (
         <div className="sample">
-          <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span>
+          <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой проект</Button>}
         </div>
       )}
       {count > 0 && <div className="home" data-tour="summary"><Suspense fallback={<div className="home-wait" aria-hidden="true" />}><HomeSum a={a} onNet={onOpenNet} onGroup={onSelect} onFix={onCheckFix} /></Suspense></div>}
-      {count > 0 && <div className="home-panel"><Suspense fallback={null}><PanelPane mini a={a} sel={sel} hot={hot} onHot={onHot} onMore={onPanel} /></Suspense></div>}
+      {count > 0 && onPanel && <button type="button" className="home-panel" onClick={onPanel}><IconPanel /><span className="hp-t">Щиток</span><span className="hp-m mono">{a.size}{NB}мод.</span><IconChev /></button>}
       {(oldLabel || floorSummary(p.floor) || weakSummary(p.weak)) && (
         <div className="extras">
           {oldLabel && <button className="xchip" type="button" onClick={onOpenOld}><IconWire /><span className="vh">Старая проводка: </span>{oldLabel}</button>}

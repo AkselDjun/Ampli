@@ -135,7 +135,7 @@ describe('editor fields from the electricians', () => {
     boot();
     fireEvent.click(rowNo(3));
     expect(ed().querySelectorAll('[aria-label="Отвод от коробки, м"]').length).toBe(0);
-    click(ed(), /Ещё действия/);
+    click(ed(), /Ещё: список/);
     click(ed(), 'Указать отводы к точкам');
     const br = ed().querySelectorAll<HTMLInputElement>('[aria-label="Отвод от коробки, м"]');
     expect(br.length).toBeGreaterThan(0);
@@ -257,17 +257,18 @@ describe('panel mode as a real board', () => {
     expect(d.querySelector('.pmb-top')?.textContent).toContain('1 из 3 групп измерено');
     expect(d.querySelector('.pm .no')?.textContent).toBe('02');
     expect(d.querySelector('.pm-prot')?.textContent).toContain('Комнаты');
-    expect(byLabel(d, '02: Изоляция, МОм').placeholder).toBe('норма от 0,5');
-    expect(byLabel(d, '02: Отключение УЗО, мс').placeholder).toBe('норма до 300');
-    expect(byLabel(d, '02: Петля фаза-нуль, Ом').placeholder).toMatch(/^норма до \d+,\d{2}$/);
-    expect(byLabel(d, '02: Утечка, мА').placeholder).toBe('норма до 10,0');
+    const lbl = (name: string) => byLabel(d, name).closest('label')?.querySelector('.lbl')?.textContent;
+    expect(lbl('02: Изоляция, МОм')).toBe('Изоляция, МОм · от 0,5');
+    expect(lbl('02: Отключение УЗО, мс')).toBe('Отключение УЗО, мс · до 300');
+    expect(lbl('02: Петля фаза-нуль, Ом')).toMatch(/^Петля фаза-нуль, Ом · до \d+,\d{2}$/);
+    expect(lbl('02: Утечка, мА')).toBe('Утечка, мА · до 10,0');
+    expect(byLabel(d, '02: Утечка, мА').placeholder).toBe('');
   });
   it('switches groups by tapping a breaker and with the next and back buttons', () => {
     const { d, ls, dispatch } = mk();
     fireEvent.click(d.querySelectorAll<HTMLElement>('button.pmb-dev')[0]);
     expect(d.querySelector('.pm .no')?.textContent).toBe('01');
-    const back = screen.getByRole('button', { name: /Назад/ });
-    expect(back).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^←/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Дальше: 02/ }));
     fireEvent.click(screen.getByRole('button', { name: /Дальше: 03/ }));
     expect(d.querySelector('.pm .no')?.textContent).toBe('03');

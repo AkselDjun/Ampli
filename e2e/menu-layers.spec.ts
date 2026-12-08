@@ -75,11 +75,11 @@ for (const [name, width, height] of [['телефоне 320 × 640', 320, 640], 
   });
 }
 
-test('меню «Ещё действия» в карточке группы не обрезается колонкой', async ({ page }) => {
+test('меню «Ещё: список, отводы, порядок» в карточке группы не обрезается колонкой', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await start(page);
   await page.getByRole('button', { name: /Розетки: спальня/ }).filter({ visible: true }).first().click();
-  const more = page.getByRole('button', { name: 'Ещё действия' }).filter({ visible: true }).first();
+  const more = page.getByRole('button', { name: /Ещё: список/ }).filter({ visible: true }).first();
   await more.scrollIntoViewIfNeeded();
   await more.click();
   const list = page.getByRole('menu', { name: 'Действия с группой' });
