@@ -81,6 +81,7 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       <div className={cls} style={style} data-tip={screenNo(d.title)} data-t={d.lid ? t : undefined}>
         {d.arc && <span className="dev-arc" aria-hidden="true">ДП</span>}
         <i className="scr" aria-hidden="true" />
+        <span className="ind" aria-hidden="true" />
         <b>{d.label}</b>
         <i>{d.lid && d.mod <= 1 ? '' : screenNo(d.sub)}</i>
         {lever}
@@ -127,6 +128,7 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       {d.arc && <span className="dev-arc" aria-hidden="true">ДП</span>}
       {d.ph && <span className="dev-ph" aria-hidden="true">{d.ph === '3' ? '3Ф' : d.ph}</span>}
       <i className="scr" aria-hidden="true" />
+      <span className="ind" aria-hidden="true" />
       <b>{d.label}</b>{' '}
       <i>{lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)}</i>{' '}
       {lever}
