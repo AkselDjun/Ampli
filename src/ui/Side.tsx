@@ -3,12 +3,16 @@ import { fmt, fs, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { cableName, deviceKind, prioContactor, vrContactor } from '../core/protection';
 import { railRows, useFitCols } from './railfit';
-import { Fragment, memo, useState } from 'react';
-import type { ReactNode } from 'react';
+import { Fragment, memo, useEffect, useRef, useState } from 'react';
+import type { PointerEvent as RPointer, ReactNode } from 'react';
 import { Fold, Tip } from './common';
 import { same } from './hold';
 import { Button } from './kit';
-import { BP, useMedia } from './media';
+import { BP, mediaMatches, useMedia } from './media';
+import { haptic } from './haptic';
+import { deadSet, NO_ZONE, outage, related } from '../core/panelrel';
+import { RowPeek } from './RowPeek';
+import '../styles/panel-live.css';
 
 export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a: Calc; onBalance: () => void; solo?: boolean }) {
   const mx = a.phases ? Math.max(a.phases.L1, a.phases.L2, a.phases.L3, 0.001) : 1;
@@ -33,6 +37,8 @@ export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a
 
 const EXTRA: Record<string, [string, string]> = { spd: ['УЗИП', 'Защита от перенапряжений'], vr: ['Реле U', 'Реле контроля напряжения'], prio: ['Приоритет', 'Реле приоритета нагрузки'] };
 
+type Mode = 'pick' | 'off';
+
 type ModProps = {
   still?: boolean;
   d: Device;
@@ -43,13 +49,18 @@ type ModProps = {
   over: boolean;
   sel: boolean;
   hot: boolean;
+  rel: boolean;
+  dead: boolean;
+  off: boolean;
+  pinned: boolean;
+  mode: Mode;
+  movable: boolean;
   prev?: string;
   next?: string;
   onPick?: (id: string) => void;
   onMove?: (id: string, to: string) => void;
-  onHot: (id: string | null) => void;
-  setDrag: (v: string | null) => void;
-  setOver: (v: string | null) => void;
+  onHov: (i: number | null) => void;
+  onAct: (i: number) => void;
 };
 
 const sameMod = (a: ModProps, b: ModProps): boolean => {
@@ -58,44 +69,51 @@ const sameMod = (a: ModProps, b: ModProps): boolean => {
   return same(ra, rb) && same(da, db);
 };
 
-const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot, prev, next, onPick, onMove, onHot, setDrag, setOver }: ModProps) {
-  const cls = 'dev dev-' + d.kind + (d.arc ? ' arc' : '') + (d.st ? ' is-' + d.st : '') + (d.lid && drag === d.lid ? ' drag' : '') + (over && drag !== d.lid ? ' over' : '') + (sel ? ' sel' : '') + (hot ? ' hot' : '');
+const capOf = (d: Device, cap: string): string => (d.lid ? cap : d.kind === 'in' ? 'Ввод' : (vrContactor(d) ? 'Контактор' : (d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio' ? EXTRA[d.kind][0] : d.zone ?? '')));
+
+const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot, rel, dead, off, pinned, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
+  const cls = 'dev dev-' + d.kind + (d.arc ? ' arc' : '') + (d.st ? ' is-' + d.st : '') + (d.lid && drag === d.lid ? ' drag' : '') + (over && drag !== d.lid ? ' over' : '') + (sel ? ' sel' : '') + (hot ? ' hot' : '') + (rel ? ' rel' : '') + (dead ? ' dead' : '') + (pinned ? ' pin' : '');
   const style = { ['--n' as string]: d.mod, ['--i' as string]: i };
-  if (!d.lid || still) {
+  const lever = <span className="slot" aria-hidden="true"><i className={'lv' + (d.st && d.st !== 'ok' ? ' ' + d.st : '') + (dead ? ' down' : '')} /></span>;
+  if (still) {
     return (
       <div className={cls} style={style} data-tip={screenNo(d.title)} data-t={d.lid ? t : undefined}>
         {d.arc && <span className="dev-arc" aria-hidden="true">ДП</span>}
         <i className="scr" aria-hidden="true" />
         <b>{d.label}</b>
         <i>{d.lid && d.mod <= 1 ? '' : screenNo(d.sub)}</i>
-        <span className="slot" aria-hidden="true"><i className={'lv' + (d.st && d.st !== 'ok' ? ' ' + d.st : '')} /></span>
+        {lever}
         {d.kind === 'uzo' || d.kind === 'rcd' ? <span className="tbt" aria-hidden="true">T</span> : null}
         <i className="scr b" aria-hidden="true" />
-        <em className="dev-cap">{d.lid ? cap : d.kind === 'in' ? 'Ввод' : (vrContactor(d) ? 'Контактор' : (d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio' ? EXTRA[d.kind][0] : d.zone))}</em>
+        <em className="dev-cap">{capOf(d, cap)}</em>
       </div>
     );
   }
   const lid = d.lid;
+  const title = screenNo(d.title);
+  const say = mode === 'off'
+    ? '. ' + title + (off ? '. Отключён, нажмите, чтобы включить' : (dead ? '. Обесточен выше по цепи. Нажмите, чтобы отключить и его' : '. Нажмите, чтобы отключить'))
+    : (lid ? '. ' + title + ', ' + d.label + '. Открыть группу' + (movable ? '. Alt и стрелки меняют порядок' : '') : '. ' + title + '. Показать связанные аппараты');
   return (
     <button
       type="button"
       className={cls}
       style={style}
-      data-tip={screenNo(d.title)}
+      data-tip={title}
       data-ph={d.ph}
       data-t={t}
-      aria-current={sel ? 'true' : undefined}
-      onMouseEnter={() => onHot(lid)}
-      onMouseLeave={() => onHot(null)}
+      data-i={i}
       data-lid={lid}
-      draggable={!!onMove}
-      onClick={() => onPick?.(lid)}
-      onDragStart={e => { setDrag(lid); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', lid); }}
-      onDragOver={e => { if (drag) { e.preventDefault(); setOver(lid); } }}
-      onDragEnd={() => { setDrag(null); setOver(null); }}
-      onDrop={e => { e.preventDefault(); if (drag && drag !== lid) onMove?.(drag, lid); setDrag(null); setOver(null); }}
+      aria-current={sel && mode === 'pick' ? 'true' : undefined}
+      aria-pressed={mode === 'off' ? off : (lid ? undefined : pinned)}
+      onMouseEnter={() => onHov(i)}
+      onMouseLeave={() => onHov(null)}
+      onClick={() => {
+        if (mode === 'off' || !lid) onAct(i);
+        else onPick?.(lid);
+      }}
       onKeyDown={e => {
-        if (!e.altKey || !onMove) return;
+        if (!e.altKey || !onMove || !lid || !movable || mode !== 'pick') return;
         const to = e.key === 'ArrowLeft' ? prev : (e.key === 'ArrowRight' ? next : undefined);
         if (to) {
           e.preventDefault();
@@ -108,18 +126,71 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       {d.ph && <span className="dev-ph" aria-hidden="true">{d.ph === '3' ? '3Ф' : d.ph}</span>}
       <i className="scr" aria-hidden="true" />
       <b>{d.label}</b>{' '}
-      <i>{d.mod > 1 ? screenNo(d.sub) : ''}</i>{' '}
-      <span className="slot" aria-hidden="true"><i className={'lv' + (d.st && d.st !== 'ok' ? ' ' + d.st : '')} /></span>
+      <i>{lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)}</i>{' '}
+      {lever}
+      {d.kind === 'uzo' || d.kind === 'rcd' ? <span className="tbt" aria-hidden="true">T</span> : null}
       <i className="scr b" aria-hidden="true" />
-      <em className={'dev-cap' + (d.mod === 1 ? ' sm' : '')}>{cap}</em>
-      <span className="vh">{'. ' + screenNo(d.title) + ', ' + d.label + '. Открыть группу. Alt и стрелки меняют порядок'}</span>
+      <em className={'dev-cap' + (d.mod === 1 ? ' sm' : '')}>{capOf(d, cap)}</em>
+      <span className="vh">{say}</span>
     </button>
   );
 }, sameMod);
 
-export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null, hot = null, onHot = () => undefined, mini = false, onMore }: { a: Calc; onPick?: (id: string) => void; onMove?: (id: string, to: string) => void; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void }) {
+type Ask = { id: string; to: string; zone: string; name: string; uzo: boolean };
+type Grab = { lid: string; pid: number; x: number; y: number; on: boolean; touch: boolean; timer: number };
+
+const zkey = (z: string | undefined): string => (z ?? '').trim().toLowerCase();
+
+function DevPeek({ a, d, top, left }: { a: Calc; d: Device; top: number; left: number }) {
+  const u = d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone) : undefined;
+  const facts: [string, string][] = [];
+  if (d.kind === 'in') {
+    facts.push(['Аппарат', 'Вводной автомат ' + d.label]);
+    facts.push(['Ток ввода', fmt(a.Itot, 1) + ' из ' + (a.inIn ?? 0) + ' А']);
+    facts.push(['Групп', String(a.rows.filter(x => !x.r.empty && x.r.In).length)]);
+  } else if (u) {
+    facts.push(['Аппарат', 'УЗО ' + u.In + ' А, ' + u.ma + ' мА' + (u.typeA ? ', тип A' : '')]);
+    facts.push(['Нагрузка', fmt(u.load, 1) + ' А']);
+    facts.push(['Группы', u.groups.map(k => groupNo(k)).join(', ')]);
+  } else {
+    facts.push(['Аппарат', screenNo(d.title)]);
+  }
+  return (
+    <div className="peek" aria-hidden="true" style={{ top, left }}>
+      <div className="peek-h">
+        <span className="peek-n">
+          <b>{d.kind === 'in' ? 'Ввод' : (u ? 'УЗО: ' + u.zone : capOf(d, ''))}</b>
+          <small>{u ? 'При срабатывании отключит ' + u.groups.length + ' ' + plural(u.groups.length, ['группу', 'группы', 'групп']) : (d.kind === 'in' ? 'Отключает весь щиток' : screenNo(d.sub))}</small>
+        </span>
+      </div>
+      <dl className="peek-f">
+        {facts.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, sel = null, hot = null, onHot = () => undefined, mini = false, onMore }: { a: Calc; onPick?: (id: string) => void; onMove?: (id: string, to: string) => void; onZone?: (id: string, zone: string) => void; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+  const [mode, setMode] = useState<Mode>('pick');
+  const [offState, setOffState] = useState<{ devs: Device[]; set: Set<number> }>({ devs: a.devs, set: new Set() });
+  const [pinState, setPinState] = useState<{ devs: Device[]; i: number | null }>({ devs: a.devs, i: null });
+  const [hov, setHov] = useState<number | null>(null);
+  const [peek, setPeek] = useState<{ i: number; top: number; left: number } | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const grab = useRef<Grab | null>(null);
+  const askRef = useRef<HTMLDivElement | null>(null);
+  const swallow = useRef(false);
+  const peekT = useRef(0);
+  const off = offState.devs === a.devs ? offState.set : new Set<number>();
+  const pin = pinState.devs === a.devs ? pinState.i : null;
   const kinds = new Set(a.devs.map(d => d.kind));
   const c = a.c;
   const rl = ROWLEN[a.size];
@@ -132,6 +203,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
     nameOf[groupNo(i)] = x.l.name || 'Без названия';
     typeOf.set(x.l.id, x.l.type);
   });
+  const rowLids = a.rows.map(x => x.l.id);
   const lids = a.devs.filter(x => x.lid).map(x => x.lid as string);
   const desktop = useMedia(BP.desktop, true);
   const [listPick, setListOpen] = useState<boolean | null>(null);
@@ -139,6 +211,123 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
   const rows = Math.max(1, Math.round(a.size / rl));
   const selRow = sel ? a.rows.findIndex(x => x.l.id === sel) : -1;
   const idx = new Map(a.rows.map((x, i) => [x.l.id, i]));
+  const live = !mini;
+  const movable = live && !!onMove && mode === 'pick';
+  const devAt = (lid: string | null): number => (lid ? a.devs.findIndex(d => d.lid === lid) : -1);
+  const hovFocus = hov ?? (hot ? devAt(hot) : -1);
+  const focus = mode === 'off' ? -1 : (hovFocus >= 0 ? hovFocus : (pin ?? devAt(sel)));
+  const rel = focus >= 0 ? related(a.devs, focus, rowLids) : new Set<number>();
+  const dim = mode === 'pick' && live && (hovFocus >= 0 || pin !== null);
+  const dead = deadSet(a.devs, off, rowLids);
+  const out = outage(a.devs, dead, a.rows);
+
+  const zoneOfLid = (lid: string): string => a.rows.find(x => x.l.id === lid)?.l.zone ?? '';
+  const tryMove = (id: string, to: string): void => {
+    if (!onMove || id === to) return;
+    const zt = zoneOfLid(to);
+    if (onZone && zkey(zoneOfLid(id)) !== zkey(zt)) {
+      const src = a.rows.find(x => x.l.id === id);
+      const tr = a.rows.find(x => x.l.id === to);
+      setAsk({ id, to, zone: zt.trim(), name: src?.l.name || 'Без названия', uzo: !!(tr?.r.rcd && !tr.r.rcbo) });
+      return;
+    }
+    onMove(id, to);
+  };
+
+  const closePeek = (): void => {
+    window.clearTimeout(peekT.current);
+    setPeek(null);
+  };
+  const hover = (i: number | null): void => {
+    setHov(i);
+    const lid = i === null ? null : a.devs[i]?.lid ?? null;
+    onHot(lid);
+    closePeek();
+    if (i === null || grab.current?.on || !mediaMatches('(hover: hover) and (pointer: fine)')) return;
+    peekT.current = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>('.rail [data-i="' + i + '"]');
+      if (!el || !el.matches(':hover')) return;
+      const b = el.getBoundingClientRect();
+      setPeek({ i, top: Math.max(64, Math.min(b.top, window.innerHeight - 240)), left: b.right + 312 < window.innerWidth ? b.right + 10 : Math.max(8, b.left - 310) });
+    }, 450);
+  };
+  useEffect(() => () => window.clearTimeout(peekT.current), []);
+  useEffect(() => {
+    const el = askRef.current;
+    if (!ask || !el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: mediaMatches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
+    el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  }, [ask]);
+
+  const act = (i: number): void => {
+    if (mode === 'off') {
+      const next = new Set(off);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      setOffState({ devs: a.devs, set: next });
+      haptic();
+      return;
+    }
+    setPinState({ devs: a.devs, i: pin === i ? null : i });
+  };
+
+  const endGrab = (): void => {
+    const g = grab.current;
+    if (g) window.clearTimeout(g.timer);
+    grab.current = null;
+    setDrag(null);
+    setOver(null);
+    setGhost(null);
+  };
+  useEffect(() => {
+    const stop = (e: TouchEvent) => {
+      if (grab.current?.on && e.cancelable) e.preventDefault();
+    };
+    window.addEventListener('touchmove', stop, { passive: false });
+    return () => window.removeEventListener('touchmove', stop);
+  }, []);
+  const begin = (g: Grab): void => {
+    g.on = true;
+    swallow.current = true;
+    setDrag(g.lid);
+    setGhost({ x: g.x, y: g.y });
+    closePeek();
+    haptic(18);
+  };
+  const onDown = (e: RPointer<HTMLDivElement>): void => {
+    if (!movable || e.button > 0) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('button[data-lid]');
+    const lid = el?.dataset.lid;
+    if (!lid) return;
+    swallow.current = false;
+    const touch = e.pointerType !== 'mouse';
+    const g: Grab = { lid, pid: e.pointerId, x: e.clientX, y: e.clientY, on: false, touch, timer: 0 };
+    if (touch) g.timer = window.setTimeout(() => { if (grab.current === g) begin(g); }, 380);
+    grab.current = g;
+  };
+  const onMoveP = (e: RPointer<HTMLDivElement>): void => {
+    const g = grab.current;
+    if (!g || g.pid !== e.pointerId) return;
+    const dist = Math.hypot(e.clientX - g.x, e.clientY - g.y);
+    if (!g.on) {
+      if (g.touch) {
+        if (dist > 8) endGrab();
+        return;
+      }
+      if (dist < 6) return;
+      begin(g);
+    }
+    setGhost({ x: e.clientX, y: e.clientY });
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.rail button[data-lid]');
+    setOver(hit?.dataset.lid && hit.dataset.lid !== g.lid ? hit.dataset.lid : null);
+  };
+  const onUp = (e: RPointer<HTMLDivElement>): void => {
+    const g = grab.current;
+    if (!g || g.pid !== e.pointerId) return;
+    if (g.on && over) tryMove(g.lid, over);
+    endGrab();
+  };
+
   type Cell = { key: string; n: number; node: ReactNode; lb: string; txt: string };
   const free1 = (key: string): Cell => ({ key, n: 1, node: <div key={key} style={{ ['--n' as string]: 1 }} className="dev dev-free" data-tip="Резерв" aria-hidden="true" />, lb: ' free', txt: '' });
   const cellOf = (i: number): Cell => {
@@ -149,12 +338,13 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
     const n = lid ? idx.get(lid) ?? -1 : -1;
     const t = lid ? typeOf.get(lid) : undefined;
     const txt = n >= 0 ? groupNo(n) : (d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' || d.kind === 'rcd' ? (d.zone || 'УЗО') : (vrContactor(d) ? 'KM' : (EXTRA[d.kind]?.[0] ?? ''))));
+    const isRel = rel.has(i);
     return {
       key: lid ?? d.kind + i,
       n: d.mod,
-      lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : ''),
+      lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : '') + (isRel ? ' rel' : '') + (dead.has(i) ? ' dead' : ''),
       txt,
-      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} cap={cap} t={t} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={mini ? undefined : onMove} onHot={onHot} setDrag={setDrag} setOver={setOver} />
+      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} cap={cap} t={t} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={pin === i} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
     };
   };
   const groups = phys.map((row, ri) => ({
@@ -162,23 +352,46 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
     lines: row.chunks.map((ch, ci) => ch.map((x, k) => (x === null ? free1('f' + ri + '-' + ci + '-' + k) : cellOf(x))))
   }));
   const sr = selRow >= 0 ? a.rows[selRow] : null;
+  const dragDev = drag ? a.devs[devAt(drag)] : undefined;
+  const peekDev = peek ? a.devs[peek.i] : undefined;
+  const peekRow = peekDev?.lid ? a.rows.findIndex(x => x.l.id === peekDev.lid) : -1;
+  const groupsTxt = out.groups.map(k => groupNo(k) + ' ' + (a.rows[k].l.name || 'Без названия')).join(', ');
+  const toggleMode = (): void => {
+    setMode(mode === 'off' ? 'pick' : 'off');
+    setOffState({ devs: a.devs, set: new Set() });
+    setPinState({ devs: a.devs, i: null });
+    closePeek();
+    endGrab();
+  };
   return (
-    <section className={'box pane-panel' + (mini ? ' mini' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
+    <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
       <div className="box-h">
         <h2 id={mini ? 'pp-h-m' : 'pp-h'}>Щиток</h2>
-        {!mini && <span className="note grow">{rows} {plural(rows, ['ряд', 'ряда', 'рядов'])} по {rl} {plural(rl, ['модулю', 'модуля', 'модулей'])}</span>}
+        {!mini && <span className="note grow pp-rows">{rows} {plural(rows, ['ряд', 'ряда', 'рядов'])} по {rl} {plural(rl, ['модулю', 'модуля', 'модулей'])}</span>}
         {mini && <span className="grow" />}
+        {live && a.devs.length > 0 && <Button size="sm" className="pp-mode" aria-pressed={mode === 'off'} onClick={toggleMode}>{mode === 'off' ? 'Готово' : 'Что отключится'}</Button>}
         <span className="mono note">{a.size} мод.</span>
         {mini && onMore && <Button size="sm" onClick={onMore}>Подробно</Button>}
       </div>
       <div className="pp-body">
-        {!mini && (a.rows.some(x => x.r.In) ? (
+        {!mini && mode === 'pick' && (a.rows.some(x => x.r.In) ? (
           <p className="muted">
             Приборов на {a.modSum} мод. Нужен корпус на <b>{a.size}</b> мод. с запасом 20 %{a.fits ? '.' : ', но и он тесен: разделите щиток на два.'}
           </p>
         ) : <p className="muted bd-empty">Щиток соберётся, когда в проекте появится группа с приборами.</p>)}
+        {mode === 'off' && (
+          <div className="pp-out" aria-live="polite">
+            {out.groups.length ? (
+              <>
+                <p><b>{'Без питания ' + out.groups.length + ' ' + plural(out.groups.length, ['группа', 'группы', 'групп'])}</b>{': ' + groupsTxt + '.'}</p>
+                <p className="muted">{'Помещения: ' + out.zones.join(', ') + '.'}</p>
+                <Button size="sm" onClick={() => setOffState({ devs: a.devs, set: new Set() })}>Включить всё</Button>
+              </>
+            ) : <p className="muted">Нажмите на вводной, УЗО или автомат, чтобы опустить рычажок и увидеть, какие группы и помещения останутся без питания.</p>}
+          </div>
+        )}
         <div className="rail-wrap encl">
-          <div className="rail" ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }}>
+          <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '')} ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
             {groups.map((g, gi) => (
               <Fragment key={gi}>
                 {split && groups.length > 1 && <p className="dr-cap">Ряд {gi + 1}{!g.lines.length ? ' · свободен, ' + g.spare + ' мод.' : (g.spare ? ' · ещё ' + g.spare + ' мод. свободно' : '')}</p>}
@@ -192,7 +405,25 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
             ))}
           </div>
         </div>
+        {ask && (
+          <div className="pp-ask" ref={askRef} role="alertdialog" aria-labelledby="pp-ask-t" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setAsk(null); } }}>
+            <p id="pp-ask-t">{'Перенести «' + ask.name + '» в помещение «' + (ask.zone || NO_ZONE) + '»?' + (ask.uzo ? ' Группа встанет под УЗО этого помещения.' : '')}</p>
+            <div className="pp-ask-b">
+              <Button size="sm" variant="primary" onClick={() => { onMove?.(ask.id, ask.to); onZone?.(ask.id, ask.zone); setAsk(null); }}>Перенести</Button>
+              <Button size="sm" onClick={() => setAsk(null)}>Отмена</Button>
+            </div>
+          </div>
+        )}
       </div>
+      {ghost && dragDev && (
+        <div className="pp-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
+          <b>{dragDev.label}</b>
+          <span>{nameOf[groupNo(idx.get(drag as string) ?? 0)]}</span>
+        </div>
+      )}
+      {peek && peekDev && (peekRow >= 0
+        ? <RowPeek x={a.rows[peekRow]} no={peekRow + 1} top={peek.top} left={peek.left} since={[]} notes={a.rows[peekRow].l.notes ?? []} />
+        : <DevPeek a={a} d={peekDev} top={peek.top} left={peek.left} />)}
       {mini ? (sr && (
         <div className="pp-sel">
           <span className="no" data-t={sr.l.type}>{groupNo(selRow)}</span>
@@ -209,7 +440,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, sel = null
           {kinds.has('spd') && <span><i className="dev-spd" />УЗИП</span>}
           {a.devs.some(d => d.arc) && <span><i className="lg-arc" />УЗДП</span>}
           <span><i className="dev-free" />Резерв</span>
-          <Tip label="Как пользоваться щитком">Нажмите на модуль, чтобы открыть группу. Цвет рычажка показывает статус группы. Порядок групп меняется в карточке группы, в меню «Ещё действия», а на компьютере ещё перетаскиванием или клавишами Alt и стрелка.</Tip>
+          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё действия» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания.</Tip>
         </div>
         <details className="bd-fold" open={listOpen} onToggle={e => setListOpen(e.currentTarget.open)}>
         <summary>{'Состав щитка: ' + a.devs.length + ' ' + plural(a.devs.length, ['аппарат', 'аппарата', 'аппаратов'])}</summary>

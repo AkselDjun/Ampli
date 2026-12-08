@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 import { PanelPane } from '../../ui/Side';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
@@ -13,7 +13,7 @@ const lines = (): Line[] => [
   mkLine('Плита', 'power', 10, [['Плита', 5000, 1]])
 ];
 
-const mods = () => Array.from(document.querySelectorAll<HTMLButtonElement>('button.dev'));
+const mods = () => Array.from(document.querySelectorAll<HTMLButtonElement>('button.dev[data-lid]'));
 
 describe('Board', () => {
   it('renders interactive modules with status, phase and line ids', () => {
@@ -33,28 +33,96 @@ describe('Board', () => {
     render(<PanelPane a={a} onPick={onPick} />);
     fireEvent.click(mods()[1]);
     expect(onPick).toHaveBeenCalledWith(ls[1].id);
-    expect(mods()[0].getAttribute('draggable')).toBe('false');
   });
-  it('moves a group by drag and drop', () => {
+  it('moves a group by dragging with a mouse', () => {
     const ls = lines();
     const a = calcAll(ls, defaultCfg());
     const onMove = vi.fn();
     render(<PanelPane a={a} onMove={onMove} />);
     const m = mods();
-    const dt = { effectAllowed: '', setData: () => undefined };
-    fireEvent.dragStart(m[0], { dataTransfer: dt });
+    const at = (el: Element) => vi.spyOn(document, 'elementFromPoint').mockReturnValue(el);
+    fireEvent.pointerDown(m[0], { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    at(m[2]);
+    fireEvent.pointerMove(m[0], { pointerId: 1, pointerType: 'mouse', clientX: 80, clientY: 12 });
     expect(mods()[0].className).toContain('drag');
-    fireEvent.dragOver(m[2], { dataTransfer: dt });
     expect(mods()[2].className).toContain('over');
-    fireEvent.drop(m[2], { dataTransfer: dt });
+    expect(document.querySelector('.pp-ghost')).not.toBeNull();
+    fireEvent.pointerUp(m[2], { pointerId: 1, pointerType: 'mouse', clientX: 80, clientY: 12 });
     expect(onMove).toHaveBeenCalledWith(ls[0].id, ls[2].id);
     expect(mods()[0].className).not.toContain('drag');
-    fireEvent.dragStart(m[1], { dataTransfer: dt });
-    fireEvent.drop(m[1], { dataTransfer: dt });
-    fireEvent.dragEnd(m[1]);
+    expect(document.querySelector('.pp-ghost')).toBeNull();
+    fireEvent.pointerDown(m[1], { pointerId: 2, pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(m[1], { pointerId: 2, pointerType: 'mouse', clientX: 12, clientY: 11 });
+    fireEvent.pointerUp(m[1], { pointerId: 2, pointerType: 'mouse', clientX: 12, clientY: 11 });
     expect(onMove).toHaveBeenCalledTimes(1);
-    fireEvent.dragOver(m[1], { dataTransfer: dt });
-    expect(mods()[1].className).not.toContain('over');
+    vi.restoreAllMocks();
+  });
+  it('starts a touch drag only after a long press', () => {
+    vi.useFakeTimers();
+    const ls = lines();
+    const a = calcAll(ls, defaultCfg());
+    const onMove = vi.fn();
+    render(<PanelPane a={a} onMove={onMove} />);
+    const m = mods();
+    fireEvent.pointerDown(m[0], { pointerId: 3, pointerType: 'touch', clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(m[0], { pointerId: 3, pointerType: 'touch', clientX: 10, clientY: 40 });
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(mods()[0].className).not.toContain('drag');
+    fireEvent.pointerDown(m[0], { pointerId: 4, pointerType: 'touch', clientX: 10, clientY: 10 });
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(mods()[0].className).toContain('drag');
+    vi.spyOn(document, 'elementFromPoint').mockReturnValue(m[1]);
+    fireEvent.pointerMove(m[0], { pointerId: 4, pointerType: 'touch', clientX: 60, clientY: 10 });
+    fireEvent.pointerUp(m[1], { pointerId: 4, pointerType: 'touch', clientX: 60, clientY: 10 });
+    expect(onMove).toHaveBeenCalledWith(ls[0].id, ls[1].id);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+  it('asks before moving a group under the UZO of another room', () => {
+    const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
+    const a = calcAll(ls, defaultCfg());
+    const onMove = vi.fn();
+    const onZone = vi.fn();
+    render(<PanelPane a={a} onPick={() => undefined} onMove={onMove} onZone={onZone} />);
+    const m = mods();
+    fireEvent.keyDown(m.find(x => x.dataset.lid === ls[1].id) as Element, { key: 'ArrowRight', altKey: true });
+    const ask = screen.getByRole('alertdialog');
+    expect(ask.textContent).toContain('в помещение «Кухня»');
+    expect(onMove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Перенести' }));
+    expect(onMove).toHaveBeenCalledWith(ls[1].id, ls[2].id);
+    expect(onZone).toHaveBeenCalledWith(ls[1].id, 'Кухня');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.keyDown(m.find(x => x.dataset.lid === ls[1].id) as Element, { key: 'ArrowRight', altKey: true });
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
+  it('shows what loses power when a UZO lever goes down', () => {
+    const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
+    const a = calcAll(ls, defaultCfg());
+    render(<PanelPane a={a} onPick={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Что отключится' }));
+    const uzo = document.querySelector('button.dev-uzo') as HTMLElement;
+    fireEvent.click(uzo);
+    expect(uzo.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.pp-out')?.textContent).toContain('Помещения: Комнаты');
+    expect(document.querySelectorAll('button.dev.dead').length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Включить всё' }));
+    expect(document.querySelectorAll('button.dev.dead').length).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
+    expect(document.querySelector('.pp-out')).toBeNull();
+  });
+  it('highlights the groups of a UZO', () => {
+    const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
+    const a = calcAll(ls, defaultCfg());
+    render(<PanelPane a={a} onPick={() => undefined} />);
+    const uzo = document.querySelector('button.dev-uzo') as HTMLElement;
+    fireEvent.click(uzo);
+    expect(document.querySelector('.rail')?.className).toContain('dim');
+    const rel = Array.from(document.querySelectorAll<HTMLElement>('button.dev.rel[data-lid]')).map(x => x.dataset.lid);
+    const zone = a.devs.find(d => d.kind === 'uzo')?.zone;
+    expect(rel).toEqual(a.devs.filter(d => d.lid && d.zone === zone).map(d => d.lid));
   });
   it('moves a group with Alt and arrows', () => {
     const ls = lines();

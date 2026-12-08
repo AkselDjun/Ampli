@@ -1,0 +1,21 @@
+@import './media.css';
+.lv.down{transform:translateY(92%)}
+.rail.dim .dev:not(.rel):not(.dev-free){filter:saturate(.4) brightness(.62)}
+.rail.dim .lb:not(.rel){opacity:.45}
+.rail.dim button.dev.rel{box-shadow:var(--pn-dev-sh),0 0 0 2px var(--accent)}
+button.dev.pin{outline:2px solid var(--accent);outline-offset:2px}
+.dev.dead{filter:saturate(.15) brightness(.78)}
+.lb.dead{color:var(--ink-2);text-decoration:line-through}
+.rail button.dev{touch-action:manipulation}
+.rail.dragging,.rail.dragging button.dev{cursor:grabbing}
+.is-off .rail button.dev:hover{transform:none}
+.pp-ghost{position:fixed;z-index:var(--z-peek);display:grid;justify-items:center;gap:var(--s-0-5);max-width:180px;padding:var(--s-1-5) var(--s-3);border-radius:var(--r-m);background:var(--toast);color:var(--toast-ink);box-shadow:var(--sh-2);font-size:var(--t-xs);pointer-events:none;transform:translate(-50%,calc(-100% - 18px))}
+.pp-ghost b{font:700 var(--t-base) var(--font-num);font-variant-numeric:tabular-nums}
+.pp-ghost span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-out,.pp-ask{display:grid;gap:var(--s-2);justify-items:start;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.pp-out p,.pp-ask p{margin:0;font-size:var(--t-sm);line-height:1.45}
+.pp-ask{border-color:var(--accent)}
+.pp-ask-b{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+@media (prefers-reduced-motion:reduce){.lv{transition:none}}
+.pp-mode{margin-left:auto}
+@media (--upto-480){.pane-panel .box-h .pp-rows{display:none}}

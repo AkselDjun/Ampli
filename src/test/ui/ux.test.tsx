@@ -175,7 +175,7 @@ describe('board and list highlight', () => {
     expect(document.querySelectorAll('.col-res .rail button.dev.hot').length).toBe(1);
     fireEvent.mouseLeave(rows()[1]);
     expect(document.querySelector('.row.hot, .dev.hot')).toBeNull();
-    const devs = document.querySelectorAll<HTMLElement>('.rail button.dev');
+    const devs = document.querySelectorAll<HTMLElement>('.rail button.dev[data-lid]');
     fireEvent.mouseEnter(devs[0]);
     expect(rows()[0]).toHaveClass('hot');
     fireEvent.mouseLeave(devs[0]);
