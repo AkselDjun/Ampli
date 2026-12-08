@@ -11,14 +11,37 @@ import { useLib } from '../store/LibContext';
 import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
+import { IconOut } from './Icons';
 
 const BYN = ' BYN';
+const SHOP_KEY = 'ampli-shop';
+const ALL = 'all';
+
+const readShop = (): string => {
+  try {
+    const v = localStorage.getItem(SHOP_KEY);
+    return v && (v === ALL || SHOPS.some(x => x.id === v)) ? v : ALL;
+  } catch (e) {
+    void e;
+    return ALL;
+  }
+};
+
+const saveShop = (v: string): void => {
+  try {
+    localStorage.setItem(SHOP_KEY, v);
+  } catch (e) {
+    void e;
+  }
+};
 
 export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => void; a: Calc }) {
   const { lib, dispatch } = useLib();
   const [lists, setLists] = useState<PriceList[]>(loadLists);
   const [pick, setPick] = useState<Record<string, number>>({});
   const [tab, setTab] = useState('buy');
+  const [shopId, setShopId] = useState(readShop);
+  const shop = SHOPS.find(x => x.id === shopId);
   const file = useRef<HTMLInputElement>(null);
   const items = useMemo(() => buildSpec(a), [a]);
   const offers = useMemo(() => lists.flatMap(l => l.offers), [lists]);
@@ -99,7 +122,7 @@ export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => 
         <span className="foot-st">Найдено цен: <b>{matched}</b> из {rows.length}. Итого: <b>{fmt(total, 2)}{BYN}</b></span>
         <Button variant="primary" onClick={apply} disabled={!matched}>Подставить в смету</Button>
       </>
-    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={setTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'lists', label: 'Прайсы' + (lists.length ? ' (' + lists.length + ')' : '') }]} />} tip="Список собран из спецификации. Кнопка магазина ищет позицию на его сайте. Цены берутся только из ваших прайсов, приложение их не угадывает.">
+    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={setTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'lists', label: 'Прайсы' + (lists.length ? ' (' + lists.length + ')' : '') }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху. Цены берутся только из ваших прайсов, приложение их не угадывает.">
       <TabPanel scope="shop" id="lists" cur={tab}>
       <h3 className="sec-t">Прайсы поставщиков</h3>
       <div className="data-row">
@@ -129,21 +152,24 @@ export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => 
       )}
       </TabPanel>
       <TabPanel scope="shop" id="buy" cur={tab}>
-      <h3 className="sec-t">Что купить</h3>
+      <div className="shop-top">
+        <h3 className="sec-t">Что купить</h3>
+        <label className="shop-where">
+          <span>Искать</span>
+          <select value={shopId} onChange={e => { setShopId(e.target.value); saveShop(e.target.value); }}>
+            {SHOPS.map(x => <option key={x.id} value={x.id}>{'на ' + x.name}</option>)}
+            <option value={ALL}>во всех магазинах</option>
+          </select>
+        </label>
+      </div>
       <ul className="shop-list">
         {rows.map(({ item, found, chosen }, idx) => {
           const q = shopQuery(item);
           return (
             <li className="shop-i" key={idx + item.name}>
               <div className="shop-h">
-                <b>{item.name}</b>
-                <span className="muted">{item.qty}</span>
-              </div>
-              <div className="shop-links">
-                {SHOPS.map(s => (
-                  <a key={s.id} className="chip" href={searchUrl(q, s)} target="_blank" rel="noopener noreferrer">{s.name}</a>
-                ))}
-                <a className="chip" href={searchUrl(q)} target="_blank" rel="noopener noreferrer">Везде</a>
+                <span className="shop-n"><b>{item.name}</b><span className="muted">{item.qty}</span></span>
+                <a className="btn sm shop-go" href={searchUrl(q, shop)} target="_blank" rel="noopener noreferrer" aria-label={'Найти «' + item.name + '» ' + (shop ? 'на ' + shop.name : 'во всех магазинах')}>Найти<IconOut /></a>
               </div>
               {offers.length > 0 && (
                 <div className="shop-offer">
