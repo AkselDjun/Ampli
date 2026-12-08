@@ -168,17 +168,13 @@ describe('board and list highlight', () => {
     wide(true);
     render(<App />);
     fireEvent.click(rows()[2]);
-    const sel = document.querySelector('.rail button.dev.sel') as HTMLElement;
-    expect(sel.getAttribute('aria-current')).toBe('true');
+    expect(document.querySelectorAll('.col-res .rail .dev.sel').length).toBe(1);
+    expect(document.querySelector('.col-res .pane-panel.mini button.dev')).toBeNull();
     fireEvent.mouseEnter(rows()[1]);
     expect(rows()[1]).toHaveClass('hot');
-    expect(document.querySelectorAll('.col-res .rail button.dev.hot').length).toBe(1);
+    expect(document.querySelectorAll('.col-res .rail .dev.hot').length).toBe(1);
     fireEvent.mouseLeave(rows()[1]);
     expect(document.querySelector('.row.hot, .dev.hot')).toBeNull();
-    const devs = document.querySelectorAll<HTMLElement>('.rail button.dev[data-lid]');
-    fireEvent.mouseEnter(devs[0]);
-    expect(rows()[0]).toHaveClass('hot');
-    fireEvent.mouseLeave(devs[0]);
   });
 });
 

@@ -6,7 +6,7 @@ import { isOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
-const switcher = () => screen.getByRole('button', { name: /^Проект: .*Сменить проект$/ });
+const switcher = () => screen.getByRole('button', { name: /^Проект: .*Сменить проект или параметры сети$/ });
 const gear = () => screen.getByRole('button', { name: 'Настройки и обучение' });
 const tools = () => within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Инструменты' });
 
@@ -19,6 +19,15 @@ const addProject = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('навигация в шапке', () => {
+  it('открывает параметры сети из переключателя проекта', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(switcher()).toHaveTextContent(/1 фаза/);
+    await user.click(switcher());
+    await user.click(screen.getByRole('menuitem', { name: /^Параметры сети/ }));
+    expect(isOpen('Параметры сети')).toBe(true);
+  });
+
   it('переключатель показывает текущий проект и меняет его', async () => {
     const user = userEvent.setup();
     render(<App />);

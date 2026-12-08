@@ -95,7 +95,7 @@ describe('appliance chips by screen width', () => {
   it('shows three suggestions on a phone and the rest on demand', () => {
     wide(false);
     render(<App />);
-    const ed = open('Варочная');
+    const ed = open('Розетки: гостиная');
     expect(presets(ed)).toBe(3);
     const more = ed.querySelector('.chip.more') as HTMLElement;
     const rest = Number(/\d+/.exec(more.textContent ?? '')?.[0]);
@@ -108,7 +108,7 @@ describe('appliance chips by screen width', () => {
   it('shows six suggestions on a wide screen', () => {
     wide(true);
     render(<App />);
-    expect(presets(open('Варочная'))).toBe(6);
+    expect(presets(open('Розетки: гостиная'))).toBe(6);
   });
 });
 
@@ -116,7 +116,7 @@ describe('one room field', () => {
   it('has no separate location field and explains where the room is printed', () => {
     wide(true);
     render(<App />);
-    const ed = open('Варочная');
+    const ed = open('Розетки: гостиная');
     expect(ed.textContent).not.toContain('Где находится');
     expect(ed.querySelector('[aria-label="Где находится группа"]')).toBeNull();
     expect(ed.querySelectorAll('input.ed-zone').length).toBe(1);

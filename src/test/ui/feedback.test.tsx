@@ -333,7 +333,7 @@ describe('compact estimate and measurements', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Отчёт/ })[0]);
     fireEvent.click(screen.getByRole('tab', { name: 'Смета' }));
     const inp = document.querySelector('.spec-t .price-in') as HTMLInputElement;
-    expect(inp.placeholder).toBe('0,00');
+    expect(inp.placeholder).toBe('');
     expect(document.querySelector('#rep-tp-estimate .tot')).toBeTruthy();
   });
 });

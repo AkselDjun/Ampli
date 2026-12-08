@@ -10,7 +10,6 @@ import { FRESH_HINT } from './useTour';
 export const RECENT_LIMIT = 5;
 
 export const projectMenu = (list: readonly Project[], cur: string, now: number, go: NavActions, net = ''): MenuGroup[] => [
-  ...(net ? [{ id: 'net', items: [{ id: 'net', label: 'Параметры сети', hint: net, icon: <IconNet />, run: go.network }] }] : []),
   {
     id: 'recent',
     title: 'Недавние',
@@ -29,7 +28,8 @@ export const projectMenu = (list: readonly Project[], cur: string, now: number, 
       { id: 'new', label: 'Новый проект', icon: <IconPlus />, run: go.newProject },
       { id: 'all', label: 'Все проекты', hint: 'Файлы, ссылки и резервные копии', icon: <IconGrid />, run: go.projects }
     ]
-  }
+  },
+  ...(net ? [{ id: 'net', items: [{ id: 'net', label: 'Параметры сети', hint: net, icon: <IconNet />, run: go.network }] }] : [])
 ];
 
 export const toolsMenu = (go: NavActions): MenuGroup[] => [

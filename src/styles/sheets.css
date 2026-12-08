@@ -192,7 +192,7 @@ dialog.pal::backdrop{background:var(--scrim);overflow:hidden;overscroll-behavior
 .pal-in svg{width:20px;height:20px;color:var(--ink-2)}
 .pal-in input{flex:1;border:0;background:transparent;height:48px;padding:0;font-size:var(--t-l);box-shadow:none}
 .pal-in input:focus{box-shadow:none}
-.pal-x{min-height:40px;padding:0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer}
+.pal-x{min-height:40px;padding:0 var(--s-3);border:0;border-radius:var(--r-s);background:none;color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer}
 .pal-list{list-style:none;margin:0;padding:var(--s-1-5);overflow-y:auto;overscroll-behavior:contain}
 .pal-g{padding:var(--s-3) var(--s-3) var(--s-1);font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}
 .pal-o{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);min-height:44px;padding:var(--s-3) var(--s-3);border-radius:var(--r-s);cursor:pointer}
@@ -201,7 +201,6 @@ dialog.pal::backdrop{background:var(--scrim);overflow:hidden;overscroll-behavior
 .pal-ic svg{width:16px;height:16px}
 .pal-l{flex:1;min-width:0}
 .pal-x kbd,.pal-keys kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 var(--s-1);border:1px solid var(--line);border-radius:var(--r-xs);background:var(--surface-2);font-family:var(--font-num);font-size:var(--t-2xs);color:var(--ink-2)}
-.pal-x{border:0;background:none}
 .pal-keys{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1);margin:0;padding:var(--s-2) var(--s-3);border-top:1px solid var(--line-soft);font-size:var(--t-2xs);color:var(--ink-2)}
 .pal-keys kbd+kbd{margin-left:calc(-1 * var(--s-0-5))}
 @media (hover:none){.pal-keys{display:none}}
