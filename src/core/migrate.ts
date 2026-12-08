@@ -1,4 +1,4 @@
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 type Raw = Record<string, unknown>;
 
@@ -30,7 +30,9 @@ function v1to2(p: Raw): Raw {
   return { ...p, lines };
 }
 
-const STEPS: ((p: Raw) => Raw)[] = [v1to2];
+const v2to3 = (p: Raw): Raw => p;
+
+const STEPS: ((p: Raw) => Raw)[] = [v1to2, v2to3];
 
 export const needsMigration = (o: unknown): boolean => isRaw(o) && schemaOf(o) < SCHEMA;
 

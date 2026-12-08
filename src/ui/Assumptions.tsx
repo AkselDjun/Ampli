@@ -1,3 +1,4 @@
+import { devSummary } from '../core/devset';
 import type { Project } from '../core/types';
 import type { Assumption, Basis } from '../core/assumptions';
 import { BASIS_LABEL, assumptions } from '../core/assumptions';
@@ -8,7 +9,7 @@ import { DataTable } from './kit';
 
 export function assumptionsOf(p: Project): Assumption[] {
   const cfg = cfgN(p.cfg);
-  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)) });
+  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, cfg.uzoSet) });
 }
 
 export function Assumptions({ list, only }: { list: Assumption[]; only?: Basis | null }) {

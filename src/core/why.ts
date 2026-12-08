@@ -2,6 +2,7 @@ import type { CfgN, Line, LineResult } from './types';
 import { IZ, KZ_TIME, RHO, RHO_20, RHO_HOT_K, SECTIONS, TYPES } from './norms';
 import { NB, fmt, fs, round2 } from './format';
 import { cableName } from './protection';
+import { rcdTag } from './devset';
 import { loopOhm } from './calc';
 
 export interface WhyRow {
@@ -36,7 +37,7 @@ export function whyRows(l: Line, r: LineResult, c: CfgN): WhyRow[] {
         ? (r.rcbo ? ' Дифавтомат ' + r.ma + ' мА: ' : ' Автомат стоит после УЗО ' + r.ma + ' мА помещения «' + r.zone + '»: ') + (l.type === 'power' ? 'для мощных приборов УЗО ставим по практике' : 'для розеток до 32 А и для светильников в жилых помещениях УЗО до 30 мА обязательно (ТКП 339-2022 с изм. № 1, п. 4.3.18.5)') +
           (r.ma === 10 ? '; для розеток вне помещений и в особо опасных помещениях УЗО до 10 мА (СН 4.04.01-2019, п. 16.3.13).' : '.')
         : '');
-    rows.push({ title: 'Автомат', formula: r.curve + r.In + (r.rcd ? (r.rcbo ? ', ' : ', УЗО ') + r.ma + ' мА' + (r.rcdA ? ', тип A' : '') : ''), note: note + (r.rcd && r.rcdA ? ' Тип A: в группе есть приборы с электроникой (стиральная машина, индукционная панель, инверторный кондиционер), их ток утечки пульсирующий, УЗО типа AC на него может не реагировать.' : '') });
+    rows.push({ title: 'Автомат', formula: r.curve + r.In + (r.rcd ? (r.rcbo ? ', ' : ', УЗО ') + r.ma + ' мА' + (rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : ''), note: note + (r.rcd && r.rcdA ? ' Тип A: в группе есть приборы с электроникой (стиральная машина, индукционная панель, инверторный кондиционер), их ток утечки пульсирующий, УЗО типа AC на него может не реагировать.' : '') });
     const mS = c.safe ? t.minS : 1.5;
     const iCur = tbl.findIndex(v => v * c.k >= (r.In as number));
     const sCur = iCur < 0 ? 0 : SECTIONS[iCur];

@@ -101,3 +101,14 @@ describe('copy before migration', () => {
     expect(localStorage.getItem(PREMIGRATE_KEY)).not.toBeNull();
   });
 });
+
+describe('schema 3: device settings', () => {
+  it('opens a schema 2 project unchanged and keeps device settings through normalisation', () => {
+    const p2 = { ...v1(), schema: 2, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p2)).toEqual(p2);
+    const p = normProject({ ...p2, cfg: { ...p2.cfg, uzoSet: { Кухня: { rt: 'F', sel: true } } }, lines: [{ ...p2.lines[0], dev: { curve: 'B', In: 20, rt: 'X' } }] });
+    expect(p?.schema).toBe(3);
+    expect(p?.lines[0].dev).toEqual({ curve: 'B', In: 20 });
+    expect(p?.cfg.uzoSet).toEqual({ Кухня: { rt: 'F', sel: true } });
+  });
+});

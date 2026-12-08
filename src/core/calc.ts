@@ -1,5 +1,6 @@
 import { NO_ZONE } from './zonelist';
-import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Row, Uzo } from './types';
+import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, Uzo, UzoSet } from './types';
+import { ICU, normUzoSet, poleMod, polesFor } from './devset';
 import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
@@ -33,7 +34,8 @@ export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
     house: c.obj === 'house',
     sip: Math.min(500, Math.max(0, pn(c.sip, 0))),
     rz: measOf(c.rz),
-    sn2: at >= SN_CH2_AT
+    sn2: at >= SN_CH2_AT,
+    uzoSet: normUzoSet(c.uzoSet) ?? {}
   };
 }
 
@@ -89,6 +91,11 @@ export function shortCircuit(S: number, len: number, zs: number): number {
 
 export const vrRating = (inIn: number): number | null => VR_STD.find(x => x >= inIn) ?? null;
 
+const acNote = (what: string, apps: Appliance[]): string => {
+  const names = apps.map(a => a.name.trim().toLowerCase()).filter((v, i, arr) => arr.indexOf(v) === i);
+  return what + ' тип AC, заданный вами, может не сработать от пульсирующего тока утечки: ' + names.join(', ') + '. Возьмите тип A, F или B.';
+};
+
 export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   const t = TYPES[l.type];
   const nSock = l.type === 'socket' ? Math.max(0, Math.round(pn(l.sockets, 0))) : 0;
@@ -113,10 +120,16 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   const rcdA = t.rcd && aApps.length > 0;
   const arc = !three && (c.afdd === 'all' || (c.afdd === 'sock' && l.type === 'socket'));
   const arcSkip = three && c.afdd === 'all';
+  const d = l.dev ?? {};
+  const curve = d.curve ?? t.curve;
+  const autoPoles: Poles = three ? (rcbo ? '4P' : '3P') : (rcbo || arc ? '1P+N' : '1P');
+  const pls = d.poles && polesFor(three, rcbo).includes(d.poles) ? d.poles : autoPoles;
+  const mod = Math.max(poleMod(pls), arc ? 2 : 1);
+  const rcdT: RcdType = rcbo && d.rt ? d.rt : (rcdA ? 'A' : 'AC');
   const r: LineResult = {
-    limit: lim, pInst, pd, I, three, len, cos, load: 0, cab: IN_CABLE[c.grpCable], notes: [], tips: [], status: 'ok', rcd: t.rcd, rcbo, rcdA, arc, zone: underUzo ? zoneOf(l) : '', uzo: null, cable, sockets: nSock,
-    ma, curve: t.curve, In: null, S: null, drop: 0, empty: false,
-    mod: three ? (rcbo ? 4 : 3) : (rcbo || arc ? 2 : 1), ik: 0, ikNeed: 0, ikSrc: 'calc',
+    limit: lim, pInst, pd, I, three, len, cos, load: 0, cab: IN_CABLE[c.grpCable], notes: [], tips: [], status: 'ok', rcd: t.rcd, rcbo, rcdA, rcdT, poles: pls, icu: d.icu ?? null, brand: d.brand ?? '', arc, zone: underUzo ? zoneOf(l) : '', uzo: null, cable, sockets: nSock,
+    ma, curve, In: null, S: null, drop: 0, empty: false,
+    mod, ik: 0, ikNeed: 0, ikSrc: 'calc',
     zsMeas: null, insMeas: null, leakMeas: null, leakLim: 0, leakEst: 0, rcdMeas: null, rcdLim: 0
   };
   if (pInst <= 0) {
@@ -127,10 +140,19 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   }
   const longMin = l.type === 'power' && live.some(a => LONG_RX.test(a.name)) ? LONG_MIN_IN : 0;
   const need = Math.max(I * c.margin, t.minIn, longMin);
+  const autoIn = STD.find(x => x >= need) ?? STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
   r.In = STD.find(x => x >= need) ?? null;
-  if (!r.In && I <= STD[STD.length - 1]) {
+  if (d.In) {
+    r.In = d.In;
+    if (d.In < I) {
+      r.status = 'bad';
+      r.notes.push('Автомат ' + curve + d.In + ', заданный вами, меньше тока группы ' + fmt(I, 1) + ' А: он будет отключаться от перегрузки' + (autoIn ? '. Возьмите автомат не меньше ' + autoIn + ' А' : '') + ' (ГОСТ 30331.5-95, п. 433.2: Iрасч ≤ In ≤ Iдоп).');
+    } else if (autoIn && d.In < autoIn) {
+      r.tips.push('Автомат ' + curve + d.In + ', заданный вами, меньше подобранного ' + curve + autoIn + ' с учётом запаса и наименьшего тока для этого типа группы.');
+    }
+  } else if (!r.In && I <= STD[STD.length - 1]) {
     r.In = STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
-    if (r.In && c.margin > 1) r.tips.push('Запас по автомату ×' + fs(c.margin) + ' не помещается в ряд до ' + STD[STD.length - 1] + ' А: автомат ' + t.curve + r.In + ' подобран по току группы без запаса. Разделите нагрузку, если запас нужен.');
+    if (r.In && c.margin > 1) r.tips.push('Запас по автомату ×' + fs(c.margin) + ' не помещается в ряд до ' + STD[STD.length - 1] + ' А: автомат ' + curve + r.In + ' подобран по току группы без запаса. Разделите нагрузку, если запас нужен.');
   }
   if (!r.In) {
     r.status = 'bad';
@@ -151,7 +173,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     (three ? Math.sqrt(3) * RHO * len * I / (SECTIONS[k] * 400) : 2 * RHO * len * I / (SECTIONS[k] * 230)) * 100;
   while (dropAt(i) > lim && i < SECTIONS.length - 1) i++;
   const afterDrop = i;
-  r.ikNeed = TRIP_MULT[t.curve] * r.In;
+  r.ikNeed = TRIP_MULT[curve] * r.In;
   const netShort = 230 / c.zs < r.ikNeed;
   const kzOk = (k: number): boolean => len === 0 || netShort || shortCircuit(SECTIONS[k], len, c.zs) >= r.ikNeed;
   while (!kzOk(i) && i < SECTIONS.length - 1) i++;
@@ -170,7 +192,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   }
   if (i > afterDrop) {
     r.status = 'warn';
-    r.notes.push('Сечение увеличено до ' + fs(r.S) + ' мм², чтобы автомат отключил короткое замыкание за ' + fs(KZ_TIME) + ' с.' + (l.type !== 'power' && r.S > 4 ? ' Такой кабель не заходит в клеммы розеток и выключателей: сократите линию' + (t.curve === 'C' ? ' или возьмите автомат с кривой B' : '') + '.' : ''));
+    r.notes.push('Сечение увеличено до ' + fs(r.S) + ' мм², чтобы автомат отключил короткое замыкание за ' + fs(KZ_TIME) + ' с.' + (l.type !== 'power' && r.S > 4 ? ' Такой кабель не заходит в клеммы розеток и выключателей: сократите линию' + (curve !== 'B' ? ' или возьмите автомат с кривой B' : '') + '.' : ''));
   }
   if (netShort && r.ikSrc !== 'meas') {
     r.status = 'bad';
@@ -180,6 +202,15 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     r.notes.push(r.ikSrc === 'meas'
       ? 'По замеру петли ' + fmt(r.zsMeas as number, 2) + ' Ом ток короткого замыкания ' + fmt(r.ik, 0) + ' А меньше ' + fmt(r.ikNeed, 0) + ' А: автомат не обеспечит отключение за ' + fs(KZ_TIME) + ' с (ТКП 339-2022, п. 4.4.28.5).'
       : 'Ток короткого замыкания в конце линии ' + fmt(r.ik, 0) + ' А меньше ' + fmt(r.ikNeed, 0) + ' А: автомат может не отключить линию за ' + fs(KZ_TIME) + ' с. Сократите линию.');
+  }
+  const ikMax = 230 / c.zs;
+  if (r.icu !== null && r.icu * 1000 < ikMax) {
+    r.status = 'bad';
+    r.notes.push('Отключающая способность ' + fs(r.icu) + ' кА, заданная вами, меньше тока короткого замыкания у щитка ' + fmt(ikMax / 1000, 1) + ' кА при петле сети ' + fmt(c.zs, 2) + ' Ом: автомат может не отключить КЗ. Возьмите аппарат на ' + fs(ICU.find(x => x * 1000 >= ikMax) ?? ICU[ICU.length - 1]) + ' кА и выше (ГОСТ IEC 60898-1).');
+  }
+  if (rcbo && d.rt === 'AC' && rcdA) {
+    r.status = r.status === 'bad' ? 'bad' : 'warn';
+    r.notes.push(acNote('Дифавтомат', aApps));
   }
   if (r.rcd) {
     r.leakLim = r.ma * LEAK_FRACTION;
@@ -292,6 +323,10 @@ function uzoLoad(rows: { l: Line; r: LineResult }[]): number {
   return Math.max(ph.L1, ph.L2, ph.L3);
 }
 
+const ownSet = (c: CfgN, k: string): UzoSet | undefined => (c.uzoSet && Object.prototype.hasOwnProperty.call(c.uzoSet, k) ? c.uzoSet[k] : undefined);
+
+const uzoSetOf = (c: CfgN, z: string, l: Line): UzoSet => ownSet(c, z) ?? ownSet(c, zoneOf(l)) ?? {};
+
 const zoneMa = (rs: LineResult[], ls: Line[]): number => (ls.some((l, i) => l.wet && rs[i].rcd) ? 10 : 30);
 
 function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
@@ -383,7 +418,22 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
         }
       });
     }
-    return { zone: z, In, ma, four, typeA, groups: idx, leak, sumIn, load };
+    const set = uzoSetOf(c, z, lines[idx[0]]);
+    const rt: RcdType = set.rt ?? (typeA ? 'A' : 'AC');
+    const sel = !!set.sel;
+    idx.forEach(i => {
+      const r = rows[i].r;
+      r.rcdT = rt;
+      if (rt === 'AC' && r.rcdA) {
+        r.status = r.status === 'bad' ? 'bad' : 'warn';
+        r.notes.push(acNote('УЗО «' + z + '»', lines[i].apps.filter(a => appW(a) > 0 && TYPE_A_RX.test(a.name))));
+      }
+      if (sel && ma <= 30) {
+        r.status = r.status === 'bad' ? 'bad' : 'warn';
+        r.notes.push('Селективное УЗО (S) «' + z + '», заданное вами, отключает с задержкой: на ' + ma + ' мА оно не даёт дополнительной защиты от прикосновения (ТКП 339-2022 с изм. № 1, п. 4.3.18.5). Селективное ставят выше по цепи на 100 мА и больше, на помещение оставьте общий тип.');
+      }
+    });
+    return { zone: z, In, ma, four, typeA, rt, sel, brand: set.brand ?? '', groups: idx, leak, sumIn, load };
   });
   return { rows, uzos };
 }
@@ -435,7 +485,16 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
   uzos.forEach(u => {
     const maxIn = u.groups.reduce((m, i) => Math.max(m, rows[i].r.In as number), 0);
     const need = Math.max(maxIn, inIn ? Math.min(u.load, inIn) : u.load);
-    u.In = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
+    const auto = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
+    const set = uzoSetOf(c, u.zone, rows[u.groups[0]].l);
+    u.In = set.In ?? auto;
+    if (set.In && set.In < need) {
+      u.groups.forEach(i => {
+        const r = rows[i].r;
+        r.status = 'bad';
+        r.notes.push('УЗО «' + u.zone + '» ' + set.In + ' А, заданное вами, меньше ' + (maxIn >= need ? 'автомата ' + r.curve + maxIn + ' под ним' : 'тока нагрузки помещения ' + fmt(need, 0) + ' А') + ': УЗО не защищено от перегрузки. Возьмите УЗО на ' + auto + ' А.');
+      });
+    }
   });
   const devs: Device[] = [];
   if (inIn) devs.push({ kind: 'in', mod: c.supply === 3 ? 4 : 2, label: 'C' + inIn, sub: 'Ввод', title: 'Вводной автомат C' + inIn });

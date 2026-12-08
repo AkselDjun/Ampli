@@ -88,6 +88,25 @@ export interface OldWiring {
   signs: OldSign[];
 }
 
+export type RcdType = 'AC' | 'A' | 'F' | 'B';
+export type Poles = '1P' | '1P+N' | '2P' | '3P' | '3P+N' | '4P';
+
+export interface DevSet {
+  curve?: 'B' | 'C' | 'D';
+  In?: number;
+  poles?: Poles;
+  icu?: number;
+  rt?: RcdType;
+  brand?: string;
+}
+
+export interface UzoSet {
+  rt?: RcdType;
+  sel?: boolean;
+  In?: number;
+  brand?: string;
+}
+
 export interface Line {
   id: string;
   name: string;
@@ -103,6 +122,7 @@ export interface Line {
   apps: Appliance[];
   prio?: 'p' | 's';
   prot?: LineProt;
+  dev?: DevSet;
   notes?: Note[];
 }
 
@@ -127,6 +147,7 @@ export interface Cfg {
   obj?: string;
   sip?: Num;
   rz?: Num;
+  uzoSet?: Record<string, UzoSet>;
 }
 
 export interface Project {
@@ -185,6 +206,7 @@ export interface CfgN {
   sip: number;
   rz: number | null;
   sn2?: boolean;
+  uzoSet?: Record<string, UzoSet>;
 }
 
 export interface LineResult {
@@ -203,6 +225,10 @@ export interface LineResult {
   rcd: boolean;
   rcbo: boolean;
   rcdA: boolean;
+  rcdT: RcdType;
+  poles: Poles;
+  icu: number | null;
+  brand: string;
   arc: boolean;
   zone: string;
   uzo: number | null;
@@ -258,6 +284,9 @@ export interface Uzo {
   ma: number;
   four: boolean;
   typeA: boolean;
+  rt: RcdType;
+  sel: boolean;
+  brand: string;
   groups: number[];
   leak: number;
   sumIn: number;

@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { Fragment, Suspense, memo, useEffect, useRef, useState } from 'react';
+import { uzoTag } from '../core/protection';
 import type { Calc, CfgN, LineType, Project, Row } from '../core/types';
 import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
@@ -251,7 +252,7 @@ export const GroupList = memo(function GroupList({
           <b>{z}</b>
           <span className="cnt mono">{g.items.length}<span className="vh"> {plural(g.items.length, ['группа', 'группы', 'групп'])}</span></span>
           {worst && <span className="vh">{STATUS[worst]}</span>}
-          <small className="zone-m">{u ? 'УЗО ' + u.In + NB + 'А · ' + u.ma + NB + 'мА' + (u.typeA ? ' · тип A' : '') : ''}</small>
+          <small className="zone-m">{u ? 'УЗО ' + u.In + NB + 'А · ' + u.ma + NB + 'мА' + (uzoTag(u) ? ' · ' + uzoTag(u) : '') : ''}</small>
           <small className="zone-kw mono">{kw}{NB}кВт</small>
         </button>
       </h3>

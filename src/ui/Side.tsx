@@ -1,7 +1,8 @@
 import type { Calc, Device, LineType } from '../core/types';
 import { fmt, fs, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
-import { cableName, deviceKind, prioContactor, vrContactor } from '../core/protection';
+import { cableName, deviceKind, prioContactor, uzoTag, vrContactor } from '../core/protection';
+import { rcdTag } from '../core/devset';
 import { railRows, useFitCols } from './railfit';
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as RPointer, ReactNode } from 'react';
@@ -154,7 +155,7 @@ function DevPeek({ a, d, top, left }: { a: Calc; d: Device; top: number; left: n
     facts.push(['Ток ввода', fmt(a.Itot, 1) + ' из ' + (a.inIn ?? 0) + ' А']);
     facts.push(['Групп', String(a.rows.filter(x => !x.r.empty && x.r.In).length)]);
   } else if (u) {
-    facts.push(['Аппарат', 'УЗО ' + u.In + ' А, ' + u.ma + ' мА' + (u.typeA ? ', тип A' : '')]);
+    facts.push(['Аппарат', 'УЗО ' + u.In + ' А, ' + u.ma + ' мА' + (uzoTag(u) ? ', ' + uzoTag(u) : '') + (u.brand ? ', ' + u.brand : '')]);
     facts.push(['Нагрузка', fmt(u.load, 1) + ' А']);
     facts.push(['Группы', u.groups.map(k => groupNo(k)).join(', ')]);
   } else {
@@ -347,7 +348,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     const isRel = rel.has(i);
     const row = n >= 0 ? a.rows[n] : undefined;
     const u = d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone) : undefined;
-    const ty = u ? (u.typeA ? 'A' : 'AC') : (d.kind === 'rcd' && row ? (row.r.rcdA ? 'A' : 'AC') : undefined);
+    const ty = u ? u.rt + (u.sel ? ' S' : '') : (d.kind === 'rcd' && row ? row.r.rcdT : undefined);
     const lines = !lid ? [] : (d.ph === '3' ? ['L1', 'L2', 'L3'] : [d.ph ?? 'L1']);
     const wires = lines.map(x => 'var(--' + x.toLowerCase() + ')').concat(d.kind === 'rcd' ? ['var(--wire-n)'] : []);
     return {
@@ -479,7 +480,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
             const u = d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone) : undefined;
             const extra = d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio';
             const name = d.kind === 'in' ? 'Вводной автомат' : (d.kind === 'uzo' ? 'УЗО: ' + d.zone : (prioContactor(d) ? 'Контактор ' + screenNo(d.sub) : (vrContactor(d) ? 'Контактор ввода' : (extra ? EXTRA[d.kind][1] : nameOf[g]))));
-            const kind = deviceKind(d, c, !!row?.r.rcdA, !!u?.typeA);
+            const kind = deviceKind(d, c, row ? rcdTag(row.r.rcdT) : '', u ? uzoTag(u) : '');
             const body = (
               <>
                 <span className={'bd-no k-' + d.kind}>{d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' ? 'УЗО' : (extra ? (d.kind === 'spd' ? 'FV' : (prioContactor(d) || vrContactor(d) ? 'KM' : 'KV')) : g))}</span>
