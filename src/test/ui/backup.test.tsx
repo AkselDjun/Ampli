@@ -68,11 +68,10 @@ describe('backup of all projects', () => {
     await settle();
     const d = openShare();
     await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', list: [a] }));
-    expect(toastText()).toContain('уже есть');
+    await waitFor(() => expect(toastText()).toContain('уже есть'));
     await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', list: [a, b] }));
-    expect(toastText()).toContain('Восстановлено проектов: 1');
-    await settle();
-    expect((await storedProjects()).map(x => x.id)).toContain(b.id);
+    await waitFor(() => expect(toastText()).toContain('Восстановлено проектов: 1'));
+    await waitFor(async () => expect((await storedProjects()).map(x => x.id)).toContain(b.id));
   });
 });
 

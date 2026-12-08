@@ -10,7 +10,7 @@ import { same } from './hold';
 import { Button } from './kit';
 import { BP, mediaMatches, useMedia } from './media';
 import { haptic } from './haptic';
-import { deadSet, NO_ZONE, outage, related } from '../core/panelrel';
+import { combRuns, deadSet, NO_ZONE, outage, related } from '../core/panelrel';
 import { RowPeek } from './RowPeek';
 import '../styles/panel-live.css';
 
@@ -53,6 +53,7 @@ type ModProps = {
   dead: boolean;
   off: boolean;
   pinned: boolean;
+  ty?: string;
   mode: Mode;
   movable: boolean;
   prev?: string;
@@ -71,7 +72,7 @@ const sameMod = (a: ModProps, b: ModProps): boolean => {
 
 const capOf = (d: Device, cap: string): string => (d.lid ? cap : d.kind === 'in' ? 'Ввод' : (vrContactor(d) ? 'Контактор' : (d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio' ? EXTRA[d.kind][0] : d.zone ?? '')));
 
-const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot, rel, dead, off, pinned, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
+const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot, rel, dead, off, pinned, ty, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
   const cls = 'dev dev-' + d.kind + (d.arc ? ' arc' : '') + (d.st ? ' is-' + d.st : '') + (d.lid && drag === d.lid ? ' drag' : '') + (over && drag !== d.lid ? ' over' : '') + (sel ? ' sel' : '') + (hot ? ' hot' : '') + (rel ? ' rel' : '') + (dead ? ' dead' : '') + (pinned ? ' pin' : '');
   const style = { ['--n' as string]: d.mod, ['--i' as string]: i };
   const lever = <span className="slot" aria-hidden="true"><i className={'lv' + (d.st && d.st !== 'ok' ? ' ' + d.st : '') + (dead ? ' down' : '')} /></span>;
@@ -80,10 +81,12 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       <div className={cls} style={style} data-tip={screenNo(d.title)} data-t={d.lid ? t : undefined}>
         {d.arc && <span className="dev-arc" aria-hidden="true">ДП</span>}
         <i className="scr" aria-hidden="true" />
+        <span className="ind" aria-hidden="true" />
         <b>{d.label}</b>
         <i>{d.lid && d.mod <= 1 ? '' : screenNo(d.sub)}</i>
         {lever}
         {d.kind === 'uzo' || d.kind === 'rcd' ? <span className="tbt" aria-hidden="true">T</span> : null}
+        {ty && <span className="dev-ty" aria-hidden="true">{ty}</span>}
         <i className="scr b" aria-hidden="true" />
         <em className="dev-cap">{capOf(d, cap)}</em>
       </div>
@@ -125,10 +128,12 @@ const Module = memo(function Module({ still, d, i, cap, t, drag, over, sel, hot,
       {d.arc && <span className="dev-arc" aria-hidden="true">ДП</span>}
       {d.ph && <span className="dev-ph" aria-hidden="true">{d.ph === '3' ? '3Ф' : d.ph}</span>}
       <i className="scr" aria-hidden="true" />
+      <span className="ind" aria-hidden="true" />
       <b>{d.label}</b>{' '}
       <i>{lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)}</i>{' '}
       {lever}
       {d.kind === 'uzo' || d.kind === 'rcd' ? <span className="tbt" aria-hidden="true">T</span> : null}
+      {ty && <span className="dev-ty" aria-hidden="true">{ty}</span>}
       <i className="scr b" aria-hidden="true" />
       <em className={'dev-cap' + (d.mod === 1 ? ' sm' : '')}>{capOf(d, cap)}</em>
       <span className="vh">{say}</span>
@@ -180,6 +185,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const [over, setOver] = useState<string | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [mode, setMode] = useState<Mode>('pick');
+  const [cover, setCover] = useState(false);
   const [offState, setOffState] = useState<{ devs: Device[]; set: Set<number> }>({ devs: a.devs, set: new Set() });
   const [pinState, setPinState] = useState<{ devs: Device[]; i: number | null }>({ devs: a.devs, i: null });
   const [hov, setHov] = useState<number | null>(null);
@@ -328,7 +334,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     endGrab();
   };
 
-  type Cell = { key: string; n: number; node: ReactNode; lb: string; txt: string };
+  type Cell = { key: string; n: number; node: ReactNode; lb: string; txt: string; i?: number; wires?: string[] };
   const free1 = (key: string): Cell => ({ key, n: 1, node: <div key={key} style={{ ['--n' as string]: 1 }} className="dev dev-free" data-tip="Резерв" aria-hidden="true" />, lb: ' free', txt: '' });
   const cellOf = (i: number): Cell => {
     const d = a.devs[i];
@@ -339,12 +345,19 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     const t = lid ? typeOf.get(lid) : undefined;
     const txt = n >= 0 ? groupNo(n) : (d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' || d.kind === 'rcd' ? (d.zone || 'УЗО') : (vrContactor(d) ? 'KM' : (EXTRA[d.kind]?.[0] ?? ''))));
     const isRel = rel.has(i);
+    const row = n >= 0 ? a.rows[n] : undefined;
+    const u = d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone) : undefined;
+    const ty = u ? (u.typeA ? 'A' : 'AC') : (d.kind === 'rcd' && row ? (row.r.rcdA ? 'A' : 'AC') : undefined);
+    const lines = !lid ? [] : (d.ph === '3' ? ['L1', 'L2', 'L3'] : [d.ph ?? 'L1']);
+    const wires = lines.map(x => 'var(--' + x.toLowerCase() + ')').concat(d.kind === 'rcd' ? ['var(--wire-n)'] : []);
     return {
+      i,
+      wires,
       key: lid ?? d.kind + i,
       n: d.mod,
       lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : '') + (isRel ? ' rel' : '') + (dead.has(i) ? ' dead' : ''),
       txt,
-      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} cap={cap} t={t} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={pin === i} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
+      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} cap={cap} t={t} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={pin === i} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
     };
   };
   const groups = phys.map((row, ri) => ({
@@ -391,13 +404,24 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
           </div>
         )}
         <div className="rail-wrap encl">
-          <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '')} ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
+          <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '') + (cover ? ' lid' : '')} ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
             {groups.map((g, gi) => (
               <Fragment key={gi}>
                 {split && groups.length > 1 && <p className="dr-cap">Ряд {gi + 1}{!g.lines.length ? ' · свободен, ' + g.spare + ' мод.' : (g.spare ? ' · ещё ' + g.spare + ' мод. свободно' : '')}</p>}
                 {g.lines.map((row, ri) => (
                   <div className="dr" key={ri}>
-                    <div className="cut"><div className="mods">{row.map(x => x.node)}</div></div>
+                    <div className="cut">
+                      <div className="mods">
+                        {row.map(x => x.node)}
+                        {!mini && !cover && combRuns(a.devs, row.flatMap(x => (x.i === undefined ? [] : [x.i]))).map(run => {
+                          const at = row.findIndex(x => x.i === run[0]);
+                          const o = row.slice(0, at).reduce((m, x) => m + x.n, 0);
+                          const w = run.reduce((m, j) => m + a.devs[j].mod, 0);
+                          return <span key={'c' + run[0]} className="comb" aria-hidden="true" style={{ ['--o' as string]: o, ['--n' as string]: w }} />;
+                        })}
+                      </div>
+                    </div>
+                    {!mini && !cover && <div className="wires" aria-hidden="true">{row.map(x => <span key={x.key} style={{ ['--n' as string]: x.n }}>{x.wires?.map((c, k) => <i key={k} style={{ background: c }} />)}</span>)}</div>}
                     <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}</span>)}</div>
                   </div>
                 ))}
@@ -440,7 +464,9 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
           {kinds.has('spd') && <span><i className="dev-spd" />УЗИП</span>}
           {a.devs.some(d => d.arc) && <span><i className="lg-arc" />УЗДП</span>}
           <span><i className="dev-free" />Резерв</span>
-          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё действия» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания.</Tip>
+          {!cover && <span><i className="lg-comb" />Гребёнка</span>}
+          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё действия» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. Без крышки видны гребёнки и провода групп с цветом фазы, с крышкой щиток выглядит так, как его увидит заказчик.</Tip>
+          <Button size="sm" className="pp-cover" onClick={() => setCover(!cover)}>{cover ? 'Снять крышку' : 'Поставить крышку'}</Button>
         </div>
         <details className="bd-fold" open={listOpen} onToggle={e => setListOpen(e.currentTarget.open)}>
         <summary>{'Состав щитка: ' + a.devs.length + ' ' + plural(a.devs.length, ['аппарат', 'аппарата', 'аппаратов'])}</summary>

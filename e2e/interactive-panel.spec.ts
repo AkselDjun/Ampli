@@ -90,3 +90,16 @@ test('на телефоне смахивание по щитку прокруч�
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`крышка щитка, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: без крышки видны гребёнки, с крышкой щиток как у заказчика`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const pane = await openPanel(page);
+    await expect(pane.getByText('Гребёнка', { exact: true })).toBeVisible();
+    await pane.getByRole('button', { name: 'Поставить крышку' }).click();
+    await expect(pane.getByText('Гребёнка', { exact: true })).toBeHidden();
+    await expect(pane.getByRole('button', { name: /УЗО .*: Кухня\./ })).toBeVisible();
+    await pane.getByRole('button', { name: 'Снять крышку' }).click();
+    await expect(pane.getByText('Гребёнка', { exact: true })).toBeVisible();
+  });
+}

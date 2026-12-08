@@ -64,3 +64,32 @@ export function outage(devs: Device[], dead: ReadonlySet<number>, rows: readonly
   });
   return { groups, zones };
 }
+
+const feederKey = (devs: Device[], i: number): string | null => {
+  const d = devs[i];
+  if (d.kind !== 'mcb' && d.kind !== 'rcd') return null;
+  const u = uzoOf(devs, i);
+  return u >= 0 ? 'u' + u : 'src';
+};
+
+export function combRuns(devs: Device[], row: readonly number[]): number[][] {
+  const out: number[][] = [];
+  let run: number[] = [];
+  let key: string | null = null;
+  const flush = (): void => {
+    if (run.length > 1) out.push(run);
+    run = [];
+  };
+  row.forEach(i => {
+    const k = feederKey(devs, i);
+    if (k === null || k !== key) {
+      flush();
+      key = k;
+      if (k !== null) run.push(i);
+      return;
+    }
+    run.push(i);
+  });
+  flush();
+  return out;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deadSet, feeds, outage, related, upstream } from '../../core/panelrel';
+import { combRuns, deadSet, feeds, outage, related, upstream } from '../../core/panelrel';
 import type { Device, Row } from '../../core/types';
 
 const dev = (kind: Device['kind'], extra: Partial<Device> = {}): Device => ({ kind, mod: 1, label: '', sub: '', title: '', ...extra });
@@ -70,5 +70,17 @@ describe('связи аппаратов щитка', () => {
 
   it('ничего не отключено', () => {
     expect(outage(devs, deadSet(devs, new Set(), lids), rows)).toEqual({ groups: [], zones: [] });
+  });
+});
+
+describe('гребёнки на щитке', () => {
+  it('гребёнка ставится на два и больше подряд стоящих автомата одного питания', () => {
+    expect(combRuns(devs, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])).toEqual([[4, 5], [8, 9]]);
+  });
+
+  it('один автомат под УЗО гребёнку не получает, ряд разрывает гребёнку', () => {
+    expect(combRuns(devs, [6, 7])).toEqual([]);
+    expect(combRuns(devs, [4])).toEqual([]);
+    expect(combRuns(devs, [5, 6, 7, 8, 9])).toEqual([[8, 9]]);
   });
 });
