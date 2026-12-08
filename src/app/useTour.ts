@@ -25,6 +25,7 @@ export interface TourDeps {
   atStart: boolean;
   quiet: boolean;
   sheet: SheetId;
+  tab?: string;
   nav: SheetNav;
   lines: Line[];
   dispatch: Dispatch<Action>;
@@ -48,7 +49,7 @@ export interface TourApi {
 }
 
 export function useTour(d: TourDeps): TourApi {
-  const { atStart, quiet, sheet, nav, lines, dispatch, setSheet, openSheet, setView, closePalette } = d;
+  const { atStart, quiet, sheet, tab, nav, lines, dispatch, setSheet, openSheet, setView, closePalette } = d;
   const [tourOpen, setTourOpen] = useState(atStart);
   const [tourChapter, setTourChapter] = useState<TourChapter | undefined>(undefined);
   const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
@@ -83,6 +84,12 @@ export function useTour(d: TourDeps): TourApi {
     return () => window.clearTimeout(t);
   }, [sheet, tourOpen]);
 
+  const [hintTab, setHintTab] = useState<string | undefined>(undefined);
+  if (hintCh !== null && hintTab === undefined && tab !== undefined) setHintTab(tab);
+  if (hintCh !== null && hintTab !== undefined && tab !== undefined && tab !== hintTab) {
+    setHintCh(null);
+    setHintTab(undefined);
+  }
   const hintOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.REPORT));
   const sheetNav = useMemo(() => (hintOn && hintCh ? {
     ...nav,

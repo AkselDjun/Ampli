@@ -31,7 +31,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
     <RepLayout side={(
       <>
         <SumCard title="Итог сметы" className="est-sum" pill={n > 0 && <Pill tone={all ? 'ok' : 'none'}>{all ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + n}</Pill>}>
-          {n > 0 && <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} />}
+          {priced > 0 && <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} />}
           <Totals {...totals(a, p, lib.prices, lib.labor)} />
           <div className="copy-row">
             <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
@@ -63,7 +63,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
             <td className="c-t">{item.name}{item.note && <small className="dt-note">{item.note}</small>}</td>
             <td className="num c-m">{item.qty}</td>
             <td className="num c-v">
-              <MoneyInput placeholder="0,00" aria-label={'Цена: ' + item.name} {...errAttrs(fieldErr('price', lib.prices[item.name]), 'e-pr-' + i)} value={lib.prices[item.name] ?? ''} onChange={e => libDispatch({ t: 'price', name: item.name, value: e.target.value })} />
+              <MoneyInput aria-label={'Цена: ' + item.name} {...errAttrs(fieldErr('price', lib.prices[item.name]), 'e-pr-' + i)} value={lib.prices[item.name] ?? ''} onChange={e => libDispatch({ t: 'price', name: item.name, value: e.target.value })} />
               <Err e={fieldErr('price', lib.prices[item.name])} id={'e-pr-' + i} />
             </td>
             <td className={'num c-m' + (sum === null ? ' dt-nil' : '')} data-k="Сумма">{sum === null ? '—' : fmt(sum, 2)}</td>

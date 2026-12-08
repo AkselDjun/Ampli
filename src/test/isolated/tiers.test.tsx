@@ -39,7 +39,8 @@ describe('Estimate tiers in the report', () => {
     wide(false);
     render(<App />);
     const d = openEstimate();
-    expect(d.querySelector('.tiers')).toBeNull();
+    expect(d.querySelector('.tiers')).not.toBeNull();
+    expect(within(d).queryByLabelText('Наценка «Максимум», %')).toBeNull();
     await act(async () => { click(d, /ссылку для клиента/); });
     const url = write.mock.calls[0][0] as string;
     expect(unpackEstimate(url.slice(url.indexOf('#e=') + 3))?.tiers).toBeUndefined();

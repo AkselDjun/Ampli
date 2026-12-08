@@ -30,7 +30,7 @@ import type { FixAct } from '../core/fixes';
 import type { CheckFix } from '../core/checks';
 import { onboardingPending } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
-import type { AppView, NavActions, ProjStart } from '../app/types';
+import type { AppSheet, AppView, NavActions, ProjStart } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
 import { AppTabs } from '../app/AppTabs';
 import { readLocation } from '../app/location';
@@ -238,6 +238,7 @@ export function App() {
     atStart: tourAtStart,
     quiet: !!incoming || !!loc.locked || viewOnly,
     sheet,
+    tab: sheet ? loc.tabOf(sheet as AppSheet) : undefined,
     nav: loc.nav,
     lines: p.lines,
     dispatch,

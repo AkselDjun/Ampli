@@ -466,6 +466,7 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
   .sheet[data-kind=page] .tabbar{padding-inline:var(--s-2)}
   .sheet[data-kind=page] .sheet-panel:has(.tabpanel:not([hidden]) .pm){padding-bottom:env(safe-area-inset-bottom,0px)}
   html:has(.sheet[data-kind=page]:not([hidden]) .tabpanel:not([hidden]) .pm) .tabs{display:none}
+  html:has(.tabs.hide) .sheet[data-kind=page] .sheet-panel{padding-bottom:env(safe-area-inset-bottom,0px)}
 }
 @media (prefers-reduced-motion:reduce){.sheet[data-kind=page] .sheet-panel{animation:none}}
 @media (--narrow) and (max-height:500px){

@@ -49,24 +49,22 @@ export function TierSettings({ p, dispatch }: { p: Project; dispatch: (a: Action
         <h3 className="sec-t" id="tier-set-t">Три варианта для клиента</h3>
         <Tip label="О вариантах">Клиент по ссылке увидит варианты «Базовый», «Надёжный» и «Максимум» и сам выберет. Базовый это проект как есть. Остальные только добавляют защиту: реле напряжения, УЗИП, УЗДП на розетки. Наценка учитывает аппараты более дорогого бренда.</Tip>
       </div>
+      {list.length < 2 && <p className="muted">В проекте уже включена вся дополнительная защита, поэтому вариант один. Задайте наценку, чтобы варианты отличались классом аппаратов.</p>}
+      <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" />
+      {list.some(t => t.missing > 0) && <p className="muted">Не у всех позиций задана цена, такие позиции не входят в итог варианта.</p>}
+      {changes.length > 0 && <Button onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
       <label className="tier-on">
         <input type="checkbox" checked={lib.tiers.on} onChange={e => libDispatch({ t: 'tiersOn', on: e.target.checked })} />
         <span>Показывать варианты в ссылке для клиента</span>
       </label>
       {lib.tiers.on && (
-        <>
-          <div className="tier-mk">
-            {TIERS.map((d, i) => (
-              <Field key={d.id} id={'tier-mk-' + d.id} label={'Наценка «' + d.title + '», %'}>
-                <input id={'tier-mk-' + d.id} type="text" inputMode="numeric" value={lib.tiers.markup[i] || ''} placeholder="0" onChange={e => libDispatch({ t: 'tierMarkup', i: i as 0 | 1 | 2, value: e.target.value })} />
-              </Field>
-            ))}
-          </div>
-          {list.length < 2 && <p className="muted">В проекте уже включена вся дополнительная защита, поэтому клиент увидит один вариант. Задайте наценку, чтобы варианты отличались классом аппаратов.</p>}
-          <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" />
-          {list.some(t => t.missing > 0) && <p className="muted">Не у всех позиций задана цена, такие позиции не входят в итог варианта.</p>}
-          {changes.length > 0 && <Button onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
-        </>
+        <div className="tier-mk">
+          {TIERS.map((d, i) => (
+            <Field key={d.id} id={'tier-mk-' + d.id} label={'Наценка «' + d.title + '», %'}>
+              <input id={'tier-mk-' + d.id} type="text" inputMode="numeric" value={lib.tiers.markup[i] || ''} placeholder="0" onChange={e => libDispatch({ t: 'tierMarkup', i: i as 0 | 1 | 2, value: e.target.value })} />
+            </Field>
+          ))}
+        </div>
       )}
     </section>
   );
