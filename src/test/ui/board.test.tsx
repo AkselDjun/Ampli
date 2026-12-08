@@ -168,4 +168,17 @@ describe('moveLine', () => {
     expect(reducer(s, { t: 'moveLine', id: ids[0], to: 'x' })).toBe(s);
     expect(reducer(s, { t: 'moveLine', id: ids[1], to: ids[1] })).toBe(s);
   });
+  it('draws combs, group wires and RCD type marks, and hides them under the cover', () => {
+    const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
+    const a = calcAll(ls, defaultCfg());
+    render(<PanelPane a={a} onPick={() => undefined} />);
+    expect(document.querySelectorAll('.rail .comb')).toHaveLength(1);
+    expect(document.querySelectorAll('.rail .wires i').length).toBe(3);
+    expect(Array.from(document.querySelectorAll('.rail .dev-uzo .dev-ty')).every(x => /^(A|AC)$/.test(x.textContent ?? ''))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Поставить крышку' }));
+    expect(document.querySelector('.rail')?.className).toContain('lid');
+    expect(document.querySelectorAll('.rail .comb, .rail .wires')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Снять крышку' }));
+    expect(document.querySelectorAll('.rail .comb')).toHaveLength(1);
+  });
 });
