@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import type { EstimateShare } from '../core/links';
-import { isLockedLink } from '../core/links';
+import { isLockedLink, unpackApproval } from '../core/links';
+import type { Approval } from '../core/deal';
 import { NewerSchema } from '../core/migrate';
 import { LINK_FAIL_TEXT, getCodec, loadCodec } from '../ui/linkCodec';
 import { toastBad } from '../ui/toast';
@@ -28,16 +29,18 @@ interface Opened {
   owner: Project | null;
   shared: EstimateShare | null;
   locked: LockedLink | null;
+  approval: Approval | null;
 }
 
-const NONE: Opened = { incoming: null, owner: null, shared: null, locked: null };
+const NONE: Opened = { incoming: null, owner: null, shared: null, locked: null, approval: null };
 
-const lockedOf = (link: AppLink | undefined): LockedLink | null => (link && link.kind !== 'estimate' && isLockedLink(link.data) ? { kind: link.kind, data: link.data } : null);
+const lockedOf = (link: AppLink | undefined): LockedLink | null => (link && (link.kind === 'project' || link.kind === 'owner') && isLockedLink(link.data) ? { kind: link.kind, data: link.data } : null);
 
 const unpackRaw = (c: Codec, link: AppLink | undefined): Opened => {
   if (!link) return NONE;
   const locked = lockedOf(link);
   if (locked) return { ...NONE, locked };
+  if (link.kind === 'approval') return { ...NONE, approval: unpackApproval(link.data) };
   if (link.kind === 'project') return { ...NONE, incoming: c.unpackProject(link.data) };
   if (link.kind === 'owner') return { ...NONE, owner: c.unpackProject(link.data) };
   return { ...NONE, shared: c.unpackEstimate(link.data) };
@@ -57,7 +60,9 @@ const unpack = (c: Codec, link: AppLink | undefined): Opened => {
   return o === 'newer' ? NONE : o;
 };
 
-const opened = (o: Opened): boolean => !!(o.incoming || o.owner || o.shared || o.locked);
+const opened = (o: Opened): boolean => !!(o.incoming || o.owner || o.shared || o.locked || o.approval);
+
+const approvalOf = (link: AppLink | undefined): Approval | null => (link?.kind === 'approval' ? unpackApproval(link.data) : null);
 
 export interface AppLocationApi {
   sheet: SheetId;
@@ -77,6 +82,8 @@ export interface AppLocationApi {
   dropIncoming: () => void;
   closeShared: () => void;
   ownerToIncoming: () => void;
+  approval: Approval | null;
+  dropApproval: () => void;
 }
 
 export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocationApi {
@@ -93,7 +100,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   const [links, setLinks] = useState<Opened>(() => {
     const c = getCodec();
     const link = readLocation().link;
-    return c ? unpack(c, link) : { ...NONE, locked: lockedOf(link) };
+    return c ? unpack(c, link) : { ...NONE, locked: lockedOf(link), approval: approvalOf(link) };
   });
 
   const openSheet = useCallback((id: AppSheet, tab?: string) => {
@@ -123,12 +130,22 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
     const applyLink = (c: Codec, loc: AppLocation, full: boolean) => {
       const got = unpackOr(c, loc.link);
       const next = got === 'newer' ? NONE : got;
-      if (full) setLinks(prev => ({ incoming: loc.link?.kind === 'project' ? next.incoming : prev.incoming, owner: next.owner, shared: next.shared, locked: next.locked && prev.locked?.data === next.locked.data ? prev.locked : next.locked }));
+      if (full) setLinks(prev => ({ incoming: loc.link?.kind === 'project' ? next.incoming : prev.incoming, owner: next.owner, shared: next.shared, locked: next.locked && prev.locked?.data === next.locked.data ? prev.locked : next.locked, approval: next.approval }));
       if (!loc.link || opened(next)) return;
       toastBad(got === 'newer' ? NEWER_LINK_TEXT : BROKEN_LINK_TEXT);
       clearLocation();
     };
     const handle = (loc: AppLocation, full: boolean) => {
+      if (loc.link?.kind === 'approval') {
+        const approval = approvalOf(loc.link);
+        if (approval) {
+          if (full) setLinks(prev => ({ ...NONE, incoming: prev.incoming, approval }));
+          return;
+        }
+        toastBad(BROKEN_LINK_TEXT);
+        clearLocation();
+        return;
+      }
       const c = getCodec();
       if (c) {
         applyLink(c, loc, full);
@@ -164,7 +181,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   }, []);
   const ownerToIncoming = useCallback(() => {
     clearLocation();
-    setLinks(prev => ({ incoming: prev.owner, owner: null, shared: null, locked: null }));
+    setLinks(prev => ({ ...NONE, incoming: prev.owner }));
   }, []);
   const locked = links.locked;
   const unlock = useCallback(async (password: string): Promise<UnlockResult> => {
@@ -189,10 +206,14 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
     setLinks(prev => (locked.kind === 'owner' ? { ...prev, owner: found, locked: null } : { ...prev, incoming: found, locked: null }));
     return 'ok';
   }, [locked]);
+  const dropApproval = useCallback(() => {
+    setLinks(prev => ({ ...prev, approval: null }));
+    clearLocation();
+  }, []);
   const dropLocked = useCallback(() => {
     setLinks(prev => ({ ...prev, locked: null }));
     clearLocation();
   }, []);
 
-  return { sheet, nav, setSheet, pushSheet, openSheet, tabOf, setTab, resetTabs, ...links, unlock, dropLocked, dropIncoming, closeShared, ownerToIncoming };
+  return { sheet, nav, setSheet, pushSheet, openSheet, tabOf, setTab, resetTabs, ...links, unlock, dropLocked, dropIncoming, closeShared, ownerToIncoming, dropApproval };
 }

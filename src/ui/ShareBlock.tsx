@@ -48,7 +48,7 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
     Object.entries(lib.prices).forEach(([n, v]) => {
       if (names.has(n)) prices[n] = v;
     });
-    return estimateUrl({ p, prices, labor: lib.labor, company: lib.brand.company, contacts: lib.brand.contacts, at, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
+    return estimateUrl({ p, prices, labor: lib.labor, company: lib.brand.company, contacts: lib.brand.contacts, at, ref: p.id, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {

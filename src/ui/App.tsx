@@ -15,7 +15,10 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, WorkSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import type { Approval } from '../core/deal';
+import type { Project } from '../core/types';
+import { TIERS } from '../core/tiers';
 import { Hold, useStable } from './hold';
 import { oldStarted, oldVerdict } from '../core/oldwire';
 import { progress } from '../core/checklist';
@@ -120,6 +123,14 @@ export function App() {
       toastOk('Проект добавлен: ' + name);
     }
     loc.dropIncoming();
+  };
+
+  const applyApproval = (pr: Project, ap: Approval) => {
+    if (pr.id !== state.cur) dispatch({ t: 'openProject', id: pr.id });
+    dispatch({ t: 'deal', deal: { tier: ap.tier, drop: ap.drop, total: ap.total, at: ap.at } });
+    toastOk('Смета согласована: вариант «' + (TIERS.find(x => x.id === ap.tier)?.title ?? '') + '»');
+    loc.dropApproval();
+    openSheet(APP_SHEET.REPORT, 'estimate');
   };
 
   const closeSheet = useCallback(() => setSheet(null), [setSheet]);
@@ -422,6 +433,7 @@ export function App() {
         {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
+        {loc.approval && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} list={state.list} onApply={applyApproval} onClose={loc.dropApproval} /></Suspense>}
         <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} chapter={tour.tourChapter} mode={tour.tourMode} />}</Hold>
       </div>
       <Hold open={printing}>{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>

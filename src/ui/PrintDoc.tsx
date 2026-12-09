@@ -3,6 +3,7 @@ import type { Calc, Project } from '../core/types';
 import { dfmt, fmt, fs, plural, pn, ymd } from '../core/format';
 import { ROWLEN, STATUS } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
+import { dropSet } from '../core/deal';
 import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { useLib } from '../store/LibContext';
 import { cableName, inCableName, inOf, protMode, protName, spdType } from '../core/protection';
@@ -341,9 +342,10 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
   const { lib } = useLib();
   const b = lib.brand;
   const x = actsOf(p.acts);
-  const le = laborEstimate(a, p.work, lib.labor);
+  const skip = dropSet(p.deal);
+  const le = laborEstimate(a, p.work, lib.labor, skip);
   const works = le.rows.filter(r => r.qty > 0);
-  const est = estimate(buildSpec(a), lib.prices);
+  const est = estimate(buildSpec(a), lib.prices, skip);
   const priced = le.priced;
   const mats = Object.keys(lib.prices).length > 0 ? est.total : 0;
   const total = grandTotal(mats, le.total);
@@ -452,9 +454,10 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const c = a.c;
   const three = c.supply === 3;
   const { lib } = useLib();
-  const est = estimate(buildSpec(a), lib.prices);
+  const skip = dropSet(p.deal);
+  const est = estimate(buildSpec(a), lib.prices, skip);
   const priced = Object.keys(lib.prices).length > 0;
-  const le = laborEstimate(a, p.work, lib.labor);
+  const le = laborEstimate(a, p.work, lib.labor, skip);
   const works = le.rows.filter(r => r.qty > 0 && r.price !== null);
   const now = dfmt(useNow());
   return (
@@ -539,7 +542,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
           <tr><th>Позиция</th><th className="r">Количество</th><th>Примечание</th>{priced && <th className="r">Цена, BYN</th>}{priced && <th className="r">Сумма, BYN</th>}</tr>
         </thead>
         <tbody>
-          {est.rows.map(({ item, price, sum }, i) => (
+          {est.rows.filter(r => !r.off).map(({ item, price, sum }, i) => (
             <tr key={i}>
               <td>{item.name}</td>
               <td className="r">{item.qty}</td>
