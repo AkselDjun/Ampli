@@ -317,7 +317,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
           <span className="tour-badge" aria-hidden="true"><IconDone /></span>
           <h2 id="tour-title">{fresh ? 'Теперь вы знаете всё новое' : 'Готово, основное вы знаете'}</h2>
-          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: шестерёнка в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Отчёт». ' : '') + 'Создайте свой объект: отметьте комнаты, и Ampli соберёт группы. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
+          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: шестерёнка в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Отчёт». ' : '') + 'Создайте свой объект по фото планировки или по шаблону. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
           <ul className="tour-hints">
             <li><kbd className="tour-i"><IconGear /></kbd><span>в шапке, затем «Обучение»: пройти его заново</span></li>
             <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>
