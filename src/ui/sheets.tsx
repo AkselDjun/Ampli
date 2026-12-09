@@ -29,6 +29,7 @@ import { APP_VERSION, normsEdition } from '../core/version';
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
+import { RECHECK_SOON_DAYS, dueProjects, recheckLabel, recheckState } from '../core/recheck';
 
 export function NetSheet({
   open, onClose, p, dispatch, onOld, oldLabel
@@ -148,6 +149,7 @@ export function ProjectsSheet({
   const { dispatch: libDispatch } = useLib();
   const [tab, setTab] = useState(open && start === 'share' ? 'share' : 'main');
   const [find, setFind] = useState('');
+  const [onlyDue, setOnlyDue] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [last, setLast] = useState(lastBackup);
   const [wasOpen, setWasOpen] = useState(open);
@@ -267,7 +269,11 @@ export function ProjectsSheet({
   };
   const n = state.list.length;
   const q = find.trim().toLowerCase();
-  const shown = q ? state.list.filter(x => [x.name, x.address, x.client].some(v => (v || '').toLowerCase().includes(q))) : state.list;
+  const now = Date.now();
+  const due = dueProjects(state.list, now);
+  const dueOn = onlyDue && due.length > 0;
+  const base = dueOn ? due : state.list;
+  const shown = q ? base.filter(x => [x.name, x.address, x.client].some(v => (v || '').toLowerCase().includes(q))) : base;
   return (
     <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="panel" side="left" footer={tab === 'main' ? (
       <>
@@ -280,6 +286,12 @@ export function ProjectsSheet({
         <h3 className="sec-t">Все проекты</h3>
         <span className="muted">{n}</span>
       </div>
+      {due.length > 0 && (
+        <div className="pj-due">
+          <button type="button" className={'chip' + (dueOn ? ' custom' : '')} aria-pressed={dueOn} onClick={() => setOnlyDue(!dueOn)}>Пора проверить · {due.length}</button>
+          {dueOn && <span className="muted">Проекты, где плановая проверка в ближайшие {RECHECK_SOON_DAYS} дней или уже прошла</span>}
+        </div>
+      )}
       {n > PJ_FIND_FROM && (
         <div className="pj-find">
           <IconSearch />
@@ -294,6 +306,7 @@ export function ProjectsSheet({
               <button className="pj-open" type="button" aria-current={cur ? 'true' : undefined} onClick={() => { dispatch({ t: 'openProject', id: x.id }); onClose(); if (!cur) toastOk('Открыт проект: ' + (x.name || 'Без названия')); }}>
                 <span className="pj-name">{x.name || 'Без названия'}</span>
                 <span className="pj-sub">{cur ? 'Открыт · ' : ''}{x.lines.length} {plural(x.lines.length, ['группа', 'группы', 'групп'])} · {dfmt(x.updated)}</span>
+                {!x.sample && recheckState(x, now) !== 'none' && recheckState(x, now) !== 'later' && <span className={'pj-re' + (recheckState(x, now) === 'due' ? ' due' : '')}>{recheckLabel(x, now)}</span>}
               </button>
               <IconButton className="pj-act" label="Копировать" tip="Копировать проект" onClick={() => { dispatch({ t: 'dupProject', id: x.id }); note('Копия создана'); }}><IconCopy /></IconButton>
               <PjDelete onRun={() => { dispatch({ t: 'delProject', id: x.id }); toastOk('Проект удалён: ' + (x.name || 'Без названия')); }} />

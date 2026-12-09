@@ -72,6 +72,9 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .pj.cur .pj-open{border-color:var(--accent);background:var(--accent-soft)}
 .pj-name{font-weight:700;font-size:var(--t-base);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pj-sub{font-size:var(--t-xs);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-re{justify-self:start;padding:var(--s-0-5) var(--s-2);border-radius:var(--r-pill);background:var(--warn-soft);color:var(--ink);font-size:var(--t-xs);font-weight:600}
+.pj-re.due{background:var(--bad-soft)}
+.pj-due{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin:0 0 var(--s-2)}
 .pj-act{width:40px;height:40px}
 .pj-act:last-child:hover{color:var(--bad)}
 .pj-del{flex:none}
