@@ -8,12 +8,21 @@ import { Button } from './kit';
 import { ownerUrl } from '../core/share';
 import { qrFits } from '../core/qr';
 import { Qr } from './Qr';
+import { PassFind } from './PassFind';
+import { recheckDate, recheckIcs } from '../core/recheck';
+import { ruDate } from '../core/acts';
+import { download } from './download';
 
-export function PassportBody({ p, a, qr }: { p: Project; a: Calc; qr?: string }) {
+export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: string; find?: boolean }) {
   const now = useNow();
   const rows = passportRows(a);
   const inp = passportInput(a);
   const anyRcd = rows.some(r => r.rcd);
+  const re = recheckDate(p);
+  const ics = () => {
+    const t = recheckIcs(p, Date.now());
+    if (t) download('proverka-shchitka.ics', t, 'text/calendar;charset=utf-8');
+  };
   return (
     <div className="pp">
       <h1>Паспорт электрощита</h1>
@@ -27,10 +36,11 @@ export function PassportBody({ p, a, qr }: { p: Project; a: Calc; qr?: string })
         <b>{inp.text}</b>
         <span>Расчётная мощность квартиры {fmt(inp.pKw, 1)} кВт из выделенных {fmt(inp.allocKw, 1)} кВт</span>
       </div>
+      {find && rows.length > 0 && <PassFind a={a} />}
       <h2>Что на каком автомате</h2>
       <div className="pp-list">
         {rows.map(r => (
-          <section className="pp-card" key={r.no}>
+          <section className="pp-card" key={r.no} id={'pp-g' + r.no.slice(1)} tabIndex={-1}>
             <header>
               <span className="pp-no">{r.no}</span>
               <b>{r.name}</b>
@@ -48,10 +58,22 @@ export function PassportBody({ p, a, qr }: { p: Project; a: Calc; qr?: string })
         {TRIP_STEPS.map(s => <li key={s}>{s}</li>)}
       </ol>
       {anyRcd && <p className="pp-note">{TEST_NOTE}</p>}
+      {re && (
+        <div className="pp-re">
+          <span>Плановая проверка щитка: <b>{ruDate(re)}</b>. Проверяют затяжку клемм, УЗО, изоляцию и петлю фаза-нуль.</span>
+          {find && <Button size="sm" onClick={ics}>Добавить в календарь</Button>}
+        </div>
+      )}
       {qr && qrFits(qr) && (
         <div className="pp-qr">
           <Qr text={qr} label="QR-код паспорта" />
           <span>Наведите камеру телефона, чтобы открыть этот паспорт на экране.</span>
+        </div>
+      )}
+      {(p.signs?.master || p.signs?.client) && (
+        <div className="pp-signs">
+          {p.signs?.master && <div><span>Щиток смонтировал{p.author ? ', ' + p.author : ''}</span><img className="sig-img" src={p.signs.master} alt="Подпись исполнителя" /></div>}
+          {p.signs?.client && <div><span>Паспорт получил{p.client ? ', ' + p.client : ''}</span><img className="sig-img" src={p.signs.client} alt="Подпись владельца" /></div>}
         </div>
       )}
       <p className="pp-note">{SCOPE_NOTE}</p>
@@ -68,7 +90,7 @@ export function OwnerView({ project, onAdd }: { project: Project; onAdd: () => v
   const a = useMemo(() => calcAll(project.lines, project.cfg), [project]);
   return (
     <main className="owner">
-      <PassportBody p={project} a={a} />
+      <PassportBody p={project} a={a} find />
       <div className="owner-act">
         <Button variant="ghost" onClick={onAdd}>Открыть проект в Ampli</Button>
       </div>

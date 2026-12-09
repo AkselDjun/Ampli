@@ -4,6 +4,7 @@ import { dfmt, fmt, fs, plural, pn, ymd } from '../core/format';
 import { ROWLEN, STATUS } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
 import { dropSet } from '../core/deal';
+import type { SignRole } from '../core/signs';
 import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { useLib } from '../store/LibContext';
 import { cableName, inCableName, inOf, protMode, protName, spdType } from '../core/protection';
@@ -70,13 +71,14 @@ function BrandHead() {
   );
 }
 
-function SignBlock() {
+function SignBlock({ p }: { p: Project }) {
   const { lib } = useLib();
   const b = lib.brand;
+  const img = p.signs?.master;
   return (
     <div className="pd-sign">
       <span>{b.signer ? b.signer : 'Исполнитель'} ______________________</span>
-      <span>Подпись ______________</span>
+      <span>Подпись {img ? <img className="sig-img" src={img} alt="" /> : '______________'}</span>
     </div>
   );
 }
@@ -137,7 +139,7 @@ function ProtoDoc({ p, a }: { p: Project; a: Calc }) {
       <p className="pd-note">
         Допустимые значения: ток однофазного замыкания не меньше тока мгновенного срабатывания защиты (5×In для кривой B, 10×In для C) при времени отключения 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, п. 4.4.28.5); сопротивление изоляции не менее 0,5 МОм (п. 4.4.26.1, табл. 4.4.46); ток утечки не более трети уставки УЗО (СН 4.04.01-2019, п. 16.3.7); время отключения УЗО при номинальном дифференциальном токе не более значений табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1 (для 30 мА 0,5 с).
       </p>
-      <SignBlock />
+      <SignBlock p={p} />
       <div className="pd-foot">{stamp(dfmt(now))}</div>
     </>
   );
@@ -257,15 +259,18 @@ function ActLine({ label, value, sub }: { label: string; value?: string; sub?: s
   );
 }
 
-function Signs({ who }: { who: [string, string][] }) {
+function Signs({ who, p }: { who: [string, string, SignRole?][]; p: Project }) {
   return (
     <div className="act-sig">
-      {who.map(([role, name], i) => (
-        <div key={i}>
-          <span>{role}</span>
-          <span className="act-sl">{name ? '______________ ' + name : '______________ / ______________'}</span>
-        </div>
-      ))}
+      {who.map(([role, name, r], i) => {
+        const img = r ? p.signs?.[r] : undefined;
+        return (
+          <div key={i}>
+            <span>{role}</span>
+            <span className="act-sl">{img ? <img className="sig-img" src={img} alt="" /> : '______________'}{name ? ' ' + name : img ? '' : ' / ______________'}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -304,7 +309,7 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
         <li>Даты: начала работ {ruDate(x.start) || '«___» ________ 20__ г.'}, окончания работ {ruDate(x.end) || '«___» ________ 20__ г.'}</li>
       </ol>
       <p><b>Решение комиссии.</b> Работы выполнены в соответствии с проектной документацией, требованиями ТКП 339-2022 и СН 4.04.01-2019 и отвечают требованиям их приёмки. Разрешается производство последующих работ по {next}.</p>
-      <Signs who={[['Исполнитель', b.signer || p.author], ['Заказчик', p.client], ['Технический надзор', '']]} />
+      <Signs p={p} who={[['Исполнитель', b.signer || p.author, 'master'], ['Заказчик', p.client, 'client'], ['Технический надзор', '']]} />
       <p className="pd-note">Акт составлен по форме акта освидетельствования скрытых работ СН 1.03.04-2020 «Организация строительного производства». {wallPhotos(p.photos).some(ph => ph.traces?.length) ? 'Приложение: карта скрытой проводки с фото трасс и привязкой к стенам.' : 'Перед заделкой штроб рекомендуется приложить фото трасс с привязкой к стенам.'}</p>
     </>
   );
@@ -385,7 +390,7 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
       <p>Работы выполнены в полном объёме{priced ? ' на сумму ' + fmt(mats > 0 ? total : le.total, 2) + ' BYN' : ''}. Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
       {x.warranty > 0 && <p>Гарантийный срок на выполненные работы: {warrantyText(x.warranty)} с даты подписания акта. Гарантия не распространяется на повреждения, вызванные вмешательством третьих лиц и нарушением правил эксплуатации.</p>}
       <p>Заказчику переданы: однолинейная схема щитка, протокол замеров, паспорт щитка с назначением автоматов.</p>
-      <Signs who={[['Работы сдал, исполнитель', b.signer || p.author], ['Работы принял, заказчик', p.client]]} />
+      <Signs p={p} who={[['Работы сдал, исполнитель', b.signer || p.author, 'master'], ['Работы принял, заказчик', p.client, 'client']]} />
     </>
   );
 }
@@ -440,7 +445,7 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
         </>
       )}
       <p className="pd-note">Заключение составлено по результатам визуального осмотра и замеров, указанных выше. Скрытые участки проводки не вскрывались. Пункты с пометкой «по практике монтажа» не следуют из прямой нормы.</p>
-      <SignBlock />
+      <SignBlock p={p} />
     </>
   );
 }
@@ -588,7 +593,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
       </p>
       <h2>Допущения и источники</h2>
       <Assumptions list={assumptionsOf(p)} />
-      <SignBlock />
+      <SignBlock p={p} />
       <div className="pd-foot">{stamp(now)}</div>
     </div>
   );

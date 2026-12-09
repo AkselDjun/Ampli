@@ -41,6 +41,11 @@
   .printdoc .pp-card,.printdoc .pp-in{background:var(--print-paper);border-color:var(--print-line)}
   .printdoc .pp-sub,.printdoc .pp-meta span,.printdoc .pp-in span,.printdoc .pp-where,.printdoc .pp-note,.printdoc .pp-qr span,.printdoc .pp-prot{color:var(--print-ink-3)}
   .printdoc .pp-warn{color:var(--print-ink);font-weight:600}
+  .printdoc .sig-img{display:inline-block;height:12mm;width:auto;vertical-align:bottom;background:none;padding:0;border:0}
+  .printdoc .pp-re{background:var(--print-paper);border-color:var(--print-line);color:var(--print-ink)}
+  .printdoc .pp-signs{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);margin:var(--s-3) 0}
+  .printdoc .pp-signs div{display:grid;gap:var(--s-1);font-size:11px}
+  .printdoc .pp-find{display:none}
   .printdoc .pp h1{font-size:20px}
   .printdoc .pp-card p,.printdoc .pp-steps{font-size:11px}
 
