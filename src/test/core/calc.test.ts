@@ -256,8 +256,9 @@ describe('calcAll', () => {
     expect(a.devs[0].mod).toBe(2);
     expect(a.devs[1].kind).toBe('uzo');
     expect(a.uzos.map(u => u.zone)).toEqual(['Комнаты', 'Кухня', 'Ванная']);
-    expect(a.uzos.map(u => u.In)).toEqual([32, 63, 32]);
-    expect(a.uzos.map(u => u.typeA)).toEqual([true, true, true]);
+    expect(a.uzos.map(u => u.In)).toEqual([25, 40, 32]);
+    expect(a.uzos.map(u => u.typeA)).toEqual([false, true, true]);
+    expect(a.rows.filter(x => x.r.rcbo).map(x => x.l.name)).toEqual(['Варочная панель', 'Кондиционер']);
     expect(a.uzos[2].ma).toBe(10);
     expect(a.inStep).toBeGreaterThan(0);
     expect(a.hint3).toBe(false);

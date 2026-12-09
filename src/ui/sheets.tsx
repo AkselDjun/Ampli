@@ -134,7 +134,7 @@ function PjDelete({ onRun }: { onRun: () => void }) {
 }
 
 export function ProjectsSheet({
-  open, onClose, start = 'main', state, p, dispatch, onLib, onNew, onBlank, onSample
+  open, onClose, start = 'main', state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample
 }: {
   open: boolean;
   onClose: () => void;
@@ -145,6 +145,7 @@ export function ProjectsSheet({
   onLib: () => void;
   onBlank: () => void;
   onSample: () => void;
+  onHouseSample: () => void;
   onNew: () => void;
 }) {
   const { dispatch: libDispatch } = useLib();
@@ -324,11 +325,15 @@ export function ProjectsSheet({
         <Field id="mAuthor" label="Исполнитель"><input id="mAuthor" type="text" autoComplete="off" maxLength={80} value={p.author} onChange={e => dispatch({ t: 'meta', field: 'author', value: e.target.value })} /></Field>
       </div>
       <details className="bd-help pj-more">
-        <summary>Шаблон и замена групп<small>Сохранить как шаблон, загрузить пример, начать с нуля</small></summary>
+        <summary>Шаблон и примеры<small>Сохранить как шаблон, открыть пример, начать с нуля</small></summary>
         <div className="pj-more-b">
           <div className="data-row">
             <Button onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
             <Tip label="Что такое шаблон">Группы и параметры этого проекта станут заготовкой для новых проектов. Шаблоны лежат в «Моих данных».</Tip>
+          </div>
+          <div className="data-row">
+            <Button onClick={() => { onHouseSample(); onClose(); }}>Открыть пример частного дома</Button>
+            <Tip label="Что в примере дома">Отдельный проект на этапе приёмки: три фазы, УЗО и дифавтоматы, реле приоритета, зарядка электромобиля, замеры, акты и согласованная смета. Текущий проект не меняется.</Tip>
           </div>
           <div className="pj-reset">
             <span className="muted">Заменить группы и параметры сети этого проекта</span>

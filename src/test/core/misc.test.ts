@@ -231,7 +231,7 @@ describe('compare', () => {
     expect(rows.length).toBe(7);
     expect(rows.every(r => r.worse === null)).toBe(true);
     expect(rows[0].now).toMatch(/кВт$/);
-    expect(rows[2].now).toBe('2P C32');
+    expect(rows[2].now).toBe('2P C25');
     expect(rows[3].now).toBe('однофазный');
     expect(rows[6].now).toMatch(/ %$/);
   });

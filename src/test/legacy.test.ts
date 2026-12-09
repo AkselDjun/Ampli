@@ -27,8 +27,8 @@ describe('sample apartment', () => {
     expect(c3.phases).not.toBeNull();
   });
   it('templates respect electric stove flag', () => {
-    expect(tplLines('k1', false).some(l => l.name === 'Плита и духовка')).toBe(false);
-    expect(tplLines('k1', true).some(l => l.name === 'Плита и духовка')).toBe(true);
+    expect(tplLines('k1', false).some(l => l.name === 'Варочная панель')).toBe(false);
+    expect(tplLines('k1', true).some(l => l.name === 'Варочная панель')).toBe(true);
   });
 });
 

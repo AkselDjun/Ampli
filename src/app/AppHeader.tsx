@@ -6,7 +6,7 @@ import { Button } from '../ui/kit';
 import { StageBar } from '../ui/parts';
 import { useTheme } from '../ui/theme';
 import { initials, whenLabel } from '../core/recent';
-import { stageOf } from '../core/stage';
+import { showsStage, stageOf } from '../core/stage';
 import { netLine } from '../core/netline';
 import { navMenus } from './navLoad';
 import type { AppHeaderProps } from './types';
@@ -19,7 +19,7 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
   const [theme, setTheme] = useTheme();
   const dark = theme === 'dark' || (theme === 'auto' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const stage = stageOf(p);
-  const staged = !p.sample && p.lines.length > 0;
+  const staged = showsStage(p) && p.lines.length > 0;
   const net = netLine(calc.c);
   return (
     <header className="appbar">

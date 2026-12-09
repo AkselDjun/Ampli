@@ -25,7 +25,7 @@ import { progress } from '../core/checklist';
 import { IncomingSheet } from './IncomingSheet';
 import { hotkeyOf, stepIn } from '../core/hotkeys';
 import { LockedLinkSheet } from './LockedLinkSheet';
-import { uniqName } from '../core/project';
+import { HOUSE_SAMPLE_NAME, uniqName } from '../core/project';
 import { SENT_STAGE, STAGES, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
@@ -243,6 +243,17 @@ export function App() {
       dispatch({ t: 'meta', field: 'name', value: name });
     });
   });
+  const onHouseSample = useStable(() => {
+    const have = state.list.find(x => x.sample && x.name === HOUSE_SAMPLE_NAME);
+    if (have) {
+      dispatch({ t: 'openProject', id: have.id });
+      return;
+    }
+    void import('../core/houseSample').then(m => {
+      dispatch({ t: 'importProjects', projects: [m.houseSample()] });
+      toastOk('Открыт пример частного дома');
+    });
+  });
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? setSheet(APP_SHEET.NETWORK) : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
   const closePalette = useCallback(() => setPal(false), []);
   const tour = useTour({
@@ -282,7 +293,7 @@ export function App() {
     shop: () => setSheet(APP_SHEET.SHOP)
   }), [switchProject, projectsAt, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak]);
   const { tourOpen, sheetNav } = tour;
-  const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint });
+  const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint, onHouseSample });
   const tab = (v: AppView) => {
     setView(v);
     window.scrollTo(0, 0);
@@ -372,6 +383,7 @@ export function App() {
             onNew={openNew}
             onBlank={onBlank}
             onSample={onSample}
+            onHouseSample={onHouseSample}
           />
           <div className="main-col">
             {beside || view === APP_VIEW.EDITOR ? (
@@ -417,7 +429,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
-        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} start={projStart} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} /></Hold>
+        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} start={projStart} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} /></Hold>
         <Hold open={sheet === APP_SHEET.NEW_PROJECT}><NewProjectSheet open={sheet === APP_SHEET.NEW_PROJECT} onClose={closeSheet} count={state.list.length} dispatch={dispatch} onPlan={newToPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>

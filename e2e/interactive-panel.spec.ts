@@ -26,7 +26,7 @@ for (const theme of ['light', 'dark'] as const) {
     const uzo = pane.getByRole('button', { name: /УЗО .*: Комнаты\./ });
     await uzo.click();
     await expect(uzo).toHaveAttribute('aria-pressed', 'true');
-    await expect(pane.getByText(/^Без питания 4 группы/)).toBeVisible();
+    await expect(pane.getByText(/^Без питания 3 группы/)).toBeVisible();
     await expect(pane.getByText('Помещения: Комнаты.')).toBeVisible();
     await expect(pane.getByText(/Кухня|Ванная/).filter({ hasText: 'Помещения' })).toHaveCount(0);
     await pane.getByRole('button', { name: /Вводной автомат/ }).click();
@@ -42,7 +42,7 @@ test('наведение на УЗО показывает его группы и
   test.skip(isMobile, 'наведение только на компьютере');
   const pane = await openPanel(page);
   await pane.getByRole('button', { name: /УЗО .*: Кухня\./ }).hover();
-  await expect(page.getByText(/^При срабатывании отключит 6 групп$/)).toBeVisible();
+  await expect(page.getByText(/^При срабатывании отключит 5 групп$/)).toBeVisible();
   await expect(page.getByText('Нагрузка', { exact: true }).filter({ visible: true })).toBeVisible();
 });
 

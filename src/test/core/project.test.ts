@@ -105,9 +105,9 @@ describe('templates', () => {
     (['studio', 'k1', 'k3', 'house'] as TplKey[]).forEach(k => {
       const e = tplLines(k, true);
       const g = tplLines(k, false);
-      expect(e.length).toBe(g.length + 1);
-      expect(e.some(l => l.name === 'Плита и духовка')).toBe(true);
-      expect(g.some(l => l.name === 'Плита и духовка')).toBe(false);
+      expect(e.length).toBeGreaterThan(g.length);
+      expect(e.some(l => /^(Варочная панель|Электроплита)$/.test(l.name))).toBe(true);
+      expect(g.some(l => /^(Варочная панель|Электроплита)$/.test(l.name))).toBe(false);
       expect(contentFor(k, true).sample).toBe(false);
       expect(TPL_NAME[k as 'studio']).toBeTruthy();
     });

@@ -27,7 +27,7 @@ describe('group editor order', () => {
   it('puts frequent fields first and rare sections last', () => {
     wide(true);
     render(<App />);
-    const ed = open('Варочная');
+    const ed = open('Духовой');
     const res = ed.querySelector('.ed-res') as Element;
     const type = label(ed, 'Тип');
     const len = label(ed, 'Длина до распредкоробки, м');

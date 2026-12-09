@@ -38,7 +38,7 @@ describe('номинал УЗО по току нагрузки групп', () =
   });
 
   it('не берёт УЗО больше вводного автомата, если ток групп выше ввода', () => {
-    const a = calcAll(sample().lines, cfg({ ko: 0.35 }));
+    const a = calcAll(sample().lines.map(l => ({ ...l, prot: undefined })), cfg({ ko: 0.35 }));
     const kitchen = a.uzos.find(u => u.zone === 'Кухня');
     expect(kitchen?.load).toBeGreaterThan(a.inIn as number);
     expect(kitchen?.In).toBe(RCD_STD.find(x => x >= (a.inIn as number)));
