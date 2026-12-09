@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone layout only');
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '2');
+    localStorage.setItem('ampli-onboarding-fresh', '3');
   });
 });
 

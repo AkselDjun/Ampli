@@ -307,7 +307,7 @@ describe('what is new for those who already know Ampli', () => {
   const openFresh = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'Настройки и обучение, есть новое' }));
     const item = screen.getByRole('menuitem', { name: /^Что нового/ });
-    expect(item).toHaveTextContent(/Частный дом.*мощность.*карта проводки.*трёх вариантах/);
+    expect(item).toHaveTextContent(/планировке.*реконструкция.*щиток.*подписи.*согласование сметы/);
     await user.click(item);
   };
   const veteran = () => {

@@ -5,7 +5,7 @@ test.use({ viewport: { width: 820, height: 1180 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '2');
+    localStorage.setItem('ampli-onboarding-fresh', '3');
   });
 });
 

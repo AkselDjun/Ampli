@@ -160,7 +160,7 @@ describe('onboarding progress', () => {
 
 describe('what is new in the tour', () => {
   it('covers every feature added after the first tour', () => {
-    expect(FRESH.map(s => s.id)).toEqual(['editor', 'network', 'fit', 'wiring', 'tiers']);
+    expect(FRESH.map(s => s.id)).toEqual(['editor', 'network', 'rooms', 'panel', 'work', 'tiers']);
     expect(minutesFor(FRESH.length)).toBe(1);
   });
 
@@ -171,7 +171,7 @@ describe('what is new in the tour', () => {
   it('shows only chapters that have new steps', () => {
     const p = chapterProgress(ONBOARDING_CHAPTERS, FRESH, 0);
     expect(p.map(c => c.id)).toEqual([TOUR_CHAPTER.DESIGN, TOUR_CHAPTER.BUILD, TOUR_CHAPTER.HANDOVER]);
-    expect(p.map(c => c.total)).toEqual([3, 1, 1]);
+    expect(p.map(c => c.total)).toEqual([3, 2, 1]);
     expect(chapterProgress(ONBOARDING_CHAPTERS, [byId('wiring')], 0).map(c => c.id)).toEqual([TOUR_CHAPTER.BUILD]);
     expect(chapterProgress(ONBOARDING_CHAPTERS, [], 0)).toEqual([]);
   });
@@ -185,6 +185,17 @@ describe('what is new in the tour', () => {
     expect(byId('wiring').scene).toBe(TOUR_SCENE.WIRING);
     expect(byId('tiers').text).toMatch(/Базовый.*Надёжный.*Максимум/);
     expect(byId('tiers').scene).toBe(TOUR_SCENE.ESTIMATE);
+  });
+
+  it('tells about the plan photo, reconstruction, panel, document check and client approval', () => {
+    expect(byId('rooms').text).toMatch(/планировки/);
+    expect(byId('network').text).toMatch(/реконструкции/);
+    expect(byId('fit').text).toMatch(/зарядку электромобиля/);
+    expect(byId('editor').tip).toMatch(/«Аппарате».*«Дополнительно»/);
+    expect(byId('panel').text).toMatch(/что отключится/);
+    expect(byId('work').text).toMatch(/не заполнено.*распишется/);
+    expect(byId('work').tip).toMatch(/ленточного принтера.*повторная проверка/);
+    expect(byId('tiers').text).toMatch(/«По выбору клиента».*запишете в проект/);
   });
 
   it('keeps the new steps in the chapters where the features live', () => {

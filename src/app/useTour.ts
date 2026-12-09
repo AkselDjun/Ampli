@@ -12,7 +12,7 @@ import { sheetForTourScene } from './navigation';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppSheet, AppView, SheetId, SheetNav } from './types';
 
-export const FRESH_HINT = 'Частный дом, укладка в мощность, карта проводки, смета в трёх вариантах';
+export const FRESH_HINT = 'Черновик по планировке, реконструкция, живой щиток, подписи и согласование сметы';
 
 const SCENE_TAB: Partial<Record<TourScene, string>> = {
   [TOUR_SCENE.REPORT]: 'groups',
