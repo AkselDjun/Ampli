@@ -93,3 +93,4 @@ export const Qr = part(() => import('./Qr').then(m => m.Qr));
 export const SumBox = part(() => import('./Overview').then(m => m.SumBox));
 export const ChecksBox = part(() => import('./Overview').then(m => m.ChecksBox));
 export const HomeSum = part(() => import('./Overview').then(m => m.HomeSum));
+export const ApprovalSheet = part(() => import('./ApprovalSheet').then(m => m.ApprovalSheet));

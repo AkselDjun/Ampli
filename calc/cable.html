@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Сечение кабеля и автомат по мощности по нормам РБ · Ampli</title>
+<meta name="description" content="Калькулятор сечения кабеля и автомата по мощности по нормам Беларуси: ток группы, номинал автомата, сечение медного кабеля и потеря напряжения по ТКП 339-2022 и СН 4.04.01-2019.">
+<link rel="canonical" href="https://akseldjun.github.io/Ampli/calc/cable.html">
+<meta property="og:title" content="Сечение кабеля и автомат по мощности по нормам РБ · Ampli">
+<meta property="og:description" content="Калькулятор сечения кабеля и автомата по мощности по нормам Беларуси: ток группы, номинал автомата, сечение медного кабеля и потеря напряжения по ТКП 339-2022 и СН 4.04.01-2019.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_BY">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('ampli-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-calc="cable">
+<header class="cp-top"><a class="cp-logo" href="../">Ampli</a><a href="./">Все калькуляторы</a></header>
+<main class="cp">
+<nav class="cp-crumbs" aria-label="Навигация"><a href="./">Калькуляторы</a> / <span>Сечение кабеля и автомат по мощности</span></nav>
+<h1>Сечение кабеля и автомат по мощности</h1>
+<p class="cp-lead">Ток группы, номинал автомата, сечение медного кабеля и потеря напряжения для квартиры или дома.</p>
+<div id="calc-app"><noscript><p>Для расчёта включите JavaScript в браузере.</p></noscript></div>
+<section class="cp-how">
+<h2>Как считается</h2>
+<p>Ток группы считается по мощности приборов и cos φ: I = P / (230 · cos φ) для одной фазы и I = P / (√3 · 400 · cos φ) для трёх.</p>
+<p>Автомат берётся из стандартного ряда не меньше тока группы. Для розеток не меньше 16 А, для освещения не меньше 10 А.</p>
+<p>Сечение подбирается так, чтобы допустимый ток кабеля был не меньше номинала автомата: Iрасч ≤ In ≤ Iдоп. Допустимые токи по таблицам 1.3.4 и 1.3.6 ПУЭ, на которые ссылается ТКП 339-2022: открытая прокладка по 1.3.6, скрытая по меньшему из двух таблиц.</p>
+<p>Потеря напряжения до самой дальней точки не больше 3 % для освещения и 5 % для остальных групп (СН 4.04.01-2019, п. 9.14). Если не укладывается, сечение увеличивается.</p>
+<p class="cp-note">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
+</section>
+<section class="cp-more">
+<h2>Другие калькуляторы</h2>
+<ul>
+<li><a href="./cable.html">Сечение кабеля и автомат по мощности</a></li>
+<li><a href="./drop.html">Потеря напряжения в кабеле</a></li>
+<li><a href="./loop.html">Петля фаза-нуль и ток короткого замыкания</a></li>
+<li><a href="./power.html">Ток по мощности и мощность по току</a></li>
+<li><a href="./leak.html">Ток утечки на УЗО</a></li>
+</ul>
+<p><a href="../">Рассчитать весь щиток квартиры или дома в Ampli</a></p>
+</section>
+</main>
+<script type="module" src="/src/calc/main.tsx"></script>
+</body>
+</html>

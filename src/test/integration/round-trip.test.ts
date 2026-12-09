@@ -11,7 +11,7 @@ import { LABOR, MARKUP, PRICES, documents } from './docs';
 
 const fileText = (p: Project): string => JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: NORMS_EDITION, ...p }, null, 2);
 const shared = (p: Project) => withoutIds({ ...p, photos: [] });
-const linked = (p: Project) => withoutIds({ ...p, photos: [], stage: undefined, sent: undefined, lines: p.lines.map(l => ({ ...l, notes: undefined })) });
+const linked = (p: Project) => withoutIds({ ...p, photos: [], stage: undefined, sent: undefined, deal: undefined, signs: undefined, lines: p.lines.map(l => ({ ...l, notes: undefined })) });
 const kept = (p: Project) => ({ id: p.id, lines: p.lines.map(l => l.id), photos: p.photos, content: withoutIds(p) });
 
 describe('a project with every feature keeps its calculation and documents', () => {
@@ -64,7 +64,7 @@ describe('a project with every feature keeps its calculation and documents', () 
     await restorePhotos(data);
     for (const [id, text] of Object.entries(PHOTO_BYTES)) expect(await (await getPhoto(id))?.text()).toBe(text);
     const q = list[0];
-    expect(q.photos?.map(ph => q.lines.findIndex(l => l.id === ph.line))).toEqual([0, 2]);
+    expect(q.photos?.map(ph => q.lines.findIndex(l => l.id === ph.line))).toEqual([0, 2, -1]);
     expect(documents(q)).toEqual(docs);
   });
 });

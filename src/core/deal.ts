@@ -1,0 +1,82 @@
+import type { Cfg } from './types';
+
+export type DealTier = 'base' | 'safe' | 'max';
+
+export interface Deal {
+  tier: DealTier;
+  drop: string[];
+  total: number;
+  at: number;
+}
+
+export interface Approval extends Deal {
+  ref: string;
+  name: string;
+}
+
+export const TIER_TITLE: Record<DealTier, string> = { base: 'Базовый', safe: 'Надёжный', max: 'Максимум' };
+
+export const OPT_MAX = 60;
+const NAME_MAX = 120;
+const TOTAL_MAX = 10_000_000;
+
+export const WORK_OPT = 'w:';
+export const workOpt = (key: string): string => WORK_OPT + key;
+
+const TIERS: readonly DealTier[] = ['base', 'safe', 'max'];
+export const isTier = (v: unknown): v is DealTier => typeof v === 'string' && (TIERS as readonly string[]).includes(v);
+
+export function normNames(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    if (typeof x !== 'string') continue;
+    const t = x.trim().slice(0, NAME_MAX);
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= OPT_MAX) break;
+  }
+  return out;
+}
+
+const money = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.min(TOTAL_MAX, Math.round(n * 100) / 100) : 0;
+};
+
+const when = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : NaN;
+  return Number.isFinite(n) && n > 0 && n < 8.64e15 ? n : 0;
+};
+
+export function normDeal(v: unknown): Deal | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  const at = when(o.at);
+  if (!isTier(o.tier) || !at) return undefined;
+  return { tier: o.tier, drop: normNames(o.drop), total: money(o.total), at };
+}
+
+export function normApproval(v: unknown): Approval | null {
+  const d = normDeal(v);
+  if (!d) return null;
+  const o = v as Record<string, unknown>;
+  const ref = typeof o.ref === 'string' ? o.ref.trim().slice(0, 64) : '';
+  if (!ref) return null;
+  return { ...d, ref, name: typeof o.name === 'string' ? o.name.slice(0, 80) : '' };
+}
+
+export const toggleName = (list: string[] | undefined, name: string, on: boolean): string[] => {
+  const cur = list ?? [];
+  return normNames(on ? [...cur, name] : cur.filter(x => x !== name));
+};
+
+export function dropSet(deal: Deal | undefined): Set<string> {
+  return new Set(deal?.drop ?? []);
+}
+
+export function tierCfg(cfg: Cfg, id: DealTier): Cfg {
+  if (id === 'base') return cfg;
+  const safe: Cfg = { ...cfg, vr: 'on', spd: 'on' };
+  if (id === 'safe') return safe;
+  return { ...safe, afdd: cfg.afdd === 'all' ? 'all' : 'sock' };
+}

@@ -35,7 +35,9 @@ export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
     sip: Math.min(500, Math.max(0, pn(c.sip, 0))),
     rz: measOf(c.rz),
     sn2: at >= SN_CH2_AT,
-    uzoSet: normUzoSet(c.uzoSet) ?? {}
+    uzoSet: normUzoSet(c.uzoSet) ?? {},
+    haveBox: c.haveBox === 'on',
+    haveIn: c.haveIn === 'on'
   };
 }
 
@@ -78,6 +80,7 @@ export function demand(apps: Appliance[]): { w: number; va: number } {
 }
 
 export const appBr = (a: Appliance): number => Math.max(0, pn(a.br, 0));
+export const has = (l: Pick<Line, 'have'>, k: 'dev' | 'cab'): boolean => !!l.have?.includes(k);
 export const zoneOf = (l: Line): string => (l.zone ?? '').trim() || NO_ZONE;
 
 export function loopOhm(S: number, len: number): number {

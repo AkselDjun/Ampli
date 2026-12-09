@@ -2,6 +2,7 @@ import type { Calc, LineType } from './types';
 import { fmt, plural, pn } from './format';
 import { floorCalc } from './floor';
 import { cableName } from './protection';
+import { has } from './calc';
 
 export type WorkKey = 'panel' | 'module' | 'chase' | 'cable' | 'socket' | 'switch' | 'light' | 'power' | 'weak' | 'weakCable' | 'floor';
 
@@ -26,6 +27,8 @@ export const WORKS: WorkDef[] = [
   { key: 'weakCable', name: 'Прокладка слаботочного кабеля', unit: 'м', hint: 'UTP, коаксиальный и домофонный кабель без запаса' }
 ];
 
+export const WORK_SKIP = 'w:';
+
 export const WORK_KEYS: WorkKey[] = WORKS.map(w => w.key);
 
 export const isWorkKey = (k: unknown): k is WorkKey => typeof k === 'string' && (WORK_KEYS as string[]).includes(k);
@@ -46,7 +49,7 @@ export function normWork(o: unknown): WorkQty {
 export function autoQty(a: Calc): Record<WorkKey, number> {
   const groups = a.rows.filter(x => !x.r.empty && x.r.In);
   const byCable = new Map<string, number>();
-  groups.forEach(x => byCable.set(cableName(x.r), (byCable.get(cableName(x.r)) ?? 0) + x.r.cable));
+  groups.filter(x => !has(x.l, 'cab')).forEach(x => byCable.set(cableName(x.r), (byCable.get(cableName(x.r)) ?? 0) + x.r.cable));
   const cable = Array.from(byCable.values()).reduce((s, m) => s + Math.ceil(m), 0);
   const weakM = (a.weak?.cables ?? []).reduce((s, c) => s + Math.ceil(c.m), 0);
   const points = (t: LineType): number =>
@@ -55,7 +58,7 @@ export function autoQty(a: Calc): Record<WorkKey, number> {
       .reduce((s, x) => s + x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0), 0);
   const points1 = (x: Calc['rows'][number]): number => x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0);
   return {
-    panel: groups.length ? 1 : 0,
+    panel: groups.length && !a.c.haveBox ? 1 : 0,
     module: groups.length ? a.modSum : 0,
     chase: a.c.method === 'wall' ? cable + weakM : 0,
     cable,
@@ -86,12 +89,12 @@ export interface LaborEstimate {
 
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
-export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPrices): LaborEstimate {
+export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPrices, skip?: ReadonlySet<string>): LaborEstimate {
   const auto = autoQty(a);
   let total = 0;
   const rows = WORKS.map(def => {
     const manual = qty?.[def.key] !== undefined;
-    const q = manual ? (qty?.[def.key] as number) : auto[def.key];
+    const q = skip?.has(WORK_SKIP + def.key) ? 0 : manual ? (qty?.[def.key] as number) : auto[def.key];
     const price = prices[def.key] ?? null;
     const sum = price !== null && q > 0 ? r2(price * q) : null;
     if (sum !== null) total += sum;

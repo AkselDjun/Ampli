@@ -5,7 +5,12 @@ import { grandTotal, laborEstimate } from './labor';
 import type { LaborEstimate, WorkPrices } from './labor';
 import type { Markup } from './links';
 
-export type TierId = 'base' | 'safe' | 'max';
+import { TIER_TITLE, tierCfg } from './deal';
+import type { DealTier } from './deal';
+
+export { tierCfg };
+
+export type TierId = DealTier;
 
 export interface TierDef {
   id: TierId;
@@ -14,9 +19,9 @@ export interface TierDef {
 }
 
 export const TIERS: TierDef[] = [
-  { id: 'base', title: 'Базовый', about: 'Щиток по нормам, ничего лишнего' },
-  { id: 'safe', title: 'Надёжный', about: 'Плюс защита техники от скачков напряжения и грозы' },
-  { id: 'max', title: 'Максимум', about: 'Плюс защита от возгорания проводки' }
+  { id: 'base', title: TIER_TITLE.base, about: 'Щиток по нормам, ничего лишнего' },
+  { id: 'safe', title: TIER_TITLE.safe, about: 'Плюс защита техники от скачков напряжения и грозы' },
+  { id: 'max', title: TIER_TITLE.max, about: 'Плюс защита от возгорания проводки' }
 ];
 
 export const PERKS = {
@@ -25,13 +30,6 @@ export const PERKS = {
   afdd: 'УЗДП на розетках: отключит линию при искрении в проводке, снижает риск пожара',
   brand: 'Аппараты более высокого класса'
 } as const;
-
-export function tierCfg(cfg: Cfg, id: TierId): Cfg {
-  if (id === 'base') return cfg;
-  const safe: Cfg = { ...cfg, vr: 'on', spd: 'on' };
-  if (id === 'safe') return safe;
-  return { ...safe, afdd: cfg.afdd === 'all' ? 'all' : 'sock' };
-}
 
 export function cfgChanges(from: Cfg, to: Cfg): { field: 'vr' | 'spd' | 'afdd'; value: string }[] {
   const out: { field: 'vr' | 'spd' | 'afdd'; value: string }[] = [];
@@ -65,13 +63,13 @@ export function markPrices(prices: Record<string, number>, markup: number): Reco
   return out;
 }
 
-export function tierEstimates(p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup): TierEstimate[] {
+export function tierEstimates(p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup, skip?: ReadonlySet<string>): TierEstimate[] {
   const out: TierEstimate[] = [];
   TIERS.forEach((def, i) => {
     const cfg = tierCfg(p.cfg, def.id);
     const calc = calcAll(p.lines, cfg, p);
-    const est = estimate(buildSpec(calc), markPrices(prices, markup[i]));
-    const le = laborEstimate(calc, p.work, labor);
+    const est = estimate(buildSpec(calc), markPrices(prices, markup[i]), skip);
+    const le = laborEstimate(calc, p.work, labor, skip);
     const materials = est.total;
     const prev = out[out.length - 1];
     const perks: string[] = [];

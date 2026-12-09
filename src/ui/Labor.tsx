@@ -8,10 +8,25 @@ import { useLib } from '../store/LibContext';
 import { Err, Tip, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
 import { DataTable, MoneyInput } from './kit';
+import { dropSet, workOpt } from '../core/deal';
+
+export function OptMark({ name, p, dispatch }: { name: string; p: Project; dispatch: (x: Action) => void }) {
+  const on = !!p.opt?.includes(name);
+  const out = dropSet(p.deal).has(name);
+  return (
+    <span className="opt-m">
+      <label>
+        <input type="checkbox" checked={on} onChange={e => dispatch({ t: 'opt', name, on: e.target.checked })} />
+        <span>По выбору клиента</span>
+      </label>
+      {out && <b className="opt-out">Клиент убрал</b>}
+    </span>
+  );
+}
 
 export function LaborTable({ p, a, dispatch }: { p: Project; a: Calc; dispatch: (x: Action) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
-  const le = laborEstimate(a, p.work, lib.labor);
+  const le = laborEstimate(a, p.work, lib.labor, dropSet(p.deal));
   return (
     <>
       <div className="sec-row">
@@ -20,7 +35,7 @@ export function LaborTable({ p, a, dispatch }: { p: Project; a: Calc; dispatch: 
       <DataTable label="Работы" className="labor" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>}>
         {le.rows.filter(r => r.manual || (r.def.key === 'floor' ? !!a.floor : r.def.key === 'weak' || r.def.key === 'weakCable' ? !!a.weak : true)).map(r => (
           <tr key={r.def.key} className={r.qty > 0 ? '' : 'idle'}>
-            <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}</small></td>
+            <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}</small>{(r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={p} dispatch={dispatch} />}</td>
             <td className="num c-m">
               <span className="lb-q">
                 <input className="price-in" type="text" inputMode="decimal" min={0} step="any" aria-label={'Количество: ' + r.def.name} placeholder={String(r.auto)} value={r.manual ? String(r.qty) : ''} onChange={e => dispatch({ t: 'workQty', key: r.def.key, value: e.target.value })} />
@@ -40,8 +55,9 @@ export function LaborTable({ p, a, dispatch }: { p: Project; a: Calc; dispatch: 
 }
 
 export function totals(a: Calc, p: Project, prices: Record<string, number>, labor: Parameters<typeof laborEstimate>[2]): { materials: number; works: number; total: number; le: LaborEstimate } {
-  const materials = estimate(buildSpec(a), prices).total;
-  const le = laborEstimate(a, p.work, labor);
+  const skip = dropSet(p.deal);
+  const materials = estimate(buildSpec(a), prices, skip).total;
+  const le = laborEstimate(a, p.work, labor, skip);
   return { materials, works: le.total, total: grandTotal(materials, le.total), le };
 }
 

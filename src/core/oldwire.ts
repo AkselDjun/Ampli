@@ -1,8 +1,9 @@
-import type { Calc, OldSign, OldWiring } from './types';
+import type { Calc, ObsLevel, OldObs, OldSign, OldWiring } from './types';
+import { nid } from './ids';
 import { STD } from './norms';
 import { fmt, fs, plural, pn } from './format';
 
-export type OldKey = Exclude<keyof OldWiring, 'signs'>;
+export type OldKey = Exclude<keyof OldWiring, 'signs' | 'obs'>;
 
 export const OLD_SIGNS: [OldSign, string][] = [
   ['heat', 'Потемнение, оплавление у розеток и в коробках'],
@@ -10,6 +11,54 @@ export const OLD_SIGNS: [OldSign, string][] = [
   ['twist', 'Скрутки меди с алюминием'],
   ['trip', 'Пробки или автоматы срабатывают без причины']
 ];
+
+export const OBS_LEVELS: [ObsLevel, string, string][] = [
+  ['now', 'Опасно сейчас', 'Отключить линию до устранения'],
+  ['fix', 'Нужно исправить', 'Опасно при дальнейшей работе, устранить при ремонте'],
+  ['adv', 'Рекомендуется', 'Не нарушает безопасность, но стоит улучшить'],
+  ['check', 'Нужна проверка', 'Без вскрытия или замера не определить']
+];
+
+export const OBS_LABEL: Record<ObsLevel, string> = { now: 'Опасно сейчас', fix: 'Нужно исправить', adv: 'Рекомендуется', check: 'Нужна проверка' };
+
+export const OBS_PRESETS: [string, ObsLevel][] = [
+  ['Оплавление изоляции, следы нагрева', 'now'],
+  ['Открытые токоведущие части', 'now'],
+  ['Скрутка меди с алюминием без переходной клеммы', 'fix'],
+  ['Автомат больше допустимого тока кабеля', 'fix'],
+  ['Перемычка N и PE в розетке', 'fix'],
+  ['Нет УЗО на розеточных группах', 'fix'],
+  ['Повреждённая или треснувшая розетка', 'fix'],
+  ['Скрутки без изоляции в коробке', 'fix'],
+  ['Нет маркировки групп в щитке', 'adv'],
+  ['Провода без наконечников НШВИ в клеммах', 'adv'],
+  ['Розетка без заземляющего контакта', 'adv'],
+  ['Трасса скрытой проводки неизвестна', 'check']
+];
+
+export const OBS_MAX = 40;
+const LEVELS: readonly string[] = ['now', 'fix', 'adv', 'check'];
+
+export function normObs(v: unknown): OldObs[] {
+  if (!Array.isArray(v)) return [];
+  const out: OldObs[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>;
+    const text = typeof o.text === 'string' ? o.text.slice(0, 300) : '';
+    if (!text.trim()) continue;
+    const id = typeof o.id === 'string' && o.id ? o.id.slice(0, 64) : nid();
+    out.push({ id, where: typeof o.where === 'string' ? o.where.slice(0, 60) : '', text, lvl: LEVELS.includes(o.lvl as string) ? (o.lvl as ObsLevel) : 'fix' });
+    if (out.length >= OBS_MAX) break;
+  }
+  return out;
+}
+
+export function obsCounts(list: OldObs[] | undefined): Record<ObsLevel, number> {
+  const c: Record<ObsLevel, number> = { now: 0, fix: 0, adv: 0, check: 0 };
+  (list ?? []).forEach(o => { c[o.lvl]++; });
+  return c;
+}
 
 export const OLD_EMPTY: OldWiring = { metal: '', sec: 0, pe: '', net: '', panel: '', ins: '', age: '', signs: [] };
 
@@ -30,11 +79,12 @@ export function normOld(o: unknown): OldWiring {
     panel: pick(x.panel, ['fuse', 'old', 'mod'] as const),
     ins: num(x.ins, 10000),
     age: num(x.age, 120),
-    signs: Array.isArray(x.signs) ? OLD_SIGNS.map(s => s[0]).filter(k => (x.signs as unknown[]).includes(k)) : []
+    signs: Array.isArray(x.signs) ? OLD_SIGNS.map(s => s[0]).filter(k => (x.signs as unknown[]).includes(k)) : [],
+    ...(normObs(x.obs).length ? { obs: normObs(x.obs) } : {})
   };
 }
 
-export const oldStarted = (o: OldWiring | undefined): boolean => !!o && (!!o.metal || !!o.pe || !!o.net || !!o.panel || !!o.sec || o.ins !== '' || o.age !== '' || o.signs.length > 0);
+export const oldStarted = (o: OldWiring | undefined): boolean => !!o && (!!o.metal || !!o.pe || !!o.net || !!o.panel || !!o.sec || o.ins !== '' || o.age !== '' || o.signs.length > 0 || (o.obs?.length ?? 0) > 0);
 
 const CU: Record<number, number> = { 1.5: 18, 2.5: 25, 4: 32, 6: 40 };
 const AL: Record<number, number> = { 2.5: 19, 4: 25, 6: 31 };
@@ -113,6 +163,12 @@ export function oldVerdict(o: OldWiring | undefined, a: Calc): OldVerdict {
   const age = w.age === '' ? null : pn(w.age, 0);
   if (age !== null && age >= (w.metal === 'al' ? 25 : 30)) {
     f.push({ id: 'age', k: 'warn', title: 'Проводке ' + fmt(age, 0) + ' ' + plural(Math.round(age), ['год', 'года', 'лет']), text: 'Норма срока службы не задаёт. При таком возрасте изоляция обычно теряет эластичность, решение принимайте по замеру изоляции и осмотру.', ref: '', practice: true });
+  }
+  const oc = obsCounts(w.obs);
+  if (oc.now + oc.fix > 0) {
+    f.push({ id: 'obs', k: 'bad', title: 'Замечания осмотра: ' + [oc.now ? 'опасно сейчас ' + oc.now : '', oc.fix ? 'нужно исправить ' + oc.fix : ''].filter(Boolean).join(', '), text: 'Подробности и фото в таблице замечаний. ' + (oc.now ? 'Линии с замечанием «Опасно сейчас» отключить до устранения.' : 'Устранить до сдачи работ.'), ref: '', practice: true });
+  } else if (oc.adv + oc.check > 0) {
+    f.push({ id: 'obs', k: 'warn', title: 'Замечания осмотра: ' + [oc.adv ? 'рекомендуется ' + oc.adv : '', oc.check ? 'нужна проверка ' + oc.check : ''].filter(Boolean).join(', '), text: 'Подробности и фото в таблице замечаний.', ref: '', practice: true });
   }
   if (w.panel === 'fuse') f.push({ id: 'panel', k: 'bad', title: 'Щиток с пробками', text: 'Защиту групп и УЗО на пробках не выполнить. Щиток заменить на модульный по расчёту.', ref: 'СН 4.04.01-2019, п. 16.3.3' });
   if (w.panel === 'old') f.push({ id: 'panel', k: 'warn', title: 'Старые автоматы без УЗО', text: 'Добавить УЗО или заменить на модульный щиток по расчёту, аппараты подобрать по сечению старых линий.', ref: 'СН 4.04.01-2019, п. 16.3.3' });

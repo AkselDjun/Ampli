@@ -76,7 +76,8 @@ describe('Wiring map print', () => {
     plain.unmount();
     p.photos = [wall({ line: p.lines[0].id, traces: [{ pts: [0, 0, 10, 0], note: '' }] })];
     const { container } = render(<PrintDoc p={p} a={a} mode="hidden" />);
-    expect(container.textContent).toContain('Приложение: карта скрытой проводки');
+    expect(container.textContent).toContain('Приложение: фотофиксация скрытых работ');
+    expect(container.textContent).toContain('Приложение к акту. Фотофиксация скрытых работ');
   });
 
   it('explains how to start when there are no wall photos', () => {

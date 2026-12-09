@@ -34,7 +34,8 @@ const start = (): void => {
   );
 };
 
-if (readLocation().link) void loadCodec().then(start, start);
+const bootLink = readLocation().link;
+if (bootLink && bootLink.kind !== 'approval') void loadCodec().then(start, start);
 else start();
 
 if (PWA_ENABLED) initPwa(registerSW);

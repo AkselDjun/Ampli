@@ -14,11 +14,15 @@ import { IconPrint } from './Icons';
 import { usePack } from './pack';
 import { Button, Field, IconButton, Meter, Pill, SumCard } from './kit';
 import { SecTitle } from './fields';
+import { useLib } from '../store/LibContext';
+import { docsGaps } from '../core/ready';
+import type { Gap } from '../core/ready';
+import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
 
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly';
 
 export function WorkSheet({
-  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab
+  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta
 }: {
   open: boolean;
   onClose: () => void;
@@ -28,7 +32,12 @@ export function WorkSheet({
   onPrint: (m: PrintMode | PrintMode[]) => void;
   tab?: string;
   onTab?: (tab: string) => void;
+  onBrand?: () => void;
+  onMeta?: () => void;
 }) {
+  const { lib } = useLib();
+  const [protoOpen, setProtoOpen] = useState(false);
+  const [actsOpen, setActsOpen] = useState(false);
   const [ownTab, setOwnTab] = useState(tabIn ?? 'check');
   const tab = tabIn ?? ownTab;
   const setTab = (t: string) => {
@@ -63,6 +72,21 @@ export function WorkSheet({
     ...(oldStarted(p.old) ? [{ m: 'old' as PrintMode, name: 'Заключение по старой проводке', hint: 'результаты осмотра и вывод', one: 'Печать заключения по проводке' }] : [])
   ];
   const chosen = docs.map(d => d.m).filter(m => pack.includes(m) && (m !== 'wiring' || walls > 0));
+  const gaps = empty ? [] : docsGaps(p, a, lib.brand, chosen);
+  const focusSoon = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
+  const goGap = (g: Gap) => {
+    if (g.act === 'brand') onBrand?.();
+    else if (g.act === 'meta') onMeta?.();
+    else if (g.act === 'meas') setTab('meas');
+    else if (g.act === 'proto') {
+      setProtoOpen(true);
+      setTab('meas');
+      focusSoon(g.id === 'pdate' ? 'pDate' : 'pDev');
+    } else if (g.act === 'acts') {
+      setActsOpen(true);
+      focusSoon('aStart');
+    } else focusSoon('wk-signs');
+  };
   return (
     <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={tab === 'meas' ? undefined : (
       <>
@@ -122,7 +146,7 @@ export function WorkSheet({
       </TabPanel>
       <TabPanel scope="wk" id="meas" cur={tab}>
       <MeasBoard open={open} a={a} dispatch={dispatch}>
-        <details className="bd-help proto-d">
+        <details className="bd-help proto-d" open={protoOpen} onToggle={e => setProtoOpen(e.currentTarget.open)}>
           <summary>Данные протокола{proto.date || proto.by || proto.device ? ': ' + [proto.date ? ymd(proto.date) : '', proto.by, proto.device].filter(Boolean).join(', ') : ''}</summary>
         <div className="meta-grid">
           <Field id="pDate" label="Дата замеров"><input id="pDate" type="date" value={proto.date} onChange={e => dispatch({ t: 'proto', field: 'date', value: e.target.value })} /></Field>
@@ -133,6 +157,7 @@ export function WorkSheet({
       </MeasBoard>
       </TabPanel>
       <TabPanel scope="wk" id="docs" cur={tab}>
+      {!empty && <KitCheck gaps={gaps} onGo={goGap} />}
       <SecTitle tipLabel="Как напечатать комплект" tip="Отметьте документы и напечатайте их одним файлом. Значок принтера печатает один документ.">Комплект для сдачи</SecTitle>
       <ul className="pack" aria-label="Документы комплекта">
         {docs.map(d => (
@@ -146,14 +171,17 @@ export function WorkSheet({
         ))}
       </ul>
       {empty && <p className="muted">В проекте нет групп, печатать пока нечего.</p>}
-      <details className="bd-help proto-d acts-d">
+      <details className="bd-help proto-d acts-d" open={actsOpen} onToggle={e => setActsOpen(e.currentTarget.open)}>
         <summary>Сроки и гарантия для актов{actSum ? ': ' + actSum : ''}</summary>
         <div className="meta-grid">
           <Field id="aStart" label="Начало работ"><input id="aStart" type="date" value={acts.start} onChange={e => dispatch({ t: 'acts', field: 'start', value: e.target.value })} /></Field>
           <Field id="aEnd" label="Окончание работ"><input id="aEnd" type="date" value={acts.end} onChange={e => dispatch({ t: 'acts', field: 'end', value: e.target.value })} /></Field>
           <Field id="aWar" label="Гарантия, мес."><input id="aWar" type="text" inputMode="numeric" min={0} max={120} step={1} value={acts.warranty || ''} placeholder="без гарантии" onChange={e => dispatch({ t: 'acts', field: 'warranty', value: e.target.value })} /></Field>
+          <RecheckFields p={p} dispatch={dispatch} />
         </div>
       </details>
+      {!empty && <SignsBox p={p} dispatch={dispatch} />}
+      {!empty && <TapeBox p={p} a={a} />}
       <SecTitle tipLabel="Что в паспорте" tip="Что на каком автомате, сколько можно включать и что делать, если выбило. Отправьте ссылкой или распечатайте с QR-кодом для дверцы щитка.">Паспорт для владельца</SecTitle>
       <ShareBlock p={p} owner />
       </TabPanel>

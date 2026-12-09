@@ -107,8 +107,20 @@ describe('schema 3: device settings', () => {
     const p2 = { ...v1(), schema: 2, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
     expect(migrate(p2)).toEqual(p2);
     const p = normProject({ ...p2, cfg: { ...p2.cfg, uzoSet: { Кухня: { rt: 'F', sel: true } } }, lines: [{ ...p2.lines[0], dev: { curve: 'B', In: 20, rt: 'X' } }] });
-    expect(p?.schema).toBe(3);
+    expect(p?.schema).toBe(SCHEMA);
     expect(p?.lines[0].dev).toEqual({ curve: 'B', In: 20 });
     expect(p?.cfg.uzoSet).toEqual({ Кухня: { rt: 'F', sel: true } });
+  });
+});
+
+describe('schema 4: client approval, signatures and kept equipment', () => {
+  it('opens a schema 3 project unchanged and keeps the new fields through normalisation', () => {
+    const p3 = { ...v1(), schema: 3, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p3)).toEqual(p3);
+    const p = normProject({ ...p3, opt: ['Розетка', 'Розетка', 5], deal: { tier: 'safe', drop: ['Розетка'], total: 100, at: 1 }, lines: [{ ...p3.lines[0], have: ['dev', 'x', 'cab'] }] });
+    expect(p?.schema).toBe(4);
+    expect(p?.opt).toEqual(['Розетка']);
+    expect(p?.deal).toEqual({ tier: 'safe', drop: ['Розетка'], total: 100, at: 1 });
+    expect(p?.lines[0].have).toEqual(['dev', 'cab']);
   });
 });

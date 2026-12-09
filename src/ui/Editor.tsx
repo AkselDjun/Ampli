@@ -23,7 +23,7 @@ import { asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
-import { appCos, appW, lineRcd, zoneOf } from '../core/calc';
+import { appCos, appW, has, lineRcd, zoneOf } from '../core/calc';
 import { Button, IconButton } from './kit';
 import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
@@ -162,7 +162,7 @@ export function Editor({
   const condUp = moreCond && isWetRoom(l.zone);
   const uzoLine = lineRcd(l, a.c);
   const ownProt = l.prot === 'rcd' || l.prot === 'rcbo' ? (uzoLine ? 'УЗО помещения' : 'свой дифавтомат') : '';
-  const moreSum = [ownProt, uzoLine ? '' : (l.zone?.trim() ?? ''), condUp ? '' : (l.out ? 'на улице' : (l.type !== 'light' ? (l.wet ? 'особо опасные условия' : 'обычные условия') : '')), l.prio === 'p' ? 'приоритет реле' : (l.prio === 's' ? 'отключается реле приоритета' : '')].filter(Boolean).join(', ');
+  const moreSum = [ownProt, has(l, 'dev') || has(l, 'cab') ? 'уже стоит: ' + [has(l, 'dev') ? 'аппарат' : '', has(l, 'cab') ? 'кабель' : ''].filter(Boolean).join(' и ') : '', uzoLine ? '' : (l.zone?.trim() ?? ''), condUp ? '' : (l.out ? 'на улице' : (l.type !== 'light' ? (l.wet ? 'особо опасные условия' : 'обычные условия') : '')), l.prio === 'p' ? 'приоритет реле' : (l.prio === 's' ? 'отключается реле приоритета' : '')].filter(Boolean).join(', ');
   const moreZone = !uzoLine;
   const morePrio = l.type === 'power';
   const zones = Array.from(new Set([...a.rows.map(y => (y.l.zone ?? '').trim()).filter(Boolean), ...ZONES]));
@@ -521,6 +521,19 @@ export function Editor({
                 <ChoiceField<string> className="blk" name={'pr-' + l.id} label="Реле приоритета нагрузки" value={l.prio ?? ''} items={[['', 'Нет'], ['p', 'Приоритетная'], ['s', 'Отключается']]} onChange={v => dispatch({ t: 'prio', set: { [l.id]: v === 'p' || v === 's' ? v : '' } })} />
               )}
               {moreCond && !condUp && cond}
+              {r && !r.empty && r.In ? (
+                <fieldset className="blk ed-have">
+                  <legend className="lbl">Уже стоит, в смету не входит</legend>
+                  <label>
+                    <input type="checkbox" checked={has(l, 'dev')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'dev', on: e.target.checked })} />
+                    <span>{r.rcbo ? 'Дифавтомат' : 'Автомат'} группы</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={has(l, 'cab')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'cab', on: e.target.checked })} />
+                    <span>Кабель проложен</span>
+                  </label>
+                </fieldset>
+              ) : null}
             </div>
           </div>
         )}

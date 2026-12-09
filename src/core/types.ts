@@ -4,6 +4,8 @@ import type { FloorRoom } from './floor';
 import type { House } from './house';
 import type { Note } from './notes';
 import type { Sent } from './sent';
+import type { Deal } from './deal';
+import type { Signs } from './signs';
 
 export type LineType = 'light' | 'socket' | 'power';
 export type Phase = 'L1' | 'L2' | 'L3' | '3';
@@ -47,7 +49,7 @@ export interface Meas {
   rcd?: Num;
 }
 
-export type PhotoTag = 'before' | 'after' | 'plate' | 'meas' | 'wall';
+export type PhotoTag = 'before' | 'after' | 'plate' | 'meas' | 'wall' | 'old';
 
 export interface Trace {
   pts: number[];
@@ -73,9 +75,19 @@ export interface Acts {
   start: string;
   end: string;
   warranty: number;
+  recheck?: number;
 }
 
 export type OldSign = 'heat' | 'crumble' | 'twist' | 'trip';
+
+export type ObsLevel = 'now' | 'fix' | 'adv' | 'check';
+
+export interface OldObs {
+  id: string;
+  where: string;
+  text: string;
+  lvl: ObsLevel;
+}
 
 export interface OldWiring {
   metal: 'cu' | 'al' | '';
@@ -86,6 +98,7 @@ export interface OldWiring {
   ins: string;
   age: string;
   signs: OldSign[];
+  obs?: OldObs[];
 }
 
 export type RcdType = 'AC' | 'A' | 'F' | 'B';
@@ -124,7 +137,10 @@ export interface Line {
   prot?: LineProt;
   dev?: DevSet;
   notes?: Note[];
+  have?: HaveKey[];
 }
+
+export type HaveKey = 'dev' | 'cab';
 
 export interface Cfg {
   supply: Num;
@@ -148,6 +164,8 @@ export interface Cfg {
   sip?: Num;
   rz?: Num;
   uzoSet?: Record<string, UzoSet>;
+  haveBox?: string;
+  haveIn?: string;
 }
 
 export interface Project {
@@ -173,6 +191,9 @@ export interface Project {
   floor?: FloorRoom[];
   stage?: number;
   sent?: Sent;
+  opt?: string[];
+  deal?: Deal;
+  signs?: Signs;
 }
 
 export interface Content {
@@ -207,6 +228,8 @@ export interface CfgN {
   rz: number | null;
   sn2?: boolean;
   uzoSet?: Record<string, UzoSet>;
+  haveBox: boolean;
+  haveIn: boolean;
 }
 
 export interface LineResult {

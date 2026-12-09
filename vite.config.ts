@@ -88,6 +88,10 @@ export default defineConfig({
   css: { transformer: 'lightningcss', lightningcss: { drafts: { customMedia: true } } },
   build: {
     rolldownOptions: {
+      input: {
+        main: 'index.html',
+        ...Object.fromEntries(['index', 'cable', 'drop', 'loop', 'power', 'leak'].map(n => ['calc-' + n, 'calc/' + n + '.html']))
+      },
       output: {
         codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }, { name: 'base', test: /src[\\/](core[\\/](zonelist|norms|format|ids|weak|floor|protection|templates|oldwire|limits|traces|stage|project|crypto)|store[\\/]vault)\.ts$/ }] }
       }

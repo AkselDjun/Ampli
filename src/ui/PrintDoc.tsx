@@ -3,23 +3,26 @@ import type { Calc, Project } from '../core/types';
 import { dfmt, fmt, fs, plural, pn, ymd } from '../core/format';
 import { ROWLEN, STATUS } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
+import { dropSet } from '../core/deal';
+import type { SignRole } from '../core/signs';
 import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { useLib } from '../store/LibContext';
-import { cableName, inCableName, inOf, protMode, protName, spdType, vrContactor } from '../core/protection';
+import { cableName, inCableName, inOf, protMode, protName, spdType } from '../core/protection';
 import { dropText } from '../core/report';
 import { Schematic } from './Schematic';
 import { Assumptions, assumptionsOf } from './Assumptions';
-import { cfgN, layout } from '../core/calc';
+import { cfgN } from '../core/calc';
+import { stickerRows } from '../core/stickers';
 import { VERDICT, hasMeasurements, protocolRows } from '../core/protocol';
 import type { PrintMode } from './WorkSheet';
 import { CHECK_ITEMS } from '../core/checklist';
-import { photoCaption } from '../core/photos';
+import { PHOTO_TAG_LABEL, actPhotos, groupPhotos, photoCaption } from '../core/photos';
 import { wallCaption, wallPhotos } from '../core/traces';
 import { TraceNums, TraceOverlay } from './TraceOverlay';
 import { usePhotoUrls } from './PhotoStrip';
 import { PassportDoc } from './Passport';
 import { DrawingA3, drawCode } from './DrawingA3';
-import { OLD_EMPTY, OLD_SIGNS, oldVerdict } from '../core/oldwire';
+import { OBS_LABEL, OBS_LEVELS, OLD_EMPTY, OLD_SIGNS, obsCounts, oldVerdict } from '../core/oldwire';
 import { UTP_MAX, WEAK_KINDS } from '../core/weak';
 import { BATH_REF, FLOOR_SYS, FLOOR_USES, UZO_REF, floorCalc } from '../core/floor';
 import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } from '../core/acts';
@@ -68,13 +71,14 @@ function BrandHead() {
   );
 }
 
-function SignBlock() {
+function SignBlock({ p }: { p: Project }) {
   const { lib } = useLib();
   const b = lib.brand;
+  const img = p.signs?.master;
   return (
     <div className="pd-sign">
       <span>{b.signer ? b.signer : 'Исполнитель'} ______________________</span>
-      <span>Подпись ______________</span>
+      <span>Подпись {img ? <img className="sig-img" src={img} alt="" /> : '______________'}</span>
     </div>
   );
 }
@@ -92,7 +96,7 @@ function Meta({ p }: { p: Project }) {
 }
 
 function PhotoSheet({ p }: { p: Project }) {
-  const photos = p.photos ?? [];
+  const photos = groupPhotos(p.photos);
   const urls = usePhotoUrls(photos.map(x => x.id));
   if (!photos.length) return null;
   return (
@@ -135,7 +139,7 @@ function ProtoDoc({ p, a }: { p: Project; a: Calc }) {
       <p className="pd-note">
         Допустимые значения: ток однофазного замыкания не меньше тока мгновенного срабатывания защиты (5×In для кривой B, 10×In для C) при времени отключения 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, п. 4.4.28.5); сопротивление изоляции не менее 0,5 МОм (п. 4.4.26.1, табл. 4.4.46); ток утечки не более трети уставки УЗО (СН 4.04.01-2019, п. 16.3.7); время отключения УЗО при номинальном дифференциальном токе не более значений табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1 (для 30 мА 0,5 с).
       </p>
-      <SignBlock />
+      <SignBlock p={p} />
       <div className="pd-foot">{stamp(dfmt(now))}</div>
     </>
   );
@@ -159,17 +163,7 @@ function StkIcon({ k }: { k: string }) {
 
 function StickersDoc({ p, a }: { p: Project; a: Calc }) {
   const rl = ROWLEN[a.size];
-  const rows: { d: Calc['devs'][number]; k: string; no: string; nm: string }[][] = [[]];
-  const slots = layout(a.devs, rl);
-  a.devs.forEach((d, i) => {
-    while (rows.length <= slots[i].row) rows.push([]);
-    const fixed = d.kind === 'in' || d.kind === 'uzo' || d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio';
-    const g = fixed ? '' : d.sub.split(' ')[0];
-    const line = g ? a.rows[Number(g.slice(1)) - 1] : undefined;
-    const k = fixed ? d.kind : (line?.l.type ?? 'socket');
-    const nm = d.kind === 'in' ? 'Вся квартира' : (d.kind === 'uzo' ? (d.zone ?? '') : (d.kind === 'spd' ? 'Защита от перенапряжений' : (d.kind === 'vr' ? (vrContactor(d) ? 'Отключение ввода' : 'Контроль напряжения') : (d.kind === 'prio' ? (d.sub === 'приоритет' ? 'Приоритет нагрузки' : 'Отключение ' + d.sub) : (line?.l.name || '')))));
-    rows[rows.length - 1].push({ d, k, no: d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' ? 'УЗО' : (d.kind === 'spd' ? 'УЗИП' : (d.kind === 'vr' ? (vrContactor(d) ? 'КМ' : 'Реле U') : (d.kind === 'prio' ? d.label : g)))), nm });
-  });
+  const rows = stickerRows(a);
   return (
     <>
       <h1>Наклейки для щитка</h1>
@@ -180,8 +174,8 @@ function StickersDoc({ p, a }: { p: Project; a: Calc }) {
         ))}
       </div>
       {rows.map((r, n) => {
-        const used = r.reduce((s, x) => s + x.d.mod, 0);
-        const cells: { x: (typeof r)[number] | null; mod: number }[] = r.map(x => ({ x, mod: x.d.mod }));
+        const used = r.reduce((s, x) => s + x.mod, 0);
+        const cells: { x: (typeof r)[number] | null; mod: number }[] = r.map(x => ({ x, mod: x.mod }));
         for (let free = rl - used; free > 0; free -= STK_MAX) cells.push({ x: null, mod: Math.min(STK_MAX, free) });
         const strips: (typeof cells)[] = [[]];
         cells.forEach(c => {
@@ -196,7 +190,7 @@ function StickersDoc({ p, a }: { p: Project; a: Calc }) {
               <div className={'stk-i k-' + c.x.k} key={i} style={{ width: c.mod * 17.5 + 'mm' }}>
                 <span className="stk-top"><StkIcon k={c.x.k} /><b>{c.x.no}</b></span>
                 <span className="stk-nm">{c.x.nm}</span>
-                <small>{c.x.d.label}{c.x.d.ma && c.x.d.kind !== 'mcb' ? ' ' + c.x.d.ma + 'мА' : ''}</small>
+                <small>{c.x.sub}</small>
               </div>
             ) : (
               <div className="stk-i stk-free" key={i} style={{ width: c.mod * 17.5 + 'mm' }}><small>резерв</small></div>
@@ -265,15 +259,18 @@ function ActLine({ label, value, sub }: { label: string; value?: string; sub?: s
   );
 }
 
-function Signs({ who }: { who: [string, string][] }) {
+function Signs({ who, p }: { who: [string, string, SignRole?][]; p: Project }) {
   return (
     <div className="act-sig">
-      {who.map(([role, name], i) => (
-        <div key={i}>
-          <span>{role}</span>
-          <span className="act-sl">{name ? '______________ ' + name : '______________ / ______________'}</span>
-        </div>
-      ))}
+      {who.map(([role, name, r], i) => {
+        const img = r ? p.signs?.[r] : undefined;
+        return (
+          <div key={i}>
+            <span>{role}</span>
+            <span className="act-sl">{img ? <img className="sig-img" src={img} alt="" /> : '______________'}{name ? ' ' + name : img ? '' : ' / ______________'}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -312,9 +309,39 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
         <li>Даты: начала работ {ruDate(x.start) || '«___» ________ 20__ г.'}, окончания работ {ruDate(x.end) || '«___» ________ 20__ г.'}</li>
       </ol>
       <p><b>Решение комиссии.</b> Работы выполнены в соответствии с проектной документацией, требованиями ТКП 339-2022 и СН 4.04.01-2019 и отвечают требованиям их приёмки. Разрешается производство последующих работ по {next}.</p>
-      <Signs who={[['Исполнитель', b.signer || p.author], ['Заказчик', p.client], ['Технический надзор', '']]} />
-      <p className="pd-note">Акт составлен по форме акта освидетельствования скрытых работ СН 1.03.04-2020 «Организация строительного производства». {wallPhotos(p.photos).some(ph => ph.traces?.length) ? 'Приложение: карта скрытой проводки с фото трасс и привязкой к стенам.' : 'Перед заделкой штроб рекомендуется приложить фото трасс с привязкой к стенам.'}</p>
+      <Signs p={p} who={[['Исполнитель', b.signer || p.author, 'master'], ['Заказчик', p.client, 'client'], ['Технический надзор', '']]} />
+      <p className="pd-note">Акт составлен по форме акта освидетельствования скрытых работ СН 1.03.04-2020 «Организация строительного производства». {actPhotos(p.photos, p.lines).length ? 'Приложение: фотофиксация скрытых работ на следующих листах.' : 'Перед заделкой штроб рекомендуется приложить фото трасс с привязкой к стенам.'}</p>
+      <ActAppendix p={p} />
     </>
+  );
+}
+
+function ActAppendix({ p }: { p: Project }) {
+  const list = actPhotos(p.photos, p.lines);
+  const urls = usePhotoUrls(list.map(x => x.ph.id));
+  if (!list.length) return null;
+  return (
+    <section className="act-app">
+      <h2>Приложение к акту. Фотофиксация скрытых работ</h2>
+      <p className="pd-sub">{[p.address || p.name, list.length + ' фото'].filter(Boolean).join(', ')}. Трассы кабелей показаны красным, цифры совпадают с привязками под фото.</p>
+      {list.map(({ ph, room, group }, i) => (
+        <figure key={ph.id} className="wd-wall act-ph">
+          <div className="wd-img">
+            {urls[ph.id] && <img src={urls[ph.id]} alt={'Фото ' + (i + 1)} />}
+            {ph.tag === 'wall' && <TraceOverlay traces={ph.traces ?? []} />}
+            {ph.tag === 'wall' && <TraceNums traces={ph.traces ?? []} />}
+          </div>
+          <figcaption>
+            <b>Фото {i + 1}.</b> {[room, group, ph.note].filter(Boolean).join(', ') || PHOTO_TAG_LABEL[ph.tag]}{ph.at ? ', ' + dfmt(ph.at) : ''}
+          </figcaption>
+          {ph.tag === 'wall' && (ph.traces ?? []).length > 0 && (
+            <ol className="wd-list">
+              {(ph.traces ?? []).map((t, k) => <li key={k}>{t.note || 'привязка не указана'}</li>)}
+            </ol>
+          )}
+        </figure>
+      ))}
+    </section>
   );
 }
 
@@ -350,9 +377,10 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
   const { lib } = useLib();
   const b = lib.brand;
   const x = actsOf(p.acts);
-  const le = laborEstimate(a, p.work, lib.labor);
+  const skip = dropSet(p.deal);
+  const le = laborEstimate(a, p.work, lib.labor, skip);
   const works = le.rows.filter(r => r.qty > 0);
-  const est = estimate(buildSpec(a), lib.prices);
+  const est = estimate(buildSpec(a), lib.prices, skip);
   const priced = le.priced;
   const mats = Object.keys(lib.prices).length > 0 ? est.total : 0;
   const total = grandTotal(mats, le.total);
@@ -392,7 +420,7 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
       <p>Работы выполнены в полном объёме{priced ? ' на сумму ' + fmt(mats > 0 ? total : le.total, 2) + ' BYN' : ''}. Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
       {x.warranty > 0 && <p>Гарантийный срок на выполненные работы: {warrantyText(x.warranty)} с даты подписания акта. Гарантия не распространяется на повреждения, вызванные вмешательством третьих лиц и нарушением правил эксплуатации.</p>}
       <p>Заказчику переданы: однолинейная схема щитка, протокол замеров, паспорт щитка с назначением автоматов.</p>
-      <Signs who={[['Работы сдал, исполнитель', b.signer || p.author], ['Работы принял, заказчик', p.client]]} />
+      <Signs p={p} who={[['Работы сдал, исполнитель', b.signer || p.author, 'master'], ['Работы принял, заказчик', p.client, 'client']]} />
     </>
   );
 }
@@ -403,6 +431,40 @@ const OLD_ANS: Record<string, Record<string, string>> = {
   net: { tncs: 'есть отдельный PE (TN-C-S)', tnc: 'только PEN (TN-C)' },
   panel: { fuse: 'пробки', old: 'старые автоматы', mod: 'модульный' }
 };
+
+function ObsTable({ p }: { p: Project }) {
+  const list = (p.old?.obs ?? []).filter(o => o.text.trim());
+  const photos = (p.photos ?? []).filter(ph => ph.tag === 'old');
+  const urls = usePhotoUrls(photos.map(x => x.id));
+  if (!list.length) return null;
+  const c = obsCounts(list);
+  return (
+    <>
+      <h2>Замечания осмотра</h2>
+      <p>{OBS_LEVELS.filter(([k]) => c[k]).map(([k, label]) => label + ': ' + c[k]).join('; ')}.</p>
+      <table className="pd-obs">
+        <thead><tr><th>№</th><th>Замечание</th><th>Где</th><th>Опасность</th></tr></thead>
+        <tbody>
+          {list.map((o, i) => (
+            <tr key={o.id}>
+              <td>{i + 1}</td>
+              <td>
+                {o.text}
+                {photos.some(ph => ph.line === o.id) && (
+                  <span className="pd-obs-ph">
+                    {photos.filter(ph => ph.line === o.id).map(ph => urls[ph.id] && <img key={ph.id} src={urls[ph.id]} alt={'Фото к замечанию ' + (i + 1)} />)}
+                  </span>
+                )}
+              </td>
+              <td>{o.where || '—'}</td>
+              <td>{OBS_LABEL[o.lvl]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
 
 function OldDoc({ p, a }: { p: Project; a: Calc }) {
   const o = p.old ?? OLD_EMPTY;
@@ -429,6 +491,7 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
           {ans.map(([k, val]) => <tr key={k}><td>{k}</td><td>{val || 'не установлено'}</td></tr>)}
         </tbody>
       </table>
+      <ObsTable p={p} />
       <h2>Вывод: {v.label.toLowerCase()}</h2>
       <ol className="act-ol">
         {v.findings.map(f => (
@@ -447,7 +510,7 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
         </>
       )}
       <p className="pd-note">Заключение составлено по результатам визуального осмотра и замеров, указанных выше. Скрытые участки проводки не вскрывались. Пункты с пометкой «по практике монтажа» не следуют из прямой нормы.</p>
-      <SignBlock />
+      <SignBlock p={p} />
     </>
   );
 }
@@ -461,9 +524,10 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const c = a.c;
   const three = c.supply === 3;
   const { lib } = useLib();
-  const est = estimate(buildSpec(a), lib.prices);
+  const skip = dropSet(p.deal);
+  const est = estimate(buildSpec(a), lib.prices, skip);
   const priced = Object.keys(lib.prices).length > 0;
-  const le = laborEstimate(a, p.work, lib.labor);
+  const le = laborEstimate(a, p.work, lib.labor, skip);
   const works = le.rows.filter(r => r.qty > 0 && r.price !== null);
   const now = dfmt(useNow());
   return (
@@ -548,7 +612,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
           <tr><th>Позиция</th><th className="r">Количество</th><th>Примечание</th>{priced && <th className="r">Цена, BYN</th>}{priced && <th className="r">Сумма, BYN</th>}</tr>
         </thead>
         <tbody>
-          {est.rows.map(({ item, price, sum }, i) => (
+          {est.rows.filter(r => !r.off).map(({ item, price, sum }, i) => (
             <tr key={i}>
               <td>{item.name}</td>
               <td className="r">{item.qty}</td>
@@ -594,7 +658,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
       </p>
       <h2>Допущения и источники</h2>
       <Assumptions list={assumptionsOf(p)} />
-      <SignBlock />
+      <SignBlock p={p} />
       <div className="pd-foot">{stamp(now)}</div>
     </div>
   );

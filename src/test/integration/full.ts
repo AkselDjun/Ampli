@@ -6,16 +6,16 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
   supply: 1, method: 1, drop: 1, ko: 1, k: 1, alloc: 1, minS: 1, zs: 1, feeder: 1, prot: 1, box: 1, inCable: 1,
-  spd: 1, vr: 1, afdd: 1, margin: 1, grpCable: 1, obj: 1, sip: 1, rz: 1, uzoSet: 1
+  spd: 1, vr: 1, afdd: 1, margin: 1, grpCable: 1, obj: 1, sip: 1, rz: 1, uzoSet: 1, haveBox: 1, haveIn: 1
 } satisfies Record<keyof Cfg, 1>;
 
 export const LINE_KEYS = {
-  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1
+  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1
 } satisfies Record<keyof Line, 1>;
 
 export const APP_KEYS = { id: 1, name: 1, w: 1, n: 1, br: 1, m: 1, cos: 1, alt: 1 } satisfies Record<keyof Appliance, 1>;
@@ -26,7 +26,9 @@ export const ROOM_APP_KEYS = { id: 1, name: 1, w: 1, n: 1, tag: 1 } satisfies Re
 export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1 } satisfies Record<keyof FloorRoom, 1>;
 export const WEAK_PT_KEYS = { id: 1, room: 1, kind: 1, n: 1, len: 1 } satisfies Record<keyof WeakPt, 1>;
 
-export const PHOTO_BYTES: Record<string, string> = { 'ph-wall': 'wall photo bytes', 'ph-plate': 'plate photo bytes' };
+export const PHOTO_BYTES: Record<string, string> = { 'ph-wall': 'wall photo bytes', 'ph-plate': 'plate photo bytes', 'ph-old': 'old wiring photo bytes' };
+
+export const SIGN = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const T = Date.UTC(2026, 10, 10, 9, 0, 0);
 
@@ -37,7 +39,7 @@ function raw(): Project {
     ...base.lines,
     { ...stove, phase: '3', zone: 'Кухня', prio: 'p' },
     { ...mkLine('Котёл', 'power', 8, [['Электрокотёл', 6000, 1]]), phase: 'L2', zone: 'Котельная', prio: 's', prot: 'rcbo', dev: { curve: 'C', poles: '2P', icu: 6, rt: 'A', brand: 'ABB' } },
-    { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000 }
+    { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000, have: ['cab'] }
   ];
   const i = lines.findIndex(l => l.type === 'socket');
   lines[i] = {
@@ -65,7 +67,7 @@ function raw(): Project {
       ...base.cfg,
       supply: 3, method: 'wall', drop: 0, ko: 0.6, k: 0.9, alloc: 25, minS: 'safe', zs: 0.4, feeder: 0.5,
       prot: 'rcd', box: 'gkl', inCable: 'frls', spd: 'on', vr: 'on', afdd: 'sock', margin: 1.1, grpCable: 'nym',
-      obj: 'house', sip: 35, rz: 8, uzoSet: { Кухня: { rt: 'A', In: 40, brand: 'IEK' } }
+      obj: 'house', sip: 35, rz: 8, uzoSet: { Кухня: { rt: 'A', In: 40, brand: 'IEK' } }, haveBox: '', haveIn: 'on'
     },
     lines: lines.map((l, k) => ({ ...l, id: ids[k], apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
     stage: 2,
@@ -78,11 +80,15 @@ function raw(): Project {
     ],
     photos: [
       { id: 'ph-wall', tag: 'wall', line: ids[0], note: 'Стена в гостиной', at: T, traces: [{ pts: [0, 0, 500, 0, 500, 800], note: 'от коробки вниз' }] },
-      { id: 'ph-plate', tag: 'plate', line: ids[2], note: '', at: T + 60_000 }
+      { id: 'ph-plate', tag: 'plate', line: ids[2], note: '', at: T + 60_000 },
+      { id: 'ph-old', tag: 'old', line: 'o1', note: 'Коробка над дверью', at: T + 90_000 }
     ],
     work: { switch: 12, socket: 30 },
-    acts: { start: '2026-11-01', end: '2026-11-09', warranty: 24 },
-    old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'] },
+    acts: { start: '2026-11-01', end: '2026-11-09', warranty: 24, recheck: 3 },
+    opt: ['УЗДП 1P+N 16 А', 'w:switch'],
+    deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000 },
+    signs: { client: SIGN, master: SIGN, at: T + 7200_000 },
+    old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [
       { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150 },
       { id: 'f2', name: 'Лоджия', use: 'loggia', sys: 'cable', area: 4, wpm: 180 }

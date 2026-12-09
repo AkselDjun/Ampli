@@ -1,3 +1,4 @@
+import { dropSet } from './deal';
 import type { Calc, Project } from './types';
 import { fmt, plural } from './format';
 import { buildSpec, estimate } from './spec';
@@ -42,7 +43,7 @@ export function reportText(p: Project, a: Calc, prices: Record<string, number> =
     out.push('- ' + x.name + ' — ' + x.qty + (x.note ? ' (' + x.note + ')' : ''));
   });
   if (Object.keys(prices).length) {
-    const e = estimate(buildSpec(a), prices);
+    const e = estimate(buildSpec(a), prices, dropSet(p.deal));
     out.push('');
     out.push('Итого по смете: ' + fmt(e.total, 2) + ' BYN' + (e.missing ? ' (цена не задана для ' + e.missing + ' поз.)' : ''));
   }
