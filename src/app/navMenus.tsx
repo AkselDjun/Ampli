@@ -52,7 +52,8 @@ export const toolsMenu = (go: NavActions): MenuGroup[] => [
     title: 'Посчитать',
     items: [
       { id: 'floor', label: 'Тёплый пол', hint: 'Мат, кабель, терморегулятор', icon: <IconHeat />, run: go.floor },
-      { id: 'weak', label: 'Слаботочка', hint: 'Интернет, ТВ, камеры, домофон', icon: <IconLan />, run: go.weak }
+      { id: 'weak', label: 'Слаботочка', hint: 'Интернет, ТВ, камеры, домофон', icon: <IconLan />, run: go.weak },
+      { id: 'calcs', label: 'Калькуляторы по нормам', hint: 'Сечение, потеря напряжения, петля, утечка. Откроются в новой вкладке', icon: <IconGrid />, run: () => { window.open('./calc/', '_blank', 'noopener'); } }
     ]
   },
   {

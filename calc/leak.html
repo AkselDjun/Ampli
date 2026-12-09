@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Ток утечки на УЗО по нормам РБ · Ampli</title>
+<meta name="description" content="Калькулятор фонового тока утечки линии и проверка, что он не больше трети уставки УЗО по СН 4.04.01-2019, п. 16.3.7.">
+<link rel="canonical" href="https://akseldjun.github.io/Ampli/calc/leak.html">
+<meta property="og:title" content="Ток утечки на УЗО по нормам РБ · Ampli">
+<meta property="og:description" content="Калькулятор фонового тока утечки линии и проверка, что он не больше трети уставки УЗО по СН 4.04.01-2019, п. 16.3.7.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_BY">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('ampli-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-calc="leak">
+<header class="cp-top"><a class="cp-logo" href="../">Ampli</a><a href="./">Все калькуляторы</a></header>
+<main class="cp">
+<nav class="cp-crumbs" aria-label="Навигация"><a href="./">Калькуляторы</a> / <span>Ток утечки на УЗО</span></nav>
+<h1>Ток утечки на УЗО</h1>
+<p class="cp-lead">Оценка фонового тока утечки линии и проверка, что он не больше трети уставки УЗО.</p>
+<div id="calc-app"><noscript><p>Для расчёта включите JavaScript в браузере.</p></noscript></div>
+<section class="cp-how">
+<h2>Как считается</h2>
+<p>Фоновая утечка оценивается по длине кабеля и току нагрузки: 0,01 мА на метр и 0,4 мА на ампер. Это оценка, точное значение даёт только замер.</p>
+<p>По СН 4.04.01-2019, п. 16.3.7 суммарный ток утечки в нормальном режиме не должен быть больше трети номинального отключающего тока УЗО: 10 мА для УЗО 30 мА и 3,3 мА для 10 мА.</p>
+<p>Если утечка выше, линии делят на несколько УЗО.</p>
+<p class="cp-note">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
+</section>
+<section class="cp-more">
+<h2>Другие калькуляторы</h2>
+<ul>
+<li><a href="./cable.html">Сечение кабеля и автомат по мощности</a></li>
+<li><a href="./drop.html">Потеря напряжения в кабеле</a></li>
+<li><a href="./loop.html">Петля фаза-нуль и ток короткого замыкания</a></li>
+<li><a href="./power.html">Ток по мощности и мощность по току</a></li>
+<li><a href="./leak.html">Ток утечки на УЗО</a></li>
+</ul>
+<p><a href="../">Рассчитать весь щиток квартиры или дома в Ampli</a></p>
+</section>
+</main>
+<script type="module" src="/src/calc/main.tsx"></script>
+</body>
+</html>

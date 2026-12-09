@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Потеря напряжения в кабеле по нормам РБ · Ampli</title>
+<meta name="description" content="Калькулятор потери напряжения в медном кабеле по СН 4.04.01-2019: процент и вольты на линии заданной длины и сечения, проверка 3 % для освещения и 5 % для остальных групп.">
+<link rel="canonical" href="https://akseldjun.github.io/Ampli/calc/drop.html">
+<meta property="og:title" content="Потеря напряжения в кабеле по нормам РБ · Ampli">
+<meta property="og:description" content="Калькулятор потери напряжения в медном кабеле по СН 4.04.01-2019: процент и вольты на линии заданной длины и сечения, проверка 3 % для освещения и 5 % для остальных групп.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_BY">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('ampli-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-calc="drop">
+<header class="cp-top"><a class="cp-logo" href="../">Ampli</a><a href="./">Все калькуляторы</a></header>
+<main class="cp">
+<nav class="cp-crumbs" aria-label="Навигация"><a href="./">Калькуляторы</a> / <span>Потеря напряжения в кабеле</span></nav>
+<h1>Потеря напряжения в кабеле</h1>
+<p class="cp-lead">Сколько процентов напряжения теряется на линии заданной длины и сечения и укладывается ли это в норму.</p>
+<div id="calc-app"><noscript><p>Для расчёта включите JavaScript в браузере.</p></noscript></div>
+<section class="cp-how">
+<h2>Как считается</h2>
+<p>Потеря для одной фазы ΔU = 2 · ρ · L · I / (S · 230) · 100 %, для трёх фаз ΔU = √3 · ρ · L · I / (S · 400) · 100 %, где ρ = 0,0225 Ом·мм²/м для меди.</p>
+<p>Допуск по СН 4.04.01-2019, п. 9.14: 3 % для освещения и 5 % для остальных линий. На линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не больше чем на 0,5 %.</p>
+<p>Калькулятор подсказывает наименьшее сечение, при котором линия укладывается в норму.</p>
+<p class="cp-note">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
+</section>
+<section class="cp-more">
+<h2>Другие калькуляторы</h2>
+<ul>
+<li><a href="./cable.html">Сечение кабеля и автомат по мощности</a></li>
+<li><a href="./drop.html">Потеря напряжения в кабеле</a></li>
+<li><a href="./loop.html">Петля фаза-нуль и ток короткого замыкания</a></li>
+<li><a href="./power.html">Ток по мощности и мощность по току</a></li>
+<li><a href="./leak.html">Ток утечки на УЗО</a></li>
+</ul>
+<p><a href="../">Рассчитать весь щиток квартиры или дома в Ampli</a></p>
+</section>
+</main>
+<script type="module" src="/src/calc/main.tsx"></script>
+</body>
+</html>

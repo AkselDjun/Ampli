@@ -14,6 +14,8 @@ export interface Approval extends Deal {
   name: string;
 }
 
+export const TIER_TITLE: Record<DealTier, string> = { base: 'Базовый', safe: 'Надёжный', max: 'Максимум' };
+
 export const OPT_MAX = 60;
 const NAME_MAX = 120;
 const TOTAL_MAX = 10_000_000;

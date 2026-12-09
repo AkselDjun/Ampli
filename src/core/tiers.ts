@@ -5,7 +5,7 @@ import { grandTotal, laborEstimate } from './labor';
 import type { LaborEstimate, WorkPrices } from './labor';
 import type { Markup } from './links';
 
-import { tierCfg } from './deal';
+import { TIER_TITLE, tierCfg } from './deal';
 import type { DealTier } from './deal';
 
 export { tierCfg };
@@ -19,9 +19,9 @@ export interface TierDef {
 }
 
 export const TIERS: TierDef[] = [
-  { id: 'base', title: 'Базовый', about: 'Щиток по нормам, ничего лишнего' },
-  { id: 'safe', title: 'Надёжный', about: 'Плюс защита техники от скачков напряжения и грозы' },
-  { id: 'max', title: 'Максимум', about: 'Плюс защита от возгорания проводки' }
+  { id: 'base', title: TIER_TITLE.base, about: 'Щиток по нормам, ничего лишнего' },
+  { id: 'safe', title: TIER_TITLE.safe, about: 'Плюс защита техники от скачков напряжения и грозы' },
+  { id: 'max', title: TIER_TITLE.max, about: 'Плюс защита от возгорания проводки' }
 ];
 
 export const PERKS = {

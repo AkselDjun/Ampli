@@ -1,3 +1,4 @@
+@import './media.css';
 .ev-opt{display:inline-flex;align-items:center;gap:var(--s-1-5);margin-left:var(--s-2);min-height:var(--tap);font-size:var(--t-sm);color:var(--ink-2);cursor:pointer;vertical-align:middle}
 .ev-off td{color:var(--ink-2)}
 .ev-off .c-v,.ev-off .c-m{text-decoration:line-through}

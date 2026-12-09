@@ -17,8 +17,8 @@ import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
 import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import type { Approval } from '../core/deal';
+import { TIER_TITLE } from '../core/deal';
 import type { Project } from '../core/types';
-import { TIERS } from '../core/tiers';
 import { Hold, useStable } from './hold';
 import { oldStarted, oldVerdict } from '../core/oldwire';
 import { progress } from '../core/checklist';
@@ -128,7 +128,7 @@ export function App() {
   const applyApproval = (pr: Project, ap: Approval) => {
     if (pr.id !== state.cur) dispatch({ t: 'openProject', id: pr.id });
     dispatch({ t: 'deal', deal: { tier: ap.tier, drop: ap.drop, total: ap.total, at: ap.at } });
-    toastOk('Смета согласована: вариант «' + (TIERS.find(x => x.id === ap.tier)?.title ?? '') + '»');
+    toastOk('Смета согласована: вариант «' + TIER_TITLE[ap.tier] + '»');
     loc.dropApproval();
     openSheet(APP_SHEET.REPORT, 'estimate');
   };
