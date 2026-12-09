@@ -9,6 +9,7 @@ import { IconAlert, IconDone } from './Icons';
 import type { PrintMode } from './WorkSheet';
 import { Button } from './kit';
 import { toastOk } from './toast';
+import { OldObsList } from './OldObs';
 
 const pillK = (k: string): string => (k === 'none' ? 'warn' : k);
 
@@ -84,6 +85,7 @@ export function OldSheet({ open, onClose, p, a, dispatch, onPrint }: { open: boo
           ))}
         </fieldset>
       </div>
+      <OldObsList p={p} dispatch={dispatch} />
       {v.status !== 'none' && (
         <>
           <h3 className="sec-t">Вывод</h3>

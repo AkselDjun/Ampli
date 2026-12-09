@@ -92,7 +92,7 @@ describe('calculators by Belarus norms', () => {
 describe('old wiring observations', () => {
   it('normalises the list and counts levels', () => {
     const obs = normObs([{ text: '  Скрутка  ', lvl: 'now', where: 'Кухня' }, { text: '' }, { text: 'x', lvl: 'boom' }, 5]);
-    expect(obs.map(o => [o.text, o.lvl])).toEqual([['Скрутка', 'now'], ['x', 'fix']]);
+    expect(obs.map(o => [o.text, o.lvl])).toEqual([['  Скрутка  ', 'now'], ['x', 'fix']]);
     expect(obsCounts(obs)).toEqual({ now: 1, fix: 1, adv: 0, check: 0 });
     expect(OBS_PRESETS.length).toBeGreaterThan(8);
   });

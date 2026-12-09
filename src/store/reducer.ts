@@ -21,7 +21,7 @@ import { pn, round2 } from '../core/format';
 import { APP_MAX, LINE_MAX, MEAS_MAX, numIn } from '../core/limits';
 import { normActs } from '../core/acts';
 import { normDev, normUzoSet } from '../core/devset';
-import { normOld } from '../core/oldwire';
+import { OBS_LEVELS, normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
 import type { OldSign } from '../core/types';
 import type { Store } from './storage';
@@ -337,8 +337,11 @@ export function reducer(s: State, a: Action): State {
       if (!text) return s;
       return patch(s, q => ({ ...q, old: normOld({ ...(q.old ?? {}), obs: [...(q.old?.obs ?? []), { id: nid(), where: (a.where ?? '').slice(0, 60), text, lvl: a.lvl }] }) }));
     }
-    case 'obsSet':
-      return patch(s, q => ({ ...q, old: normOld({ ...(q.old ?? {}), obs: (q.old?.obs ?? []).map(o => (o.id === a.id ? { ...o, [a.field]: a.value } : o)) }) }));
+    case 'obsSet': {
+      if (a.field === 'lvl' && !OBS_LEVELS.some(([k]) => k === a.value)) return s;
+      const v = a.field === 'lvl' ? a.value : a.value.slice(0, a.field === 'text' ? 300 : 60);
+      return patch(s, q => (q.old ? { ...q, old: { ...q.old, obs: (q.old.obs ?? []).map(o => (o.id === a.id ? { ...o, [a.field]: v } : o)) } } : q));
+    }
     case 'obsDel':
       return patch(s, q => {
         const old = normOld({ ...(q.old ?? {}), obs: (q.old?.obs ?? []).filter(o => o.id !== a.id) });

@@ -46,6 +46,9 @@
   .printdoc .pp-signs{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);margin:var(--s-3) 0}
   .printdoc .pp-signs div{display:grid;gap:var(--s-1);font-size:11px}
   .printdoc .pp-find{display:none}
+  .printdoc .act-app{break-before:page}
+  .printdoc .pd-obs-ph{display:flex;flex-wrap:wrap;gap:var(--s-1);margin-top:var(--s-1)}
+  .printdoc .pd-obs-ph img{height:32mm;width:auto;max-width:60mm;object-fit:contain;border:1px solid var(--print-line)}
   .printdoc .pp h1{font-size:20px}
   .printdoc .pp-card p,.printdoc .pp-steps{font-size:11px}
 

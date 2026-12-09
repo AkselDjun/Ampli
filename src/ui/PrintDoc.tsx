@@ -16,13 +16,13 @@ import { stickerRows } from '../core/stickers';
 import { VERDICT, hasMeasurements, protocolRows } from '../core/protocol';
 import type { PrintMode } from './WorkSheet';
 import { CHECK_ITEMS } from '../core/checklist';
-import { groupPhotos, photoCaption } from '../core/photos';
+import { PHOTO_TAG_LABEL, actPhotos, groupPhotos, photoCaption } from '../core/photos';
 import { wallCaption, wallPhotos } from '../core/traces';
 import { TraceNums, TraceOverlay } from './TraceOverlay';
 import { usePhotoUrls } from './PhotoStrip';
 import { PassportDoc } from './Passport';
 import { DrawingA3, drawCode } from './DrawingA3';
-import { OLD_EMPTY, OLD_SIGNS, oldVerdict } from '../core/oldwire';
+import { OBS_LABEL, OBS_LEVELS, OLD_EMPTY, OLD_SIGNS, obsCounts, oldVerdict } from '../core/oldwire';
 import { UTP_MAX, WEAK_KINDS } from '../core/weak';
 import { BATH_REF, FLOOR_SYS, FLOOR_USES, UZO_REF, floorCalc } from '../core/floor';
 import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } from '../core/acts';
@@ -310,8 +310,38 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
       </ol>
       <p><b>Решение комиссии.</b> Работы выполнены в соответствии с проектной документацией, требованиями ТКП 339-2022 и СН 4.04.01-2019 и отвечают требованиям их приёмки. Разрешается производство последующих работ по {next}.</p>
       <Signs p={p} who={[['Исполнитель', b.signer || p.author, 'master'], ['Заказчик', p.client, 'client'], ['Технический надзор', '']]} />
-      <p className="pd-note">Акт составлен по форме акта освидетельствования скрытых работ СН 1.03.04-2020 «Организация строительного производства». {wallPhotos(p.photos).some(ph => ph.traces?.length) ? 'Приложение: карта скрытой проводки с фото трасс и привязкой к стенам.' : 'Перед заделкой штроб рекомендуется приложить фото трасс с привязкой к стенам.'}</p>
+      <p className="pd-note">Акт составлен по форме акта освидетельствования скрытых работ СН 1.03.04-2020 «Организация строительного производства». {actPhotos(p.photos, p.lines).length ? 'Приложение: фотофиксация скрытых работ на следующих листах.' : 'Перед заделкой штроб рекомендуется приложить фото трасс с привязкой к стенам.'}</p>
+      <ActAppendix p={p} />
     </>
+  );
+}
+
+function ActAppendix({ p }: { p: Project }) {
+  const list = actPhotos(p.photos, p.lines);
+  const urls = usePhotoUrls(list.map(x => x.ph.id));
+  if (!list.length) return null;
+  return (
+    <section className="act-app">
+      <h2>Приложение к акту. Фотофиксация скрытых работ</h2>
+      <p className="pd-sub">{[p.address || p.name, list.length + ' фото'].filter(Boolean).join(', ')}. Трассы кабелей показаны красным, цифры совпадают с привязками под фото.</p>
+      {list.map(({ ph, room, group }, i) => (
+        <figure key={ph.id} className="wd-wall act-ph">
+          <div className="wd-img">
+            {urls[ph.id] && <img src={urls[ph.id]} alt={'Фото ' + (i + 1)} />}
+            {ph.tag === 'wall' && <TraceOverlay traces={ph.traces ?? []} />}
+            {ph.tag === 'wall' && <TraceNums traces={ph.traces ?? []} />}
+          </div>
+          <figcaption>
+            <b>Фото {i + 1}.</b> {[room, group, ph.note].filter(Boolean).join(', ') || PHOTO_TAG_LABEL[ph.tag]}{ph.at ? ', ' + dfmt(ph.at) : ''}
+          </figcaption>
+          {ph.tag === 'wall' && (ph.traces ?? []).length > 0 && (
+            <ol className="wd-list">
+              {(ph.traces ?? []).map((t, k) => <li key={k}>{t.note || 'привязка не указана'}</li>)}
+            </ol>
+          )}
+        </figure>
+      ))}
+    </section>
   );
 }
 
@@ -402,6 +432,40 @@ const OLD_ANS: Record<string, Record<string, string>> = {
   panel: { fuse: 'пробки', old: 'старые автоматы', mod: 'модульный' }
 };
 
+function ObsTable({ p }: { p: Project }) {
+  const list = (p.old?.obs ?? []).filter(o => o.text.trim());
+  const photos = (p.photos ?? []).filter(ph => ph.tag === 'old');
+  const urls = usePhotoUrls(photos.map(x => x.id));
+  if (!list.length) return null;
+  const c = obsCounts(list);
+  return (
+    <>
+      <h2>Замечания осмотра</h2>
+      <p>{OBS_LEVELS.filter(([k]) => c[k]).map(([k, label]) => label + ': ' + c[k]).join('; ')}.</p>
+      <table className="pd-obs">
+        <thead><tr><th>№</th><th>Замечание</th><th>Где</th><th>Опасность</th></tr></thead>
+        <tbody>
+          {list.map((o, i) => (
+            <tr key={o.id}>
+              <td>{i + 1}</td>
+              <td>
+                {o.text}
+                {photos.some(ph => ph.line === o.id) && (
+                  <span className="pd-obs-ph">
+                    {photos.filter(ph => ph.line === o.id).map(ph => urls[ph.id] && <img key={ph.id} src={urls[ph.id]} alt={'Фото к замечанию ' + (i + 1)} />)}
+                  </span>
+                )}
+              </td>
+              <td>{o.where || '—'}</td>
+              <td>{OBS_LABEL[o.lvl]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
 function OldDoc({ p, a }: { p: Project; a: Calc }) {
   const o = p.old ?? OLD_EMPTY;
   const v = oldVerdict(p.old, a);
@@ -427,6 +491,7 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
           {ans.map(([k, val]) => <tr key={k}><td>{k}</td><td>{val || 'не установлено'}</td></tr>)}
         </tbody>
       </table>
+      <ObsTable p={p} />
       <h2>Вывод: {v.label.toLowerCase()}</h2>
       <ol className="act-ol">
         {v.findings.map(f => (

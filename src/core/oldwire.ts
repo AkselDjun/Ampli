@@ -45,8 +45,8 @@ export function normObs(v: unknown): OldObs[] {
   for (const x of v) {
     if (!x || typeof x !== 'object') continue;
     const o = x as Record<string, unknown>;
-    const text = typeof o.text === 'string' ? o.text.trim().slice(0, 300) : '';
-    if (!text) continue;
+    const text = typeof o.text === 'string' ? o.text.slice(0, 300) : '';
+    if (!text.trim()) continue;
     const id = typeof o.id === 'string' && o.id ? o.id.slice(0, 64) : nid();
     out.push({ id, where: typeof o.where === 'string' ? o.where.slice(0, 60) : '', text, lvl: LEVELS.includes(o.lvl as string) ? (o.lvl as ObsLevel) : 'fix' });
     if (out.length >= OBS_MAX) break;
