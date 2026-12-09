@@ -32,7 +32,9 @@ function OptCheck({ name, on, onToggle }: { name: string; on: boolean; onToggle:
 
 export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: () => void }) {
   const p = data.p;
-  const tiers = useMemo(() => (data.tiers ? tierEstimates(p, data.prices, data.labor, data.tiers) : []), [p, data.prices, data.labor, data.tiers]);
+  const [drop, setDrop] = useState<string[]>([]);
+  const off = useMemo(() => new Set(drop), [drop]);
+  const tiers = useMemo(() => (data.tiers ? tierEstimates(p, data.prices, data.labor, data.tiers, off) : []), [p, data.prices, data.labor, data.tiers, off]);
   const [pick, setPick] = useState<TierId>(() => (tiers.some(t => t.def.id === 'safe') ? 'safe' : 'base'));
   const tier = tiers.length > 1 ? tiers.find(t => t.def.id === pick) ?? tiers[0] : null;
   const base = useMemo(() => calcAll(p.lines, p.cfg, p), [p]);
@@ -40,8 +42,6 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
   const mk = tier ? tier.markup : 0;
   const prices = useMemo(() => markPrices(data.prices, mk), [data.prices, mk]);
   const opt = useMemo(() => new Set(p.opt ?? []), [p.opt]);
-  const [drop, setDrop] = useState<string[]>([]);
-  const off = useMemo(() => new Set(drop), [drop]);
   const flip = (n: string) => setDrop(d => toggleName(d, n, !d.includes(n)));
   const est = useMemo(() => estimate(buildSpec(a), prices, off), [a, prices, off]);
   const full = useMemo(() => laborEstimate(a, p.work, data.labor), [a, p.work, data.labor]);

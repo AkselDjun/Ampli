@@ -38,7 +38,7 @@ describe('group editor extras section', () => {
     seed('rcd');
     render(<App />);
     open('Свет кухни');
-    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки']);
+    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки', 'Уже стоит, в смету не входит']);
     expect(folds()).toContain('Замеры и фото');
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
   });
@@ -51,7 +51,7 @@ describe('group editor extras section', () => {
     fireEvent.click(ed().querySelector('input[name^="t-"][value="socket"]') as HTMLElement);
     const b = extras();
     expect(b).not.toBeNull();
-    expect(labels(b as HTMLElement)).toEqual(['Защита от утечки', 'Условия']);
+    expect(labels(b as HTMLElement)).toEqual(['Защита от утечки', 'Условия', 'Уже стоит, в смету не входит']);
   });
 
   it('never opens empty in any group type, protection or object', () => {
@@ -78,7 +78,7 @@ describe('group editor extras section', () => {
     seed('rcbo');
     render(<App />);
     open('Плита');
-    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки', 'Помещение', 'Реле приоритета нагрузки', 'Условия']);
+    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки', 'Помещение', 'Реле приоритета нагрузки', 'Условия', 'Уже стоит, в смету не входит']);
   });
 
   it('moves one group from the room RCD to its own RCBO and back', () => {
@@ -95,5 +95,19 @@ describe('group editor extras section', () => {
     fireEvent.click(ed().querySelector('input[name^="pt-"][value="rcd"]') as HTMLElement);
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
     expect(ed().textContent).not.toContain('свой дифавтомат');
+  });
+
+  it('marks the group device and cable as already installed', () => {
+    wide(true);
+    seed('rcd');
+    render(<App />);
+    open('Розетки кухни');
+    const box = ed().querySelector('.ed-have') as HTMLElement;
+    const [dev, cab] = Array.from(box.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    fireEvent.click(dev);
+    fireEvent.click(cab);
+    expect(dev.checked).toBe(true);
+    expect(cab.checked).toBe(true);
+    expect(extras()?.previousElementSibling?.textContent).toContain('уже стоит: аппарат и кабель');
   });
 });

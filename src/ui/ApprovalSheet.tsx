@@ -2,16 +2,20 @@ import type { Approval } from '../core/deal';
 import { WORK_OPT } from '../core/deal';
 import type { Project } from '../core/types';
 import { fmt, plural } from '../core/format';
-import { TIERS } from '../core/tiers';
+import { TIER_TITLE } from '../core/deal';
+import { WORKS } from '../core/labor';
 import { Sheet } from './common';
 import { Button } from './kit';
 import '../styles/client.css';
 
-const dropName = (n: string): string => (n.startsWith(WORK_OPT) ? n.slice(WORK_OPT.length) : n);
+const dropName = (n: string): string => {
+  if (!n.startsWith(WORK_OPT)) return n;
+  const k = n.slice(WORK_OPT.length);
+  return WORKS.find(w => w.key === k)?.name ?? k;
+};
 
 export function ApprovalSheet({ approval, list, onApply, onClose }: { approval: Approval | null; list: Project[]; onApply: (p: Project, a: Approval) => void; onClose: () => void }) {
   const p = approval ? list.find(x => x.id === approval.ref) ?? null : null;
-  const tier = approval ? TIERS.find(t => t.id === approval.tier) : undefined;
   const n = approval?.drop.length ?? 0;
   return (
     <Sheet
@@ -32,7 +36,7 @@ export function ApprovalSheet({ approval, list, onApply, onClose }: { approval: 
         <>
           <p>
             <b>{approval.name || 'Без названия'}</b>
-            {tier ? ', вариант «' + tier.title + '»' : ''}
+            {', вариант «' + TIER_TITLE[approval.tier] + '»'}
           </p>
           <p className="appr-sum">{fmt(approval.total, 2)} BYN</p>
           {n > 0 ? (

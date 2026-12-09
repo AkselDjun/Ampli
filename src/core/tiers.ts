@@ -63,13 +63,13 @@ export function markPrices(prices: Record<string, number>, markup: number): Reco
   return out;
 }
 
-export function tierEstimates(p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup): TierEstimate[] {
+export function tierEstimates(p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup, skip?: ReadonlySet<string>): TierEstimate[] {
   const out: TierEstimate[] = [];
   TIERS.forEach((def, i) => {
     const cfg = tierCfg(p.cfg, def.id);
     const calc = calcAll(p.lines, cfg, p);
-    const est = estimate(buildSpec(calc), markPrices(prices, markup[i]));
-    const le = laborEstimate(calc, p.work, labor);
+    const est = estimate(buildSpec(calc), markPrices(prices, markup[i]), skip);
+    const le = laborEstimate(calc, p.work, labor, skip);
     const materials = est.total;
     const prev = out[out.length - 1];
     const perks: string[] = [];

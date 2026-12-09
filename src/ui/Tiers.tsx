@@ -8,6 +8,7 @@ import { useLib } from '../store/LibContext';
 import { Button, Field } from './kit';
 import { Tip } from './common';
 import { toastOk } from './toast';
+import { dropSet } from '../core/deal';
 import '../styles/tiers.css';
 
 export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; cur: TierId; onPick: (id: TierId) => void; name: string }) {
@@ -34,7 +35,7 @@ export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; c
 
 export function TierSettings({ p, dispatch }: { p: Project; dispatch: (a: Action) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
-  const list = useMemo(() => tierEstimates(p, lib.prices, lib.labor, lib.tiers.markup), [p, lib.prices, lib.labor, lib.tiers.markup]);
+  const list = useMemo(() => tierEstimates(p, lib.prices, lib.labor, lib.tiers.markup, dropSet(p.deal)), [p, lib.prices, lib.labor, lib.tiers.markup]);
   const [pick, setPick] = useState<TierId>('base');
   const cur = list.find(t => t.def.id === pick) ?? list[0];
   const changes = cfgChanges(p.cfg, cur.cfg);

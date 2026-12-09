@@ -13,6 +13,7 @@ import { Button, Field, Pill, SumCard } from './kit';
 import { SignPad } from './SignPad';
 import { Seg } from './common';
 import { toast, toastBad, toastOk } from './toast';
+import { useNow } from './now';
 import '../styles/client.css';
 
 const fileBase = (name: string): string => (name.toLowerCase().replace(/[^a-zа-яё0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ampli').slice(0, 40);
@@ -108,7 +109,7 @@ export function TapeBox({ p, a }: { p: Project; a: Calc }) {
 export function RecheckFields({ p, dispatch }: { p: Project; dispatch: (x: Action) => void }) {
   const years = p.acts?.recheck ?? 0;
   const iso = recheckDate(p);
-  const now = Date.now();
+  const now = useNow();
   const copy = async () => {
     const text = recheckMessage(p);
     try {

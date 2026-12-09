@@ -29,6 +29,7 @@ import { APP_VERSION, normsEdition } from '../core/version';
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
+import { useNow } from './now';
 import { RECHECK_SOON_DAYS, dueProjects, recheckLabel, recheckState } from '../core/recheck';
 
 export function NetSheet({
@@ -269,7 +270,7 @@ export function ProjectsSheet({
   };
   const n = state.list.length;
   const q = find.trim().toLowerCase();
-  const now = Date.now();
+  const now = useNow();
   const due = dueProjects(state.list, now);
   const dueOn = onlyDue && due.length > 0;
   const base = dueOn ? due : state.list;
