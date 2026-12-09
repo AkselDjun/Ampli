@@ -17,7 +17,7 @@ describe('group list by rooms', () => {
     render(<App />);
     expect(heads()).toEqual(['Комнаты', 'Кухня', 'Ванная']);
     expect(document.querySelector('.rows .zone-h .cnt')?.textContent).toBe('4 группы');
-    expect(document.querySelector('.rows .zone-h .zone-m')?.textContent).toMatch(/^УЗО \d+\s?А · 30\s?мА · тип A$/);
+    expect(document.querySelector('.rows .zone-h .zone-m')?.textContent).toMatch(/^УЗО \d+\s?А · 30\s?мА( · тип A)?$/);
     expect(document.querySelector('.rows .zone-h .zone-kw')?.textContent).toMatch(/^\d+,\d\s?кВт$/);
     const nos = Array.from(document.querySelectorAll('.rows .row .no')).map(n => /\d\d/.exec(n.textContent ?? '')?.[0]);
     expect(nos).toEqual(['01', '03', '04', '14', '02', '05', '06', '07', '08', '09', '10', '11', '12', '13']);

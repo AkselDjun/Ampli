@@ -55,6 +55,8 @@ export function normStage(v: unknown): number | undefined {
 
 export const stageOf = (p: { stage?: number }): number => normStage(p.stage) ?? 0;
 
+export const showsStage = (p: { sample: boolean; stage?: number }): boolean => !p.sample || normStage(p.stage) !== undefined;
+
 export interface StageCtx {
   live: number;
   bad: number;

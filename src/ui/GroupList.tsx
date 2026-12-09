@@ -9,7 +9,7 @@ import type { FixAct } from '../core/fixes';
 import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
-import { stageOf } from '../core/stage';
+import { showsStage, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { whenLabel } from '../core/recent';
 import { HomeSum, RowPeek, StageBar } from './parts';
@@ -143,7 +143,7 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onCheckFix = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onRooms, onPlan, onNew, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onCheckFix = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined
 }: {
   onRenumber?: () => void;
   onPanel?: () => void;
@@ -171,6 +171,7 @@ export const GroupList = memo(function GroupList({
   onNew?: () => void;
   onBlank: () => void;
   onSample?: () => void;
+  onHouseSample?: () => void;
 }) {
   const c = a.c;
   const phone = useMedia(BP.tablet);
@@ -266,10 +267,10 @@ export const GroupList = memo(function GroupList({
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
-      {!p.sample && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
+      {showsStage(p) && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
       {p.sample && (
         <div className="sample">
-          <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span><span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>
+          <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span>{p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}
@@ -350,6 +351,7 @@ export const GroupList = memo(function GroupList({
                 ))}
               </div>
               {onSample && <button className="link start-s" type="button" onClick={onSample}>Посмотреть на примере двухкомнатной квартиры</button>}
+              {onHouseSample && <button className="link start-s" type="button" onClick={onHouseSample}>Открыть пример частного дома</button>}
             </div>
           )}
         </div>

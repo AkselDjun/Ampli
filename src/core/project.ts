@@ -189,6 +189,7 @@ export function normProject(o: unknown, keep = false): Project | null {
 }
 
 export const SAMPLE_NAME = 'Пример: двухкомнатная квартира';
+export const HOUSE_SAMPLE_NAME = 'Пример: частный дом';
 
 export function newProject(src: (Content & { address?: string; client?: string }) | Project, name: string): Project {
   const now = Date.now();

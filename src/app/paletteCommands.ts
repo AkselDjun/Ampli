@@ -20,9 +20,10 @@ export interface PaletteDeps {
   pick: (id: string) => void;
   addGroup: (type: AddKind) => void;
   doPrint: (mode?: PrintMode | PrintMode[]) => void;
+  onHouseSample: () => void;
 }
 
-export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint }: PaletteDeps): Cmd[] {
+export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint, onHouseSample }: PaletteDeps): Cmd[] {
   return [
     ...p.lines.map((l, i) => ({ id: 'g' + l.id, group: 'Группы', label: groupNo(i) + ' ' + (l.name || 'Без названия'), hint: l.zone?.trim() || TYPES[l.type].short, words: 'группа Г' + (i + 1), late: true, run: () => { setSheet(null); pick(l.id); } })),
     { id: 'add-l', group: 'Добавить', label: 'Добавить группу освещения', words: 'свет новая', run: () => addGroup('light') },
@@ -49,6 +50,7 @@ export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, add
     { id: 'net', group: 'Проект', label: 'Параметры сети', words: 'фазы ввод мощность прокладка', run: () => setSheet(APP_SHEET.NETWORK) },
     { id: 'old', group: 'Проект', label: 'Старая проводка', words: 'алюминий обследование заземление зануление pe tn-c', run: () => setSheet(APP_SHEET.OLD_WIRING) },
     { id: 'new', group: 'Проект', label: 'Новый проект', words: 'создать начать квартира дом планировка шаблон', run: () => setSheet(APP_SHEET.NEW_PROJECT) },
+    { id: 'house-ex', group: 'Проект', label: 'Открыть пример частного дома', words: 'пример дом образец три фазы', run: () => { setSheet(null); onHouseSample(); } },
     { id: 'proj', group: 'Проект', label: 'Проекты', words: 'открыть новый файл ссылка', run: () => setSheet(APP_SHEET.PROJECTS) },
     { id: 'lib', group: 'Проект', label: 'Мои данные', words: 'реквизиты шаблоны цены логотип тема оформление', run: () => setSheet(APP_SHEET.LIBRARY) },
     { id: 'th-dark', group: 'Вид', label: 'Тёмная тема', words: 'тема оформление ночь', run: () => setTheme('dark') },

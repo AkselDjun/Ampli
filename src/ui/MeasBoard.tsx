@@ -19,7 +19,7 @@ const FIELDS: { f: MeasField; label: string; unit: string; step: number }[] = [
   { f: 'rcd', label: 'Отключение УЗО', unit: 'мс', step: 1 }
 ];
 
-const STRIP: Record<string, [string, string]> = { in: ['Ввод', 'вся квартира'], uzo: ['УЗО', ''], spd: ['УЗИП', 'перенапряж.'], vr: ['Реле U', 'напряжение'], prio: ['Приор.', 'нагрузка'], rcd: ['', ''], mcb: ['', ''] };
+const STRIP: Record<string, [string, string]> = { in: ['Ввод', 'весь щиток'], uzo: ['УЗО', ''], spd: ['УЗИП', 'перенапряж.'], vr: ['Реле U', 'напряжение'], prio: ['Приор.', 'нагрузка'], rcd: ['', ''], mcb: ['', ''] };
 
 const measText = (r: ProtoRow): string => [
   r.zs === null ? '' : 'петля ' + fmt(r.zs, 2) + ' Ом, ток КЗ ' + fmt(r.ik as number, 0) + ' А из нужных ' + fmt(r.need, 0) + ' А',
