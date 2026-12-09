@@ -78,6 +78,17 @@ export function NetSheet({
           <span><b>{c.house ? 'УЗИП тип 1+2' : 'УЗИП тип 2'}</b><small>{c.house ? 'Воздушный ввод: защита от грозовых импульсов с линии и перенапряжений в сети' : 'Защита техники от импульсных перенапряжений при грозе и переключениях в сети'}</small></span>
         </label>
       </fieldset>
+      <fieldset className="net-opts">
+        <legend className="lbl">Реконструкция: что уже стоит</legend>
+        <label>
+          <input type="checkbox" checked={c.haveBox} onChange={e => dispatch({ t: 'cfg', field: 'haveBox', value: e.target.checked ? 'on' : '' })} />
+          <span><b>Корпус щитка</b><small>Корпус остаётся, в спецификацию и смету не входит. Размер всё равно проверяется по числу модулей</small></span>
+        </label>
+        <label>
+          <input type="checkbox" checked={c.haveIn} onChange={e => dispatch({ t: 'cfg', field: 'haveIn', value: e.target.checked ? 'on' : '' })} />
+          <span><b>Вводной автомат</b><small>Остаётся прежний, в спецификацию и смету не входит. Номинал по расчёту на схеме и в отчёте</small></span>
+        </label>
+      </fieldset>
       <ChoiceField<string> name="afdd" label="УЗДП, защита от дугового пробоя" tipLabel="Об УЗДП" tip="Отключает линию при искрении в плохом контакте или повреждённом кабеле, которое автомат и УЗО не видят. Нормы РБ для квартир его не требуют: ставится по желанию, чаще на розетки спален и детских. Только для однофазных групп." value={c.afdd} items={[['off', 'Нет'], ['sock', 'На розетки'], ['all', 'На все группы']]} onChange={set('afdd')} />
       <details className="bd-help net-more">
         <summary>Для точного расчёта<small>{[IN_CABLE[c.inCable]].concat(c.grpCable !== 'vvg' ? ['группы ' + IN_CABLE[c.grpCable]] : []).concat([c.boxAuto ? 'коробки по прокладке' : 'коробки ' + BOX_NAME[c.box], 'петля сети ' + fmt(c.zs, 2) + ' Ом', 'одновременность ' + fs(c.ko), 'поправка на группировку ' + fs(c.k), c.safe ? 'сечение с запасом' : 'сечение по норме']).concat(c.margin > 1 ? ['запас по автомату ' + fs(c.margin)] : []).concat(c.feeder > 0 ? ['потеря до щитка ' + fs(c.feeder) + ' %'] : []).join(' · ')}</small></summary>

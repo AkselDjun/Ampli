@@ -281,3 +281,6 @@
 .ed-sec .app input.a-name:hover{border-color:var(--line-soft)}
 .ed-sec .app input.a-name:focus{border-color:var(--accent);background:var(--field)}
 .ed-sec .app .fld input,.ed-sec .app .step input{font-family:var(--font-num)}
+.ed-have{margin:0;padding:0;border:0;display:grid;gap:var(--s-1)}
+.ed-have legend{padding:0;margin-bottom:var(--s-1)}
+.ed-have label{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);font-size:var(--t-sm);cursor:pointer}
