@@ -2,7 +2,7 @@ import type { Calc, SpecItem } from './types';
 import { fmt, plural } from './format';
 import { cableName, inCableName, inName, inPoles, protFull, spdName, uzoName } from './protection';
 import { BOX_NAME } from './norms';
-import { contactorIn, vrRating } from './calc';
+import { contactorIn, has, vrRating } from './calc';
 import { weakSpec } from './weak';
 import { floorSpec } from './floor';
 import { supplySpec } from './supplies';
@@ -15,8 +15,8 @@ export function buildSpec(a: Calc): SpecItem[] {
   const items: SpecItem[] = [];
   const need = a.placed + Math.ceil(a.modSum * 0.2);
   const boxes = a.fits ? 1 : Math.ceil(need / a.size);
-  items.push({ name: 'Щиток на ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']), qty: boxes + ' шт', note: a.fits ? 'с запасом 20 % свободных модулей' : 'аппараты не помещаются в один щиток: с запасом 20 % нужно ' + need + ' ' + plural(need, ['модуль', 'модуля', 'модулей']) + '; разделите на ' + boxes + ' ' + plural(boxes, ['щиток', 'щитка', 'щитков']) + ' или возьмите щиток больше', n: boxes, unit: 'шт' });
-  if (a.inIn) items.push({ name: 'Вводной автомат ' + inName(c, a.inIn), qty: '1 шт', note: 'ток линии ввода ' + fmt(a.Itot, 0) + ' А', n: 1, unit: 'шт' });
+  if (!c.haveBox) items.push({ name: 'Щиток на ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']), qty: boxes + ' шт', note: a.fits ? 'с запасом 20 % свободных модулей' : 'аппараты не помещаются в один щиток: с запасом 20 % нужно ' + need + ' ' + plural(need, ['модуль', 'модуля', 'модулей']) + '; разделите на ' + boxes + ' ' + plural(boxes, ['щиток', 'щитка', 'щитков']) + ' или возьмите щиток больше', n: boxes, unit: 'шт' });
+  if (a.inIn && !c.haveIn) items.push({ name: 'Вводной автомат ' + inName(c, a.inIn), qty: '1 шт', note: 'ток линии ввода ' + fmt(a.Itot, 0) + ' А', n: 1, unit: 'шт' });
   if (a.inIn && c.vr) {
     const vr = vrRating(a.inIn);
     const n = c.supply === 3 ? 3 : 1;
@@ -51,11 +51,14 @@ export function buildSpec(a: Calc): SpecItem[] {
   a.rows.forEach((x, idx) => {
     const r = x.r;
     if (r.empty || !r.In) return;
-    const k = protFull(r);
-    if (!dev.has(k)) dev.set(k, { name: k, n: 0, g: [] });
-    const d = dev.get(k)!;
-    d.n++;
-    d.g.push('Г' + (idx + 1));
+    if (!has(x.l, 'dev')) {
+      const k = protFull(r);
+      if (!dev.has(k)) dev.set(k, { name: k, n: 0, g: [] });
+      const d = dev.get(k)!;
+      d.n++;
+      d.g.push('Г' + (idx + 1));
+    }
+    if (has(x.l, 'cab')) return;
     const ck = cableName(r);
     if (!cab.has(ck)) cab.set(ck, { name: ck, m: 0, g: [] });
     const cc = cab.get(ck)!;
@@ -81,15 +84,30 @@ export function buildSpec(a: Calc): SpecItem[] {
   return items;
 }
 
-export function estimate(items: SpecItem[], prices: Record<string, number>): { rows: { item: SpecItem; price: number | null; sum: number | null }[]; total: number; missing: number } {
+export function haveList(a: Calc): string[] {
+  const out: string[] = [];
+  if (a.c.haveBox) out.push('корпус щитка');
+  if (a.c.haveIn && a.inIn) out.push('вводной автомат');
+  const g = (k: 'dev' | 'cab') => a.rows.map((x, i) => ({ x, i })).filter(({ x }) => !x.r.empty && x.r.In && has(x.l, k)).map(({ i }) => 'Г' + (i + 1));
+  const dv = g('dev');
+  const cb = g('cab');
+  if (dv.length) out.push((dv.length > 1 ? 'аппараты ' : 'аппарат ') + dv.join(', '));
+  if (cb.length) out.push((cb.length > 1 ? 'кабели ' : 'кабель ') + cb.join(', '));
+  return out;
+}
+
+export function estimate(items: SpecItem[], prices: Record<string, number>, skip?: ReadonlySet<string>): { rows: { item: SpecItem; price: number | null; sum: number | null; off: boolean }[]; total: number; missing: number } {
   let total = 0;
   let missing = 0;
   const rows = items.map(item => {
     const price = prices[item.name] ?? null;
     const sum = price !== null && item.n !== null ? Math.round(price * item.n * 100) / 100 : null;
-    if (sum !== null) total += sum;
-    else missing++;
-    return { item, price, sum };
+    const off = !!skip?.has(item.name);
+    if (!off) {
+      if (sum !== null) total += sum;
+      else missing++;
+    }
+    return { item, price, sum, off };
   });
   return { rows, total: Math.round(total * 100) / 100, missing };
 }

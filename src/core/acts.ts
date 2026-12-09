@@ -3,6 +3,14 @@ import { cableName } from './protection';
 import { fmt, plural, pn } from './format';
 import { BOX_NAME } from './norms';
 import { autoQty } from './labor';
+import { has } from './calc';
+
+export const RECHECK_MAX = 10;
+
+export const normRecheck = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.min(RECHECK_MAX, Math.max(0, Math.round(n))) : 0;
+};
 
 export const DEFAULT_ACTS: Acts = { start: '', end: '', warranty: 12 };
 
@@ -11,10 +19,12 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 export function normActs(o: unknown): Acts {
   const x = (o && typeof o === 'object' ? o : {}) as Partial<Record<keyof Acts, unknown>>;
   const w = x.warranty === undefined ? DEFAULT_ACTS.warranty : pn(x.warranty, 0);
+  const re = normRecheck(x.recheck);
   return {
     start: isDate(x.start) ? x.start : '',
     end: isDate(x.end) ? x.end : '',
-    warranty: Math.min(120, Math.max(0, Math.round(isFinite(w) ? w : 0)))
+    warranty: Math.min(120, Math.max(0, Math.round(isFinite(w) ? w : 0))),
+    ...(re ? { recheck: re } : {})
   };
 }
 
@@ -37,7 +47,7 @@ export interface CableRun {
 export function cableRuns(a: Calc): CableRun[] {
   const map = new Map<string, CableRun>();
   a.rows.forEach((x, i) => {
-    if (x.r.empty || !x.r.In) return;
+    if (x.r.empty || !x.r.In || has(x.l, 'cab')) return;
     const k = cableName(x.r);
     const run = map.get(k) ?? { name: k, m: 0, groups: [] };
     run.m += x.r.cable;

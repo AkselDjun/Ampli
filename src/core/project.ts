@@ -1,4 +1,4 @@
-import type { Appliance, Cfg, Content, Line, LineType, Meas, Phase, Project, Proto, Room, RoomApp } from './types';
+import type { Appliance, Cfg, Content, HaveKey, Line, LineType, Meas, Phase, Project, Proto, Room, RoomApp } from './types';
 import { normActs } from './acts';
 import { normOld, oldStarted } from './oldwire';
 import { CLIMITS, TYPES } from './norms';
@@ -15,13 +15,16 @@ import { normNotes } from './notes';
 import { normSent } from './sent';
 import { normStage } from './stage';
 import { normDev, normUzoSet } from './devset';
+import { normDeal, normNames } from './deal';
+import { normSigns } from './signs';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
 const MEAS_KEYS = ['zs', 'ins', 'leak', 'rcd'] as const;
-const CFG_TEXT = ['method', 'minS', 'prot', 'box', 'inCable', 'spd', 'vr', 'afdd', 'grpCable', 'obj'] as const;
+const CFG_TEXT = ['method', 'minS', 'prot', 'box', 'inCable', 'spd', 'vr', 'afdd', 'grpCable', 'obj', 'haveBox', 'haveIn'] as const;
 const CFG_NUM = ['ko', 'k', 'alloc', 'zs', 'feeder', 'margin', 'sip', 'rz'] as const;
 const ROOM_TAGS: readonly string[] = ['l', 's', 'p'];
+const HAVE_KEYS: HaveKey[] = ['dev', 'cab'];
 
 type Loose = Record<string, unknown>;
 
@@ -78,6 +81,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
   const perSocket = when(l.perSocket, LINE_MAX.perSocket);
   const notes = normNotes(l.notes);
   const dev = normDev(l.dev);
+  const have = Array.isArray(l.have) ? HAVE_KEYS.filter(k => (l.have as unknown[]).includes(k)) : [];
   return {
     id,
     name: str(l.name, 80),
@@ -94,7 +98,8 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
     ...(perSocket !== undefined ? { perSocket } : {}),
     len: numField(l.len, LINE_MAX.len),
     apps: (l.apps as unknown[]).slice(0, MAX_APPS).map(obj).filter((a): a is Loose => !!a).map(normApp),
-    ...(notes.length ? { notes } : {})
+    ...(notes.length ? { notes } : {}),
+    ...(have.length ? { have } : {})
   };
 }
 
@@ -176,7 +181,10 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normFloor(x.floor).length ? { floor: normFloor(x.floor) } : {}),
     ...(weakStarted(normWeak(x.weak)) ? { weak: normWeak(x.weak) } : {}),
     ...(normStage(x.stage) !== undefined ? { stage: normStage(x.stage) } : {}),
-    ...(normSent(x.sent) ? { sent: normSent(x.sent) } : {})
+    ...(normSent(x.sent) ? { sent: normSent(x.sent) } : {}),
+    ...(normNames(x.opt).length ? { opt: normNames(x.opt) } : {}),
+    ...(normDeal(x.deal) ? { deal: normDeal(x.deal) } : {}),
+    ...(normSigns(x.signs) ? { signs: normSigns(x.signs) } : {})
   };
 }
 

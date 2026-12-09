@@ -43,7 +43,8 @@ describe('documents of one project agree with each other', () => {
   it('names the same input breaker on the panel, in the spec, the passport and the report', () => {
     const name = '4P C' + a.inIn;
     expect(a.devs.filter(d => d.kind === 'in').map(d => d.label)).toEqual(['C' + a.inIn]);
-    expect(spec.some(i => i.name === 'Вводной автомат ' + name)).toBe(true);
+    expect(spec.some(i => i.name === 'Вводной автомат ' + name)).toBe(false);
+    expect(buildSpec(calc({ ...p, cfg: { ...p.cfg, haveIn: '' } })).some(i => i.name === 'Вводной автомат ' + name)).toBe(true);
     expect(passportInput(a).text).toBe('Вводной автомат ' + name);
     expect(reportText(p, a)).toContain('Вводной автомат: ' + name);
   });
@@ -108,7 +109,7 @@ describe('documents of one project agree with each other', () => {
     const bought = spec.filter(i => runs.some(r => r.name === i.name));
     expect(bought.map(i => i.name).sort()).toEqual(runs.map(r => r.name).sort());
     for (const r of runs) {
-      const raw = groups.filter(x => cableName(x.r) === r.name).reduce((s, x) => s + x.r.cable, 0);
+      const raw = groups.filter(x => cableName(x.r) === r.name && !x.l.have?.includes('cab')).reduce((s, x) => s + x.r.cable, 0);
       expect(r.m).toBe(Math.ceil(raw));
       expect(bought.find(i => i.name === r.name)?.n).toBe(Math.ceil(raw * 1.1));
     }

@@ -1,11 +1,16 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Appliance, Cfg, Content, DevSet, Line, LineProt, UzoSet, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
+import type { Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
+import type { Deal } from '../core/deal';
+import { normDeal, tierCfg, toggleName } from '../core/deal';
+import type { SignRole } from '../core/signs';
+import { setSign } from '../core/signs';
+import { snapshot } from '../core/sent';
 import { PHOTO_LIMIT } from '../core/photos';
 import { normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS } from '../core/norms';
-import { balanceLines, zoneOf } from '../core/calc';
+import { balanceLines, calcAll, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
 import { generalSockets } from '../core/gensock';
 import type { AddKind } from '../core/gensock';
@@ -72,7 +77,15 @@ export type Action =
   | { t: 'check'; id: string; on: boolean }
   | { t: 'workQty'; key: WorkKey; value: string }
   | { t: 'proto'; field: 'date' | 'device' | 'by'; value: string }
-  | { t: 'acts'; field: 'start' | 'end' | 'warranty'; value: string }
+  | { t: 'acts'; field: 'start' | 'end' | 'warranty' | 'recheck'; value: string }
+  | { t: 'opt'; name: string; on: boolean }
+  | { t: 'deal'; deal: Deal }
+  | { t: 'dealClear' }
+  | { t: 'sign'; role: SignRole; img: string | null }
+  | { t: 'obsAdd'; text: string; lvl: ObsLevel; where?: string }
+  | { t: 'obsSet'; id: string; field: 'text' | 'where' | 'lvl'; value: string }
+  | { t: 'obsDel'; id: string }
+  | { t: 'lineHave'; id: string; key: HaveKey; on: boolean }
   | { t: 'old'; field: OldKey; value: string }
   | { t: 'oldSign'; id: OldSign; on: boolean }
   | { t: 'oldReset' }
@@ -317,7 +330,58 @@ export function reducer(s: State, a: Action): State {
       return patch(s, q => {
         const { old, ...rest } = q;
         void old;
+        return { ...rest, photos: (q.photos ?? []).filter(ph => ph.tag !== 'old') };
+      });
+    case 'obsAdd': {
+      const text = a.text.trim().slice(0, 300);
+      if (!text) return s;
+      return patch(s, q => ({ ...q, old: normOld({ ...(q.old ?? {}), obs: [...(q.old?.obs ?? []), { id: nid(), where: (a.where ?? '').slice(0, 60), text, lvl: a.lvl }] }) }));
+    }
+    case 'obsSet':
+      return patch(s, q => ({ ...q, old: normOld({ ...(q.old ?? {}), obs: (q.old?.obs ?? []).map(o => (o.id === a.id ? { ...o, [a.field]: a.value } : o)) }) }));
+    case 'obsDel':
+      return patch(s, q => {
+        const old = normOld({ ...(q.old ?? {}), obs: (q.old?.obs ?? []).filter(o => o.id !== a.id) });
+        const photos = (q.photos ?? []).filter(ph => !(ph.tag === 'old' && ph.line === a.id));
+        return { ...q, old, photos };
+      });
+    case 'opt':
+      return patch(s, q => {
+        const opt = toggleName(q.opt, a.name, a.on);
+        const next: Project = { ...q, opt };
+        if (!opt.length) delete next.opt;
+        return next;
+      });
+    case 'deal': {
+      const deal = normDeal(a.deal);
+      if (!deal) return s;
+      return patch(s, q => {
+        const cfg = tierCfg(q.cfg, deal.tier);
+        const stage = Math.max(q.stage ?? 0, 1);
+        const sent = q.sent && (q.stage ?? 0) >= 1 ? q.sent : snapshot(calcAll(q.lines, cfg, q).rows, deal.at);
+        return { ...q, cfg, deal, stage, sent };
+      });
+    }
+    case 'dealClear':
+      return patch(s, q => {
+        const { deal, ...rest } = q;
+        void deal;
         return rest;
+      });
+    case 'sign':
+      return patch(s, q => {
+        const signs = setSign(q.signs, a.role, a.img, Date.now());
+        const { signs: _s, ...rest } = q;
+        void _s;
+        return signs ? { ...rest, signs } : rest;
+      });
+    case 'lineHave':
+      return patchLine(s, a.id, l => {
+        const cur = l.have ?? [];
+        const have = (['dev', 'cab'] as HaveKey[]).filter(k => (k === a.key ? a.on : cur.includes(k)));
+        const next: Line = { ...l, have };
+        if (!have.length) delete next.have;
+        return next;
       });
     case 'floorAdd':
       return patch(s, q => ({ ...q, floor: [...(q.floor ?? []), newFloorRoom(a.use)] }));

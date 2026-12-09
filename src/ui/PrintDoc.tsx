@@ -5,15 +5,16 @@ import { ROWLEN, STATUS } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
 import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { useLib } from '../store/LibContext';
-import { cableName, inCableName, inOf, protMode, protName, spdType, vrContactor } from '../core/protection';
+import { cableName, inCableName, inOf, protMode, protName, spdType } from '../core/protection';
 import { dropText } from '../core/report';
 import { Schematic } from './Schematic';
 import { Assumptions, assumptionsOf } from './Assumptions';
-import { cfgN, layout } from '../core/calc';
+import { cfgN } from '../core/calc';
+import { stickerRows } from '../core/stickers';
 import { VERDICT, hasMeasurements, protocolRows } from '../core/protocol';
 import type { PrintMode } from './WorkSheet';
 import { CHECK_ITEMS } from '../core/checklist';
-import { photoCaption } from '../core/photos';
+import { groupPhotos, photoCaption } from '../core/photos';
 import { wallCaption, wallPhotos } from '../core/traces';
 import { TraceNums, TraceOverlay } from './TraceOverlay';
 import { usePhotoUrls } from './PhotoStrip';
@@ -92,7 +93,7 @@ function Meta({ p }: { p: Project }) {
 }
 
 function PhotoSheet({ p }: { p: Project }) {
-  const photos = p.photos ?? [];
+  const photos = groupPhotos(p.photos);
   const urls = usePhotoUrls(photos.map(x => x.id));
   if (!photos.length) return null;
   return (
@@ -159,17 +160,7 @@ function StkIcon({ k }: { k: string }) {
 
 function StickersDoc({ p, a }: { p: Project; a: Calc }) {
   const rl = ROWLEN[a.size];
-  const rows: { d: Calc['devs'][number]; k: string; no: string; nm: string }[][] = [[]];
-  const slots = layout(a.devs, rl);
-  a.devs.forEach((d, i) => {
-    while (rows.length <= slots[i].row) rows.push([]);
-    const fixed = d.kind === 'in' || d.kind === 'uzo' || d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio';
-    const g = fixed ? '' : d.sub.split(' ')[0];
-    const line = g ? a.rows[Number(g.slice(1)) - 1] : undefined;
-    const k = fixed ? d.kind : (line?.l.type ?? 'socket');
-    const nm = d.kind === 'in' ? 'Вся квартира' : (d.kind === 'uzo' ? (d.zone ?? '') : (d.kind === 'spd' ? 'Защита от перенапряжений' : (d.kind === 'vr' ? (vrContactor(d) ? 'Отключение ввода' : 'Контроль напряжения') : (d.kind === 'prio' ? (d.sub === 'приоритет' ? 'Приоритет нагрузки' : 'Отключение ' + d.sub) : (line?.l.name || '')))));
-    rows[rows.length - 1].push({ d, k, no: d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' ? 'УЗО' : (d.kind === 'spd' ? 'УЗИП' : (d.kind === 'vr' ? (vrContactor(d) ? 'КМ' : 'Реле U') : (d.kind === 'prio' ? d.label : g)))), nm });
-  });
+  const rows = stickerRows(a);
   return (
     <>
       <h1>Наклейки для щитка</h1>
@@ -180,8 +171,8 @@ function StickersDoc({ p, a }: { p: Project; a: Calc }) {
         ))}
       </div>
       {rows.map((r, n) => {
-        const used = r.reduce((s, x) => s + x.d.mod, 0);
-        const cells: { x: (typeof r)[number] | null; mod: number }[] = r.map(x => ({ x, mod: x.d.mod }));
+        const used = r.reduce((s, x) => s + x.mod, 0);
+        const cells: { x: (typeof r)[number] | null; mod: number }[] = r.map(x => ({ x, mod: x.mod }));
         for (let free = rl - used; free > 0; free -= STK_MAX) cells.push({ x: null, mod: Math.min(STK_MAX, free) });
         const strips: (typeof cells)[] = [[]];
         cells.forEach(c => {
@@ -196,7 +187,7 @@ function StickersDoc({ p, a }: { p: Project; a: Calc }) {
               <div className={'stk-i k-' + c.x.k} key={i} style={{ width: c.mod * 17.5 + 'mm' }}>
                 <span className="stk-top"><StkIcon k={c.x.k} /><b>{c.x.no}</b></span>
                 <span className="stk-nm">{c.x.nm}</span>
-                <small>{c.x.d.label}{c.x.d.ma && c.x.d.kind !== 'mcb' ? ' ' + c.x.d.ma + 'мА' : ''}</small>
+                <small>{c.x.sub}</small>
               </div>
             ) : (
               <div className="stk-i stk-free" key={i} style={{ width: c.mod * 17.5 + 'mm' }}><small>резерв</small></div>

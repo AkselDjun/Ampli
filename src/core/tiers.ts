@@ -5,7 +5,12 @@ import { grandTotal, laborEstimate } from './labor';
 import type { LaborEstimate, WorkPrices } from './labor';
 import type { Markup } from './links';
 
-export type TierId = 'base' | 'safe' | 'max';
+import { tierCfg } from './deal';
+import type { DealTier } from './deal';
+
+export { tierCfg };
+
+export type TierId = DealTier;
 
 export interface TierDef {
   id: TierId;
@@ -25,13 +30,6 @@ export const PERKS = {
   afdd: 'УЗДП на розетках: отключит линию при искрении в проводке, снижает риск пожара',
   brand: 'Аппараты более высокого класса'
 } as const;
-
-export function tierCfg(cfg: Cfg, id: TierId): Cfg {
-  if (id === 'base') return cfg;
-  const safe: Cfg = { ...cfg, vr: 'on', spd: 'on' };
-  if (id === 'safe') return safe;
-  return { ...safe, afdd: cfg.afdd === 'all' ? 'all' : 'sock' };
-}
 
 export function cfgChanges(from: Cfg, to: Cfg): { field: 'vr' | 'spd' | 'afdd'; value: string }[] {
   const out: { field: 'vr' | 'spd' | 'afdd'; value: string }[] = [];

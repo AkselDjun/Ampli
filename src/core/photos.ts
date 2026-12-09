@@ -14,7 +14,8 @@ export const PHOTO_TAG_LABEL: Record<PhotoTag, string> = {
   after: 'После',
   plate: 'Шильдик',
   meas: 'Замер',
-  wall: 'Стена'
+  wall: 'Стена',
+  old: 'Осмотр'
 };
 
 export const PHOTO_LIMIT = 40;
@@ -31,7 +32,10 @@ export function normPhotos(x: unknown): Photo[] {
   return out;
 }
 
+export const groupPhotos = (list: Photo[] | undefined): Photo[] => (list ?? []).filter(ph => ph.tag !== 'old');
+
 export function photoCaption(ph: Photo, lines: Line[]): string {
+  if (ph.tag === 'old') return PHOTO_TAG_LABEL.old + (ph.note ? ' · ' + ph.note : '');
   const i = lines.findIndex(l => l.id === ph.line);
   const where = i >= 0 ? 'Г' + (i + 1) + ' ' + lines[i].name : 'Группа удалена';
   return where + ' · ' + PHOTO_TAG_LABEL[ph.tag] + (ph.note ? ' · ' + ph.note : '');
@@ -41,4 +45,20 @@ export function referencedPhotoIds(list: { photos?: Photo[] }[]): Set<string> {
   const s = new Set<string>();
   list.forEach(p => (p.photos ?? []).forEach(ph => s.add(ph.id)));
   return s;
+}
+
+export interface ActPhoto {
+  ph: Photo;
+  room: string;
+  group: string;
+}
+
+export function actPhotos(photos: Photo[] | undefined, lines: Line[]): ActPhoto[] {
+  return (photos ?? [])
+    .filter(ph => ph.tag === 'wall' || ph.tag === 'before')
+    .map(ph => {
+      const i = lines.findIndex(l => l.id === ph.line);
+      return { ph, room: i >= 0 ? (lines[i].zone ?? '').trim() : '', group: i >= 0 ? 'Г' + (i + 1) + ' ' + (lines[i].name || 'Без названия') : '' };
+    })
+    .sort((x, y) => (x.ph.tag === y.ph.tag ? 0 : x.ph.tag === 'wall' ? -1 : 1) || x.room.localeCompare(y.room, 'ru') || x.ph.at - y.ph.at);
 }

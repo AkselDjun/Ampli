@@ -42,6 +42,7 @@ const slimProject = (p: Project) => ({
   work: p.work,
   acts: p.acts,
   old: p.old,
+  ...(p.opt?.length ? { opt: p.opt } : {}),
   floor: p.floor?.map(r => ({ ...r, id: undefined })),
   weak: p.weak ? { ...p.weak, pts: p.weak.pts.map(q => ({ ...q, id: undefined })) } : undefined
 });
@@ -133,7 +134,7 @@ const priceMap = (o: unknown): Record<string, number> => {
 };
 
 export function packEstimate(e: EstimateShare): string {
-  return packJson({ p: slimProject(e.p), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}) });
+  return packJson({ p: slimProject(e.p), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}), ...(e.ref ? { ref: e.ref } : {}) });
 }
 
 export function unpackEstimate(text: string): EstimateShare | null {
@@ -149,7 +150,8 @@ export function unpackEstimate(text: string): EstimateShare | null {
       company: String(o.company ?? '').slice(0, 80),
       contacts: String(o.contacts ?? '').slice(0, 160),
       at: Number(o.at) || 0,
-      ...(tiers ? { tiers } : {})
+      ...(tiers ? { tiers } : {}),
+      ...(typeof o.ref === 'string' && o.ref.trim() ? { ref: o.ref.trim().slice(0, 64) } : {})
     };
   } catch (e) {
     return passNewer(e);

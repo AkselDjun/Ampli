@@ -1,0 +1,144 @@
+import type { Cfg, Line, LineResult, LineType, Project } from './types';
+import { calcLine, cfgN, loopOhm } from './calc';
+import { defaultCfg, mkLine } from './templates';
+import { LEAK_FRACTION, LEAK_PER_A_MA, LEAK_PER_M_MA, RHO, SECTIONS, STD, TRIP_MULT, TYPES } from './norms';
+import { newProject } from './project';
+
+export type CalcId = 'cable' | 'drop' | 'loop' | 'power' | 'leak';
+
+export interface CalcPage {
+  id: CalcId;
+  title: string;
+  lead: string;
+  norm: string;
+}
+
+export const CALC_PAGES: CalcPage[] = [
+  { id: 'cable', title: 'Сечение кабеля и автомат по мощности', lead: 'Ток группы, номинал автомата, сечение медного кабеля и потеря напряжения для квартиры или дома.', norm: 'ТКП 339-2022, табл. 1.3.4 и 1.3.6 ПУЭ; СН 4.04.01-2019, п. 9.14' },
+  { id: 'drop', title: 'Потеря напряжения в кабеле', lead: 'Сколько процентов напряжения теряется на линии заданной длины и сечения и укладывается ли это в норму.', norm: 'СН 4.04.01-2019, п. 9.14: 3 % для освещения, 5 % для остальных' },
+  { id: 'loop', title: 'Петля фаза-нуль и ток короткого замыкания', lead: 'Ток однофазного замыкания в конце линии и отключит ли его автомат за 0,4 с.', norm: 'ТКП 339-2022, п. 4.3.5.4, п. 4.4.28.5' },
+  { id: 'power', title: 'Ток по мощности и мощность по току', lead: 'Перевод киловатт в амперы и обратно для одной и трёх фаз с учётом cos φ.', norm: 'I = P / (U · cos φ); для трёх фаз I = P / (√3 · 400 · cos φ)' },
+  { id: 'leak', title: 'Ток утечки на УЗО', lead: 'Оценка фонового тока утечки линии и проверка, что он не больше трети уставки УЗО.', norm: 'СН 4.04.01-2019, п. 16.3.7' }
+];
+
+export const VOLT_1 = 230;
+export const VOLT_3 = 400;
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
+
+export interface CableIn {
+  kw: number;
+  len: number;
+  kind: LineType;
+  three: boolean;
+  method: 'wall' | 'open';
+  cos: number;
+}
+
+function cableLine(x: CableIn): { line: Line; cfg: Cfg } {
+  const kind = x.three ? 'power' : x.kind;
+  const w = Math.round(clamp(x.kw, 0, 200) * 1000);
+  const line = mkLine(TYPES[kind].label, kind, clamp(x.len, 0, 500), [['Нагрузка', w, 1]], x.three ? '3' : 'L1');
+  line.apps = line.apps.map(a => ({ ...a, cos: clamp(x.cos, 0.3, 1) }));
+  const cfg: Cfg = { ...defaultCfg(), supply: x.three ? 3 : 1, method: x.method, prot: 'rcbo' };
+  return { line, cfg };
+}
+
+export function cableCalc(x: CableIn): LineResult {
+  const { line, cfg } = cableLine(x);
+  return calcLine(line, cfgN(cfg));
+}
+
+export function cableProject(x: CableIn): Project {
+  const { line, cfg } = cableLine(x);
+  return newProject({ sample: false, cfg, lines: [line] }, 'Расчёт: ' + TYPES[line.type].label.toLowerCase());
+}
+
+export function currentOf(kw: number, three: boolean, cos: number): number {
+  const w = clamp(kw, 0, 1000) * 1000;
+  const c = clamp(cos, 0.3, 1);
+  return three ? w / (Math.sqrt(3) * VOLT_3 * c) : w / (VOLT_1 * c);
+}
+
+export function powerOf(amps: number, three: boolean, cos: number): number {
+  const i = clamp(amps, 0, 5000);
+  const c = clamp(cos, 0.3, 1);
+  return (three ? Math.sqrt(3) * VOLT_3 * i * c : VOLT_1 * i * c) / 1000;
+}
+
+export interface DropIn {
+  kw: number;
+  len: number;
+  S: number;
+  three: boolean;
+  cos: number;
+  light: boolean;
+}
+
+export interface DropOut {
+  I: number;
+  du: number;
+  volts: number;
+  limit: number;
+  ok: boolean;
+  minS: number | null;
+}
+
+export function dropCalc(x: DropIn): DropOut {
+  const I = currentOf(x.kw, x.three, x.cos);
+  const len = clamp(x.len, 0, 2000);
+  const at = (S: number): number => (x.three ? Math.sqrt(3) * RHO * len * I / (S * VOLT_3) : 2 * RHO * len * I / (S * VOLT_1)) * 100;
+  const S = SECTIONS.includes(x.S) ? x.S : SECTIONS[0];
+  const du = at(S);
+  const limit = (x.light ? 3 : 5) + Math.min(0.5, Math.max(0, len - 100) * 0.005);
+  return { I, du, volts: du / 100 * (x.three ? VOLT_3 : VOLT_1), limit, ok: du <= limit, minS: SECTIONS.find(s => at(s) <= limit) ?? null };
+}
+
+export interface LoopIn {
+  zs: number;
+  len: number;
+  S: number;
+  In: number;
+  curve: 'B' | 'C' | 'D';
+}
+
+export interface LoopOut {
+  z: number;
+  ik: number;
+  need: number;
+  ok: boolean;
+  maxLen: number | null;
+}
+
+export function loopCalc(x: LoopIn): LoopOut {
+  const zs = clamp(x.zs, 0.01, 5);
+  const S = SECTIONS.includes(x.S) ? x.S : SECTIONS[0];
+  const len = clamp(x.len, 0, 1000);
+  const In = STD.includes(x.In) ? x.In : 16;
+  const z = zs + loopOhm(S, len);
+  const ik = VOLT_1 / z;
+  const need = (TRIP_MULT[x.curve] ?? 10) * In;
+  const per = loopOhm(S, 1);
+  const room = VOLT_1 / need - zs;
+  return { z, ik, need, ok: ik >= need, maxLen: room > 0 ? Math.floor(room / per) : null };
+}
+
+export interface LeakIn {
+  len: number;
+  amps: number;
+  ma: 10 | 30;
+}
+
+export interface LeakOut {
+  est: number;
+  limit: number;
+  ok: boolean;
+}
+
+export function leakCalc(x: LeakIn): LeakOut {
+  const est = clamp(x.len, 0, 2000) * LEAK_PER_M_MA + clamp(x.amps, 0, 1000) * LEAK_PER_A_MA;
+  const limit = x.ma * LEAK_FRACTION;
+  return { est, limit, ok: est <= limit };
+}
+
+export const isCalcId = (v: unknown): v is CalcId => CALC_PAGES.some(p => p.id === v);
