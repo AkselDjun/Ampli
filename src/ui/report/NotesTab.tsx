@@ -5,6 +5,7 @@ import type { Basis } from '../../core/assumptions';
 import { Assumptions, assumptionsOf } from '../Assumptions';
 import { RepLayout } from './RepLayout';
 import { SumCard } from '../kit';
+import { Stack } from './charts';
 
 const BASES: Basis[] = ['norm', 'calc', 'practice', 'user'];
 
@@ -21,13 +22,16 @@ export function NotesTab({ p }: { p: Project }) {
   const [basis, setBasis] = useState<Basis | null>(null);
   const list = assumptionsOf(p);
   const count = (k: Basis) => list.filter(x => x.basis === k).length;
+  const used = BASES.filter(k => count(k) > 0);
+  const pick = (k: Basis) => setBasis(basis === k ? null : k);
   return (
     <RepLayout side={(
       <SumCard title="Основания расчёта" className="rep-card">
+        <Stack data={used.map(k => ({ key: k, label: BASIS_LABEL[k], w: count(k), part: count(k) / list.length }))} label="Основания расчёта" cls={s => 'st-' + s.key} hot={basis} onPick={k => pick(k as Basis)} />
         <div className="rep-filter" role="group" aria-label="Показать основания">
           <button type="button" className="chip" aria-pressed={!basis} onClick={() => setBasis(null)}>Все <b>{list.length}</b></button>
-          {BASES.filter(k => count(k) > 0).map(k => (
-            <button key={k} type="button" className="chip" aria-pressed={basis === k} onClick={() => setBasis(basis === k ? null : k)}>{BASIS_LABEL[k]} <b>{count(k)}</b></button>
+          {used.map(k => (
+            <button key={k} type="button" className="chip" aria-pressed={basis === k} onClick={() => pick(k)}><i className={'st-k st-' + k} aria-hidden="true" />{BASIS_LABEL[k]} <b>{count(k)}</b></button>
           ))}
         </div>
         <p className="muted rep-note">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</p>
@@ -37,11 +41,11 @@ export function NotesTab({ p }: { p: Project }) {
       <Assumptions list={list} only={basis} />
       <h3 className="sec-t">Как считает Ampli</h3>
       <div className="rep-why">
-        {WHY.map(([t, s]) => (
-          <section key={t} className="rep-why-s">
-            <h4>{t}</h4>
+        {WHY.map(([t, s], i) => (
+          <details key={t} className="rep-why-s" open={i === 0}>
+            <summary>{t}</summary>
             <p>{s}</p>
-          </section>
+          </details>
         ))}
       </div>
       <p className="muted">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>

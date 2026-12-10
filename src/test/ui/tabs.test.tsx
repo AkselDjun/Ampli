@@ -67,7 +67,7 @@ describe('sheets use tabs and one panel at a time', () => {
       click(nav(), new RegExp(opener));
       const d = dlg(title);
       const tabs = within(d).getAllByRole('tab');
-      expect(tabs.map(t => t.textContent)).toEqual(labels);
+      expect(tabs.map(t => t.textContent?.slice(0, t.textContent.length - (t.querySelector('.tabbar-n')?.textContent?.length ?? 0)))).toEqual(labels);
       expect(visible(d)).toHaveLength(1);
       tabs.forEach(t => {
         fireEvent.click(t);

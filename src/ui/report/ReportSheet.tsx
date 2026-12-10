@@ -36,6 +36,7 @@ export function ReportSheet({
   const [ownTab, setOwnTab] = useState(tabIn ?? 'groups');
   const cur = reportTab(tabIn ?? ownTab);
   const empty = !a.rows.some(x => x.r.In);
+  const bad = a.rows.some(x => !x.r.empty && x.r.status === 'bad');
   useEffect(() => {
     if (fallback !== null && ta.current) {
       ta.current.focus();
@@ -74,7 +75,7 @@ export function ReportSheet({
         {pr.mode === 'report' && <Button key="copy" disabled={empty} onClick={copy}>Скопировать отчёт</Button>}
         <Button key={pr.mode} variant="primary" disabled={empty} onClick={() => onPrint(pr.mode)}>{pr.label}</Button>
       </>
-    )} bar={<Tabs scope="rep" label="Разделы отчёта" cur={cur.id} onChange={setTab} items={REPORT_TABS.map(t => ({ id: t.id, label: t.label }))} />}>
+    )} bar={<Tabs scope="rep" label="Разделы отчёта" cur={cur.id} onChange={setTab} items={REPORT_TABS.map(t => ({ id: t.id, label: t.label, ...(t.id === 'groups' && a.rows.length ? { n: a.rows.length } : {}), ...(t.id === 'groups' && bad ? { dot: 'есть нарушения' } : {}) }))} />}>
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label="Текст отчёта" />}
       {REPORT_TABS.map(t => (
         <TabPanel key={t.id} scope="rep" id={t.id} cur={cur.id} lazy>

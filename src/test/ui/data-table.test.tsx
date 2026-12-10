@@ -53,8 +53,10 @@ describe('data tables', () => {
     render(<App />);
     click(nav(), /Отчёт/);
     const d = dlg('Отчёт и спецификация');
-    const sum = d.querySelector('.rep-sum') as HTMLElement;
-    expect(Array.from(sum.querySelectorAll('dt')).map(x => x.textContent)).toEqual(['Расчётная мощность', 'Установленная', 'Ток ввода', 'Вводной автомат']);
+    const sum = d.querySelector('.rep-kpi') as HTMLElement;
+    expect(Array.from(sum.querySelectorAll('.kpi-k')).map(x => x.textContent)).toEqual(['Расчётная мощность', 'Ток ввода']);
+    expect(Array.from(sum.querySelectorAll('dt')).map(x => x.textContent)).toEqual(['Установленная', 'Групп']);
+    expect(within(sum).getByRole('img', { name: /^Ток ввода .+ А, вводной / })).toBeInTheDocument();
     expect(sum.querySelector('.pill')?.textContent).toBe('Нарушений нет');
     const t = within(d).getByRole('region', { name: 'Таблица групп' });
     expect(t.querySelector('thead')?.textContent).toContain('Кабель ВВГнг(А)-LS');
