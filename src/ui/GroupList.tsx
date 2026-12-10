@@ -13,6 +13,7 @@ import { showsStage, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { whenLabel } from '../core/recent';
 import { HomeSum, RowPeek, StageBar } from './parts';
+import { HomeSkeleton, StageSkeleton } from './Skeleton';
 import { MenuButton } from './MenuButton';
 import type { CheckFix } from '../core/checks';
 import { lineChanges } from '../core/sent';
@@ -267,14 +268,14 @@ export const GroupList = memo(function GroupList({
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
-      {showsStage(p) && count > 0 && <Suspense fallback={<div className="stg stg-wait" aria-hidden="true" />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
+      {showsStage(p) && count > 0 && <Suspense fallback={<StageSkeleton n={stage} />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
       {p.sample && (
         <div className="sample">
           <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span>{p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}
-      {count > 0 && <div className="home" data-tour="summary"><Suspense fallback={<div className="home-wait" aria-hidden="true" />}><HomeSum a={a} onNet={onOpenNet} onGroup={onSelect} onFix={onCheckFix} /></Suspense></div>}
+      {count > 0 && <div className="home" data-tour="summary"><Suspense fallback={<HomeSkeleton />}><HomeSum a={a} onNet={onOpenNet} onGroup={onSelect} onFix={onCheckFix} /></Suspense></div>}
       {count > 0 && onPanel && <button type="button" className="home-panel" onClick={onPanel}><IconPanel /><span className="hp-t">Щиток</span><span className="hp-m">{a.size}{NB}мод.</span><IconChev /></button>}
       {(oldLabel || floorSummary(p.floor) || weakSummary(p.weak)) && (
         <div className="extras">

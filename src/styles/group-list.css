@@ -6,8 +6,6 @@
 .sample-s{display:none}
 .sample-new{flex:none}
 .stg{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-1) var(--s-3);padding:var(--s-2-5) var(--s-3);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:var(--r-m);background:var(--accent-soft)}
-.stg-wait{min-height:46px}
-.home-wait{min-height:112px}
 .home-panel{display:none}
 .extras{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}
 .xchip{display:inline-flex;align-items:center;gap:var(--s-1-5);height:30px;padding:0 var(--s-2-5);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -212,7 +210,6 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .col-list>.stg,.col-list>.home,.col-list>.home-panel,.col-list>.extras{margin:var(--s-3) var(--s-4) 0}
   .col-list>.home{margin-top:var(--s-4)}
   .col-list>.sample+.home{margin-top:var(--s-3)}
-  .home-wait{min-height:80px}
   .home-panel{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
   .home-panel svg{flex:none;width:18px;height:18px;color:var(--ink-2)}
   .home-panel:active{background:var(--hover)}
