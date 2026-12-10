@@ -16,6 +16,7 @@ import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
 import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval } from '../core/deal';
 import { TIER_TITLE } from '../core/deal';
 import type { Project } from '../core/types';
@@ -387,7 +388,7 @@ export function App() {
           />
           <div className="main-col">
             {beside || view === APP_VIEW.EDITOR ? (
-            <Suspense fallback={<section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы" />}>
+            <Suspense fallback={<EditorSkeleton />}>
             <Editor
               key={pk}
               l={selected}
@@ -404,7 +405,7 @@ export function App() {
             ) : <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы" />}
             <aside className="col col-res" aria-label="Итоги расчёта">
               {view === APP_VIEW.PANEL ? (
-                <Suspense fallback={null}>
+                <Suspense fallback={<SideSkeleton panel />}>
                   <PanelPane key={pk} a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} onZone={moveZone} />
                   <div className="pp-side">
                     <PanelSel key={pk} a={da} sel={state.sel} onOpen={id => { dispatch({ t: 'select', id }); tab(APP_VIEW.GROUPS); }} />
@@ -413,7 +414,7 @@ export function App() {
                   </div>
                 </Suspense>
               ) : wide && (
-                <Suspense fallback={null}>
+                <Suspense fallback={<SideSkeleton />}>
                   <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onMore={() => tab(APP_VIEW.PANEL)} />
                   <SumBox key={'sb-' + pk} a={da} onNet={openNet} />
                   <ChecksBox key={'cb-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />

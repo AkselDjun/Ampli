@@ -10,6 +10,7 @@ import { showsStage, stageOf } from '../core/stage';
 import { netLine } from '../core/netline';
 import { navMenus } from './navLoad';
 import type { AppHeaderProps } from './types';
+import { StageSkeleton } from '../ui/Skeleton';
 
 const SAVE: Record<AppHeaderProps['saveStatus'], string> = { saving: 'Сохранение…', saved: 'Сохранено', conflict: 'Конфликт вкладок', error: 'Ошибка сохранения проектов' };
 
@@ -51,7 +52,7 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
               />
             </span>
           </nav>
-          {staged && <Suspense fallback={<span className="stg-pill stg-wait" aria-hidden="true" />}><StageBar pill n={stage} ctx={{ live: calc.rows.filter(x => !x.r.empty).length, bad: calc.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, time) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
+          {staged && <Suspense fallback={<StageSkeleton pill n={stage} />}><StageBar pill n={stage} ctx={{ live: calc.rows.filter(x => !x.r.empty).length, bad: calc.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, time) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
           <button type="button" className="net-chip" onClick={onNetwork} data-tip="Параметры сети"><span className="vh">Параметры сети: </span>{net}</button>
           <span className="grow" />
           <span className={'save-indicator' + (saveStatus === 'error' || saveStatus === 'conflict' ? ' bad' : '')} aria-live="polite"><IconTick wait={saveStatus === 'saving'} />{SAVE[saveStatus]}</span>
