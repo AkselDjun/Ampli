@@ -36,7 +36,7 @@ const openReport = () => fireEvent.click(within(screen.getByRole('navigation', {
 
 const tabOf = (label: string) => {
   const t = screen.getByRole('tablist', { name: label });
-  return within(t).getAllByRole('tab').find(x => x.getAttribute('aria-selected') === 'true')?.textContent;
+  return within(t).getAllByRole('tab').find(x => x.getAttribute('aria-selected') === 'true')?.firstChild?.textContent;
 };
 
 describe('смена проекта сбрасывает состояние интерфейса', () => {

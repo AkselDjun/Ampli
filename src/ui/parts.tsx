@@ -78,7 +78,7 @@ export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc));
 export const DrawingA3 = part(() => import('./DrawingA3').then(m => m.DrawingA3));
 export const NetSheet = part(() => import('./sheets').then(m => m.NetSheet));
 export const ProjectsSheet = part(() => import('./sheets').then(m => m.ProjectsSheet));
-export const ReportSheet = part(() => import('./sheets').then(m => m.ReportSheet));
+export const ReportSheet = part(() => import('./report/ReportSheet').then(m => m.ReportSheet));
 export const LibSheet = part(() => import('./LibSheet').then(m => m.LibSheet));
 export const CompareSheet = part(() => import('./CompareSheet').then(m => m.CompareSheet));
 export const PlanSheet = part(() => import('./PlanSheet').then(m => m.PlanSheet));

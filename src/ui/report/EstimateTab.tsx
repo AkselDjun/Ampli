@@ -18,6 +18,7 @@ import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
+import { Stack } from './charts';
 
 export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void }) {
   const { lib, dispatch: libDispatch } = useLib();
@@ -28,6 +29,9 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
   const n = est.rows.length;
   const priced = est.rows.filter(r => r.sum !== null).length;
   const all = n > 0 && priced === n;
+  const sum = totals(a, p, lib.prices, lib.labor);
+  const split = sum.materials > 0 && sum.works > 0;
+  const parts = [['m', 'Материалы', sum.materials], ['w', 'Работы', sum.works]] as const;
   const saveFile = (kind: 'xlsx' | 'csv') => {
     const tables = exportTables(a, lib.prices, lib.labor, p.work, skip);
     if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -37,9 +41,10 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
   return (
     <RepLayout side={(
       <>
-        <SumCard title="Итог сметы" className="est-sum" pill={n > 0 && <Pill tone={all ? 'ok' : 'none'}>{all ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + n}</Pill>}>
+        <SumCard title="Итог сметы" className={'est-sum' + (split ? ' est-split' : '')} pill={n > 0 && <Pill tone={all ? 'ok' : 'none'}>{all ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + n}</Pill>}>
           {priced > 0 && <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} />}
-          <Totals {...totals(a, p, lib.prices, lib.labor)} />
+          {split && <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} />}
+          <Totals {...sum} />
           <div className="copy-row">
             <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
             <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV"><IconDownload /> CSV</Button>

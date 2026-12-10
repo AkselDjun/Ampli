@@ -175,6 +175,8 @@ export function Tip({ children, label = 'Подсказка' }: { children: Reac
 export interface TabDef {
   id: string;
   label: string;
+  n?: number;
+  dot?: string;
 }
 
 export function Tabs({ scope, items, cur, onChange, label }: { scope: string; items: TabDef[]; cur: string; onChange: (id: string) => void; label: string }) {
@@ -206,6 +208,8 @@ export function Tabs({ scope, items, cur, onChange, label }: { scope: string; it
           onKeyDown={e => move(e, i)}
         >
           {t.label}
+          {t.n !== undefined && <span className="tabbar-n" aria-hidden="true">{t.n}</span>}
+          {t.dot && <span className="tabbar-dot" aria-hidden="true" title={t.dot} />}
         </button>
       ))}
     </div>
