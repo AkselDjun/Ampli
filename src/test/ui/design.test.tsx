@@ -61,6 +61,6 @@ describe('board colours by group type', () => {
     const types = Array.from(document.querySelectorAll('.rail button.dev[data-lid]')).map(d => d.getAttribute('data-t'));
     expect(types).toEqual(['light', 'power']);
     const legend = Array.from(document.querySelectorAll('.legend > span:not(.tip)')).map(s => s.textContent);
-    expect(legend).toEqual(['Ввод', 'Свет', 'Силовая', 'Резерв', 'Гребёнка']);
+    expect(legend).toEqual(['Ввод', 'Свет', 'Силовая', 'Резерв', 'Гребёнка', 'Шина N', 'Шина PE']);
   });
 });

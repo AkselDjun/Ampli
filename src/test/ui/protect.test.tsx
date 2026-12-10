@@ -41,7 +41,7 @@ describe('board, stickers, drawing and report', () => {
   it('shows the relay and the surge protector on the board and in the list', () => {
     const p = proj({ vr: 'on', spd: 'on' });
     render(<PanelPane a={calcAll(p.lines, p.cfg)} />);
-    const caps = Array.from(document.querySelectorAll('.rail .dev-cap')).map(e => e.textContent);
+    const caps = Array.from(document.querySelectorAll('.rail .strip .lb:not(.free)')).map(e => e.textContent);
     expect(caps.slice(0, 3)).toEqual(['Ввод', 'Реле U', 'УЗИП']);
     const legend = (document.querySelector('.legend') as HTMLElement).textContent;
     expect(legend).toContain('Реле напряжения');

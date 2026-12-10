@@ -173,8 +173,8 @@ describe('moveLine', () => {
     const a = calcAll(ls, defaultCfg());
     render(<PanelPane a={a} onPick={() => undefined} />);
     expect(document.querySelectorAll('.rail .comb')).toHaveLength(1);
-    expect(document.querySelectorAll('.rail .wires i').length).toBe(3);
-    expect(Array.from(document.querySelectorAll('.rail .dev-uzo .dev-ty')).every(x => /^(A|AC)$/.test(x.textContent ?? ''))).toBe(true);
+    expect(document.querySelectorAll('.rail .wires .w-c').length).toBe(3);
+    expect(Array.from(document.querySelectorAll('.rail .dev-uzo .f-tyt')).every(x => /^(A|AC)$/.test(x.textContent ?? ''))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Поставить крышку' }));
     expect(document.querySelector('.rail')?.className).toContain('lid');
     expect(document.querySelectorAll('.rail .comb, .rail .wires')).toHaveLength(0);
