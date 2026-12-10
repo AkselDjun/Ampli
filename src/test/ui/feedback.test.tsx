@@ -31,8 +31,8 @@ describe('panel board in RCD mode', () => {
   it('captions RCDs and the input, numbers single breakers and has no device glossary', () => {
     const p = proj(lines(), { prot: 'rcd' });
     render(<PanelPane a={calcAll(p.lines, p.cfg)} />);
-    const caps = Array.from(document.querySelectorAll('.rail .dev-cap')).map(e => e.textContent);
-    expect(caps).toEqual(['Ввод', 'Комнаты', '', '', 'Ванная', '']);
+    const caps = Array.from(document.querySelectorAll('.rail .strip .lb:not(.free)')).map(e => e.textContent);
+    expect(caps).toEqual(['Ввод', 'Комнаты', '01', '02', 'Ванная', '03']);
     expect(document.querySelectorAll('.rail .dev-uzo').length).toBe(2);
     const legend = document.querySelector('.legend') as HTMLElement;
     expect(legend.textContent).toContain('УЗО');
@@ -202,7 +202,7 @@ describe('captions on single-module breakers', () => {
     const { container, unmount } = render(<PanelPane a={a} />);
     const first = container.querySelector('.rail .dev[data-lid="' + lines[0].id + '"]') as HTMLElement;
     expect(container.querySelector('.strip .lb.lt-light')?.textContent).toBe('01');
-    expect(first.querySelector('.dev-cap')?.textContent).toBe('');
+    expect(first.querySelector('.f-sb')).toBeNull();
     expect(first.getAttribute('data-tip')).toContain('Освещение гостиной');
     expect(first.getAttribute('data-t')).toBe('light');
     unmount();

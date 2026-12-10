@@ -172,7 +172,7 @@ describe('arc fault devices in the interface', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     const arcs = document.querySelectorAll('.rail .dev.arc');
     expect(arcs.length).toBeGreaterThan(0);
-    expect(arcs[0].querySelector('.dev-arc')?.textContent).toBe('ДП');
+    expect(arcs[0].querySelector('.f-arct')?.textContent).toBe('ДП');
     fireEvent.click(document.querySelector('.net-chip') as HTMLElement);
     fireEvent.click(dlg('Параметры сети').querySelector('input[name="afdd"][value="all"]') as HTMLInputElement);
     fireEvent.keyDown(document, { key: 'Escape' });
