@@ -151,7 +151,8 @@ export function App() {
   const addGroup = useStable((t: AddKind) => {
     dispatch({ t: 'addLine', type: t });
     goEdit();
-    toast('Добавлена группа: ' + (t === 'general' ? GEN_NAME : TYPES[t].label));
+    const room = (selected?.zone ?? '').trim();
+    toast('Добавлена группа: ' + (t === 'general' ? GEN_NAME : TYPES[t].label) + (room ? ' · ' + room : ''));
   });
   const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
   const onHotkey = useStable((e: KeyboardEvent) => {
