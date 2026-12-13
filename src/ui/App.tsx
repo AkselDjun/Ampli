@@ -30,6 +30,7 @@ import { HOUSE_SAMPLE_NAME, uniqName } from '../core/project';
 import { SENT_STAGE, STAGES, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
+import { ACCEPT_STAGE, WORK_STAGE, actsForStage, actsOf, ruDate } from '../core/acts';
 import type { FixAct } from '../core/fixes';
 import type { CheckFix } from '../core/checks';
 import { onboardingPending } from '../features/onboarding/storage';
@@ -196,11 +197,23 @@ export function App() {
     dispatch({ t: 'delLine', id });
     toastOk('Группа удалена');
   });
+  const stageSeen = useRef({ id: p.id, n: stageOf(p) });
   const onStage = useStable((n: number) => {
     const from = stageOf(p);
-    dispatch({ t: 'stage', n, ...(n === SENT_STAGE && from < SENT_STAGE ? { sent: snapshot(a.rows, Date.now()) } : {}) });
-    toastOk('Этап: ' + STAGES[n].name);
+    const now = Date.now();
+    const was = actsOf(p.acts);
+    const next = actsOf(actsForStage(p.acts, from, n, now));
+    const dates = [next.start !== was.start ? 'начало работ ' + ruDate(next.start) : '', next.end !== was.end ? 'окончание ' + ruDate(next.end) : ''].filter(Boolean);
+    stageSeen.current = { id: p.id, n };
+    dispatch({ t: 'stage', n, at: now, ...(n === SENT_STAGE && from < SENT_STAGE ? { sent: snapshot(a.rows, now) } : {}) });
+    toastOk('Этап: ' + STAGES[n].name + (dates.length ? '. В актах: ' + dates.join(', ') : ''));
   });
+  useEffect(() => {
+    const n = stageOf(p);
+    const seen = stageSeen.current;
+    stageSeen.current = { id: p.id, n };
+    if (seen.id === p.id && seen.n === WORK_STAGE && n === ACCEPT_STAGE) toastOk('Первый замер внесён: этап «' + STAGES[n].name + '», окончание работ в актах ' + ruDate(actsOf(p.acts).end));
+  }, [p]);
   const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'report' ? APP_SHEET.REPORT : APP_SHEET.WORK, x.tab));
   const fixLine = useStable((id: string, act: FixAct) => {
     if (act.k === 'wet') {

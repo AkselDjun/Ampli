@@ -20,7 +20,7 @@ import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project'
 import type { WorkKey } from '../core/labor';
 import { pn, round2 } from '../core/format';
 import { APP_MAX, LINE_MAX, MEAS_MAX, numIn } from '../core/limits';
-import { normActs } from '../core/acts';
+import { ACCEPT_STAGE, WORK_STAGE, actsForStage, normActs } from '../core/acts';
 import { normDev, normUzoSet } from '../core/devset';
 import { OBS_LEVELS, normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
@@ -49,7 +49,7 @@ export type Action =
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'dupLine'; id: string }
-  | { t: 'stage'; n: number; sent?: Sent }
+  | { t: 'stage'; n: number; sent?: Sent; at?: number }
   | { t: 'noteAdd'; line: string; text: string }
   | { t: 'noteToggle'; line: string; id: string }
   | { t: 'noteDel'; line: string; id: string }
@@ -75,7 +75,7 @@ export type Action =
   | { t: 'lineWet'; id: string; wet: boolean; out?: boolean }
   | { t: 'prio'; set: Record<string, 'p' | 's' | ''> }
   | { t: 'appPower'; line: string; app: string; w: number }
-  | { t: 'lineMeas'; id: string; field: MeasField; value: string }
+  | { t: 'lineMeas'; id: string; field: MeasField; value: string; at?: number }
   | { t: 'check'; id: string; on: boolean }
   | { t: 'workQty'; key: WorkKey; value: string }
   | { t: 'proto'; field: 'date' | 'device' | 'by'; value: string }
@@ -306,8 +306,12 @@ export function reducer(s: State, a: Action): State {
       });
     case 'linePhase':
       return patchLine(s, a.id, l => ({ ...l, phase: a.phase }));
-    case 'lineMeas':
-      return patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: numIn(a.value, MEAS_MAX) } }));
+    case 'lineMeas': {
+      const next = patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: numIn(a.value, MEAS_MAX) } }));
+      const from = normStage(p.stage) ?? 0;
+      if (from !== WORK_STAGE || !String(a.value).trim()) return next;
+      return patch(next, q => ({ ...q, stage: ACCEPT_STAGE, acts: actsForStage(q.acts, from, ACCEPT_STAGE, a.at ?? Date.now()) }));
+    }
     case 'workQty': {
       const v = a.value.trim();
       const n = Number(v.replace(',', '.'));
@@ -478,8 +482,9 @@ export function reducer(s: State, a: Action): State {
       }));
     case 'stage':
       return patch(s, q => {
-        const next: Project = { ...q, ...(a.sent ? { sent: a.sent } : {}) };
         const n = normStage(a.n);
+        const acts = actsForStage(q.acts, normStage(q.stage) ?? 0, n ?? 0, a.at ?? Date.now());
+        const next: Project = { ...q, ...(a.sent ? { sent: a.sent } : {}), ...(acts ? { acts } : {}) };
         if (n === undefined) delete next.stage;
         else next.stage = n;
         return next;

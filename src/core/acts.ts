@@ -30,6 +30,25 @@ export function normActs(o: unknown): Acts {
 
 export const actsOf = (acts: Acts | undefined): Acts => acts ?? DEFAULT_ACTS;
 
+export const WORK_STAGE = 2;
+export const ACCEPT_STAGE = 3;
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+export const localDay = (ms: number): string => {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+};
+
+export function actsForStage(acts: Acts | undefined, from: number, to: number, now: number): Acts | undefined {
+  const base = actsOf(acts);
+  const day = localDay(now);
+  const start = !base.start && from < WORK_STAGE && to >= WORK_STAGE;
+  const end = !base.end && from < ACCEPT_STAGE && to >= ACCEPT_STAGE;
+  if (!start && !end) return acts;
+  return { ...base, ...(start ? { start: day } : {}), ...(end ? { end: day } : {}) };
+}
+
 export const ruDate = (iso: string): string => (isDate(iso) ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '');
 
 export function actDate(acts: Acts | undefined, now = Date.now()): string {
