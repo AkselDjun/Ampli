@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normDev, normUzoSet, poleMod, polesFor, rcdTag } from '../../core/devset';
+import { autoIcu, normDev, normUzoSet, poleMod, polesFor, rcdTag } from '../../core/devset';
 
 describe('device settings from a file', () => {
   it('keeps only known values', () => {
@@ -54,5 +54,18 @@ describe('summary for the report', () => {
     const lines = [mkLine('Свет', 'light', 5, []), { ...mkLine('Плита', 'power', 5, []), dev: { curve: 'D' as const, In: 32, poles: '2P' as const, icu: 6, rt: 'A' as const, brand: 'ABB' } }];
     expect(devSummary(lines, { Кухня: { rt: 'F', sel: true, In: 40, brand: 'IEK' } })).toBe('Г2: кривая D, 32 А, 2P, 6 кА, тип A, ABB; УЗО «Кухня»: тип F, S, 40 А, IEK');
     expect(devSummary([mkLine('Свет', 'light', 5, [])], undefined)).toBe('');
+  });
+});
+
+describe('breaking capacity picked for the panel, ГОСТ IEC 60898-1', () => {
+  it('takes the smallest standard capacity that covers the short-circuit current at the panel', () => {
+    expect(autoIcu(0.3)).toBe(4.5);
+    expect(autoIcu(230 / 4500)).toBe(4.5);
+    expect(autoIcu(0.05)).toBe(6);
+    expect(autoIcu(0.03)).toBe(10);
+  });
+
+  it('falls back to the largest capacity when the loop is too small', () => {
+    expect(autoIcu(0.01)).toBe(10);
   });
 });
