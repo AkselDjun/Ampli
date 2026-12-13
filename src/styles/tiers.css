@@ -4,6 +4,18 @@
 .tier-h{display:flex;gap:var(--s-2);align-items:center}
 .tier-sum{font-size:var(--t-l);font-weight:700}
 .tier small{color:var(--ink-2)}
+.tier-delta{font-size:var(--t-sm);font-weight:600;color:var(--accent)}
+.tier-split{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-3);font-size:var(--t-sm);color:var(--ink-2)}
+.tier-split b{color:var(--ink);font-weight:600}
+.tier-list{display:grid;gap:var(--s-0-5);padding-top:var(--s-1-5);border-top:1px solid var(--line);font-size:var(--t-sm)}
+.tier-lt{font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}
+.tier-list ul{margin:0;padding:0;list-style:none;display:grid;gap:var(--s-0-5)}
+.tier-list li{display:flex;justify-content:space-between;gap:var(--s-2)}
+.tier-list li>.mono{flex:none;white-space:nowrap}
+.tier-nil{color:var(--warn)}
+.tier-mk-note{font-size:var(--t-sm);color:var(--ink-2)}
+.tier-warn{padding:var(--s-1) var(--s-2);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm)}
+.tier-note{margin:0 0 var(--s-3);font-size:var(--t-sm);color:var(--ink-2)}
 .tier-perks{margin:0;padding:0 0 0 var(--s-4);display:grid;gap:var(--s-0-5);font-size:var(--t-sm);color:var(--ink-2)}
 .tier-set{margin:var(--s-6) 0 var(--s-3)}
 .tier-on{display:flex;gap:var(--s-2);align-items:center;cursor:pointer}
