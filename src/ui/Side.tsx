@@ -2,7 +2,7 @@ import type { Calc, Device, LineType } from '../core/types';
 import { fmt, fs, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { cableName, deviceKind, prioContactor, uzoTag, vrContactor } from '../core/protection';
-import { rcdTag } from '../core/devset';
+import { autoIcu, rcdTag } from '../core/devset';
 import { railRows, useFitCols } from './railfit';
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as RPointer, ReactNode } from 'react';
@@ -350,7 +350,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       n: d.mod,
       lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : '') + (isRel ? ' rel' : '') + (dead.has(i) ? ' dead' : ''),
       txt,
-      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} t={t} icu={row?.r.icu} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={pin === i} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
+      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} t={t} icu={d.kind === 'mcb' || d.kind === 'in' || d.kind === 'rcd' ? (row?.r.icu ?? autoIcu(c.zs)) : null} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={pin === i} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
     };
   };
   const groups = phys.map((row, ri) => ({
