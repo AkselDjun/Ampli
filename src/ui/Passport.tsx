@@ -61,7 +61,7 @@ export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: str
       {re && (
         <div className="pp-re">
           <span>Плановая проверка щитка: <b>{ruDate(re)}</b>. Проверяют затяжку клемм, УЗО, изоляцию и петлю фаза-нуль.</span>
-          {find && <Button size="sm" onClick={ics}>Добавить в календарь</Button>}
+          {find && <Button size="sm" variant="tonal" onClick={ics}>Добавить в календарь</Button>}
         </div>
       )}
       {qr && qrFits(qr) && (

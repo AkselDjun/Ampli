@@ -82,7 +82,7 @@ export const ChecksBox = memo(function ChecksBox({ a, onGroup, onFix }: { a: Cal
               <span className="iss-b">
                 {x.id ? <button type="button" className="iss-t" onClick={() => onGroup(x.id as string)}>{x.title}</button> : <span className="iss-t">{x.title}</span>}
                 <span className="iss-s">{x.text}</span>
-                {x.fix && <Button size="sm" onClick={() => onFix(x.fix as CheckFix)}>{FIX_LABEL[x.fix]}</Button>}
+                {x.fix && <Button size="sm" variant="tonal" onClick={() => onFix(x.fix as CheckFix)}>{FIX_LABEL[x.fix]}</Button>}
               </span>
             </li>
           ))}

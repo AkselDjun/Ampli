@@ -3,6 +3,7 @@ import type { ObsLevel, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { OBS_LABEL, OBS_LEVELS, OBS_MAX, OBS_PRESETS, obsCounts } from '../core/oldwire';
 import { Button, IconButton } from './kit';
+import { Tip } from './common';
 import { IconTrash } from './Icons';
 import { PhotoStrip } from './PhotoStrip';
 import { toastOk } from './toast';
@@ -21,8 +22,7 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
   };
   return (
     <section className="obs" aria-labelledby="obs-h">
-      <h3 className="sec-t" id="obs-h">Замечания осмотра{list.length ? ' · ' + list.length : ''}</h3>
-      <p className="muted">Каждое замечание попадёт в заключение с уровнем опасности, местом и фото.</p>
+      <h3 className="sec-t" id="obs-h">Замечания осмотра{list.length ? ' · ' + list.length : ''}<Tip label="О замечаниях">Каждое замечание попадёт в заключение с уровнем опасности, местом и фото.</Tip></h3>
       {list.length > 0 && (
         <p className="obs-sum">
           {OBS_LEVELS.filter(([k]) => c[k]).map(([k]) => <span key={k} className={'obs-lv k-' + k}>{OBS_LABEL[k]}: {c[k]}</span>)}

@@ -11,7 +11,7 @@ import type { TapeCut, TapeWidth } from '../core/stickers';
 import { download } from './download';
 import { Button, Field, Pill, SumCard } from './kit';
 import { SignPad } from './SignPad';
-import { Seg } from './common';
+import { Seg, Tip } from './common';
 import { toast, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import '../styles/client.css';
@@ -27,18 +27,24 @@ const GAP_GO: Record<Gap['act'], string> = {
   signs: 'Подписи'
 };
 
+const GAP_SHOW = 3;
+
 export function KitCheck({ gaps, onGo }: { gaps: Gap[]; onGo: (g: Gap) => void }) {
   const hard = gaps.filter(g => g.hard).length;
+  const [all, setAll] = useState(false);
+  const shown = all ? gaps : [...gaps].sort((x, y) => Number(!!y.hard) - Number(!!x.hard)).slice(0, GAP_SHOW);
+  const rest = gaps.length - shown.length;
   return (
     <SumCard title="Проверка комплекта" className="kit-check" pill={<Pill tone={hard ? 'bad' : gaps.length ? 'warn' : 'ok'}>{gaps.length ? 'Не заполнено: ' + gaps.length : 'Всё заполнено'}</Pill>}>
       {gaps.length ? (
         <ul className="kit-gaps">
-          {gaps.map(g => (
+          {shown.map(g => (
             <li key={g.id} className={g.hard ? 'bad' : undefined}>
               <span>{g.text}</span>
               <Button size="sm" variant="ghost" onClick={() => onGo(g)}>{GAP_GO[g.act]}</Button>
             </li>
           ))}
+          {rest > 0 && <li className="kit-more"><Button size="sm" variant="quiet" onClick={() => setAll(true)}>Ещё {rest}</Button></li>}
         </ul>
       ) : (
         <p className="muted">В отмеченных документах заполнены заказчик, адрес, реквизиты, даты и подписи.</p>
@@ -52,16 +58,15 @@ export function SignsBox({ p, dispatch }: { p: Project; dispatch: (x: Action) =>
   const s = p.signs;
   return (
     <section className="box signs-box" id="wk-signs" aria-labelledby="wk-signs-h" tabIndex={-1}>
-      <h3 id="wk-signs-h">Подписи на экране</h3>
-      <p className="muted">Подпись встанет в акты, протокол, заключение и паспорт. Без неё в документах останется строка для подписи от руки.</p>
+      <h3 id="wk-signs-h">Подписи на экране<Tip label="О подписях">Подпись встанет в акты, протокол, заключение и паспорт. Без неё в документах останется строка для подписи от руки.</Tip></h3>
       <ul className="sign-list">
         {SIGN_ROLES.map(r => (
           <li key={r}>
             <span className="sign-role">{SIGN_LABEL[r]}</span>
             {s?.[r] ? <img className="sign-img" src={s[r]} alt={'Подпись: ' + SIGN_LABEL[r].toLowerCase()} /> : <span className="sign-empty">Нет подписи</span>}
             <span className="sign-act">
-              <Button size="sm" onClick={() => setPad(r)}>{s?.[r] ? 'Заново' : 'Подписать'}</Button>
-              {s?.[r] && <Button size="sm" variant="ghost" onClick={() => { dispatch({ t: 'sign', role: r, img: null }); toastOk('Подпись удалена'); }}>Удалить</Button>}
+              <Button size="sm" variant={s?.[r] ? 'quiet' : 'tonal'} onClick={() => setPad(r)}>{s?.[r] ? 'Заново' : 'Подписать'}</Button>
+              {s?.[r] && <Button size="sm" variant="quiet" onClick={() => { dispatch({ t: 'sign', role: r, img: null }); toastOk('Подпись удалена'); }}>Удалить</Button>}
             </span>
           </li>
         ))}
@@ -95,8 +100,7 @@ export function TapeBox({ p, a }: { p: Project; a: Calc }) {
   };
   return (
     <section className="box tape-box" aria-labelledby="wk-tape-h">
-      <h3 id="wk-tape-h">Для принтера наклеек</h3>
-      <p className="muted">PNG в архиве, 8 точек на мм: подходят для ленточных принтеров с печатью картинок. Длина наклейки равна ширине аппаратов, 17,5 мм на модуль.</p>
+      <h3 id="wk-tape-h">Для принтера наклеек<Tip label="О наклейках">PNG в архиве, 8 точек на мм: подходят для ленточных принтеров с печатью картинок. Длина наклейки равна ширине аппаратов, 17,5 мм на модуль.</Tip></h3>
       <div className="tape-opts">
         <div className="tape-opt"><span id="tape-w">Ширина ленты</span><Seg<TapeWidth> name="tape-w" labelledBy="tape-w" value={w} onChange={setW} items={TAPE_WIDTHS.map(x => [x, x + ' мм'] as [TapeWidth, string])} /></div>
         <div className="tape-opt"><span id="tape-c">Нарезка</span><Seg<TapeCut> name="tape-c" labelledBy="tape-c" value={cut} onChange={setCut} items={[['row', 'По рядам'], ['dev', 'По аппаратам']]} /></div>
@@ -132,7 +136,7 @@ export function RecheckFields({ p, dispatch }: { p: Project; dispatch: (x: Actio
           <span>{iso ? recheckLabel(p, now) : 'Укажите окончание работ или дату замеров, чтобы посчитать срок'}</span>
           {iso && (
             <span className="copy-row">
-              <Button size="sm" onClick={copy}>Скопировать напоминание</Button>
+              <Button size="sm" variant="tonal" onClick={copy}>Скопировать напоминание</Button>
               <Button size="sm" variant="ghost" onClick={ics}>В календарь (.ics)</Button>
             </span>
           )}

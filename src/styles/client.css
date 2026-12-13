@@ -17,6 +17,8 @@
 .kit-gaps li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--tap);padding:var(--s-1) 0 var(--s-1) var(--s-3);border-left:3px solid var(--warn);font-size:var(--t-sm)}
 .kit-gaps li.bad{border-left-color:var(--bad)}
 .kit-gaps .btn{flex:none}
+.kit-gaps li.kit-more{min-height:0;padding-left:0;border-left-color:transparent}
+@media (pointer:fine){.kit-gaps li{min-height:32px}}
 .signs-box,.tape-box{display:grid;gap:var(--s-2);margin:var(--s-4) 0;padding:var(--s-4)}
 .signs-box h3,.tape-box h3{margin:0;font-size:var(--t-base)}
 .signs-box p,.tape-box p{margin:0;font-size:var(--t-sm)}

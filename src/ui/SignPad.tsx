@@ -99,7 +99,7 @@ export function SignPad({ role, open, onSave, onClose }: { role: SignRole; open:
         </>
       )}
     >
-      <p className="muted">Распишитесь пальцем или стилусом в рамке. Подпись попадёт в акты, протокол и паспорт этого проекта.</p>
+      <p className="muted">Распишитесь пальцем или стилусом в рамке.</p>
       <canvas
         ref={cv}
         className="sign-pad"

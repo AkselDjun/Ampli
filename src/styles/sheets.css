@@ -110,7 +110,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .qr-bg{fill:var(--print-paper)}
 .qr-ink{fill:var(--print-ink)}
 .share-main{display:flex;align-items:center;gap:var(--s-2)}
-.share-main>.btn{flex:1 1 auto}
+.share-main>.btn{flex:0 1 auto}
 .share-row{gap:var(--s-2)}
 .send .data-row a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 
