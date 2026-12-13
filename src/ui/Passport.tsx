@@ -34,7 +34,7 @@ export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: str
       </div>
       <div className="pp-in">
         <b>{inp.text}</b>
-        <span>Расчётная мощность квартиры {fmt(inp.pKw, 1)} кВт из выделенных {fmt(inp.allocKw, 1)} кВт</span>
+        <span>Расчётная мощность {a.c.house ? 'дома' : 'квартиры'} {fmt(inp.pKw, 1)} кВт из выделенных {fmt(inp.allocKw, 1)} кВт</span>
       </div>
       {find && rows.length > 0 && <PassFind a={a} />}
       <h2>Что на каком автомате</h2>
