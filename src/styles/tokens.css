@@ -105,6 +105,7 @@
   --pn-f-lv-rcd:#2c6bcc;
   --pn-f-lv-warn:#e3870e;
   --pn-f-lv-bad:#d0372a;
+  --pn-f-lv-ok:#1e9a52;
   --pn-f-on:#e2392b;
   --pn-f-off:#22a055;
   --pn-f-test:#f2c330;
@@ -121,7 +122,6 @@
   --hw-box-edge:#aab4bc;
   --hw-rail:#eef1f3;
 
-  --hw-darker:#0E1822;
   --hw-dark-2:#1b2631;
   --hw-warn:#E0A020;
   --hw-rcd:#0B5CD5;
@@ -131,9 +131,7 @@
   --hw-din-3:#a3aeb7;
   --hw-din-4:#8a96a0;
   --hw-dev-edge:#b3bcc3;
-  --hw-dev-body:linear-gradient(180deg,#ffffff,#eef1f4 60%,#e3e8ec);
   --hw-dev-ink:#0E1822;
-  --hw-shine:#fff;
   --hw-strip:#fff;
   --hw-strip-edge:#d5dbe0;
   --hw-sub:#4a5661;
@@ -141,21 +139,10 @@
   --hw-screw:#9aa5ad;
   --hw-screw-edge:#7e8a93;
   --hw-screw-slot:#59646d;
-  --hw-lever:linear-gradient(180deg,#8f9aa3,#6f7a83);
   --hw-lever-ok:linear-gradient(180deg,#22a55b,#13783f);
   --hw-lever-bad:linear-gradient(180deg,#e5484d,#b4232a);
   --hw-lever-none:linear-gradient(180deg,#9aa5ad,#76828b);
-  --hw-lever-in:linear-gradient(180deg,#2b3946,#0E1822);
-  --hw-lever-rcd:linear-gradient(180deg,#2f7bea,#0B5CD5);
-  --hw-lever-spd:linear-gradient(180deg,#f2c14e,#d99a17);
-  --hw-lever-vr:linear-gradient(180deg,#9aa7b2,#6b7a87);
-  --hw-rcd-dev:linear-gradient(180deg,#f3f7ff,#e3ecfb 60%,#d4e2f8);
   --hw-rcd-edge:#8fb0e6;
-  --hw-in-dev:linear-gradient(180deg,#3a4753,#1b2631);
-  --hw-in-sub:#c9d2da;
-  --hw-free-1:#e7ebee;
-  --hw-free-2:#dde2e6;
-  --hw-aux-dev:linear-gradient(180deg,#ffffff,#f1f3f5 60%,#e6e9ec);
 
   --print-paper:#fff;
   --print-ink:#111;
