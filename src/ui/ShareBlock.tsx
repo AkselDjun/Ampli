@@ -9,6 +9,7 @@ import { IconShare } from './Icons';
 import { toast, toastOk } from './toast';
 import { shareText, telegramUrl, viberUrl } from '../core/message';
 import { Button } from './kit';
+import { Tip } from './common';
 import { Qr } from './parts';
 
 type Kind = 'project' | 'owner' | 'estimate';
@@ -96,12 +97,14 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
   const canShare = typeof navigator.share === 'function';
   return (
     <div className="share">
-      <div className="data-row share-row">
+      <div className="share-main">
         <Button disabled={busy} onClick={() => { void copy(); }}><IconShare /> {locked ? t.btn + ' с паролем' : t.btn}</Button>
-        <Button disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
-        <Button disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
+        <Tip label="Что увидит получатель">{t.tip}</Tip>
       </div>
-      <p className="share-note">{t.tip}</p>
+      <div className="data-row share-row">
+        <Button size="sm" variant="tonal" disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
+        <Button size="sm" variant="tonal" disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
+      </div>
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.name} />}
       {qr !== null && <Suspense fallback={null}><Qr text={qr} label={t.qr} tooBig={t.big} /></Suspense>}
       {send && (

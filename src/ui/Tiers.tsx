@@ -30,37 +30,38 @@ function TierList({ title, items, sign }: { title: string; items: TierItem[]; si
 
 export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; cur: TierId; onPick: (id: TierId) => void; name: string }) {
   const base = list[0];
-  const onSite = list.some(t => t.onSite > 0);
   return (
-    <>
-      <div className="tiers" role="radiogroup" aria-label="Варианты сметы">
-        {list.map(t => (
-          <label key={t.def.id} className={'tier' + (t.def.id === cur ? ' on' : '')}>
-            <span className="tier-h">
+    <div className="tiers" role="radiogroup" aria-label="Варианты сметы">
+      {list.map(t => {
+        const more = t.added.length + t.removed.length + t.perks.length > 0;
+        return (
+          <div key={t.def.id} className={'tier' + (t.def.id === cur ? ' on' : '')}>
+            <label className="tier-h">
               <input type="radio" name={name} value={t.def.id} checked={t.def.id === cur} onChange={() => onPick(t.def.id)} />
               <b>{t.def.title}</b>
-            </span>
-            <span className="tier-sum mono">{fmt(t.total, 2)} BYN</span>
-            {t !== base && <span className="tier-delta mono">{(t.delta < 0 ? '−' : '+') + fmt(Math.abs(t.delta), 2)} BYN к варианту «{base.def.title}»</span>}
-            <small>{t.def.about}</small>
-            <span className="tier-split">
-              <span>Материалы <b className="mono">{fmt(t.materials, 2)}</b></span>
-              <span>Работы <b className="mono">{fmt(t.works, 2)}</b></span>
-            </span>
-            {t.added.length > 0 && <TierList title="Добавлено" items={t.added} sign="+" />}
-            {t.removed.length > 0 && <TierList title="Заменено" items={t.removed} sign="−" />}
-            {t.markup > 0 && <span className="tier-mk-note">Наценка на материалы {fmt(t.markup, 0)} %</span>}
-            {t.perks.length > 0 && (
-              <ul className="tier-perks">
-                {t.perks.map(x => <li key={x}>{x}</li>)}
-              </ul>
-            )}
+              <span className="tier-sum mono">{fmt(t.total, 2)}<small> BYN</small></span>
+            </label>
+            {t !== base && <span className="tier-delta"><b className="mono">{(t.delta < 0 ? '−' : '+') + fmt(Math.abs(t.delta), 2)} BYN</b> к базовому</span>}
+            <small className="tier-about">{t.def.about}</small>
+            <span className="tier-split">материалы <b className="mono">{fmt(t.materials, 2)}</b> · работы <b className="mono">{fmt(t.works, 2)}</b></span>
             {t.noPrice > 0 && <span className="tier-warn">Без цены {t.noPrice} поз., в итог не вошли</span>}
-          </label>
-        ))}
-      </div>
-      {onSite && <p className="tier-note">Кабель ввода считается по месту, в итоги вариантов не входит.</p>}
-    </>
+            {more && (
+              <details className="tier-more">
+                <summary>Состав{t.added.length > 0 ? ': +' + t.added.length + ' поз.' : ''}{t.removed.length > 0 ? ', −' + t.removed.length + ' поз.' : ''}</summary>
+                {t.added.length > 0 && <TierList title="Добавлено" items={t.added} sign="+" />}
+                {t.removed.length > 0 && <TierList title="Заменено" items={t.removed} sign="−" />}
+                {t.markup > 0 && <p className="tier-mk-note">Наценка на материалы {fmt(t.markup, 0)} %</p>}
+                {t.perks.length > 0 && (
+                  <ul className="tier-perks">
+                    {t.perks.map(x => <li key={x}>{x}</li>)}
+                  </ul>
+                )}
+              </details>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -83,19 +84,20 @@ export function TierSettings({ p, dispatch }: { p: Project; dispatch: (a: Action
       </div>
       {list.length < 2 && <p className="muted">В проекте уже включена вся дополнительная защита, поэтому вариант один. Задайте наценку, чтобы варианты отличались классом аппаратов.</p>}
       <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" />
-      {changes.length > 0 && <Button onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
+      {changes.length > 0 && <Button variant="tonal" size="sm" onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
       <label className="tier-on">
         <input type="checkbox" checked={lib.tiers.on} onChange={e => libDispatch({ t: 'tiersOn', on: e.target.checked })} />
         <span>Показывать варианты в ссылке для клиента</span>
       </label>
       {lib.tiers.on && (
-        <div className="tier-mk">
+        <fieldset className="tier-mk">
+          <legend>Наценка на материалы, %</legend>
           {TIERS.map((d, i) => (
-            <Field key={d.id} id={'tier-mk-' + d.id} label={'Наценка «' + d.title + '», %'}>
-              <input id={'tier-mk-' + d.id} type="text" inputMode="numeric" value={lib.tiers.markup[i] || ''} placeholder="0" onChange={e => libDispatch({ t: 'tierMarkup', i: i as 0 | 1 | 2, value: e.target.value })} />
+            <Field key={d.id} id={'tier-mk-' + d.id} label={d.title}>
+              <input id={'tier-mk-' + d.id} aria-label={'Наценка «' + d.title + '», %'} type="text" inputMode="numeric" value={lib.tiers.markup[i] || ''} placeholder="0" onChange={e => libDispatch({ t: 'tierMarkup', i: i as 0 | 1 | 2, value: e.target.value })} />
             </Field>
           ))}
-        </div>
+        </fieldset>
       )}
     </section>
   );
