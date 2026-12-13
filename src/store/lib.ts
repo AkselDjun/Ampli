@@ -113,6 +113,7 @@ export type LibAction =
   | { t: 'delTpl'; id: string }
   | { t: 'price'; name: string; value: string }
   | { t: 'clearPrices' }
+  | { t: 'fill'; prices: Record<string, number>; labor: Partial<Record<WorkKey, number>> }
   | { t: 'labor'; key: WorkKey; value: string }
   | { t: 'use'; name: string; at?: number }
   | { t: 'clearUsage' }
@@ -139,6 +140,13 @@ export function libReducer(l: Lib, a: LibAction): Lib {
     }
     case 'clearPrices':
       return { ...l, prices: {} };
+    case 'fill': {
+      const prices = { ...l.prices };
+      for (const [k, v] of Object.entries(a.prices)) if (prices[k] === undefined && isFinite(v) && v >= 0) prices[k] = Math.min(v, 1000000);
+      const labor = { ...l.labor };
+      for (const [k, v] of Object.entries(a.labor) as [WorkKey, number][]) if (labor[k] === undefined && isFinite(v) && v >= 0) labor[k] = Math.min(v, 100000);
+      return { ...l, prices, labor };
+    }
     case 'labor': {
       const labor = { ...l.labor };
       const v = a.value.trim();

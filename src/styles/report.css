@@ -151,3 +151,5 @@
   .donut{flex-direction:column;align-items:stretch;gap:var(--s-2)}
   .donut svg{align-self:center}
 }
+.est-hint{display:grid;justify-items:start;gap:var(--s-2)}
+.est-hint p{margin:0}

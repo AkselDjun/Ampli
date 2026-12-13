@@ -5,7 +5,8 @@ import { fieldErr } from '../../core/limits';
 import { buildSpec, estimate, haveList } from '../../core/spec';
 import { dropSet } from '../../core/deal';
 import { dfmt } from '../../core/format';
-import { TIERS } from '../../core/tiers';
+import { TIERS, tierPriceNames } from '../../core/tiers';
+import { REF_AT, refFill } from '../../core/refprices';
 import { buildXlsx, exportName, exportTables, toCsv } from '../../core/export';
 import { useLib } from '../../store/LibContext';
 import { download } from '../download';
@@ -32,6 +33,13 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
   const sum = totals(a, p, lib.prices, lib.labor);
   const split = sum.materials > 0 && sum.works > 0;
   const parts = [['m', 'Материалы', sum.materials], ['w', 'Работы', sum.works]] as const;
+  const ref = refFill([...est.rows.map(r => r.item.name), ...tierPriceNames(p)], lib.prices, lib.labor);
+  const refM = Object.keys(ref.prices).length;
+  const refW = Object.keys(ref.labor).length;
+  const fillRef = () => {
+    libDispatch({ t: 'fill', prices: ref.prices, labor: ref.labor });
+    toastOk('Подставлены ориентировочные цены: материалов ' + refM + ', работ ' + refW + '. Сверьте их перед отправкой сметы');
+  };
   const saveFile = (kind: 'xlsx' | 'csv') => {
     const tables = exportTables(a, lib.prices, lib.labor, p.work, skip);
     if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -64,10 +72,14 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
         </section>
       </>
     )}>
-      {est.rows.length > 0 && priced === 0 && (
+      {est.rows.length > 0 && (priced === 0 || refM + refW > 0) && (
         <div className="sample est-hint">
-          Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет, или{' '}
-          <button className="link" type="button" onClick={onShop}>загрузите прайс магазина</button>.
+          <p>
+            {priced === 0 ? 'Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет, или ' : 'Часть цен не задана. Впишите их в строках, '}
+            <button className="link" type="button" onClick={onShop}>загрузите прайс магазина</button>
+            {refM + refW > 0 ? ' или подставьте ориентировочные цены по Минску, ' + REF_AT + ': материалов ' + refM + ', работ ' + refW + '. Ваши цены они не заменят.' : '.'}
+          </p>
+          {refM + refW > 0 && <Button size="sm" onClick={fillRef}>Подставить ориентировочные цены</Button>}
         </div>
       )}
       {have.length > 0 && <p className="have-note">Уже стоит у заказчика и в смету не входит: {have.join(', ')}.</p>}
