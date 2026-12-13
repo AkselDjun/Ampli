@@ -1,4 +1,6 @@
 import type { WorkKey, WorkPrices } from './labor';
+import type { Market, Region } from './types';
+import { guessRegion, regionOf } from './market';
 
 export const REF_AT = 'декабрь 2026';
 
@@ -120,14 +122,44 @@ export const REF_LABOR: Record<WorkKey, number> = {
   weakCable: 2.5
 };
 
-export function refFill(names: Iterable<string>, prices: Record<string, number>, labor: WorkPrices): { prices: Record<string, number>; labor: Partial<Record<WorkKey, number>> } {
-  const out: Record<string, number> = {};
+export const marketRegion = (m: Market | undefined, address: string): Region => m?.region ?? guessRegion(address) ?? 'minsk';
+
+const half = (x: number): number => Math.round(x * 2) / 2;
+
+export function refLabor(region: Region): Record<WorkKey, number> {
+  const k = regionOf(region).k;
+  const out = {} as Record<WorkKey, number>;
+  (Object.keys(REF_LABOR) as WorkKey[]).forEach(key => { out[key] = half(REF_LABOR[key] * k); });
+  return out;
+}
+
+export interface PriceBook {
+  prices: Record<string, number>;
+  labor: WorkPrices;
+  refPrices: Record<string, number>;
+  refLabor: Partial<Record<WorkKey, number>>;
+  on: boolean;
+  region: Region;
+}
+
+export function priceBook(names: Iterable<string>, prices: Record<string, number>, labor: WorkPrices, market: Market | undefined, address: string): PriceBook {
+  const region = marketRegion(market, address);
+  const refPrices: Record<string, number> = {};
   for (const n of names) {
-    if (prices[n] !== undefined || out[n] !== undefined) continue;
+    if (prices[n] !== undefined || refPrices[n] !== undefined) continue;
     const v = refPrice(n);
-    if (v !== null) out[n] = v;
+    if (v !== null) refPrices[n] = v;
   }
-  const lab: Partial<Record<WorkKey, number>> = {};
-  (Object.keys(REF_LABOR) as WorkKey[]).forEach(k => { if (labor[k] === undefined) lab[k] = REF_LABOR[k]; });
-  return { prices: out, labor: lab };
+  const lab = refLabor(region);
+  const refL: Partial<Record<WorkKey, number>> = {};
+  (Object.keys(lab) as WorkKey[]).forEach(k => { if (labor[k] === undefined) refL[k] = lab[k]; });
+  const on = !!market?.ref;
+  return {
+    prices: on ? { ...refPrices, ...prices } : prices,
+    labor: on ? { ...refL, ...labor } : labor,
+    refPrices,
+    refLabor: refL,
+    on,
+    region
+  };
 }

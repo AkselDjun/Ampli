@@ -12,6 +12,8 @@ import { isWorkKey } from '../core/labor';
 import type { WorkKey, WorkPrices } from '../core/labor';
 import { TIER_MARKUP_MAX, normMarkup } from '../core/links';
 import type { Markup } from '../core/links';
+import { normShops } from '../core/market';
+import type { Shop } from '../core/market';
 
 export const LIB_KEY = 'ampli-lib-v1';
 
@@ -38,10 +40,11 @@ export interface Lib {
   usage: Record<string, Usage>;
   labor: WorkPrices;
   tiers: { on: boolean; markup: Markup };
+  shops: Shop[];
 }
 
 export const emptyBrand = (): Brand => ({ company: '', contacts: '', signer: '', logo: '' });
-export const emptyLib = (): Lib => ({ templates: [], prices: {}, brand: emptyBrand(), usage: {}, labor: {}, tiers: { on: false, markup: [0, 0, 0] } });
+export const emptyLib = (): Lib => ({ templates: [], prices: {}, brand: emptyBrand(), usage: {}, labor: {}, tiers: { on: false, markup: [0, 0, 0] }, shops: [] });
 
 export function normLib(o: unknown): Lib {
   const lib = emptyLib();
@@ -76,6 +79,7 @@ export function normLib(o: unknown): Lib {
     const t = x.tiers as { on?: unknown; markup?: unknown };
     lib.tiers = { on: t.on === true, markup: normMarkup(t.markup) ?? [0, 0, 0] };
   }
+  lib.shops = normShops(x.shops);
   if (x.brand && typeof x.brand === 'object') {
     const b = x.brand as Partial<Brand>;
     lib.brand = {
@@ -113,14 +117,15 @@ export type LibAction =
   | { t: 'delTpl'; id: string }
   | { t: 'price'; name: string; value: string }
   | { t: 'clearPrices' }
-  | { t: 'fill'; prices: Record<string, number>; labor: Partial<Record<WorkKey, number>> }
   | { t: 'labor'; key: WorkKey; value: string }
   | { t: 'use'; name: string; at?: number }
   | { t: 'clearUsage' }
   | { t: 'brand'; field: 'company' | 'contacts' | 'signer'; value: string }
   | { t: 'logo'; value: string }
   | { t: 'tiersOn'; on: boolean }
-  | { t: 'tierMarkup'; i: 0 | 1 | 2; value: string };
+  | { t: 'tierMarkup'; i: 0 | 1 | 2; value: string }
+  | { t: 'shopAdd'; site: string }
+  | { t: 'shopDel'; id: string };
 
 export function libReducer(l: Lib, a: LibAction): Lib {
   switch (a.t) {
@@ -140,13 +145,6 @@ export function libReducer(l: Lib, a: LibAction): Lib {
     }
     case 'clearPrices':
       return { ...l, prices: {} };
-    case 'fill': {
-      const prices = { ...l.prices };
-      for (const [k, v] of Object.entries(a.prices)) if (prices[k] === undefined && isFinite(v) && v >= 0) prices[k] = Math.min(v, 1000000);
-      const labor = { ...l.labor };
-      for (const [k, v] of Object.entries(a.labor) as [WorkKey, number][]) if (labor[k] === undefined && isFinite(v) && v >= 0) labor[k] = Math.min(v, 100000);
-      return { ...l, prices, labor };
-    }
     case 'labor': {
       const labor = { ...l.labor };
       const v = a.value.trim();
@@ -179,6 +177,12 @@ export function libReducer(l: Lib, a: LibAction): Lib {
       markup[a.i] = isFinite(n) ? Math.min(TIER_MARKUP_MAX, Math.max(0, Math.round(n))) : 0;
       return { ...l, tiers: { ...l.tiers, markup } };
     }
+    case 'shopAdd': {
+      const shops = normShops([...l.shops, a.site]);
+      return shops.length === l.shops.length ? l : { ...l, shops };
+    }
+    case 'shopDel':
+      return { ...l, shops: l.shops.filter(x => x.id !== a.id) };
     default:
       return l;
   }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import { reportText } from '../../core/report';
-import { useLib } from '../../store/LibContext';
+import { usePriceBook } from '../priceBook';
 import { Sheet, TabPanel, Tabs } from '../common';
 import { Button } from '../kit';
 import { Empty } from '../fields';
@@ -30,7 +30,7 @@ export function ReportSheet({
   onShop: () => void;
   onTab?: (tab: string) => void;
 }) {
-  const { lib } = useLib();
+  const book = usePriceBook(p, a);
   const [fallback, setFallback] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   const [ownTab, setOwnTab] = useState(tabIn ?? 'groups');
@@ -48,7 +48,7 @@ export function ReportSheet({
     onTab?.(t);
   };
   const copy = async () => {
-    const txt = reportText(p, a, lib.prices);
+    const txt = reportText(p, a, book.prices);
     try {
       await navigator.clipboard.writeText(txt);
       setFallback(null);

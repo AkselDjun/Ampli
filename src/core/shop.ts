@@ -26,17 +26,9 @@ export interface Offer {
   src: string;
 }
 
-export interface Shop {
-  id: string;
-  name: string;
-  site: string;
-}
-
-export const SHOPS: Shop[] = [
-  { id: 'onliner', name: 'Onliner', site: 'catalog.onliner.by' },
-  { id: '21vek', name: '21vek', site: '21vek.by' },
-  { id: 'shopby', name: 'shop.by', site: 'shop.by' }
-];
+export { OWN_SHOPS_MAX, SHOPS, normShops, ownShop, shopSite } from './market';
+import type { Shop } from './market';
+export type { Shop };
 
 const LOOK: Record<string, string> = { 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p', 'т': 't', 'х': 'x' };
 
@@ -202,7 +194,7 @@ export function shopQuery(item: SpecItem): string {
   return name;
 }
 
-export function searchUrl(q: string, shop?: Shop): string {
-  const text = shop ? q + ' site:' + shop.site : q + ' купить Беларусь';
+export function searchUrl(q: string, shop?: Shop, city = ''): string {
+  const text = shop ? q + ' site:' + shop.site : q + ' купить ' + (city.trim() || 'Беларусь');
   return 'https://www.google.com/search?q=' + encodeURIComponent(text);
 }
