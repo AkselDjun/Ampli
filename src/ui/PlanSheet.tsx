@@ -234,7 +234,7 @@ export function PlanSheet({
                 {scan.st === 'fail' && (
                   <>
                     <span className="plan-scan-t">Не получилось прочитать фото. Укажите помещения ниже вручную или попробуйте ещё раз</span>
-                    <Button size="sm" onClick={() => read(photo.file)}>Прочитать ещё раз</Button>
+                    <Button size="sm" variant="quiet" onClick={() => read(photo.file)}>Прочитать ещё раз</Button>
                   </>
                 )}
               </div>
@@ -290,7 +290,7 @@ export function PlanSheet({
           </dl>
           <div className="plan-again">
             <span className="muted">Не то? Поправьте помещения или описание, черновик соберётся заново.</span>
-            <Button size="sm" onClick={() => setStep(0)}>Изменить</Button>
+            <Button size="sm" variant="quiet" onClick={() => setStep(0)}>Изменить</Button>
           </div>
           {calc.P / 1000 > c.alloc && (
             <p className="plan-warn" role="status">Расчётная мощность {fmt(calc.P / 1000, 1)} кВт больше выделенной {fmt(c.alloc, Number.isInteger(c.alloc) ? 0 : 1)} кВт. Откройте потом «Параметры сети»: там будет подсказка, как уложиться.</p>

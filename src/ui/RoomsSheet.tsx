@@ -126,7 +126,7 @@ export function RoomsSheet({
           })}
           <div className="room-tools">
             <PresetPicker room={r.name} onPick={(name, w, tag) => addApp(r.id, { id: nid(), name, w, n: 1, tag })} />
-            <Button onClick={() => addApp(r.id, { id: nid(), name: '', w: '', n: 1, tag: 's' })}>+ Свой прибор</Button>
+            <Button variant="quiet" onClick={() => addApp(r.id, { id: nid(), name: '', w: '', n: 1, tag: 's' })}>+ Свой прибор</Button>
           </div>
         </section>
       ))}

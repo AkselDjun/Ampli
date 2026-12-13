@@ -204,7 +204,7 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
         <summary>Свой магазин{own.length ? ' · ' + own.length : ''}</summary>
         <div className="shop-own-add">
           <input type="text" inputMode="url" autoComplete="off" aria-label="Адрес сайта магазина" placeholder="elektrika.by" value={site} onChange={e => setSite(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addShop(); } }} />
-          <Button size="sm" onClick={addShop}>Добавить</Button>
+          <Button variant="tonal" size="sm" onClick={addShop}>Добавить</Button>
           <Tip>Любой магазин Беларуси со своим сайтом: «Найти» будет искать позицию только на нём. Список хранится на этом устройстве.</Tip>
         </div>
         {own.length > 0 && (
@@ -212,7 +212,7 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
             {own.map(x => (
               <li key={x.id}>
                 <span><b>{x.name}</b></span>
-                <Button variant="ghost" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); }}>Удалить</Button>
+                <Button variant="quiet" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); }}>Удалить</Button>
               </li>
             ))}
           </ul>

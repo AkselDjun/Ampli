@@ -7,6 +7,7 @@ import { RCD_STD, STD } from '../core/norms';
 import { fs } from '../core/format';
 import { IconDown } from './Icons';
 import { Button } from './kit';
+import { Tip } from './common';
 import '../styles/devset.css';
 
 type Opt = [string, string];
@@ -61,9 +62,8 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
         <IconDown />
       </button>
       <div className="fold-in-b" hidden={!open}>
-        <p className="muted dv-note">Тип, кривая и номинал подобраны по ТКП 339-2022. Если ставите другой аппарат, задайте его здесь: расчёт и проверки пойдут по вашим значениям, нарушения появятся в замечаниях группы.</p>
         <fieldset className="dv-set">
-          <legend>{r.rcbo ? 'Дифавтомат группы' : 'Автомат группы'}{own && <span className="basis user">Задано вами</span>}</legend>
+          <legend>{r.rcbo ? 'Дифавтомат группы' : 'Автомат группы'}{own && <span className="basis user">Задано вами</span>}<Tip label="Об аппарате">Тип, кривая и номинал подобраны по ТКП 339-2022. Если ставите другой аппарат, задайте его здесь: расчёт и проверки пойдут по вашим значениям, нарушения появятся в замечаниях группы.</Tip></legend>
           <div className="dv-grid">
             <Pick id={id('curve')} label="Кривая" value={d.curve ?? ''} auto={base.curve} items={CURVES.map(c => [c, c])} onChange={set('curve')} />
             <Pick id={id('in')} label="Номинал" value={d.In ? String(d.In) : ''} auto={base.In ? base.In + ' А' : '—'} items={STD.map(x => [String(x), x + ' А'])} onChange={set('In')} />
@@ -72,7 +72,7 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
             {r.rcbo && <Pick id={id('rt')} label="Тип по току утечки" value={d.rt ?? ''} auto={base.rcdT} items={RCD_TYPES.map(t => [t, t])} onChange={set('rt')} />}
             <Brand id={id('brand')} value={d.brand ?? ''} onChange={set('brand')} />
           </div>
-          {own && <Button size="sm" onClick={reset}>Вернуть подобранные</Button>}
+          {own && <Button size="sm" variant="quiet" onClick={reset}>Вернуть подобранные</Button>}
         </fieldset>
         {u && (
           <fieldset className="dv-set">
@@ -84,7 +84,7 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
               <Pick id={id('uin')} label="Номинал" value={us.In ? String(us.In) : ''} auto={ownU && us.In ? 'по нагрузке' : u.In + ' А'} items={RCD_STD.map(x => [String(x), x + ' А'])} onChange={setU('In')} />
               <Brand id={id('ubrand')} value={us.brand ?? ''} onChange={setU('brand')} />
             </div>
-            {ownU && <Button size="sm" onClick={resetU}>Вернуть подобранные</Button>}
+            {ownU && <Button size="sm" variant="quiet" onClick={resetU}>Вернуть подобранные</Button>}
           </fieldset>
         )}
       </div>

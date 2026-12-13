@@ -14,7 +14,7 @@ import { useLib } from '../../store/LibContext';
 import { download } from '../download';
 import { IconDownload } from '../Icons';
 import { Err, Tip, errAttrs } from '../common';
-import { Button, DataTable, Meter, MoneyInput, Pill, SumCard } from '../kit';
+import { Button, ButtonGroup, DataTable, Meter, MoneyInput, Pill, SumCard } from '../kit';
 import { LaborTable, OptMark, Totals, totals } from '../Labor';
 import '../../styles/client.css';
 import { TierSettings } from '../Tiers';
@@ -30,8 +30,10 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
   const est = estimate(buildSpec(a), book.prices, skip);
   const have = haveList(a);
   const deal = p.deal;
-  const n = est.rows.length;
-  const priced = est.rows.filter(r => r.sum !== null).length;
+  const counted = est.rows.filter(r => r.item.n !== null);
+  const n = counted.length;
+  const priced = counted.filter(r => r.price !== null).length;
+  const noPrice = counted.filter(r => !r.off && r.price === null).length;
   const all = n > 0 && priced === n;
   const sum = totals(a, p, book.prices, book.labor);
   const split = sum.materials > 0 && sum.works > 0;
@@ -53,16 +55,18 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
           {split && <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} />}
           <Totals {...sum} />
           <div className="copy-row">
-            <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
-            <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV"><IconDownload /> CSV</Button>
-            <Button size="sm" onClick={onShop}>Где купить</Button>
+            <ButtonGroup label="Скачать смету">
+              <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
+              <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
+            </ButtonGroup>
+            <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
           </div>
         </SumCard>
         {deal && (
           <SumCard title="Согласовано клиентом" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
             <p className="deal-sum">{fmt(deal.total, 2)} BYN · {dfmt(deal.at)}</p>
             <p className="muted">{deal.drop.length ? 'Клиент убрал позиций: ' + deal.drop.length + '. Они отмечены в таблицах и не входят в итог.' : 'Клиент оставил все позиции.'}</p>
-            <Button size="sm" variant="ghost" onClick={() => dispatch({ t: 'dealClear' })}>Снять согласование</Button>
+            <Button size="sm" variant="quiet" onClick={() => dispatch({ t: 'dealClear' })}>Снять согласование</Button>
           </SumCard>
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">
@@ -115,7 +119,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
           </tr>
         ))}
       </DataTable>
-      {est.missing > 0 && Object.keys(lib.prices).length > 0 && <p className="muted">Для {est.missing} поз. цена или количество не заданы, они не входят в итог.</p>}
+      {noPrice > 0 && priced > 0 && <p className="muted">Без цены {noPrice} поз., в итог материалов они не вошли.</p>}
       <LaborTable p={p} a={a} dispatch={dispatch} book={book} />
     </RepLayout>
   );

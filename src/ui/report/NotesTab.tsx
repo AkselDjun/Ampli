@@ -5,6 +5,7 @@ import type { Basis } from '../../core/assumptions';
 import { Assumptions, assumptionsOf } from '../Assumptions';
 import { RepLayout } from './RepLayout';
 import { SumCard } from '../kit';
+import { Tip } from '../common';
 import { Stack } from './charts';
 
 const BASES: Basis[] = ['norm', 'calc', 'practice', 'user'];
@@ -34,10 +35,9 @@ export function NotesTab({ p }: { p: Project }) {
             <button key={k} type="button" className="chip" aria-pressed={basis === k} onClick={() => pick(k)}><i className={'st-k st-' + k} aria-hidden="true" />{BASIS_LABEL[k]} <b>{count(k)}</b></button>
           ))}
         </div>
-        <p className="muted rep-note">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</p>
       </SumCard>
     )}>
-      <h3 className="sec-t">Допущения и источники</h3>
+      <h3 className="sec-t">Допущения и источники<Tip label="Об основаниях">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</Tip></h3>
       <Assumptions list={list} only={basis} />
       <h3 className="sec-t">Как считает Ampli</h3>
       <div className="rep-why">

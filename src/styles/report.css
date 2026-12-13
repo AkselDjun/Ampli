@@ -145,7 +145,8 @@
 .est-split .tot>.tot-all dt::before{display:none}
 @media (pointer:fine) and (--desktop){
   .spec-t .opt-m{margin-top:var(--s-0-5)}
-  .spec-t .opt-m label{min-height:24px}
+  .spec-t .opt-chip{min-height:24px}
+  .dt tr:not(:hover,:focus-within) .opt-chip:not(.on){opacity:0}
 }
 @media (--upto-420){
   .donut{flex-direction:column;align-items:stretch;gap:var(--s-2)}

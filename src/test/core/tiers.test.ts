@@ -107,3 +107,65 @@ describe('Tier markups in links and the library', () => {
     expect(normLib({ tiers: { on: 'yes', markup: 'no' } }).tiers).toEqual({ on: false, markup: [0, 0, 0] });
   });
 });
+
+describe('Tier clarity', () => {
+  const priced = (p: ReturnType<typeof sampleProject>) => {
+    const prices: Record<string, number> = {};
+    tierPriceNames(p).forEach(n => { prices[n] = n.startsWith('Реле контроля напряжения') ? 120 : n.startsWith('УЗИП') ? 90 : n.includes('УЗДП') ? 200 : 10; });
+    return prices;
+  };
+
+  it('does not count items measured on site as items without a price', () => {
+    const p = sampleProject();
+    const list = tierEstimates(p, priced(p), {}, [0, 0, 0]);
+    expect(list.every(t => t.noPrice === 0)).toBe(true);
+    expect(list[0].onSite).toBe(buildSpec(list[0].calc).filter(i => i.n === null).length);
+  });
+
+  it('counts unpriced items per tier', () => {
+    const p = sampleProject();
+    const prices = priced(p);
+    Object.keys(prices).filter(n => n.startsWith('УЗИП')).forEach(n => { delete prices[n]; });
+    const list = tierEstimates(p, prices, {}, [0, 0, 0]);
+    expect(list[0].noPrice).toBe(0);
+    expect(list[1].noPrice).toBe(1);
+    expect(list[2].noPrice).toBe(1);
+  });
+
+  it('shows the difference from the base tier and what each tier adds with prices', () => {
+    const p = sampleProject();
+    const list = tierEstimates(p, priced(p), {}, [0, 0, 0]);
+    expect(list[0].delta).toBe(0);
+    expect(list[0].added).toEqual([]);
+    expect(list[1].delta).toBeCloseTo(list[1].total - list[0].total, 2);
+    expect(list[2].delta).toBeCloseTo(list[2].total - list[0].total, 2);
+    const safe = list[1].added.map(a => a.name);
+    expect(safe.some(n => n.startsWith('Реле контроля напряжения'))).toBe(true);
+    expect(safe.some(n => n.startsWith('УЗИП'))).toBe(true);
+    expect(list[1].added.find(a => a.name.startsWith('УЗИП'))?.sum).toBe(90);
+    const max = list[2].added.map(a => a.name);
+    expect(max.some(n => n.includes('УЗДП'))).toBe(true);
+    expect(max.some(n => n.startsWith('УЗИП'))).toBe(true);
+    expect(list[0].removed).toEqual([]);
+    expect(list[1].removed).toEqual([]);
+    const gone = list[2].removed.find(a => a.name === 'Автомат 1P C16');
+    expect(gone?.n).toBe(list[2].added.filter(a => a.name.includes('УЗДП')).reduce((s, a) => s + a.n, 0));
+    expect(gone?.sum).toBe(10 * (gone?.n ?? 0));
+  });
+
+  it('prices added items with the tier markup and marks unpriced ones', () => {
+    const p = sampleProject();
+    const prices = priced(p);
+    Object.keys(prices).filter(n => n.startsWith('УЗИП')).forEach(n => { delete prices[n]; });
+    const list = tierEstimates(p, prices, {}, [0, 10, 10]);
+    expect(list[1].added.find(a => a.name.startsWith('Реле контроля напряжения'))?.sum).toBe(132);
+    expect(list[1].added.find(a => a.name.startsWith('УЗИП'))?.sum).toBeNull();
+  });
+
+  it('keeps the sum of a tier equal to materials plus works', () => {
+    const p = sampleProject();
+    const list = tierEstimates(p, priced(p), { module: 12, panel: 150 }, [0, 0, 0]);
+    list.forEach(t => expect(t.total).toBeCloseTo(t.materials + t.works, 2));
+    expect(list[1].works).toBeGreaterThanOrEqual(list[0].works);
+  });
+});
