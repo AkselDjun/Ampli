@@ -1,5 +1,5 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
+import type { Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
 import type { Deal } from '../core/deal';
 import { normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
@@ -24,6 +24,7 @@ import { normDev, normUzoSet } from '../core/devset';
 import { OBS_LEVELS, normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
 import type { OldSign } from '../core/types';
+import { normMarket } from '../core/market';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
@@ -79,6 +80,7 @@ export type Action =
   | { t: 'proto'; field: 'date' | 'device' | 'by'; value: string }
   | { t: 'acts'; field: 'start' | 'end' | 'warranty' | 'recheck'; value: string }
   | { t: 'opt'; name: string; on: boolean }
+  | { t: 'market'; market: Market }
   | { t: 'deal'; deal: Deal }
   | { t: 'dealClear' }
   | { t: 'sign'; role: SignRole; img: string | null }
@@ -353,6 +355,13 @@ export function reducer(s: State, a: Action): State {
         const opt = toggleName(q.opt, a.name, a.on);
         const next: Project = { ...q, opt };
         if (!opt.length) delete next.opt;
+        return next;
+      });
+    case 'market':
+      return patch(s, q => {
+        const market = normMarket({ ...q.market, ...a.market });
+        const next: Project = { ...q, ...(market ? { market } : {}) };
+        if (!market) delete next.market;
         return next;
       });
     case 'deal': {

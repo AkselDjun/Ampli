@@ -13,3 +13,10 @@
 .shop-offer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-3)}
 .shop-offer select{max-width:100%;min-width:0;flex:1 1 100%}
 .shop-price{font-family:var(--font-num);font-weight:700;font-variant-numeric:tabular-nums}
+.shop-own{margin-bottom:var(--s-3)}
+.shop-own>summary{display:inline-flex;align-items:center;gap:var(--s-1-5);min-height:var(--field-h);color:var(--accent);font-weight:600;font-size:var(--t-sm);cursor:pointer;list-style:none}
+.shop-own>summary::-webkit-details-marker{display:none}
+.shop-own>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform var(--dur-fast)}
+.shop-own[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.shop-own-add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-bottom:var(--s-2)}
+.shop-own-add input{flex:1 1 200px;min-width:0;width:auto}

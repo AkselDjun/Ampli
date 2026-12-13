@@ -6,11 +6,14 @@ import { buildSpec, estimate, haveList } from '../../core/spec';
 import { dropSet } from '../../core/deal';
 import { dfmt } from '../../core/format';
 import { TIERS } from '../../core/tiers';
+import { REF_AT } from '../../core/refprices';
+import { REGIONS, guessRegion, isRegion } from '../../core/market';
+import { usePriceBook } from '../priceBook';
 import { buildXlsx, exportName, exportTables, toCsv } from '../../core/export';
 import { useLib } from '../../store/LibContext';
 import { download } from '../download';
 import { IconDownload } from '../Icons';
-import { Err, errAttrs } from '../common';
+import { Err, Tip, errAttrs } from '../common';
 import { Button, ButtonGroup, DataTable, Meter, MoneyInput, Pill, SumCard } from '../kit';
 import { LaborTable, OptMark, Totals, totals } from '../Labor';
 import '../../styles/client.css';
@@ -23,7 +26,8 @@ import { Stack } from './charts';
 export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void }) {
   const { lib, dispatch: libDispatch } = useLib();
   const skip = dropSet(p.deal);
-  const est = estimate(buildSpec(a), lib.prices, skip);
+  const book = usePriceBook(p, a);
+  const est = estimate(buildSpec(a), book.prices, skip);
   const have = haveList(a);
   const deal = p.deal;
   const counted = est.rows.filter(r => r.item.n !== null);
@@ -31,11 +35,14 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
   const priced = counted.filter(r => r.price !== null).length;
   const noPrice = counted.filter(r => !r.off && r.price === null).length;
   const all = n > 0 && priced === n;
-  const sum = totals(a, p, lib.prices, lib.labor);
+  const sum = totals(a, p, book.prices, book.labor);
   const split = sum.materials > 0 && sum.works > 0;
   const parts = [['m', 'Материалы', sum.materials], ['w', 'Работы', sum.works]] as const;
+  const refM = est.rows.filter(r => book.refPrices[r.item.name] !== undefined).length;
+  const refW = Object.keys(book.refLabor).length;
+  const byAddr = !p.market?.region && !!guessRegion(p.address);
   const saveFile = (kind: 'xlsx' | 'csv') => {
-    const tables = exportTables(a, lib.prices, lib.labor, p.work, skip);
+    const tables = exportTables(a, book.prices, book.labor, p.work, skip);
     if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     else download(exportName(p.name, 'csv'), toCsv(...tables), 'text/csv;charset=utf-8');
     toastOk(kind === 'xlsx' ? 'Файл Excel сохранён' : 'Файл CSV сохранён');
@@ -43,7 +50,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
   return (
     <RepLayout side={(
       <>
-        <SumCard title="Итог сметы" className={'est-sum' + (split ? ' est-split' : '')} pill={n > 0 && <Pill tone={all ? 'ok' : 'none'}>{all ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + n}</Pill>}>
+        <SumCard title="Итог сметы" className={'est-sum' + (split ? ' est-split' : '')} pill={n > 0 && <Pill tone={all && !(book.on && refM) ? 'ok' : 'none'}>{book.on && refM > 0 ? 'Ориентировочно: ' + refM + ' поз.' : (all ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + n)}</Pill>}>
           {priced > 0 && <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} />}
           {split && <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} />}
           <Totals {...sum} />
@@ -63,16 +70,34 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
           </SumCard>
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">
-          <TierSettings p={p} dispatch={dispatch} />
+          <TierSettings p={p} dispatch={dispatch} book={book} />
           <ShareBlock p={p} kind="estimate" />
         </section>
       </>
     )}>
       {est.rows.length > 0 && priced === 0 && (
-        <div className="sample est-hint">
-          Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет, или{' '}
-          <button className="link" type="button" onClick={onShop}>загрузите прайс магазина</button>.
-        </div>
+        <p className="sample est-hint">
+          Цены пока не заданы, поэтому материалы в итоге не посчитаны. Впишите цену в строке позиции, она запомнится для следующих смет,{' '}
+          <button className="link" type="button" onClick={onShop}>загрузите прайс магазина</button> или включите ориентировочные цены.
+        </p>
+      )}
+      {est.rows.length > 0 && (book.on || refM + refW > 0) && (
+        <section className="box est-ref" aria-label="Ориентировочные цены">
+          <span className="est-ref-h">
+            <label className="est-ref-on">
+              <input type="checkbox" checked={book.on} onChange={e => { dispatch({ t: 'market', market: { ref: e.target.checked ? true : undefined } }); if (e.target.checked) toastOk('Пустые цены посчитаны по ориентировочным. Сверьте их перед отправкой сметы'); }} />
+              <span>Ориентировочные цены для пустых полей</span>
+            </label>
+            <Tip label="Откуда цены">Материалы: средние цены интернет-магазинов Беларуси с доставкой по стране, {REF_AT}. Работы: средние расценки с поправкой на место объекта. Ориентировочные цены относятся только к этому проекту и показаны в пустых полях серым числом. Цена, которую вы впишете, важнее и запомнится для всех проектов.</Tip>
+          </span>
+          <label className="est-ref-where">
+            <span>Объект{byAddr ? ' (по адресу)' : ''}</span>
+            <select value={book.region} onChange={e => { if (isRegion(e.target.value)) dispatch({ t: 'market', market: { region: e.target.value } }); }}>
+              {REGIONS.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          {book.on && <small className="muted est-ref-n">Без ваших цен: материалов {refM}, расценок работ {refW}</small>}
+        </section>
       )}
       {have.length > 0 && <p className="have-note">Уже стоит у заказчика и в смету не входит: {have.join(', ')}.</p>}
       <h3 className="sec-t">Спецификация · {est.rows.length}</h3>
@@ -87,7 +112,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
             <td className="c-t">{item.name}{item.note && <small className="dt-note">{item.note}</small>}<OptMark name={item.name} p={p} dispatch={dispatch} /></td>
             <td className="num c-m">{item.qty}</td>
             <td className="num c-v">
-              <MoneyInput aria-label={'Цена: ' + item.name} {...errAttrs(fieldErr('price', lib.prices[item.name]), 'e-pr-' + i)} value={lib.prices[item.name] ?? ''} onChange={e => libDispatch({ t: 'price', name: item.name, value: e.target.value })} />
+              <MoneyInput aria-label={'Цена: ' + item.name} {...errAttrs(fieldErr('price', lib.prices[item.name]), 'e-pr-' + i)} value={lib.prices[item.name] ?? ''} placeholder={book.on && book.refPrices[item.name] !== undefined ? String(book.refPrices[item.name]).replace('.', ',') : undefined} onChange={e => libDispatch({ t: 'price', name: item.name, value: e.target.value })} />
               <Err e={fieldErr('price', lib.prices[item.name])} id={'e-pr-' + i} />
             </td>
             <td className={'num c-m' + (sum === null ? ' dt-nil' : '')} data-k="Сумма">{sum === null ? '—' : fmt(sum, 2)}</td>
@@ -95,7 +120,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
         ))}
       </DataTable>
       {noPrice > 0 && priced > 0 && <p className="muted">Без цены {noPrice} поз., в итог материалов они не вошли.</p>}
-      <LaborTable p={p} a={a} dispatch={dispatch} />
+      <LaborTable p={p} a={a} dispatch={dispatch} book={book} />
     </RepLayout>
   );
 }

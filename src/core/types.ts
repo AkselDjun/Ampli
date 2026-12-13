@@ -168,6 +168,13 @@ export interface Cfg {
   haveIn?: string;
 }
 
+export type Region = 'minsk' | 'center' | 'town' | 'village';
+
+export interface Market {
+  ref?: true;
+  region?: Region;
+}
+
 export interface Project {
   schema?: number;
   id: string;
@@ -194,6 +201,7 @@ export interface Project {
   opt?: string[];
   deal?: Deal;
   signs?: Signs;
+  market?: Market;
 }
 
 export interface Content {

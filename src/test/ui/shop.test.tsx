@@ -42,7 +42,7 @@ describe('Where to buy', () => {
     const links = Array.from(items[1].querySelectorAll('a')) as HTMLAnchorElement[];
     expect(links.map(a => a.textContent)).toEqual(['Найти']);
     const where = screen.getByRole('combobox', { name: 'Искать' }) as HTMLSelectElement;
-    expect(Array.from(where.options).map(o => o.textContent)).toEqual(['на Onliner', 'на 21vek', 'на shop.by', 'во всех магазинах']);
+    expect(Array.from(where.options).map(o => o.textContent)).toEqual(['на Onliner', 'на 21vek', 'на shop.by', 'на Mile', 'на elemor.by', 'на mapelectrika.by', 'на 7amper.by · Брест', 'на ksk.by · Гомель', 'во всех магазинах']);
     fireEvent.change(where, { target: { value: 'onliner' } });
     expect((items[1].querySelector('a') as HTMLAnchorElement).getAttribute('aria-label')).toMatch(/на Onliner$/);
     expect(localStorage.getItem('ampli-shop')).toBe('onliner');
@@ -53,6 +53,29 @@ describe('Where to buy', () => {
     });
     expect(d.querySelector('.shop-offer')).toBeNull();
     expect(d.querySelector('.sheet-foot')).toBeNull();
+  });
+
+  it('adds the electrician own shop and searches in the city of the project', () => {
+    const p = { ...sampleProject(), address: 'г. Лида, ул. Мира 4' };
+    localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
+    render(<App />);
+    const d = openShop();
+    const where = screen.getByRole('combobox', { name: 'Искать' }) as HTMLSelectElement;
+    expect(where.value).toBe('all');
+    expect(where.selectedOptions[0].textContent).toBe('во всех магазинах · Лида');
+    const link = () => d.querySelectorAll('.shop-i')[1].querySelector('a') as HTMLAnchorElement;
+    expect(decodeURIComponent(link().href)).toContain('купить Лида');
+    const site = screen.getByRole('textbox', { name: 'Адрес сайта магазина' });
+    fireEvent.change(site, { target: { value: 'не сайт' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить' }));
+    expect(where.value).toBe('all');
+    fireEvent.change(site, { target: { value: 'https://www.Elektrika-Lida.by/catalog?x=1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить' }));
+    expect(where.value).toBe('own:elektrika-lida.by');
+    expect(decodeURIComponent(link().href)).toContain('site:elektrika-lida.by');
+    expect(JSON.parse(localStorage.getItem('ampli-lib-v1') as string).shops).toEqual([{ id: 'own:elektrika-lida.by', name: 'elektrika-lida.by', site: 'elektrika-lida.by' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить магазин elektrika-lida.by' }));
+    expect(where.value).toBe('all');
   });
 
   it('loads a price list, finds the cheapest match and applies the prices to the estimate', async () => {

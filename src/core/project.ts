@@ -16,6 +16,7 @@ import { normSent } from './sent';
 import { normStage } from './stage';
 import { normDev, normUzoSet } from './devset';
 import { normDeal, normNames } from './deal';
+import { normMarket } from './market';
 import { normSigns } from './signs';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
@@ -184,7 +185,8 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normSent(x.sent) ? { sent: normSent(x.sent) } : {}),
     ...(normNames(x.opt).length ? { opt: normNames(x.opt) } : {}),
     ...(normDeal(x.deal) ? { deal: normDeal(x.deal) } : {}),
-    ...(normSigns(x.signs) ? { signs: normSigns(x.signs) } : {})
+    ...(normSigns(x.signs) ? { signs: normSigns(x.signs) } : {}),
+    ...(normMarket(x.market) ? { market: normMarket(x.market) } : {})
   };
 }
 

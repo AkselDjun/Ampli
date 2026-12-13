@@ -29,6 +29,7 @@ import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } f
 import { useNow } from './now';
 import { stamp } from '../core/version';
 import { AssemblyView } from './AssemblyView';
+import { usePriceBook } from './priceBook';
 
 function ProtoTable({ a }: { a: Calc }) {
   const rows = protocolRows(a);
@@ -378,11 +379,12 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
   const b = lib.brand;
   const x = actsOf(p.acts);
   const skip = dropSet(p.deal);
-  const le = laborEstimate(a, p.work, lib.labor, skip);
+  const book = usePriceBook(p, a);
+  const le = laborEstimate(a, p.work, book.labor, skip);
   const works = le.rows.filter(r => r.qty > 0);
-  const est = estimate(buildSpec(a), lib.prices, skip);
+  const est = estimate(buildSpec(a), book.prices, skip);
   const priced = le.priced;
-  const mats = Object.keys(lib.prices).length > 0 ? est.total : 0;
+  const mats = Object.keys(book.prices).length > 0 ? est.total : 0;
   const total = grandTotal(mats, le.total);
   return (
     <>
@@ -523,11 +525,11 @@ function A3Doc({ p, a }: { p: Project; a: Calc }) {
 function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const c = a.c;
   const three = c.supply === 3;
-  const { lib } = useLib();
+  const book = usePriceBook(p, a);
   const skip = dropSet(p.deal);
-  const est = estimate(buildSpec(a), lib.prices, skip);
-  const priced = Object.keys(lib.prices).length > 0;
-  const le = laborEstimate(a, p.work, lib.labor, skip);
+  const est = estimate(buildSpec(a), book.prices, skip);
+  const priced = Object.keys(book.prices).length > 0;
+  const le = laborEstimate(a, p.work, book.labor, skip);
   const works = le.rows.filter(r => r.qty > 0 && r.price !== null);
   const now = dfmt(useNow());
   return (
