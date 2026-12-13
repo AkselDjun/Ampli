@@ -6,7 +6,9 @@
 .appr-drop{margin:0 0 var(--s-3);padding-left:var(--s-5);font-size:var(--t-sm)}
 .appr-miss{margin:var(--s-2) 0 0;padding:var(--s-2-5) var(--s-3);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm)}
 .opt-m{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:var(--s-1)}
-.opt-m label{display:inline-flex;align-items:center;gap:var(--s-1-5);min-height:var(--tap);font-size:var(--t-xs);color:var(--ink-2);cursor:pointer}
+.opt-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--s-2);border:1px dashed var(--line-strong);border-radius:var(--r-pill);background:transparent;color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer}
+.opt-chip:hover{border-color:var(--accent);color:var(--accent)}
+.opt-chip.on{border-style:solid;border-color:transparent;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .opt-out{padding:var(--s-0-5) var(--s-2);border-radius:var(--r-pill);background:var(--warn-soft);font-size:var(--t-xs);font-weight:600}
 .deal-sum{margin:0 0 var(--s-1);font:600 var(--t-l)/1.3 var(--font-num)}
 .have-note{margin:0 0 var(--s-3);padding:var(--s-2-5) var(--s-3);border-left:3px solid var(--accent);border-radius:var(--r-s);background:var(--accent-soft);font-size:var(--t-sm)}
@@ -15,6 +17,8 @@
 .kit-gaps li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--tap);padding:var(--s-1) 0 var(--s-1) var(--s-3);border-left:3px solid var(--warn);font-size:var(--t-sm)}
 .kit-gaps li.bad{border-left-color:var(--bad)}
 .kit-gaps .btn{flex:none}
+.kit-gaps li.kit-more{min-height:0;padding-left:0;border-left-color:transparent}
+@media (pointer:fine){.kit-gaps li{min-height:32px}}
 .signs-box,.tape-box{display:grid;gap:var(--s-2);margin:var(--s-4) 0;padding:var(--s-4)}
 .signs-box h3,.tape-box h3{margin:0;font-size:var(--t-base)}
 .signs-box p,.tape-box p{margin:0;font-size:var(--t-sm)}

@@ -15,10 +15,9 @@ export function OptMark({ name, p, dispatch }: { name: string; p: Project; dispa
   const out = dropSet(p.deal).has(name);
   return (
     <span className="opt-m">
-      <label>
-        <input type="checkbox" checked={on} onChange={e => dispatch({ t: 'opt', name, on: e.target.checked })} />
-        <span>По выбору клиента</span>
-      </label>
+      <button type="button" className={'opt-chip' + (on ? ' on' : '')} aria-pressed={on} aria-label={'По выбору клиента: ' + name} onClick={() => dispatch({ t: 'opt', name, on: !on })}>
+        {on ? '✓ ' : '+ '}по выбору клиента
+      </button>
       {out && <b className="opt-out">Клиент убрал</b>}
     </span>
   );

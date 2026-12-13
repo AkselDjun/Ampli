@@ -5,6 +5,7 @@ import { useLib } from '../../store/LibContext';
 import { Schematic } from '../Schematic';
 import { DrawingA3 } from '../parts';
 import { Button, Facts, Pill, SumCard } from '../kit';
+import { Tip } from '../common';
 import { RepLayout } from './RepLayout';
 
 export function SchemeTab({ p, a }: { p: Project; a: Calc }) {
@@ -20,11 +21,10 @@ export function SchemeTab({ p, a }: { p: Project; a: Calc }) {
           ['Вводной автомат', inOf(a)],
           ['Организация', company || 'не указана', !company]
         ]} />
-        <p className="muted rep-note">На листе схема, таблица групп и основная надпись. Организация берётся из «Моих данных», разработчик из карточки проекта.</p>
-        <Button aria-expanded={a3} onClick={() => setA3(v => !v)}>{a3 ? 'Скрыть лист А3' : 'Показать лист А3'}</Button>
+        <Button variant="tonal" aria-expanded={a3} onClick={() => setA3(v => !v)}>{a3 ? 'Скрыть лист А3' : 'Показать лист А3'}</Button>
       </SumCard>
     )}>
-      <h3 className="sec-t">Однолинейная схема</h3>
+      <h3 className="sec-t">Однолинейная схема<Tip label="О листе А3">На листе А3 схема, таблица групп и основная надпись. Организация берётся из «Моих данных», разработчик из карточки проекта.</Tip></h3>
       <p className="muted schem-hint">Схема шире экрана: листайте её вбок или поверните телефон.</p>
       <div className="schem-wrap" role="region" aria-label="Однолинейная схема, прокручивается" tabIndex={0}><Schematic a={a} /></div>
       {a3 && (

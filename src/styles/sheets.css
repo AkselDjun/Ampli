@@ -103,13 +103,15 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .tcalc .btn{height:36px}
 
 .share{display:grid;gap:var(--s-2)}
-.share-note{margin:0;font-size:var(--t-xs);color:var(--ink-2)}
 .share textarea{min-height:calc(var(--field-h) * 2)}
 .send{display:grid;gap:var(--s-1-5)}
 .share .send-text{min-height:96px}
 .qr{display:block;width:min(240px,100%);height:auto;justify-self:start;border-radius:var(--r-m)}
 .qr-bg{fill:var(--print-paper)}
 .qr-ink{fill:var(--print-ink)}
+.share-main{display:flex;align-items:center;gap:var(--s-2)}
+.share-main>.btn{flex:0 1 auto}
+.share-row{gap:var(--s-2)}
 .send .data-row a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 
 .pd-photos{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}

@@ -26,7 +26,7 @@ export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a
     <div className="pane-sum">
       {a.phases && (
         <Fold title="Нагрузка по фазам" className="c-phase" open={solo || a.imb > 25} badge={<span className={'pill ' + (a.imb > 25 ? 'warn' : 'ok')}>{a.imb > 25 ? 'Перекос ' + fmt(a.imb, 0) + ' %' : 'Ровно'}</span>}>
-          <Button size="sm" onClick={onBalance}>Выровнять</Button>
+          <Button size="sm" variant="tonal" onClick={onBalance}>Выровнять</Button>
           {(['L1', 'L2', 'L3'] as const).map(k => (
             <div className="phase" key={k}>
               <span className="n">{k}</span>
@@ -395,7 +395,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
               <>
                 <p><b>{'Без питания ' + out.groups.length + ' ' + plural(out.groups.length, ['группа', 'группы', 'групп'])}</b>{': ' + groupsTxt + '.'}</p>
                 <p className="muted">{'Помещения: ' + out.zones.join(', ') + '.'}</p>
-                <Button size="sm" onClick={() => setOffState({ devs: a.devs, set: new Set() })}>Включить всё</Button>
+                <Button size="sm" variant="tonal" onClick={() => setOffState({ devs: a.devs, set: new Set() })}>Включить всё</Button>
               </>
             ) : <p className="muted">Нажмите на вводной, УЗО или автомат, чтобы опустить рычажок и увидеть, какие группы и помещения останутся без питания.</p>}
           </div>
@@ -432,7 +432,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
             <p id="pp-ask-t">{'Перенести «' + ask.name + '» в помещение «' + (ask.zone || NO_ZONE) + '»?' + (ask.uzo ? ' Группа встанет под УЗО этого помещения.' : '')}</p>
             <div className="pp-ask-b">
               <Button size="sm" variant="primary" onClick={() => { onMove?.(ask.id, ask.to); onZone?.(ask.id, ask.zone); setAsk(null); }}>Перенести</Button>
-              <Button size="sm" onClick={() => setAsk(null)}>Отмена</Button>
+              <Button size="sm" variant="quiet" onClick={() => setAsk(null)}>Отмена</Button>
             </div>
           </div>
         )}
@@ -532,7 +532,7 @@ export const PanelSel = memo(function PanelSel({ a, sel, onOpen }: { a: Calc; se
         {r.rcd && !r.rcbo && r.zone ? <div className="kv"><dt>УЗО</dt><dd>{r.zone}</dd></div> : null}
         {x.l.phase && a.c.supply === 3 ? <div className="kv"><dt>Фаза</dt><dd className="mono">{x.l.phase}</dd></div> : null}
       </dl>
-      <div className="pp-act"><Button size="sm" onClick={() => onOpen(x.l.id)}>Открыть группу</Button></div>
+      <div className="pp-act"><Button size="sm" variant="tonal" onClick={() => onOpen(x.l.id)}>Открыть группу</Button></div>
     </section>
   );
 });

@@ -100,6 +100,9 @@ describe('documents tab', () => {
     render(<App />);
     const d = openDocs();
     const card = d.querySelector('.kit-check') as HTMLElement;
+    expect(card.querySelectorAll('.kit-gaps li:not(.kit-more)')).toHaveLength(3);
+    fireEvent.click(within(card).getByRole('button', { name: /^Ещё \d+$/ }));
+    expect(card.querySelector('.kit-more')).toBeNull();
     expect(card.textContent).toContain('Не указан заказчик');
     expect(card.textContent).toContain('Нет дат начала и окончания работ');
     fireEvent.click(within(card).getAllByRole('button', { name: 'Сроки работ' })[0]);

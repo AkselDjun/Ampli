@@ -21,7 +21,7 @@ import { lockEnabled } from '../store/vault';
 import { ProblemBlock } from './ProblemBlock';
 import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
-import { Button, Field, IconButton } from './kit';
+import { Button, ButtonGroup, Field, IconButton } from './kit';
 import { ChoiceField, SecTitle, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
@@ -355,8 +355,10 @@ export function ProjectsSheet({
       </details>
       <ShareBlock p={p} password={pass} />
       <div className="data-row">
-        <Button onClick={() => { void exportFile(); }}><IconDownload />Сохранить в файл</Button>
-        <Button onClick={() => file.current?.click()}><IconFolder />Открыть из файла</Button>
+        <ButtonGroup label="Файл проекта">
+          <Button onClick={() => { void exportFile(); }}><IconDownload />Сохранить в файл</Button>
+          <Button onClick={() => file.current?.click()}><IconFolder />Открыть из файла</Button>
+        </ButtonGroup>
         <input
           className="pj-file"
           ref={file}

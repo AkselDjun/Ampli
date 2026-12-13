@@ -3,6 +3,7 @@ import type { Core } from '../core/assembly';
 import type { MDev, MTag } from '../core/mounting';
 import { MOD, PINY, mounting } from '../core/mounting';
 import { fs } from '../core/format';
+import { Tip } from './common';
 import { useId } from 'react';
 
 const CLS: Record<Core, string> = { L: 'w-l1', L1: 'w-l1', L2: 'w-l2', L3: 'w-l3', N: 'w-n', PE: 'w-pe' };
@@ -142,8 +143,8 @@ export function MountView({ a, print }: { a: Calc; print?: boolean }) {
   );
   return (
     <>
-      <h3 className="sec-t">Монтажная схема</h3>
-      <p className="muted">Аппараты стоят на рейках так, как на щитке. Перемычки подписаны сечением, жилы кабеля группы подписаны на бирке под автоматом, N и PE группы идут тем же сечением на свои шины.</p>
+      <h3 className="sec-t">Монтажная схема{!print && <Tip label="О монтажной схеме">Аппараты стоят на рейках так, как на щитке. Перемычки подписаны сечением, жилы кабеля группы подписаны на бирке под автоматом, N и PE группы идут тем же сечением на свои шины.</Tip>}</h3>
+      {print && <p className="muted">Аппараты стоят на рейках так, как на щитке. Перемычки подписаны сечением, жилы кабеля группы подписаны на бирке под автоматом, N и PE группы идут тем же сечением на свои шины.</p>}
       {!print && <p className="muted schem-hint">Схема шире экрана: листайте её вбок или поверните телефон.</p>}
       {print ? <div className="mnt-wrap">{svg}</div> : <div className="mnt-wrap" role="region" aria-label="Монтажная схема, прокручивается" tabIndex={0}>{svg}</div>}
       <ul className="mnt-key" aria-label="Цвета жил по ГОСТ 33542-2015">

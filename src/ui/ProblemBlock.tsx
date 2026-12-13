@@ -62,10 +62,10 @@ export function ProblemBlock({ bare = false }: { bare?: boolean }) {
         </Field>
       </div>
       <div className="data-row problem-act">
-        {share && <Button disabled={busy} onClick={() => void send()}>Отправить отчёт</Button>}
+        {share && <Button variant="tonal" disabled={busy} onClick={() => void send()}>Отправить отчёт</Button>}
         <Button disabled={busy} onClick={() => void save()}><IconDownload />Скачать отчёт</Button>
         <a className={buttonClass('ghost')} href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">Написать разработчику</a>
-        {log.length > 0 && <ArmButton variant="ghost" label="Очистить журнал" armedLabel="Очистить? Нажмите ещё раз" onRun={() => { clearErrors(); setLog([]); toastOk('Журнал ошибок очищен'); }} />}
+        {log.length > 0 && <ArmButton variant="quiet" label="Очистить журнал" armedLabel="Очистить? Нажмите ещё раз" onRun={() => { clearErrors(); setLog([]); toastOk('Журнал ошибок очищен'); }} />}
       </div>
     </>
   );

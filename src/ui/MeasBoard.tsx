@@ -202,7 +202,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
             <Button variant="primary" disabled={at >= order.length - 1} onClick={() => go(at + 1)}>{at < order.length - 1 ? 'Дальше: ' + noOf(order[at + 1]) : 'Последняя группа'} →</Button>
           </div>
           {nextOpen && nextOpen !== order[at + 1] && (
-            <Button size="sm" className="pm-skip" onClick={() => go(order.indexOf(nextOpen), true)}>К неизмеренной: {noOf(nextOpen)}</Button>
+            <Button size="sm" variant="tonal" className="pm-skip" onClick={() => go(order.indexOf(nextOpen), true)}>К неизмеренной: {noOf(nextOpen)}</Button>
           )}
           {done < 3 && <p className="pm-kb muted"><span className="pm-kb-t">Кнопка «Далее» на клавиатуре</span><span className="pm-kb-d">Enter</span> переходит к следующему полю, после последнего к следующей группе.</p>}
         </section>

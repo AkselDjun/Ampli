@@ -113,7 +113,7 @@ export function WorkSheet({
         {rows.length > 0 && (
           <div className="wk-meas">
             <span>Замеры групп <b>{done}/{rows.length}</b>{failed ? <>, <em>не соответствуют: {failed}</em></> : null}</span>
-            <Button size="sm" onClick={() => setTab('meas')}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
+            <Button size="sm" variant="tonal" onClick={() => setTab('meas')}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
           </div>
         )}
       </SumCard>
