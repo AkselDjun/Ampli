@@ -62,6 +62,7 @@ describe('theme', () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(dlg('Проекты'), 'Открыть мои данные');
     const d = dlg('Мои данные');
+    click(d, /\|Тема и версия/);
     const dark = screen.getByRole('radio', { name: 'Тёмная' });
     fireEvent.click(dark);
     expect(root().dataset.theme).toBe('dark');

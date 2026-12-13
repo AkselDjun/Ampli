@@ -5,6 +5,7 @@ import { LIB_KEY, emptyBrand, emptyLib, libReducer, loadLib, normLib, saveLib } 
 import type { Lib } from '../../store/lib';
 import { LibContext, useLib } from '../../store/LibContext';
 import { defaultCfg, mkLine } from '../../core/templates';
+import { emptyProfile } from '../../core/profile';
 
 describe('normLib', () => {
   it('returns empty lib for non objects', () => {
@@ -12,7 +13,7 @@ describe('normLib', () => {
     expect(normLib('x')).toEqual(emptyLib());
     expect(normLib(5)).toEqual(emptyLib());
     expect(normLib({})).toEqual(emptyLib());
-    expect(emptyBrand()).toEqual({ company: '', contacts: '', signer: '', logo: '' });
+    expect(emptyBrand()).toEqual(emptyProfile());
   });
   it('ignores saved appliances from older versions', () => {
     expect(normLib({ apps: [{ id: 'k', name: 'n', tag: 'p', w: 1 }] })).toEqual(emptyLib());
@@ -33,10 +34,11 @@ describe('normLib', () => {
     expect(normLib({ prices: 5 }).prices).toEqual({});
   });
   it('normalizes brand', () => {
-    const l = normLib({ brand: { company: 'c'.repeat(100), contacts: 'k'.repeat(200), signer: 's'.repeat(100), logo: 'data:image/png;base64,AAA' } });
-    expect(l.brand.company).toHaveLength(80);
-    expect(l.brand.contacts).toHaveLength(160);
-    expect(l.brand.signer).toHaveLength(80);
+    const l = normLib({ brand: { company: 'ООО «Ток»', contacts: 'k'.repeat(200), signer: 's'.repeat(100), logo: 'data:image/png;base64,AAA' } });
+    expect(l.brand.company).toBe('ООО «Ток»');
+    expect(l.brand.kind).toBe('org');
+    expect(l.brand.msg).toHaveLength(80);
+    expect(l.brand.name).toHaveLength(80);
     expect(l.brand.logo).toBe('data:image/png;base64,AAA');
     expect(normLib({ brand: { logo: 'http://x/y.png' } }).brand).toEqual(emptyBrand());
     expect(normLib({ brand: { logo: 5, company: null } }).brand).toEqual(emptyBrand());
@@ -93,10 +95,11 @@ describe('libReducer', () => {
   });
   it('updates brand and logo', () => {
     let l = libReducer(base, { t: 'brand', field: 'company', value: 'ООО' });
-    l = libReducer(l, { t: 'brand', field: 'contacts', value: 'tel' });
-    l = libReducer(l, { t: 'brand', field: 'signer', value: 'Иванов' });
+    l = libReducer(l, { t: 'brand', field: 'phone', value: 'tel' });
+    l = libReducer(l, { t: 'brand', field: 'name', value: 'Иванов ' });
+    l = libReducer(l, { t: 'execKind', kind: 'org' });
     l = libReducer(l, { t: 'logo', value: 'data:image/png;base64,A' });
-    expect(l.brand).toEqual({ company: 'ООО', contacts: 'tel', signer: 'Иванов', logo: 'data:image/png;base64,A' });
+    expect(l.brand).toEqual({ ...emptyProfile(), kind: 'org', company: 'ООО', phone: 'tel', name: 'Иванов ', logo: 'data:image/png;base64,A' });
   });
   it('ignores unknown actions', () => {
     expect(libReducer(base, { t: 'nope' } as never)).toBe(base);

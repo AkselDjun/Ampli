@@ -40,6 +40,8 @@ describe('release notice', () => {
     expect(currentToast()?.label).toBe('Что нового');
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(dlg('Проекты'), 'Открыть мои данные');
+    expect(dlg('Мои данные').textContent).toContain('версия ' + APP_VERSION);
+    click(dlg('Мои данные'), /\|Тема и версия/);
     expect(dlg('Мои данные').textContent).toContain('Ampli ' + APP_VERSION);
     expect(screen.getByRole('link', { name: 'Что нового' })).toHaveAttribute('href', CHANGELOG_URL);
   });

@@ -153,6 +153,8 @@
   --print-black:#000;
   --print-line:#999;
   --print-line-2:#bbb;
+  --print-warn:#9A5B00;
+  --print-warn-soft:#FFF4D6;
   --print-fill:#eee;
   --print-fill-2:#f3f3f3;
   --print-light:#F6C445;

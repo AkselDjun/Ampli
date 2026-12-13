@@ -2,6 +2,8 @@ import type { Calc, Project } from './types';
 import { protocolRows } from './protocol';
 import { wallPhotos } from './traces';
 import { plural } from './format';
+import { execTitle, unpValid } from './profile';
+import type { Profile } from './profile';
 
 export type GapAct = 'brand' | 'meta' | 'proto' | 'meas' | 'acts' | 'signs';
 
@@ -12,21 +14,18 @@ export interface Gap {
   hard: boolean;
 }
 
-export interface BrandInfo {
-  company: string;
-  signer: string;
-}
 
 const ACTS = ['hidden', 'accept'];
 const SIGNED = ['hidden', 'accept', 'proto', 'old'];
 const FOR_CLIENT = ['report', 'proto', 'hidden', 'accept', 'passport', 'old', 'a3'];
 
-export function docsGaps(p: Project, a: Calc, brand: BrandInfo, modes: readonly string[]): Gap[] {
+export function docsGaps(p: Project, a: Calc, brand: Profile, modes: readonly string[]): Gap[] {
   const out: Gap[] = [];
   const any = (list: string[]) => modes.some(m => list.includes(m));
   if (any(FOR_CLIENT) && !p.client.trim()) out.push({ id: 'client', text: 'Не указан заказчик', act: 'meta', hard: false });
   if (any(FOR_CLIENT) && !p.address.trim()) out.push({ id: 'address', text: 'Не указан адрес объекта', act: 'meta', hard: false });
-  if (any([...ACTS, 'proto', 'report', 'old']) && !brand.company.trim() && !brand.signer.trim() && !p.author.trim()) out.push({ id: 'brand', text: 'Нет реквизитов исполнителя', act: 'brand', hard: false });
+  if (any([...ACTS, 'proto', 'report', 'old']) && !execTitle(brand) && !p.author.trim()) out.push({ id: 'brand', text: 'Нет реквизитов исполнителя', act: 'brand', hard: false });
+  else if (any(ACTS) && brand.kind !== 'self' && !unpValid(brand.unp)) out.push({ id: 'unp', text: 'Нет УНП исполнителя', act: 'brand', hard: false });
   if (modes.includes('proto')) {
     const rows = protocolRows(a);
     const left = rows.filter(r => r.verdict === 'none').length;

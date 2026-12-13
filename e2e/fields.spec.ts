@@ -58,6 +58,7 @@ test('gives every text field and select one size on every screen', async ({ page
   all.push(...(await measure(page, 'work')));
 
   await palette(page, 'Мои данные');
+  await page.getByRole('dialog', { name: 'Мои данные' }).getByRole('button', { name: /^Исполнитель и реквизиты/ }).click();
   all.push(...(await measure(page, 'my')));
 
   const h = isMobile ? 44 : 40;

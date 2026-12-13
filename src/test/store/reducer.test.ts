@@ -299,6 +299,10 @@ describe('replace and projects', () => {
     const s = run(mk(), { t: 'addProject', content: blank(), name: 'Минск', address: 'Минск, Притыцкого 101-45', client: 'Иванов' });
     expect([cur(s).name, cur(s).address, cur(s).client]).toEqual(['Минск', 'Минск, Притыцкого 101-45', 'Иванов']);
   });
+  it('takes the executor of a new project from my data', () => {
+    expect(cur(run(mk(), { t: 'addProject', content: blank(), name: 'А', author: 'Ковалёв А. С.' })).author).toBe('Ковалёв А. С.');
+    expect(cur(run(mk(), { t: 'addProject', content: blank(), name: 'Б' })).author).toBe('');
+  });
   it('duplicates projects after the source', () => {
     const a = sampleProject();
     const b = sampleProject();

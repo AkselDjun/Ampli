@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { emptyProfile } from '../../core/profile';
 import { SIGN_MAX, isSignImage, normSigns, setSign } from '../../core/signs';
 import { dueProjects, recheckDate, recheckIcs, recheckLabel, recheckMessage, recheckState } from '../../core/recheck';
 import { normActs } from '../../core/acts';
@@ -94,7 +95,7 @@ describe('periodic check reminder', () => {
 });
 
 describe('document kit check', () => {
-  const brand = { company: '', signer: '' };
+  const brand = emptyProfile();
   const p = (): Project => ({ ...sampleProject(), client: '', address: '', author: '' });
 
   it('lists empty fields for the chosen documents', () => {
@@ -119,7 +120,7 @@ describe('document kit check', () => {
       signs: { client: PNG, master: PNG },
       lines: sampleProject().lines.map(l => ({ ...l, meas: { zs: 0.4, ins: 50, leak: 1, rcd: 20 } }))
     };
-    const gaps = docsGaps(x, calcAll(x.lines, { ...x.cfg, method: 'open' }), { company: 'ИП', signer: '' }, ['proto', 'accept']);
+    const gaps = docsGaps(x, calcAll(x.lines, { ...x.cfg, method: 'open' }), { ...emptyProfile(), kind: 'ip', name: 'Ковалёв', unp: '200988541' }, ['proto', 'accept']);
     expect(gaps).toEqual([]);
   });
 
@@ -127,5 +128,13 @@ describe('document kit check', () => {
     const x: Project = { ...p(), lines: sampleProject().lines.map(l => ({ ...l, meas: { ins: 0.1 } })) };
     const g = docsGaps(x, calcAll(x.lines, x.cfg), brand, ['accept']).find(y => y.id === 'bad');
     expect(g?.hard).toBe(true);
+  });
+
+  it('asks for the UNP of an entrepreneur or a company before acts', () => {
+    const x: Project = { ...p(), author: 'Ковалёв' };
+    const a = calcAll(x.lines, x.cfg);
+    expect(docsGaps(x, a, { ...emptyProfile(), kind: 'ip', name: 'Ковалёв' }, ['accept']).map(g => g.id)).toContain('unp');
+    expect(docsGaps(x, a, { ...emptyProfile(), kind: 'self', name: 'Ковалёв' }, ['accept']).map(g => g.id)).not.toContain('unp');
+    expect(docsGaps(x, a, { ...emptyProfile(), kind: 'ip', name: 'Ковалёв' }, ['proto']).map(g => g.id)).not.toContain('unp');
   });
 });

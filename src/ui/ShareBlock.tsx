@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { execContacts, execTitle } from '../core/profile';
 import type { Project } from '../core/types';
 import { estimateUrl, lockedUrl, ownerUrl, shareUrl } from '../core/share';
 import { buildSpec } from '../core/spec';
@@ -52,7 +53,7 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
     Object.entries(book.prices).forEach(([n, v]) => {
       if (names.has(n)) prices[n] = v;
     });
-    return estimateUrl({ p, prices, labor: book.labor, company: lib.brand.company, contacts: lib.brand.contacts, at, ref: p.id, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
+    return estimateUrl({ p, prices, labor: book.labor, company: execTitle(lib.brand), contacts: execContacts(lib.brand), at, ref: p.id, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {
