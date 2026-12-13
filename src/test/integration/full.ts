@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -87,6 +87,7 @@ function raw(): Project {
     acts: { start: '2026-11-01', end: '2026-11-09', warranty: 24, recheck: 3 },
     opt: ['УЗДП 1P+N 16 А', 'w:switch'],
     deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000 },
+    market: { ref: true, region: 'center' },
     signs: { client: SIGN, master: SIGN, at: T + 7200_000 },
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [

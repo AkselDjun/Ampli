@@ -309,7 +309,7 @@ describe('ReportSheet', () => {
     const price = d.querySelector('.price-in') as HTMLInputElement;
     change(price, '12.5');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).prices).toBeTruthy();
-    expect(d.textContent).toContain('цена или количество не заданы');
+    expect(d.textContent).toContain('в итог материалов они не вошли');
     change(price, '');
     fireEvent.click(within(d).getByRole('tab', { name: 'Группы' }));
     click(d, 'Скопировать отчёт');

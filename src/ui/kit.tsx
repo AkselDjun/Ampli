@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
-export type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
+export type ButtonVariant = 'default' | 'primary' | 'tonal' | 'ghost' | 'quiet' | 'danger';
 export type ButtonSize = 'md' | 'sm';
 
 export const cx = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' ');
@@ -13,6 +13,10 @@ export function Button({
   variant = 'default', size = 'md', className, type = 'button', ...rest
 }: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return <button type={type} className={buttonClass(variant, size, className)} {...rest} />;
+}
+
+export function ButtonGroup({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return <div role="group" aria-label={label} className={cx('btn-group', className)}>{children}</div>;
 }
 
 export function IconButton({

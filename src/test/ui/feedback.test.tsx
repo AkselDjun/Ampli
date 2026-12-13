@@ -193,6 +193,11 @@ describe('owner passport body', () => {
     expect(t).not.toContain('Владелец');
     expect(document.querySelector('.pp-warn')).toBeNull();
   });
+  it('names the object as a house or a flat in the power line', () => {
+    const p = proj([mkLine('Свет', 'light', 10, [['Лампа', 60, 1]])], { obj: 'house' });
+    render(<PassportBody p={p} a={calcAll(p.lines, p.cfg)} />);
+    expect(document.querySelector('.pp-in')?.textContent).toContain('Расчётная мощность дома');
+  });
 });
 
 describe('captions on single-module breakers', () => {
@@ -202,7 +207,7 @@ describe('captions on single-module breakers', () => {
     const { container, unmount } = render(<PanelPane a={a} />);
     const first = container.querySelector('.rail .dev[data-lid="' + lines[0].id + '"]') as HTMLElement;
     expect(container.querySelector('.strip .lb.lt-light')?.textContent).toBe('01');
-    expect(first.querySelector('.f-sb')).toBeNull();
+    expect(Array.from(first.querySelectorAll('.f-sb')).map(t => t.textContent)).toEqual(['4500']);
     expect(first.getAttribute('data-tip')).toContain('Освещение гостиной');
     expect(first.getAttribute('data-t')).toBe('light');
     unmount();
@@ -248,8 +253,10 @@ describe('panel mode as a real board', () => {
     const { d } = mk();
     const devs = Array.from(d.querySelectorAll<HTMLElement>('button.pmb-dev'));
     expect(devs.length).toBe(3);
-    expect(devs[0].querySelector('.pmb-lever')).toHaveClass('v-ok');
-    expect(devs[1].querySelector('.pmb-lever')).toHaveClass('v-none');
+    expect(devs[0]).toHaveClass('v-ok');
+    expect(devs[1]).toHaveClass('v-none');
+    expect(devs[0].querySelector('svg.face .f-lv')).not.toBeNull();
+    expect(devs[0].querySelector('.pmb-mark')?.textContent).toBe('✓');
     expect(devs[1]).toHaveAttribute('aria-pressed', 'true');
     expect(devs[0].querySelector('.pmb-strip')?.textContent).toContain('01');
     expect(d.querySelector('.pmb-dev.k-in')?.textContent).toContain('Ввод');

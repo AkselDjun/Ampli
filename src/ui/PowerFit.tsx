@@ -45,7 +45,7 @@ export function PowerFitBlock({ p, dispatch }: { p: Project; dispatch: (a: Actio
                 {o.kind === 'alloc' ? 'Выделенная ' + fmt(o.alloc ?? 0, 1) + ' кВт' : 'Расчётная ' + fmt(o.P / 1000, 1) + ' кВт' + (o.inIn ? ', ввод C' + o.inIn : '')}
                 {o.fits ? ' · укладывается' : ' · ещё не укладывается'}
               </small>
-              <Button size="sm" onClick={() => apply(o)}>{o.kind === 'alloc' ? 'Указать ' + fmt(o.alloc ?? 0, 1) + ' кВт' : 'Применить'}</Button>
+              <Button size="sm" variant="tonal" onClick={() => apply(o)}>{o.kind === 'alloc' ? 'Указать ' + fmt(o.alloc ?? 0, 1) + ' кВт' : 'Применить'}</Button>
             </li>
           ))}
         </ul>

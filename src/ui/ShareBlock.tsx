@@ -4,11 +4,13 @@ import { estimateUrl, lockedUrl, ownerUrl, shareUrl } from '../core/share';
 import { buildSpec } from '../core/spec';
 import { calcAll } from '../core/calc';
 import { tierPriceNames } from '../core/tiers';
+import { priceBook } from '../core/refprices';
 import { useLib } from '../store/LibContext';
 import { IconShare } from './Icons';
 import { toast, toastOk } from './toast';
 import { shareText, telegramUrl, viberUrl } from '../core/message';
 import { Button } from './kit';
+import { Tip } from './common';
 import { Qr } from './parts';
 
 type Kind = 'project' | 'owner' | 'estimate';
@@ -43,12 +45,14 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
     const base = window.location.href;
     if (k === 'owner') return ownerUrl(p, base);
     if (k === 'project') return shareUrl(p, base);
-    const names = lib.tiers.on ? tierPriceNames(p) : new Set(buildSpec(calcAll(p.lines, p.cfg, p)).map(i => i.name));
+    const spec = buildSpec(calcAll(p.lines, p.cfg, p)).map(i => i.name);
+    const book = priceBook([...spec, ...tierPriceNames(p)], lib.prices, lib.labor, p.market, p.address);
+    const names = lib.tiers.on ? tierPriceNames(p) : new Set(spec);
     const prices: Record<string, number> = {};
-    Object.entries(lib.prices).forEach(([n, v]) => {
+    Object.entries(book.prices).forEach(([n, v]) => {
       if (names.has(n)) prices[n] = v;
     });
-    return estimateUrl({ p, prices, labor: lib.labor, company: lib.brand.company, contacts: lib.brand.contacts, at, ref: p.id, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
+    return estimateUrl({ p, prices, labor: book.labor, company: lib.brand.company, contacts: lib.brand.contacts, at, ref: p.id, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {
@@ -96,12 +100,14 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
   const canShare = typeof navigator.share === 'function';
   return (
     <div className="share">
-      <div className="data-row share-row">
+      <div className="share-main">
         <Button disabled={busy} onClick={() => { void copy(); }}><IconShare /> {locked ? t.btn + ' с паролем' : t.btn}</Button>
-        <Button disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
-        <Button disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
+        <Tip label="Что увидит получатель">{t.tip}</Tip>
       </div>
-      <p className="share-note">{t.tip}</p>
+      <div className="data-row share-row">
+        <Button size="sm" variant="tonal" disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
+        <Button size="sm" variant="tonal" disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
+      </div>
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.name} />}
       {qr !== null && <Suspense fallback={null}><Qr text={qr} label={t.qr} tooBig={t.big} /></Suspense>}
       {send && (

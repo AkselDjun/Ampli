@@ -428,7 +428,7 @@ export function Editor({
               );
             })}
           </div>
-          {showExt && <p className="muted len-note">«Не одновременно»: отметьте приборы, которые не работают вместе. В расчёт пойдёт самый мощный из них.</p>}
+          {showExt && <p className="muted len-note">Из приборов «Не одновременно» в расчёт идёт самый мощный.</p>}
           <div className="search">
             <IconSearch />
             <input type="search" aria-label="Найти прибор" placeholder="Найти прибор" value={search} onChange={e => setSearch(e.target.value)} />

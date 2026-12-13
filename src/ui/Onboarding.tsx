@@ -275,7 +275,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           </ol>
           <div className="tour-actions">
             <Button variant="ghost" onClick={() => close(false)}>Пропустить</Button>
-            {resume && <Button onClick={() => go(0)}>Сначала</Button>}
+            {resume && <Button variant="quiet" onClick={() => go(0)}>Сначала</Button>}
             {!resume && !fresh && calcLast > 0 && <Button onClick={() => go(0, calcLast)}>{'Только расчёт · ' + minutesFor(calcLast + 1) + ' мин'}</Button>}
             <Button ref={primary} variant="primary" onClick={next}>{resume ? 'Продолжить с шага ' + (resume + 1) : 'Начать · ' + minutesFor(total) + ' мин'}</Button>
           </div>

@@ -37,7 +37,7 @@ export const Checks = memo(function Checks({ a, onGroup, onFix }: { a: Calc; onG
                     {x.groups?.map(id => (
                       <button key={id} type="button" className="chk-g" aria-label={'Открыть группу ' + noOf(id)} onClick={() => { setOpen(false); onGroup(id); }}>{noOf(id)}</button>
                     ))}
-                    {x.fix && <Button size="sm" onClick={() => { setOpen(false); onFix(x.fix as CheckFix); }}>{FIX_LABEL[x.fix]}</Button>}
+                    {x.fix && <Button size="sm" variant="tonal" onClick={() => { setOpen(false); onFix(x.fix as CheckFix); }}>{FIX_LABEL[x.fix]}</Button>}
                   </span>
                 )}
               </li>

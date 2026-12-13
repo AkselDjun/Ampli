@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestOffers, matches, norm, parseAttrs, searchUrl, shopQuery, SHOPS } from '../../core/shop';
+import { OWN_SHOPS_MAX, bestOffers, matches, norm, normShops, ownShop, parseAttrs, searchUrl, shopQuery, shopSite, SHOPS } from '../../core/shop';
 import { spdName } from '../../core/protection';
 import { buildSpec } from '../../core/spec';
 import { calcAll } from '../../core/calc';
@@ -96,6 +96,15 @@ describe('shopQuery and searchUrl', () => {
     expect(u).toContain('https://www.google.com/search?q=');
     expect(decodeURIComponent(u)).toContain('site:' + SHOPS[0].site);
     expect(decodeURIComponent(searchUrl('Автомат C16'))).toContain('купить Беларусь');
+    expect(decodeURIComponent(searchUrl('Автомат C16', undefined, 'Пинск'))).toContain('купить Пинск');
+  });
+  it('accepts any shop site of the electrician and keeps up to ten', () => {
+    expect(shopSite('https://www.Elektrika.by/catalog/?q=1')).toBe('elektrika.by');
+    expect(shopSite('магазин.бел')).toBe('магазин.бел');
+    expect(shopSite('не сайт')).toBeNull();
+    expect(shopSite('javascript:alert(1)')).toBeNull();
+    expect(normShops(['a.by', 'a.by', { site: 'b.by' }, 7, 'плохо'])).toEqual([ownShop('a.by'), ownShop('b.by')]);
+    expect(normShops(Array.from({ length: 15 }, (_, i) => 's' + i + '.by'))).toHaveLength(OWN_SHOPS_MAX);
   });
   it('understands every line of the sample spec', () => {
     const p = sampleProject();

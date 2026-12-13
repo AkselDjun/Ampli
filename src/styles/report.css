@@ -145,9 +145,17 @@
 .est-split .tot>.tot-all dt::before{display:none}
 @media (pointer:fine) and (--desktop){
   .spec-t .opt-m{margin-top:var(--s-0-5)}
-  .spec-t .opt-m label{min-height:24px}
+  .spec-t .opt-chip{min-height:24px}
+  .dt tr:not(:hover,:focus-within) .opt-chip:not(.on){opacity:0}
 }
 @media (--upto-420){
   .donut{flex-direction:column;align-items:stretch;gap:var(--s-2)}
   .donut svg{align-self:center}
 }
+.est-hint{margin:0}
+.est-ref{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:var(--s-2) var(--s-3)}
+.est-ref-h{display:flex;align-items:center;gap:var(--s-1)}
+.est-ref-on{display:flex;align-items:center;gap:var(--s-2);min-height:var(--field-h);font-weight:600;cursor:pointer}
+.est-ref-where{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;font-size:var(--t-sm);color:var(--ink-2)}
+.est-ref-where select{width:auto}
+.est-ref-n{flex-basis:100%}

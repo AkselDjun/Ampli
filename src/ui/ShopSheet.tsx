@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import type { Calc } from '../core/types';
 import { fmt } from '../core/format';
 import { buildSpec } from '../core/spec';
-import { SHOPS, bestOffers, searchUrl, shopQuery } from '../core/shop';
+import { OWN_SHOPS_MAX, SHOPS, bestOffers, searchUrl, shopQuery, shopSite } from '../core/shop';
+import { cityOf } from '../core/market';
 import type { Offer } from '../core/shop';
 import { MAX_FILE, PriceTooBig, parsePriceFile } from '../core/pricelist';
 import { MAX_LISTS, addList, loadLists, saveLists } from '../store/pricelists';
@@ -20,8 +21,7 @@ const ALL = 'all';
 
 const readShop = (): string => {
   try {
-    const v = localStorage.getItem(SHOP_KEY);
-    return v && (v === ALL || SHOPS.some(x => x.id === v)) ? v : ALL;
+    return localStorage.getItem(SHOP_KEY) || ALL;
   } catch (e) {
     void e;
     return ALL;
@@ -36,13 +36,40 @@ const saveShop = (v: string): void => {
   }
 };
 
-export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => void; a: Calc }) {
+export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; onClose: () => void; a: Calc; address?: string }) {
   const { lib, dispatch } = useLib();
   const [lists, setLists] = useState<PriceList[]>(loadLists);
   const [pick, setPick] = useState<Record<string, number>>({});
   const [tab, setTab] = useState('buy');
   const [shopId, setShopId] = useState(readShop);
-  const shop = SHOPS.find(x => x.id === shopId);
+  const own = lib.shops.filter(x => !SHOPS.some(y => y.site === x.site));
+  const shop = [...SHOPS, ...own].find(x => x.id === shopId);
+  const city = cityOf(address);
+  const [site, setSite] = useState('');
+  const pickShop = (v: string) => {
+    setShopId(v);
+    saveShop(v);
+  };
+  const addShop = () => {
+    const s = shopSite(site);
+    if (!s) {
+      toastBad('Впишите адрес сайта магазина, например elektrika.by');
+      return;
+    }
+    if (SHOPS.some(x => x.site === s) || own.some(x => x.site === s)) {
+      pickShop(SHOPS.find(x => x.site === s)?.id ?? 'own:' + s);
+      setSite('');
+      return;
+    }
+    if (own.length >= OWN_SHOPS_MAX) {
+      toastBad('Своих магазинов может быть до ' + OWN_SHOPS_MAX + '. Удалите ненужный');
+      return;
+    }
+    dispatch({ t: 'shopAdd', site: s });
+    pickShop('own:' + s);
+    setSite('');
+    toastOk('Магазин добавлен: ' + s);
+  };
   const file = useRef<HTMLInputElement>(null);
   const items = useMemo(() => buildSpec(a), [a]);
   const offers = useMemo(() => lists.flatMap(l => l.offers), [lists]);
@@ -157,12 +184,40 @@ export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => 
         <h3 className="sec-t">Что купить</h3>
         <label className="shop-where">
           <span>Искать</span>
-          <select value={shopId} onChange={e => { setShopId(e.target.value); saveShop(e.target.value); }}>
-            {SHOPS.map(x => <option key={x.id} value={x.id}>{'на ' + x.name}</option>)}
-            <option value={ALL}>во всех магазинах</option>
+          <select value={shop ? shopId : ALL} onChange={e => pickShop(e.target.value)}>
+            <optgroup label="По всей Беларуси">
+              {SHOPS.filter(x => !x.city).map(x => <option key={x.id} value={x.id}>{'на ' + x.name}</option>)}
+            </optgroup>
+            <optgroup label="В своём городе">
+              {SHOPS.filter(x => x.city).map(x => <option key={x.id} value={x.id}>{'на ' + x.name + ' · ' + x.city}</option>)}
+            </optgroup>
+            {own.length > 0 && (
+              <optgroup label="Мои магазины">
+                {own.map(x => <option key={x.id} value={x.id}>{'на ' + x.name}</option>)}
+              </optgroup>
+            )}
+            <option value={ALL}>{'во всех магазинах' + (city ? ' · ' + city : '')}</option>
           </select>
         </label>
       </div>
+      <details className="shop-own">
+        <summary>Свой магазин{own.length ? ' · ' + own.length : ''}</summary>
+        <div className="shop-own-add">
+          <input type="text" inputMode="url" autoComplete="off" aria-label="Адрес сайта магазина" placeholder="elektrika.by" value={site} onChange={e => setSite(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addShop(); } }} />
+          <Button variant="tonal" size="sm" onClick={addShop}>Добавить</Button>
+          <Tip>Любой магазин Беларуси со своим сайтом: «Найти» будет искать позицию только на нём. Список хранится на этом устройстве.</Tip>
+        </div>
+        {own.length > 0 && (
+          <ul className="pl-list">
+            {own.map(x => (
+              <li key={x.id}>
+                <span><b>{x.name}</b></span>
+                <Button variant="quiet" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); }}>Удалить</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
       <ul className="shop-list">
         {rows.map(({ item, found, chosen }, idx) => {
           const q = shopQuery(item);
@@ -170,7 +225,7 @@ export function ShopSheet({ open, onClose, a }: { open: boolean; onClose: () => 
             <li className="shop-i" key={idx + item.name}>
               <div className="shop-h">
                 <span className="shop-n"><b>{item.name}</b><span className="muted">{item.qty}</span></span>
-                <a className="btn sm shop-go" href={searchUrl(q, shop)} target="_blank" rel="noopener noreferrer" aria-label={'Найти «' + item.name + '» ' + (shop ? 'на ' + shop.name : 'во всех магазинах')}>Найти<IconOut /></a>
+                <a className="btn sm shop-go" href={searchUrl(q, shop, city)} target="_blank" rel="noopener noreferrer" aria-label={'Найти «' + item.name + '» ' + (shop ? 'на ' + shop.name : 'во всех магазинах' + (city ? ', ' + city : ''))}>Найти<IconOut /></a>
               </div>
               {offers.length > 0 && (
                 <div className="shop-offer">

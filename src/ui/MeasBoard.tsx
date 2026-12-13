@@ -11,6 +11,9 @@ import type { Action, MeasField } from '../store/reducer';
 import { Err, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
 import { Button, Meter, Pill } from './kit';
+import { DevFace } from './DevFace';
+import { autoIcu } from '../core/devset';
+import '../styles/panel-live.css';
 
 const FIELDS: { f: MeasField; label: string; unit: string; step: number }[] = [
   { f: 'zs', label: 'Петля фаза-нуль', unit: 'Ом', step: 0.01 },
@@ -91,7 +94,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     return r.rcdMeas === null ? null : r.rcdMeas <= r.rcdLim;
   };
   const tone = bad ? 'bad' : (done === rows.length ? 'ok' : 'none');
-  const plate = (key: string) => <div key={key} className="pmb-dev pmb-free" aria-hidden="true"><span className="pmb-strip" /><span className="pmb-blank" /></div>;
+  const plate = (key: string) => <div key={key} className="pmb-dev pmb-free" aria-hidden="true" />;
   return (
     <div className="mb">
       {rows.length === 0 && <p className="muted">Добавьте группы с приборами, они появятся здесь.</p>}
@@ -120,11 +123,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                       {gaps}
                       <div className={'pmb-dev k-' + d.kind} style={style} data-tip={screenNo(d.title)}>
                         <span className="pmb-strip"><b>{STRIP[d.kind][0]}</b><span>{d.kind === 'uzo' ? d.zone : STRIP[d.kind][1]}</span></span>
-                        <span className="pmb-scr" />
-                        <span className="pmb-rate">{d.label}</span>
-                        <span className="pmb-lever v-in" />
-                        <span className="pmb-sub">{d.kind === 'in' ? inPoles(a.c) : screenNo(d.sub)}</span>
-                        <span className="pmb-scr" />
+                        <span className="pmb-face"><DevFace d={d} sub={d.kind === 'in' ? inPoles(a.c) : screenNo(d.sub)} dead={false} ty={d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone)?.rt : undefined} icu={d.kind === 'in' ? autoIcu(a.c.zs) : null} /></span>
                       </div>
                     </Fragment>
                   );
@@ -145,12 +144,8 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                       data-tip={no + ' ' + name}
                       onClick={() => setPick(lid)}
                     >
-                      <span className="pmb-strip"><b>{no}</b>{d.mod > 1 && <>{' '}<span>{name}</span></>}</span>{' '}
-                      <span className="pmb-scr" />
-                      <span className="pmb-rate">{d.label}</span>{' '}
-                      <span className={'pmb-lever v-' + pr.verdict} />
-                      <span className="pmb-sub">{d.kind === 'rcd' ? (d.ma ?? '') + 'мА' : ''}</span>
-                      <span className="pmb-scr" />
+                      <span className="pmb-strip"><b>{no}{pr.verdict !== 'none' && <i className="pmb-mark" aria-hidden="true">{pr.verdict === 'ok' ? '✓' : '✕'}</i>}</b>{d.mod > 1 && <>{' '}<span>{name}</span></>}</span>{' '}
+                      <span className="pmb-face"><DevFace d={d} sub={d.kind === 'rcd' ? (d.ma ?? '') + 'мА' : ''} dead={false} ty={d.kind === 'rcd' ? a.rows.find(y => y.l.id === lid)?.r.rcdT : undefined} icu={d.kind === 'mcb' || d.kind === 'rcd' ? (a.rows.find(y => y.l.id === lid)?.r.icu ?? autoIcu(a.c.zs)) : null} /></span>
                       <span className="vh">{'. ' + no + ' ' + name + ', ' + d.label + ', ' + VERDICT[pr.verdict]}</span>
                     </button>
                   </Fragment>
@@ -207,7 +202,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
             <Button variant="primary" disabled={at >= order.length - 1} onClick={() => go(at + 1)}>{at < order.length - 1 ? 'Дальше: ' + noOf(order[at + 1]) : 'Последняя группа'} →</Button>
           </div>
           {nextOpen && nextOpen !== order[at + 1] && (
-            <Button size="sm" className="pm-skip" onClick={() => go(order.indexOf(nextOpen), true)}>К неизмеренной: {noOf(nextOpen)}</Button>
+            <Button size="sm" variant="tonal" className="pm-skip" onClick={() => go(order.indexOf(nextOpen), true)}>К неизмеренной: {noOf(nextOpen)}</Button>
           )}
           {done < 3 && <p className="pm-kb muted"><span className="pm-kb-t">Кнопка «Далее» на клавиатуре</span><span className="pm-kb-d">Enter</span> переходит к следующему полю, после последнего к следующей группе.</p>}
         </section>

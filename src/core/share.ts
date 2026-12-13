@@ -43,6 +43,7 @@ const slimProject = (p: Project) => ({
   acts: p.acts,
   old: p.old,
   ...(p.opt?.length ? { opt: p.opt } : {}),
+  ...(p.market ? { market: p.market } : {}),
   floor: p.floor?.map(r => ({ ...r, id: undefined })),
   weak: p.weak ? { ...p.weak, pts: p.weak.pts.map(q => ({ ...q, id: undefined })) } : undefined
 });
