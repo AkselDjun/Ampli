@@ -12,7 +12,8 @@ import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS } from '../core/norms';
 import { balanceLines, calcAll, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
-import { generalSockets } from '../core/gensock';
+import { GEN_LEN, generalSockets } from '../core/gensock';
+import { autoName, newLineFrom } from '../core/autofill';
 import type { AddKind } from '../core/gensock';
 import { nid } from '../core/ids';
 import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project';
@@ -139,7 +140,9 @@ export function reducer(s: State, a: Action): State {
     case 'select':
       return { ...s, sel: a.id };
     case 'addLine': {
-      const nl = a.type === 'general' ? generalSockets() : mkLine(TYPES[a.type].label, a.type, 15, []);
+      const kind = a.type === 'general' ? 'socket' : a.type;
+      const st = newLineFrom(p.lines, s.sel, kind, a.type === 'general' ? GEN_LEN : 15);
+      const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st };
       let next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
       next = { ...next, sel: nl.id };
       if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
@@ -262,7 +265,7 @@ export function reducer(s: State, a: Action): State {
       return next;
     }
     case 'addApps':
-      return patchLine(s, a.line, l => ({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));
+      return patchLine(s, a.line, l => autoName({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));
     case 'lineField': {
       let v = a.field in LINE_MAX ? numIn(a.value, LINE_MAX[a.field]) : a.value;
       if (a.field === 'zone' && typeof v === 'string') {
@@ -512,7 +515,7 @@ export function reducer(s: State, a: Action): State {
         const ex = a.m === undefined ? l.apps.find(x => x.name === a.name && pn(x.w, 0) === a.w && x.m === undefined) : undefined;
         if (ex) return { ...l, apps: l.apps.map(x => (x === ex ? { ...x, n: pn(x.n, 0) + 1 } : x)) };
         const app: Appliance = { id: nid(), name: a.name, w: a.w ?? '', n: 1, ...(a.m !== undefined ? { m: a.m } : {}) };
-        return { ...l, apps: [...l.apps, app] };
+        return autoName({ ...l, apps: [...l.apps, app] });
       });
     case 'delApp':
       return patchLine(s, a.line, l => ({ ...l, apps: l.apps.filter(x => x.id !== a.id) }));
