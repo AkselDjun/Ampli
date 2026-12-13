@@ -193,6 +193,11 @@ describe('owner passport body', () => {
     expect(t).not.toContain('Владелец');
     expect(document.querySelector('.pp-warn')).toBeNull();
   });
+  it('names the object as a house or a flat in the power line', () => {
+    const p = proj([mkLine('Свет', 'light', 10, [['Лампа', 60, 1]])], { obj: 'house' });
+    render(<PassportBody p={p} a={calcAll(p.lines, p.cfg)} />);
+    expect(document.querySelector('.pp-in')?.textContent).toContain('Расчётная мощность дома');
+  });
 });
 
 describe('captions on single-module breakers', () => {
