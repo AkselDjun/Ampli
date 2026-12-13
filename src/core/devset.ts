@@ -5,6 +5,8 @@ export const CURVES = ['B', 'C', 'D'] as const;
 export const RCD_TYPES: readonly RcdType[] = ['AC', 'A', 'F', 'B'];
 export const ICU = [4.5, 6, 10] as const;
 export const BRAND_MAX = 40;
+
+export const autoIcu = (zs: number): number => ICU.find(x => x * 1000 >= 230 / zs) ?? ICU[ICU.length - 1];
 export const UZO_SET_MAX = 40;
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const POLES: readonly Poles[] = ['1P', '1P+N', '2P', '3P', '3P+N', '4P'];

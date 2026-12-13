@@ -1,6 +1,6 @@
 import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, Uzo, UzoSet } from './types';
-import { ICU, normUzoSet, poleMod, polesFor } from './devset';
+import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
 import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
@@ -209,7 +209,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   const ikMax = 230 / c.zs;
   if (r.icu !== null && r.icu * 1000 < ikMax) {
     r.status = 'bad';
-    r.notes.push('Отключающая способность ' + fs(r.icu) + ' кА, заданная вами, меньше тока короткого замыкания у щитка ' + fmt(ikMax / 1000, 1) + ' кА при петле сети ' + fmt(c.zs, 2) + ' Ом: автомат может не отключить КЗ. Возьмите аппарат на ' + fs(ICU.find(x => x * 1000 >= ikMax) ?? ICU[ICU.length - 1]) + ' кА и выше (ГОСТ IEC 60898-1).');
+    r.notes.push('Отключающая способность ' + fs(r.icu) + ' кА, заданная вами, меньше тока короткого замыкания у щитка ' + fmt(ikMax / 1000, 1) + ' кА при петле сети ' + fmt(c.zs, 2) + ' Ом: автомат может не отключить КЗ. Возьмите аппарат на ' + fs(autoIcu(c.zs)) + ' кА и выше (ГОСТ IEC 60898-1).');
   }
   if (rcbo && d.rt === 'AC' && rcdA) {
     r.status = r.status === 'bad' ? 'bad' : 'warn';

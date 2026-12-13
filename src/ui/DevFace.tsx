@@ -51,6 +51,7 @@ export const DevFace = memo(function DevFace({ d, sub, dead, ty, icu, mini = fal
   const lvh = well.h / 2 - 1;
   const st = d.st && d.st !== 'ok' ? ' ' + d.st : '';
   const tyW = ty ? 2.6 + ty.length * 2.3 : 0;
+  const boxX = !icu ? null : (!sub ? cx : (n > 1 ? w - 8.4 : null));
   return (
     <svg className={'face k-' + d.kind + (dead ? ' dead' : '')} viewBox={'0 0 ' + w + ' ' + H} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <rect className="f-body" x={0} y={0} width={w} height={H} rx={1.6} />
@@ -92,11 +93,11 @@ export const DevFace = memo(function DevFace({ d, sub, dead, ty, icu, mini = fal
           </g>
         </>
       )}
-      {!mini && sub && <text className="f-sb" x={cx} y={H - th - 2.6} textAnchor="middle" fontSize={4.2}>{sub}</text>}
-      {!mini && !sub && icu ? (
+      {!mini && sub && <text className="f-sb" x={boxX === null ? cx : (boxX - 6.2) / 2 + 1} y={H - th - 2.6} textAnchor="middle" fontSize={4.2}>{sub}</text>}
+      {!mini && icu && boxX !== null ? (
         <>
-          <rect className="f-box" x={cx - 6.2} y={H - th - 6.6} width={12.4} height={4.6} rx={0.4} />
-          <text className="f-sb" x={cx} y={H - th - 3.1} textAnchor="middle" fontSize={3}>{Math.round(icu * 1000)}</text>
+          <rect className="f-box" x={boxX - 6.2} y={H - th - 6.6} width={12.4} height={4.6} rx={0.4} />
+          <text className="f-sb" x={boxX} y={H - th - 3.1} textAnchor="middle" fontSize={3}>{Math.round(icu * 1000)}</text>
         </>
       ) : null}
       {!mini && rcd && (
