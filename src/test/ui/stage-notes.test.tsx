@@ -40,6 +40,17 @@ describe('этап проекта', () => {
     expect(within(bar()).getByRole('button', { name: 'Лист сборки' })).toBeInTheDocument();
   });
 
+  it('переход на монтаж сам ставит дату начала работ в актах', async () => {
+    seed(p => ({ ...p, stage: 1 }));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(bar()).getByRole('button', { name: 'Этап: Смета отправлена. Сменить этап' }));
+    await user.click(screen.getAllByRole('menuitem')[2]);
+    const start = stored().list[0].acts.start;
+    expect(start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(screen.getByRole('status')).toHaveTextContent('Этап: Монтаж. В актах: начало работ ' + start.split('-').reverse().join('.'));
+  });
+
   it('у примера этапа нет', () => {
     const p = sampleProject();
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
