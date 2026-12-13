@@ -31,6 +31,8 @@
 .pm-prot{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-1-5) var(--s-4)}
 .pm-prot b{font-size:var(--t-3xl)}
 .pm-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--s-3)}
+.pm-in>.f{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:var(--s-1-5);align-content:start}
+.pm-in>.f>.lbl{align-self:end}
 .pm-in input{height:56px;font-size:var(--t-2xl);text-align:center;background:var(--field)}
 .pm-note{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);font-size:var(--t-base);color:var(--ink-2)}
 @media (--upto-520){
