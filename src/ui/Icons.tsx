@@ -156,6 +156,7 @@ export const IconGear = make(0, (
     <circle cx="12" cy="12" r="3" />
   </>
 ));
+export const IconUser = make(0, <path d="M12 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0" />);
 export const IconTools = make(0, <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.7-.7-2.3z" />);
 export const IconPlus = make(0, <path d="M12 5v14M5 12h14" />, 2);
 export const IconGrid = make(0, (

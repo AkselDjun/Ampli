@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { plural } from '../core/format';
-import { EXEC_KINDS, EXEC_KIND_LABEL, PROFILE_MAX, RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, toolState, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, profileDocs, profileSteps, unpValid } from '../core/profile';
+import { EXEC_KINDS, EXEC_KIND_LABEL, execInitials, PROFILE_MAX, RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, toolState, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, profileDocs, profileSteps, unpValid } from '../core/profile';
 import type { ExecKind, Profile, ProfileField, StepId, ToolState } from '../core/profile';
 import { localDay, ruDate } from '../core/acts';
 import { SignPad } from './SignPad';
@@ -55,11 +55,6 @@ const STEP_SEC: Record<StepId, [Sec, string]> = { who: ['exec', 'mdName'], unp: 
 const LOW: Record<StepId, string> = { who: 'ФИО', unp: 'УНП', contacts: 'телефон или почта', address: 'адрес', logo: 'логотип', sign: 'подпись', tool: 'прибор для замеров' };
 
 const SHORT: Record<StepId, string> = { who: 'нет ФИО', unp: 'нет УНП', contacts: 'нет контактов', address: 'нет адреса', logo: 'нет логотипа', sign: 'нет подписи', tool: 'нет прибора' };
-
-function initials(t: string): string {
-  const w = t.replace(/^ИП\s+/, '').replace(/[«»"]/g, '').split(/\s+/).filter(x => /^[A-Za-zА-Яа-яЁё]/.test(x) && !/^(ООО|ОАО|ЗАО|ЧУП|УП|ОДО|ЧТУП)$/.test(x));
-  return w.slice(0, 2).map(x => x[0].toUpperCase()).join('') || 'Я';
-}
 
 function Row({ id, label, hint, err, children }: { id: string; label: string; hint?: string; err?: string; children: ReactNode }) {
   return (
@@ -555,7 +550,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
       <div className="md" data-open={sec ? '1' : '0'}>
         <nav className="md-nav" aria-label="Разделы">
           <div className="md-who">
-            {b.logo ? <img className="md-av" src={b.logo} alt="" /> : <span className="md-av" aria-hidden="true">{initials(who)}</span>}
+            {b.logo ? <img className="md-av" src={b.logo} alt="" /> : <span className="md-av" aria-hidden="true">{execInitials(b) || 'Я'}</span>}
             <div><b>{who || 'Исполнитель не указан'}</b><span>{execContacts(b) || 'Заполните реквизиты один раз для всех документов'}</span></div>
           </div>
           <Meter done={done} total={steps.length} label={'Заполнено ' + done + ' из ' + steps.length} />

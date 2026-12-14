@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
-import { isOpen } from './util';
+import { change, dlg, isOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -19,6 +19,21 @@ const addProject = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('навигация в шапке', () => {
+  it('открывает «Мои данные» аватаром исполнителя, который подсказывает о пустых реквизитах', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const me = screen.getByRole('button', { name: 'Мои данные, заполните реквизиты' });
+    expect(me.querySelector('.me-dot')).not.toBeNull();
+    await user.click(me);
+    const d = dlg('Мои данные');
+    await user.click(within(d).getByRole('radio', { name: 'Физлицо' }));
+    change(d.querySelector('#mdName') as HTMLElement, 'Ковалёв Андрей');
+    change(d.querySelector('#mdPhone') as HTMLElement, '+375 29 123-45-67');
+    const done = screen.getByRole('button', { name: 'Мои данные: Ковалёв Андрей' });
+    expect(done).toHaveTextContent('КА');
+    expect(done.querySelector('.me-dot')).toBeNull();
+  });
+
   it('открывает параметры сети из переключателя проекта', async () => {
     const user = userEvent.setup();
     render(<App />);

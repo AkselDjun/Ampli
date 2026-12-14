@@ -234,6 +234,13 @@ export interface Step {
   done: boolean;
 }
 
+export function execInitials(p: Profile): string {
+  const w = execTitle(p).replace(/^ИП\s+/, '').replace(/[«»"]/g, '').split(/\s+/).filter(x => /^[A-Za-zА-Яа-яЁё]/.test(x) && !/^(ООО|ОАО|ЗАО|ЧУП|УП|ОДО|ЧТУП)$/.test(x));
+  return w.slice(0, 2).map(x => x[0].toUpperCase()).join('');
+}
+
+export const profileBasicsMissing = (p: Profile): boolean => !execTitle(p) || (p.kind !== 'self' && !unpValid(p.unp)) || !(p.phone.trim() || p.email.trim());
+
 export function profileSteps(p: Profile): Step[] {
   const out: Step[] = [{ id: 'who', label: p.kind === 'org' ? 'Название организации' : 'ФИО', done: !!execTitle(p) }];
   if (p.kind !== 'self') out.push({ id: 'unp', label: 'УНП', done: unpValid(p.unp) });
