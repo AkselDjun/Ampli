@@ -14,6 +14,8 @@ import { TIER_MARKUP_MAX, normMarkup } from '../core/links';
 import type { Markup } from '../core/links';
 import { normShops } from '../core/market';
 import type { Shop } from '../core/market';
+import { emptyProfile, normProfile, profileValue } from '../core/profile';
+import type { ExecKind, Profile, ProfileField } from '../core/profile';
 
 export const LIB_KEY = 'ampli-lib-v1';
 
@@ -26,12 +28,7 @@ export interface UserTpl {
   weak?: Weak;
 }
 
-export interface Brand {
-  company: string;
-  contacts: string;
-  signer: string;
-  logo: string;
-}
+export type Brand = Profile;
 
 export interface Lib {
   templates: UserTpl[];
@@ -43,7 +40,7 @@ export interface Lib {
   shops: Shop[];
 }
 
-export const emptyBrand = (): Brand => ({ company: '', contacts: '', signer: '', logo: '' });
+export const emptyBrand = (): Brand => emptyProfile();
 export const emptyLib = (): Lib => ({ templates: [], prices: {}, brand: emptyBrand(), usage: {}, labor: {}, tiers: { on: false, markup: [0, 0, 0] }, shops: [] });
 
 export function normLib(o: unknown): Lib {
@@ -80,15 +77,7 @@ export function normLib(o: unknown): Lib {
     lib.tiers = { on: t.on === true, markup: normMarkup(t.markup) ?? [0, 0, 0] };
   }
   lib.shops = normShops(x.shops);
-  if (x.brand && typeof x.brand === 'object') {
-    const b = x.brand as Partial<Brand>;
-    lib.brand = {
-      company: String(b.company ?? '').slice(0, 80),
-      contacts: String(b.contacts ?? '').slice(0, 160),
-      signer: String(b.signer ?? '').slice(0, 80),
-      logo: typeof b.logo === 'string' && b.logo.startsWith('data:image/') ? b.logo : ''
-    };
-  }
+  lib.brand = normProfile(x.brand);
   return lib;
 }
 
@@ -120,7 +109,8 @@ export type LibAction =
   | { t: 'labor'; key: WorkKey; value: string }
   | { t: 'use'; name: string; at?: number }
   | { t: 'clearUsage' }
-  | { t: 'brand'; field: 'company' | 'contacts' | 'signer'; value: string }
+  | { t: 'brand'; field: ProfileField; value: string }
+  | { t: 'execKind'; kind: ExecKind }
   | { t: 'logo'; value: string }
   | { t: 'tiersOn'; on: boolean }
   | { t: 'tierMarkup'; i: 0 | 1 | 2; value: string }
@@ -166,7 +156,9 @@ export function libReducer(l: Lib, a: LibAction): Lib {
     case 'clearUsage':
       return { ...l, usage: {} };
     case 'brand':
-      return { ...l, brand: { ...l.brand, [a.field]: a.value } };
+      return { ...l, brand: { ...l.brand, [a.field]: profileValue(a.field, a.value) } };
+    case 'execKind':
+      return { ...l, brand: { ...l.brand, kind: a.kind } };
     case 'logo':
       return { ...l, brand: { ...l.brand, logo: a.value } };
     case 'tiersOn':

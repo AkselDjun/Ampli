@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { emptyProfile } from '../../core/profile';
 import { calcAll } from '../../core/calc';
 import { checksOf } from '../../core/checks';
 import { contentFor, sample, type TplKey } from '../../core/templates';
@@ -110,7 +111,7 @@ describe('пример частного дома', () => {
     const rows = protocolRows(a);
     expect(rows.filter(r => r.verdict === 'bad')).toEqual([]);
     expect(rows.filter(r => r.verdict === 'none').length).toBe(1);
-    const gaps = docsGaps(p, a, { company: '', signer: '' }, ['proto', 'accept', 'hidden']).map(g => g.id);
+    const gaps = docsGaps(p, a, emptyProfile(), ['proto', 'accept', 'hidden']).map(g => g.id);
     expect(gaps).toContain('meas');
     expect(gaps).not.toContain('bad');
     expect(gaps).not.toContain('pdate');

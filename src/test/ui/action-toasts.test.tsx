@@ -39,10 +39,11 @@ describe('feedback for actions without a visible result', () => {
     click(pj, 'Сохранить как шаблон');
     click(pj, 'Открыть мои данные');
     const lib = dlg('Мои данные');
-    const row = lib.querySelector('.lib-r') as HTMLElement;
+    click(lib, /\|Мои шаблоны/);
+    const row = lib.querySelector('.md-list li') as HTMLElement;
     click(row, 'Удалить');
     click(row, 'Точно?');
     expect(toastText()).toBe('Шаблон удалён: Пример: двухкомнатная квартира');
-    expect(lib.querySelector('.lib-r')).toBeNull();
+    expect(lib.querySelector('.md-list li')).toBeNull();
   });
 });

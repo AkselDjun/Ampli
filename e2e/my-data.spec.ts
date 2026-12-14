@@ -1,0 +1,113 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const done = async (page: Page) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ampli-onboarding-v1', 'done');
+    localStorage.setItem('ampli-onboarding-fresh', '9');
+    for (const c of ['calc', 'build', 'docs']) localStorage.setItem('ampli-chapter-hint-' + c, '1');
+  });
+};
+
+const openMyData = async (page: Page) => {
+  await page.getByRole('button', { name: 'Настройки и обучение' }).click();
+  await page.getByRole('menuitem', { name: /^Мои данные/ }).click();
+  const d = page.getByRole('dialog', { name: 'Мои данные' });
+  await expect(d).toBeVisible();
+  return d;
+};
+
+test('реквизиты исполнителя заполняются один раз и печатаются в акте сдачи-приёмки', async ({ page, isMobile }) => {
+  await done(page);
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  const d = await openMyData(page);
+  await expect(d.getByText('Заполнено 0 из 5')).toBeVisible();
+  await d.getByRole('button', { name: /^Заполнить: ФИО/ }).click();
+  await expect(d.getByLabel('ФИО', { exact: true })).toBeFocused();
+  await d.getByRole('radio', { name: 'Юрлицо' }).check();
+  await d.getByLabel('Название организации').fill('ООО «Ток»');
+  await d.getByLabel('ФИО представителя').fill('Иванов Иван Иванович');
+  await d.getByLabel('Должность').fill('директор');
+  await d.getByLabel('УНП').fill('191234560');
+  await expect(d.getByText('УНП не проходит проверку')).toBeVisible();
+  await d.getByLabel('УНП').fill('191234563');
+  await expect(d.getByText('УНП не проходит проверку')).toBeHidden();
+  await d.getByLabel('Телефон').fill('+375 29 123-45-67');
+  await d.getByLabel('Адрес').fill('г. Минск, ул. Притыцкого, 62');
+  await d.getByLabel('Расчётный счёт').fill('BY13NBRB3600900000002Z00AB00');
+  await expect(d.getByLabel('Расчётный счёт')).toHaveValue('BY13 NBRB 3600 9000 0000 2Z00 AB00');
+  await expect(d.getByText('Акты, протокол, заключение').locator('..')).toContainText('готово');
+  if (isMobile) await d.getByRole('button', { name: 'Все разделы' }).click();
+  await expect(d.getByText('Заполнено 4 из 5')).toBeVisible();
+  await d.getByRole('button', { name: 'Готово' }).click();
+
+  await page.goto('/#work/docs');
+  const work = page.getByRole('dialog', { name: 'Приёмка' });
+  await expect(work.getByText('Акт сдачи-приёмки', { exact: true })).toBeVisible();
+  await page.evaluate(() => { window.print = () => undefined; });
+  await work.getByRole('button', { name: 'Акт приёмки' }).click();
+  await page.emulateMedia({ media: 'print' });
+  const doc = page.locator('.printdoc');
+  await expect(doc).toContainText('Исполнитель ООО «Ток» (директор Иванов Иван Иванович), с одной стороны');
+  await expect(doc).toContainText('УНП 191234563, г. Минск, ул. Притыцкого, 62');
+  await expect(doc).toContainText('р/с BY13 NBRB 3600 9000 0000 2Z00 AB00');
+  await expect(doc).toContainText('Иванов Иван Иванович, директор');
+});
+
+test('новый проект получает исполнителя из «Моих данных»', async ({ page }) => {
+  await done(page);
+  await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { kind: 'ip', name: 'Ковалёв Андрей Сергеевич' } })));
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Новый проект');
+  await page.keyboard.press('Enter');
+  const np = page.getByRole('dialog', { name: 'Новый проект' });
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /Пустой проект/ }).check();
+  await np.getByLabel('Название').fill('Квартира Ковалёва');
+  await np.getByRole('button', { name: 'Создать проект' }).click();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Проекты' }).getByLabel('Исполнитель')).toHaveValue('Ковалёв А. С.');
+});
+
+test('старые реквизиты из трёх полей переносятся в новые поля', async ({ page }) => {
+  await done(page);
+  await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { company: 'ИП Петров Пётр', contacts: '+375 33 765-43-21, petrov@mail.by', signer: '', logo: '' } })));
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  const d = await openMyData(page);
+  await d.getByRole('button', { name: /^Исполнитель и реквизиты/ }).click();
+  await expect(d.getByRole('radio', { name: 'ИП' })).toBeChecked();
+  await expect(d.getByLabel('ФИО', { exact: true })).toHaveValue('Петров Пётр');
+  await expect(d.getByLabel('Телефон')).toHaveValue('+375 33 765-43-21');
+  await expect(d.getByLabel('Почта')).toHaveValue('petrov@mail.by');
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`разделы «Моих данных» доступны с клавиатуры и без нарушений axe, тема ${scheme}`, async ({ page, isMobile }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await done(page);
+    await page.goto('/');
+    await expect(page.locator('.rows .row').first()).toBeVisible();
+    const d = await openMyData(page);
+    const scan = async () => (await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '));
+    expect(await scan()).toEqual([]);
+    for (const name of ['Исполнитель и реквизиты', 'Логотип', 'Цены в смете', 'Мои шаблоны', 'Тема и версия']) {
+      if (isMobile && name !== 'Исполнитель и реквизиты') await d.getByRole('button', { name: 'Все разделы' }).click();
+      await d.getByRole('button', { name: new RegExp('^' + name) }).click();
+      await expect(d.getByRole('heading', { name, level: 3 })).toBeFocused();
+      expect(await scan(), name).toEqual([]);
+    }
+    if (isMobile) {
+      await d.getByRole('button', { name: 'Все разделы' }).click();
+      await expect(d.getByRole('heading', { name: 'Тема и версия', level: 3 })).toBeHidden();
+    }
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over).toBeLessThanOrEqual(1);
+  });
+}

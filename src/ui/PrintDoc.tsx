@@ -30,6 +30,7 @@ import { useNow } from './now';
 import { stamp } from '../core/version';
 import { AssemblyView } from './AssemblyView';
 import { usePriceBook } from './priceBook';
+import { execContacts, execInPerson, execReqs, execSigner, execTitle } from '../core/profile';
 
 function ProtoTable({ a }: { a: Calc }) {
   const rows = protocolRows(a);
@@ -60,13 +61,17 @@ function ProtoTable({ a }: { a: Calc }) {
 function BrandHead() {
   const { lib } = useLib();
   const b = lib.brand;
-  if (!b.company && !b.contacts && !b.logo) return null;
+  const title = execTitle(b);
+  const contacts = execContacts(b);
+  const reqs = execReqs(b).filter(r => !r.startsWith('р/с '));
+  if (!title && !contacts && !b.logo && !reqs.length) return null;
   return (
     <div className="pd-brand">
       {b.logo && <img src={b.logo} alt="" />}
       <div>
-        {b.company && <b>{b.company}</b>}
-        {b.contacts && <span>{b.contacts}</span>}
+        {title && <b>{title}</b>}
+        {reqs.length > 0 && <span>{reqs.join(', ')}</span>}
+        {contacts && <span>{contacts}</span>}
       </div>
     </div>
   );
@@ -78,7 +83,7 @@ function SignBlock({ p }: { p: Project }) {
   const img = p.signs?.master;
   return (
     <div className="pd-sign">
-      <span>{b.signer ? b.signer : 'Исполнитель'} ______________________</span>
+      <span>{execSigner(b) || p.author || 'Исполнитель'} ______________________</span>
       <span>Подпись {img ? <img className="sig-img" src={img} alt="" /> : '______________'}</span>
     </div>
   );
@@ -283,7 +288,7 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
   const x = actsOf(p.acts);
   const works = hiddenWorks(a);
   const mats = hiddenMaterials(a);
-  const doer = [b.company, b.signer || p.author].filter(Boolean).join(', ');
+  const doer = [execTitle(b), execSigner(b) || p.author].filter((v, i, all) => v && all.indexOf(v) === i).join(', ');
   const next = a.c.method === 'wall' ? 'заделке штроб и отделочным работам' : 'монтажу кабель-каналов, установке электроустановочных изделий';
   return (
     <>
@@ -294,7 +299,7 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
       <ActLine label="представителя исполнителя (производителя работ)" value={doer} />
       <ActLine label="представителя заказчика" value={p.client} />
       <ActLine label="представителя технического надзора" sub="при наличии" />
-      <p>произвела осмотр работ, выполненных {b.company || p.author || '________________'}, и составила настоящий акт о нижеследующем.</p>
+      <p>произвела осмотр работ, выполненных {execTitle(b) || p.author || '________________'}, и составила настоящий акт о нижеследующем.</p>
       <ol className="act-ol">
         <li>
           К освидетельствованию предъявлены следующие работы:
@@ -310,7 +315,7 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
         <li>Даты: начала работ {ruDate(x.start) || '«___» ________ 20__ г.'}, окончания работ {ruDate(x.end) || '«___» ________ 20__ г.'}</li>
       </ol>
       <p><b>Решение комиссии.</b> Работы выполнены в соответствии с проектной документацией, требованиями ТКП 339-2022 и СН 4.04.01-2019 и отвечают требованиям их приёмки. Разрешается производство последующих работ по {next}.</p>
-      <Signs p={p} who={[['Исполнитель', b.signer || p.author, 'master'], ['Заказчик', p.client, 'client'], ['Технический надзор', '']]} />
+      <Signs p={p} who={[['Исполнитель', execSigner(b) || p.author, 'master'], ['Заказчик', p.client, 'client'], ['Технический надзор', '']]} />
       <p className="pd-note">Акт составлен по форме акта освидетельствования скрытых работ СН 1.03.04-2020 «Организация строительного производства». {actPhotos(p.photos, p.lines).length ? 'Приложение: фотофиксация скрытых работ на следующих листах.' : 'Перед заделкой штроб рекомендуется приложить фото трасс с привязкой к стенам.'}</p>
       <ActAppendix p={p} />
     </>
@@ -392,7 +397,7 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
       <h1 className="act-h">Акт сдачи-приёмки выполненных работ</h1>
       <div className="act-top"><span>{p.address || p.name || '—'}</span><span>{actDate(p.acts)}</span></div>
       <p>
-        Исполнитель {b.company || p.author || '________________'}{b.signer ? ' в лице ' + b.signer : ''}, с одной стороны, и заказчик {p.client || '________________'}, с другой стороны, составили настоящий акт о том, что исполнитель выполнил, а заказчик принял работы по монтажу электропроводки и {cfgN(p.cfg).house ? 'щитка дома' : 'квартирного щитка'}{p.address ? ' по адресу: ' + p.address : ''}.
+        Исполнитель {execTitle(b) || p.author || '________________'}{execInPerson(b)}, с одной стороны, и заказчик {p.client || '________________'}, с другой стороны, составили настоящий акт о том, что исполнитель выполнил, а заказчик принял работы по монтажу электропроводки и {cfgN(p.cfg).house ? 'щитка дома' : 'квартирного щитка'}{p.address ? ' по адресу: ' + p.address : ''}.
       </p>
       {(x.start || x.end) && <p>Сроки выполнения: {ruDate(x.start) || '…'} – {ruDate(x.end) || '…'}.</p>}
       <table>
@@ -422,7 +427,8 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
       <p>Работы выполнены в полном объёме{priced ? ' на сумму ' + fmt(mats > 0 ? total : le.total, 2) + ' BYN' : ''}. Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
       {x.warranty > 0 && <p>Гарантийный срок на выполненные работы: {warrantyText(x.warranty)} с даты подписания акта. Гарантия не распространяется на повреждения, вызванные вмешательством третьих лиц и нарушением правил эксплуатации.</p>}
       <p>Заказчику переданы: однолинейная схема щитка, протокол замеров, паспорт щитка с назначением автоматов.</p>
-      <Signs p={p} who={[['Работы сдал, исполнитель', b.signer || p.author, 'master'], ['Работы принял, заказчик', p.client, 'client']]} />
+      {execReqs(b).length > 0 && <p>Реквизиты исполнителя: {execReqs(b).join('; ')}.</p>}
+      <Signs p={p} who={[['Работы сдал, исполнитель', execSigner(b) || p.author, 'master'], ['Работы принял, заказчик', p.client, 'client']]} />
     </>
   );
 }
@@ -519,7 +525,7 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
 
 function A3Doc({ p, a }: { p: Project; a: Calc }) {
   const { lib } = useLib();
-  return <div className="printdoc a3doc" aria-hidden="true"><DrawingA3 p={p} a={a} company={lib.brand.company} /></div>;
+  return <div className="printdoc a3doc" aria-hidden="true"><DrawingA3 p={p} a={a} company={execTitle(lib.brand)} /></div>;
 }
 
 function ReportDoc({ p, a }: { p: Project; a: Calc }) {

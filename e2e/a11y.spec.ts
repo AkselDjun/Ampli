@@ -57,7 +57,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page), 'net').toEqual([]);
       await page.keyboard.press('Escape');
       await palette(page, 'Мои данные');
-      await expect(page.getByRole('dialog', { name: 'Мои данные' }).getByRole('radio', { name: 'Тёмная' })).toBeVisible();
+      const my = page.getByRole('dialog', { name: 'Мои данные' });
+      await my.getByRole('button', { name: /^Тема и версия/ }).click();
+      await expect(my.getByRole('radio', { name: 'Тёмная' })).toBeVisible();
       expect(await scan(page), 'lib').toEqual([]);
     });
 

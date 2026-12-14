@@ -155,14 +155,33 @@ describe('LibSheet', () => {
   it('shows empty states and edits brand, with price clearing disabled', () => {
     render(<App />);
     const d = openLib();
-    expect(d.textContent).toContain('Логотип не загружен');
+    expect(d.textContent).toContain('Заполнено 0 из 5');
+    expect(d.textContent).toContain('нет логотипа');
+    fireEvent.click(within(d).getByRole('radio', { name: 'Юрлицо' }));
+    change(d.querySelector('#mdCo') as HTMLElement, 'ООО «Ампер»');
+    change(d.querySelector('#mdName') as HTMLElement, 'Сидоров Пётр ');
+    change(d.querySelector('#mdPhone') as HTMLElement, '+375 29 1');
+    change(d.querySelector('#mdUnp') as HTMLElement, 'унп 191234560');
+    expect(lib().brand).toMatchObject({ kind: 'org', company: 'ООО «Ампер»', name: 'Сидоров Пётр ', phone: '+375 29 1', unp: '191234560' });
+    expect(d.querySelector('#mdUnp')?.getAttribute('aria-invalid')).toBe('true');
+    expect(d.textContent).toContain('УНП не проходит проверку');
+    change(d.querySelector('#mdUnp') as HTMLElement, '191234563');
+    expect(d.querySelector('#mdUnp')?.getAttribute('aria-invalid')).toBeNull();
+    change(d.querySelector('#mdIban') as HTMLElement, 'by13 nbrb 3600 9000 0000 2z00 ab01');
+    expect(d.textContent).toContain('Счёт не проходит проверку');
+    change(d.querySelector('#mdIban') as HTMLElement, 'BY13NBRB3600900000002Z00AB00');
+    expect((d.querySelector('#mdIban') as HTMLInputElement).value).toBe('BY13 NBRB 3600 9000 0000 2Z00 AB00');
+    expect(d.querySelector('.md-paper')?.textContent).toContain('ООО «Ампер» (Сидоров Пётр)');
+    expect(d.textContent).toContain('Заполнено 3 из 5');
+    click(d, /\|Заполнить: адрес/);
+    expect(document.activeElement).toBe(d.querySelector('#mdAddr'));
+    click(d, /\|Цены в смете/);
     const clear = Array.from(d.querySelectorAll('button')).find(b => b.textContent === 'Очистить все цены') as HTMLButtonElement;
     expect(clear.disabled).toBe(true);
-    change(d.querySelector('#bCo') as HTMLElement, 'ООО Ампер');
-    change(d.querySelector('#bCt') as HTMLElement, '+375');
-    change(d.querySelector('#bSg') as HTMLElement, 'Сидоров');
-    expect(lib().brand.company).toBe('ООО Ампер');
-    expect(d.textContent).toContain('Пока пусто');
+    click(d, /\|Мои шаблоны/);
+    expect(d.textContent).toContain('Шаблонов пока нет');
+    click(d, 'Все разделы');
+    expect(d.querySelector('.md')?.getAttribute('data-open')).toBe('0');
   });
 
   it('manages templates and prices', () => {
@@ -173,7 +192,8 @@ describe('LibSheet', () => {
     click(pj, 'Сохранить как шаблон');
     click(pj, 'Открыть мои данные');
     const d = dlg('Мои данные');
-    expect(d.querySelectorAll('.lib-r').length).toBe(1);
+    click(d, /\|Мои шаблоны/);
+    expect(d.querySelectorAll('.md-list li').length).toBe(1);
     click(d, 'Удалить');
     click(d, 'Точно?');
     expect(lib().templates.length).toBe(0);
@@ -184,7 +204,8 @@ describe('LibSheet', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(pj, 'Открыть мои данные');
-    expect(d.textContent).toContain('1 позиция');
+    click(d, /\|Цены в смете/);
+    expect(d.textContent).toContain('Запомнено 1 цена');
     click(d, 'Очистить все цены');
     click(d, 'Точно очистить?');
     expect(lib().prices).toEqual({});
@@ -213,12 +234,14 @@ describe('LibSheet', () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(dlg('Проекты'), 'Открыть мои данные');
     const d = dlg('Мои данные');
+    click(d, /\|Логотип/);
     click(d, 'Загрузить логотип');
     const input = d.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'l.png', { type: 'image/png' })] } });
     await act(async () => { await new Promise(r => setTimeout(r, 30)); });
     expect(lib().brand.logo).toBe('data:image/png;base64,BBBB');
-    expect(d.querySelector('img.logo-img')).toBeTruthy();
+    expect(d.querySelector('.md-logo-box img')).toBeTruthy();
+    expect(d.querySelector('img.md-av')).toBeTruthy();
     act(() => { window.dispatchEvent(new Event('beforeprint')); });
     expect(document.querySelector('.printdoc .pd-brand img')).toBeTruthy();
     click(d, 'Заменить логотип');

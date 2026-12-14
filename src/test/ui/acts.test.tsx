@@ -66,11 +66,20 @@ describe('acceptance act', () => {
     expect(t).not.toContain('BYN');
   });
 
+  it('prints the requisites of the executor', () => {
+    const p = proj();
+    render(withLib({ brand: { kind: 'ip', name: 'Ковалёв Андрей', unp: '191234563', address: 'Минск', iban: 'BY13NBRB3600900000002Z00AB00', bank: 'Нацбанк', bic: 'NBRBBY2X', phone: '+375 29 1' } }, <PrintDoc p={p} a={calcAll(p.lines, p.cfg)} mode="accept" />));
+    const t = doc();
+    expect(t).toContain('Исполнитель ИП Ковалёв Андрей, с одной стороны');
+    expect(t).toContain('УНП 191234563, Минск');
+    expect(t).toContain('Реквизиты исполнителя: УНП 191234563; Минск; р/с BY13 NBRB 3600 9000 0000 2Z00 AB00 в Нацбанк, БИК NBRBBY2X.');
+  });
+
   it('sums works and materials with prices', () => {
     const p = proj({}, { address: 'ул. Мира, 5-12', acts: { start: '2026-10-01', end: '', warranty: 0 } });
     render(withLib({ prices: { 'Шина PE (заземления)': 10 }, labor: { socket: 12 }, brand: { company: 'ООО Ток', contacts: '', signer: 'Иванов И.И.' } }, <PrintDoc p={p} a={calcAll(p.lines, p.cfg)} mode="accept" />));
     const t = doc();
-    expect(t).toContain('в лице Иванов И.И.');
+    expect(t).toContain('Исполнитель ООО Ток (Иванов И.И.), с одной стороны');
     expect(t).toContain('по адресу: ул. Мира, 5-12');
     expect(t).toContain('Материалы по спецификации');
     expect(t).toMatch(/на сумму 22,00 BYN/);

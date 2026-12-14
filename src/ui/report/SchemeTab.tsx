@@ -1,4 +1,5 @@
 import { Suspense, useState } from 'react';
+import { execTitle } from '../../core/profile';
 import type { Calc, Project } from '../../core/types';
 import { inOf } from '../../core/protection';
 import { useLib } from '../../store/LibContext';
@@ -11,7 +12,7 @@ import { RepLayout } from './RepLayout';
 export function SchemeTab({ p, a }: { p: Project; a: Calc }) {
   const [a3, setA3] = useState(false);
   const { lib } = useLib();
-  const company = lib.brand.company;
+  const company = execTitle(lib.brand);
   return (
     <RepLayout side={(
       <SumCard title="Лист А3" pill={<Pill tone="none">ГОСТ 21.613-2014</Pill>} className="rep-card rep-after">
