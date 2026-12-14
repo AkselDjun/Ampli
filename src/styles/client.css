@@ -7,7 +7,7 @@
 .appr-miss{margin:var(--s-2) 0 0;padding:var(--s-2-5) var(--s-3);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm)}
 .opt-m{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:var(--s-1)}
 .opt-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--s-2);border:1px dashed var(--line-strong);border-radius:var(--r-pill);background:transparent;color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer}
-.opt-chip:hover{border-color:var(--accent);color:var(--accent)}
+@media (--mouse){.opt-chip:hover{border-color:var(--accent);color:var(--accent)}}
 .opt-chip.on{border-style:solid;border-color:transparent;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .opt-out{padding:var(--s-0-5) var(--s-2);border-radius:var(--r-pill);background:var(--warn-soft);font-size:var(--t-xs);font-weight:600}
 .deal-sum{margin:0 0 var(--s-1);font:600 var(--t-l)/1.3 var(--font-num)}
