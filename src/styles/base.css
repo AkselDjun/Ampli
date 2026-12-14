@@ -3,6 +3,7 @@
 @font-face{font-family:'Ampli Mono';font-style:normal;font-display:swap;font-weight:600;src:url(./ampli-mono-600.woff2) format('woff2')}
 @font-face{font-family:'Ampli Sans Fallback';src:local('Arial'),local('Helvetica Neue'),local('Roboto'),local('Liberation Sans');size-adjust:101.65%;ascent-override:100.83%;descent-override:27.05%;line-gap-override:0%}
 *{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
 [hidden]{display:none!important}
 html{-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:var(--z-safe);background:var(--surface)}

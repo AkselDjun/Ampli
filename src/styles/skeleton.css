@@ -10,7 +10,7 @@
 .sk-w4{width:55%}
 .sk-w5{width:70%}
 .sk-w6{width:100%}
-.sk-ed>*,.sk-side>*,.sk-home,.sk-stg,.sk-stg-w{animation:sk-in var(--dur) var(--ease-out) .15s backwards}
+.sk-ed>*,.sk-side>*,.sk-home,.sk-stg,.sk-stg-w{animation:sk-in var(--dur) var(--ease-out) var(--dur-fast) backwards}
 .sk-top{align-content:start;gap:var(--s-3);min-height:258px;padding:var(--s-3-5)}
 .sk-head,.sk-chips,.sk-row,.sk-kv{display:flex;align-items:center;gap:var(--s-2)}
 .sk-head .sk-num{width:55%}
