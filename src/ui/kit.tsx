@@ -88,7 +88,7 @@ export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
 export function Meter({ done, total, tone, label }: { done: number; total: number; tone?: Tone; label: string }) {
   return (
     <div className="meter" role="img" aria-label={label}>
-      <i className={tone && tone !== 'none' ? tone : undefined} style={{ width: (total ? done / total * 100 : 0) + '%' }} />
+      <i className={tone && tone !== 'none' ? tone : undefined} style={{ transform: 'scaleX(' + (total ? Math.min(1, done / total) : 0) + ')' }} />
     </div>
   );
 }

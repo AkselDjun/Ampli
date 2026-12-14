@@ -54,7 +54,7 @@ export const SumBox = memo(function SumBox({ a, onNet }: { a: Calc; onNet: () =>
       </dl>
       <button type="button" className="ov-meter" onClick={onNet}>
         <span className="ov-meter-r"><span>Выделено {fmt(a.c.alloc, 1).replace(/,0$/, '')} кВт</span><span className="mono">{Math.round(st.pct)} %</span></span>
-        <span className="track" aria-hidden="true"><i className={st.k === 'ok' ? '' : st.k} style={{ width: Math.min(100, st.pct) + '%' }} /></span>
+        <span className="track" aria-hidden="true"><i className={st.k === 'ok' ? '' : st.k} style={{ transform: 'scaleX(' + Math.min(100, st.pct) / 100 + ')' }} /></span>
         <span className="vh">{st.text}. Изменить выделенную мощность</span>
       </button>
     </section>
@@ -119,7 +119,7 @@ export const HomeSum = memo(function HomeSum({ a, onNet, onGroup, onFix }: { a: 
         <span className="hs-n"><span className="hs-k">{three ? 'Макс. фаза' : 'Ток ввода'}</span><b className="mono">{fmt(a.Itot, 1)}<small>А</small></b></span>
         <span className="hs-n"><span className="hs-k">Вводной</span><b className={'mono' + (!a.inIn && a.P > 0 ? ' bad' : '')}>{a.inIn ? 'C' + a.inIn : '—'}</b></span>
         <span className="hs-of">{Math.round(st.pct)} % от выделенных {fmt(a.c.alloc, 1).replace(/,0$/, '')} кВт</span>
-        <span className="track" aria-hidden="true"><i className={st.k === 'ok' ? '' : st.k} style={{ width: Math.min(100, st.pct) + '%' }} /></span>
+        <span className="track" aria-hidden="true"><i className={st.k === 'ok' ? '' : st.k} style={{ transform: 'scaleX(' + Math.min(100, st.pct) / 100 + ')' }} /></span>
       </button>
       {cur && (
         <div className={'hs-iss ' + cur.k}>

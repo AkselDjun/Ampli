@@ -124,12 +124,12 @@ const GroupRow = memo(function GroupRow({
             {chg && <span className="row-mk chg" data-tip="Изменено после отправки сметы">изменено<span className="vh"> после отправки сметы</span></span>}
             {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
           </span>
-          {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ width: Math.min(100, load) + '%' }} /></span>}
+          {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ transform: 'scaleX(' + Math.min(100, load) / 100 + ')' }} /></span>}
         </span>
         <span className="row-p mono">{x.r.empty ? '—' : fmt(x.r.pd, 0)}<span className="vh"> Вт</span></span>
         <span className="row-i mono">
           {x.r.empty ? '—' : fmt(x.r.I, 1)}<span className="row-u">{NB}А</span>
-          {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ width: Math.min(100, load) + '%' }} /></span>}
+          {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ transform: 'scaleX(' + Math.min(100, load) / 100 + ')' }} /></span>}
           {load !== null && <span className="vh">, загрузка автомата {load} %</span>}
         </span>
         <span className="row-du mono"><span className={x.r.drop > x.r.limit ? 'bad' : undefined}>{x.r.empty ? '—' : fmt(x.r.drop, 1)}</span><span className="vh"> % потери напряжения</span></span>

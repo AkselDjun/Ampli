@@ -30,7 +30,7 @@ export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a
           {(['L1', 'L2', 'L3'] as const).map(k => (
             <div className="phase" key={k}>
               <span className="n">{k}</span>
-              <div className="meter"><i style={{ width: ((a.phases as NonNullable<Calc['phases']>)[k] / mx * 100) + '%', background: cols[k] }} /></div>
+              <div className="meter"><i style={{ transform: 'scaleX(' + Math.min(1, (a.phases as NonNullable<Calc['phases']>)[k] / mx) + ')', background: cols[k] }} /></div>
               <b>{fmt((a.phases as NonNullable<Calc['phases']>)[k], 1)} А</b>
             </div>
           ))}
