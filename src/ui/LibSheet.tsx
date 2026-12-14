@@ -110,7 +110,7 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
   const [err, setErr] = useState('');
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (found) document.getElementById('mdFound')?.scrollIntoView({ block: 'center' });
+    if (found) document.getElementById('mdFound')?.scrollIntoView?.({ block: 'center' });
   }, [found]);
   const save = async () => {
     setBusy(true);
