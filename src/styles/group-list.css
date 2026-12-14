@@ -110,7 +110,7 @@
 .row-mk svg{width:12px;height:12px}
 .row-mk b{font-weight:500}
 .row-bar{display:block;height:4px;margin-top:var(--s-1);border-radius:var(--r-2xs);background:var(--line-soft);overflow:hidden;max-width:260px}
-.row-bar i{display:block;height:100%;background:var(--line-strong);transition:width var(--dur-flash) var(--ease-screen)}
+.row-bar i{display:block;width:100%;height:100%;background:var(--line-strong);transform-origin:left;transition:transform var(--dur-flash) var(--ease-screen)}
 .row-bar i.hot{background:var(--warn-mark)}
 .row-p,.row-du{display:none}
 .row-i{grid-area:i;justify-self:end;font-size:var(--t-base);font-weight:600;white-space:nowrap}

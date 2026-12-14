@@ -299,7 +299,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <div className="tour-prog" role="progressbar" aria-label="Прогресс обучения" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-valuetext={'Шаг ' + (step + 1) + ' из ' + total}>
             {progress.map(c => (
               <span key={c.id} className={'tour-seg' + (c.current ? ' on' : '')} style={{ flexGrow: c.total }}>
-                <i style={{ width: (c.done / c.total * 100) + '%' }} />
+                <i style={{ transform: 'scaleX(' + c.done / c.total + ')' }} />
               </span>
             ))}
           </div>

@@ -63,7 +63,7 @@ describe('breaker load in the group list', () => {
     expect(document.querySelector('.rows .row-i .vh')?.textContent).toMatch(/^, загрузка автомата \d+ %$/);
     expect(bars[0]).not.toHaveClass('hot');
     expect(bars[1]).toHaveClass('hot');
-    expect(bars[1].style.width).toMatch(/^(9[1-9]|100)%$/);
+    expect(bars[1].style.transform).toMatch(/^scaleX\((0\.9[1-9]\d*|1)\)$/);
   });
 
   it('names the RCD zone when groups share an RCD', () => {
