@@ -339,7 +339,7 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
   .sheet-foot>.btn{flex:1 1 0}
   .sheet-foot>.foot-st{flex-basis:100%}
 }
-@media (--upto-380){.sheet-foot>.btn{flex:1 1 auto;padding-inline:var(--s-2-5);white-space:nowrap}}
+@media (--upto-380){.sheet-foot{column-gap:var(--s-2)}.sheet-foot>.btn{flex:1 1 auto;padding-inline:var(--s-2);white-space:nowrap}}
 @media (--above-tablet){
   .sheet[data-kind=panel]{justify-content:flex-end;align-items:stretch;padding:0}
   .sheet[data-kind=panel][data-side=left]{justify-content:flex-start}
