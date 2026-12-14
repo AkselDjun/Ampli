@@ -74,7 +74,7 @@
 .ch-tabs{display:flex;gap:var(--s-1);padding:var(--s-0-5);margin:0 var(--s-3-5);border-radius:var(--r-s);background:var(--surface-2);overflow-x:auto;scrollbar-width:none}
 .ch-tab{flex:1 0 auto;min-height:32px;padding:0 var(--s-2-5);border:0;border-radius:var(--r-6);background:transparent;color:var(--ink-2);font:inherit;font-size:var(--t-sm);font-weight:500;cursor:pointer;white-space:nowrap;touch-action:manipulation;transition:background var(--dur-fast),color var(--dur-fast)}
 .ch-tab b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
-.ch-tab:hover{color:var(--ink)}
+@media (--mouse){.ch-tab:hover{color:var(--ink)}}
 .ch-tab[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:var(--sh-1),0 0 0 1px var(--line-soft)}
 .ch-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .ch-read{margin:0;padding:0 var(--s-3-5);min-height:2.6em;font-size:var(--t-xs);line-height:1.45;color:var(--ink-2)}

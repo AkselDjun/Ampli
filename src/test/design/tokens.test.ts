@@ -26,6 +26,21 @@ const blockAfter = (css: string, start: string): string => {
   return css.slice(from, j - 1);
 };
 
+const sheetsAll = Object.entries(files).filter(([f]) => f.endsWith('.css'));
+
+const dropBlocks = (css: string, head: string): string => {
+  let out = css;
+  for (let i = out.indexOf(head); i >= 0; i = out.indexOf(head)) {
+    let j = out.indexOf('{', i) + 1;
+    for (let depth = 1; depth > 0 && j < out.length; j++) {
+      if (out[j] === '{') depth++;
+      if (out[j] === '}') depth--;
+    }
+    out = out.slice(0, i) + out.slice(j);
+  }
+  return out;
+};
+
 describe('design tokens', () => {
   const light = decls(blockAfter(tokens, ':root{'));
   const darkMedia = decls(blockAfter(tokens, ':root:not([data-theme="light"]){'));
@@ -102,5 +117,33 @@ describe('design tokens', () => {
 
   it('declares no token in component styles', () => {
     expect([...decls(app).keys()].filter(k => !runtime.has(k))).toEqual([]);
+  });
+  it('shows hover states only to a mouse or a trackpad', () => {
+    expect(files['../../styles/media.css']).toContain('@custom-media --mouse (hover:hover) and (pointer:fine);');
+    for (const [f, css] of sheetsAll.filter(([n]) => !n.endsWith('/media.css'))) expect(dropBlocks(css, '@media (--mouse)').match(/[^\n{}]*:hover[^{]*/g) ?? [], f).toEqual([]);
+  });
+
+  it('takes every transition and animation time from the duration tokens', () => {
+    for (const [f, css] of sheetsAll) {
+      if (f.endsWith('/tokens.css') || f.endsWith('/base.css')) continue;
+      const raw = [...css.matchAll(/(?:transition|animation)(?:-duration)?\s*:\s*([^;}]+)/g)]
+        .map(m => m[1])
+        .filter(v => !/infinite/.test(v))
+        .filter(v => /(?:^|[\s,(])\.?\d[\d.]*m?s\b/.test(v.replace(/var\([^)]*\)/g, '')));
+      expect(raw, f).toEqual([]);
+    }
+  });
+
+  it('presses every button with the same scale', () => {
+    for (const [f, css] of sheetsAll) {
+      const presses = [...css.matchAll(/:active[^{]*\{[^}]*transform\s*:\s*scale\(([^)]*\)?)\)/g)].map(m => m[1]);
+      expect(presses.filter(v => v !== 'var(--press)'), f).toEqual([]);
+    }
+  });
+
+  it('stops every animation and transition when the system asks for less motion', () => {
+    const base = files['../../styles/base.css'];
+    const rule = blockAfter(base, '@media (prefers-reduced-motion:reduce){');
+    for (const p of ['animation-duration', 'animation-iteration-count', 'transition-duration']) expect(rule).toContain(p);
   });
 });
