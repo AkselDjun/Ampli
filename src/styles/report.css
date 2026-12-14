@@ -162,3 +162,9 @@
 .est-ref-where{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;font-size:var(--t-sm);color:var(--ink-2)}
 .est-ref-where select{width:auto}
 .est-ref-n{flex-basis:100%}
+@media (--touch){
+  .ch-tab,.rep-why-s>summary{min-height:var(--tap)}
+}
+@media (--upto-380){
+  .kpi{grid-template-columns:minmax(0,1fr)}
+}

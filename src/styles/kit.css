@@ -251,7 +251,8 @@ input,select,textarea{transition:border-color var(--dur-fast) ease,box-shadow va
   .btn{max-width:100%;padding-block:var(--s-1-5);line-height:1.25;white-space:normal;text-wrap:balance}
   .btn.sm{min-height:44px;padding-block:var(--s-1-5)}
 }
-@media (pointer:coarse){
+@media (--touch){
+  .btn,.chip{min-height:var(--tap)}
   .tip-b{position:relative}
   .tip-b::after{content:"";position:absolute;inset:-10px -10px -2px}
 }
