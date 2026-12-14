@@ -14,6 +14,7 @@ import { SignPad } from './SignPad';
 import { Seg, Tip } from './common';
 import { toast, toastBad, toastOk } from './toast';
 import { useNow } from './now';
+import { useLib } from '../store/LibContext';
 import '../styles/client.css';
 
 const fileBase = (name: string): string => (name.toLowerCase().replace(/[^a-zа-яё0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ampli').slice(0, 40);
@@ -55,6 +56,8 @@ export function KitCheck({ gaps, onGo }: { gaps: Gap[]; onGo: (g: Gap) => void }
 
 export function SignsBox({ p, dispatch }: { p: Project; dispatch: (x: Action) => void }) {
   const [pad, setPad] = useState<SignRole | null>(null);
+  const { lib } = useLib();
+  const mine = lib.brand.sign;
   const s = p.signs;
   return (
     <section className="box signs-box" id="wk-signs" aria-labelledby="wk-signs-h" tabIndex={-1}>
@@ -65,7 +68,8 @@ export function SignsBox({ p, dispatch }: { p: Project; dispatch: (x: Action) =>
             <span className="sign-role">{SIGN_LABEL[r]}</span>
             {s?.[r] ? <img className="sign-img" src={s[r]} alt={'Подпись: ' + SIGN_LABEL[r].toLowerCase()} /> : <span className="sign-empty">Нет подписи</span>}
             <span className="sign-act">
-              <Button size="sm" variant={s?.[r] ? 'quiet' : 'tonal'} onClick={() => setPad(r)}>{s?.[r] ? 'Заново' : 'Подписать'}</Button>
+              {r === 'master' && mine && !s?.[r] && <Button size="sm" variant="tonal" onClick={() => { dispatch({ t: 'sign', role: r, img: mine }); toastOk('Подпись из «Моих данных» поставлена'); }}>Моя подпись</Button>}
+              <Button size="sm" variant={s?.[r] || (r === 'master' && mine) ? 'quiet' : 'tonal'} onClick={() => setPad(r)}>{s?.[r] ? 'Заново' : 'Подписать'}</Button>
               {s?.[r] && <Button size="sm" variant="quiet" onClick={() => { dispatch({ t: 'sign', role: r, img: null }); toastOk('Подпись удалена'); }}>Удалить</Button>}
             </span>
           </li>

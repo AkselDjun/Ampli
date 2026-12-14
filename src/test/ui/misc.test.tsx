@@ -155,7 +155,7 @@ describe('LibSheet', () => {
   it('shows empty states and edits brand, with price clearing disabled', () => {
     render(<App />);
     const d = openLib();
-    expect(d.textContent).toContain('Заполнено 0 из 5');
+    expect(d.textContent).toContain('Заполнено 0 из 7');
     expect(d.textContent).toContain('нет логотипа');
     fireEvent.click(within(d).getByRole('radio', { name: 'Юрлицо' }));
     change(d.querySelector('#mdCo') as HTMLElement, 'ООО «Ампер»');
@@ -172,7 +172,7 @@ describe('LibSheet', () => {
     change(d.querySelector('#mdIban') as HTMLElement, 'BY13NBRB3600900000002Z00AB00');
     expect((d.querySelector('#mdIban') as HTMLInputElement).value).toBe('BY13 NBRB 3600 9000 0000 2Z00 AB00');
     expect(d.querySelector('.md-paper')?.textContent).toContain('ООО «Ампер» (Сидоров Пётр)');
-    expect(d.textContent).toContain('Заполнено 3 из 5');
+    expect(d.textContent).toContain('Заполнено 3 из 7');
     click(d, /\|Заполнить: адрес/);
     expect(document.activeElement).toBe(d.querySelector('#mdAddr'));
     click(d, /\|Цены в смете/);
@@ -211,6 +211,27 @@ describe('LibSheet', () => {
     expect(lib().prices).toEqual({});
   });
 
+  it('keeps instruments with verification dates and defaults for new projects', () => {
+    render(<App />);
+    const d = openLib();
+    click(d, /\|Замеры и гарантия/);
+    expect(d.textContent).toContain('Добавьте прибор');
+    click(d, '+ Добавить прибор');
+    const t = lib().brand.tools[0];
+    change(d.querySelector('#mdTn' + t.id) as HTMLElement, 'MI 3125 BT');
+    change(d.querySelector('#mdTs' + t.id) as HTMLElement, '23170412');
+    change(d.querySelector('#mdTu' + t.id) as HTMLElement, '2020-03-14');
+    expect(lib().brand.tools[0]).toMatchObject({ name: 'MI 3125 BT', serial: '23170412', until: '2020-03-14' });
+    expect(d.textContent).toContain('поверка истекла 14.03.2020');
+    expect(d.textContent).toContain('поверка истекла: 1');
+    change(d.querySelector('#mdWar') as HTMLElement, '24');
+    change(d.querySelector('#mdRe') as HTMLElement, '3');
+    expect(lib().brand).toMatchObject({ warranty: 24, recheck: 3 });
+    click(d, 'Удалить');
+    click(d, 'Точно?');
+    expect(lib().brand.tools).toEqual([]);
+  });
+
   it('uploads, replaces and removes a logo', async () => {
     class FR {
       onload: (() => void) | null = null;
@@ -234,13 +255,13 @@ describe('LibSheet', () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(dlg('Проекты'), 'Открыть мои данные');
     const d = dlg('Мои данные');
-    click(d, /\|Логотип/);
+    click(d, /\|Подпись, печать, логотип/);
     click(d, 'Загрузить логотип');
-    const input = d.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = Array.from(d.querySelectorAll<HTMLInputElement>('input[type="file"]')).pop() as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'l.png', { type: 'image/png' })] } });
     await act(async () => { await new Promise(r => setTimeout(r, 30)); });
     expect(lib().brand.logo).toBe('data:image/png;base64,BBBB');
-    expect(d.querySelector('.md-logo-box img')).toBeTruthy();
+    expect(d.querySelector('.md-logo-box img[alt="Логотип"]')).toBeTruthy();
     expect(d.querySelector('img.md-av')).toBeTruthy();
     act(() => { window.dispatchEvent(new Event('beforeprint')); });
     expect(document.querySelector('.printdoc .pd-brand img')).toBeTruthy();

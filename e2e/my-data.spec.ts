@@ -23,7 +23,7 @@ test('реквизиты исполнителя заполняются один 
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
   const d = await openMyData(page);
-  await expect(d.getByText('Заполнено 0 из 5')).toBeVisible();
+  await expect(d.getByText('Заполнено 0 из 7')).toBeVisible();
   await d.getByRole('button', { name: /^Заполнить: ФИО/ }).click();
   await expect(d.getByLabel('ФИО', { exact: true })).toBeFocused();
   await d.getByRole('radio', { name: 'Юрлицо' }).check();
@@ -40,7 +40,7 @@ test('реквизиты исполнителя заполняются один 
   await expect(d.getByLabel('Расчётный счёт')).toHaveValue('BY13 NBRB 3600 9000 0000 2Z00 AB00');
   await expect(d.getByText('Акты, протокол, заключение').locator('..')).toContainText('готово');
   if (isMobile) await d.getByRole('button', { name: 'Все разделы' }).click();
-  await expect(d.getByText('Заполнено 4 из 5')).toBeVisible();
+  await expect(d.getByText('Заполнено 4 из 7')).toBeVisible();
   await d.getByRole('button', { name: 'Готово' }).click();
 
   await page.goto('/#work/docs');
@@ -75,6 +75,38 @@ test('новый проект получает исполнителя из «М�
   await expect(page.getByRole('dialog', { name: 'Проекты' }).getByLabel('Исполнитель')).toHaveValue('Ковалёв А. С.');
 });
 
+test('прибор с поверкой и гарантия из «Моих данных» подставляются в новый проект', async ({ page, isMobile }) => {
+  await done(page);
+  await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { kind: 'ip', name: 'Ковалёв Андрей Сергеевич' } })));
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  const d = await openMyData(page);
+  await d.getByRole('button', { name: /^Замеры и гарантия/ }).click();
+  await d.getByRole('button', { name: '+ Добавить прибор' }).click();
+  await expect(d.getByLabel('Прибор 1')).toBeFocused();
+  await d.getByLabel('Прибор 1').fill('MI 3125 BT');
+  await d.getByLabel('Заводской номер').fill('23170412');
+  await d.getByLabel('Поверка до').fill('2099-03-14');
+  await expect(d.getByText('поверен 14.03.2099')).toBeVisible();
+  await d.getByLabel('Гарантия, месяцев').fill('24');
+  if (isMobile) await d.getByRole('button', { name: 'Все разделы' }).click();
+  await expect(d.getByRole('button', { name: /^Замеры и гарантия/ })).toContainText('1 прибор, гарантия 24 мес.');
+  await d.getByRole('button', { name: 'Готово' }).click();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Новый проект');
+  await page.keyboard.press('Enter');
+  const np = page.getByRole('dialog', { name: 'Новый проект' });
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /Пустой проект/ }).check();
+  await np.getByLabel('Название').fill('Квартира Ковалёва');
+  await np.getByRole('button', { name: 'Создать проект' }).click();
+  await page.goto('/#work/meas');
+  const work = page.getByRole('dialog', { name: 'Приёмка' });
+  await work.getByText(/^Данные протокола/).click();
+  await expect(work.getByLabel('Прибор, номер, поверка')).toHaveValue('MI 3125 BT, № 23170412, поверка до 14.03.2099');
+  await expect(work.getByLabel('Измерения выполнил')).toHaveValue('Ковалёв А. С.');
+});
+
 test('старые реквизиты из трёх полей переносятся в новые поля', async ({ page }) => {
   await done(page);
   await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { company: 'ИП Петров Пётр', contacts: '+375 33 765-43-21, petrov@mail.by', signer: '', logo: '' } })));
@@ -97,7 +129,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const d = await openMyData(page);
     const scan = async () => (await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '));
     expect(await scan()).toEqual([]);
-    for (const name of ['Исполнитель и реквизиты', 'Логотип', 'Цены в смете', 'Мои шаблоны', 'Тема и версия']) {
+    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Цены в смете', 'Мои шаблоны', 'Тема и версия']) {
       if (isMobile && name !== 'Исполнитель и реквизиты') await d.getByRole('button', { name: 'Все разделы' }).click();
       await d.getByRole('button', { name: new RegExp('^' + name) }).click();
       await expect(d.getByRole('heading', { name, level: 3 })).toBeFocused();

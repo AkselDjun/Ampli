@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { emptyProfile, profileValue, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, normIban, normProfile, normUnp, profileDocs, profileSteps, unpValid } from '../../core/profile';
+import { emptyProfile, profileValue, newProjectDefaults, toolLabel, toolState, toolOf, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, normIban, normProfile, normUnp, profileDocs, profileSteps, unpValid } from '../../core/profile';
 import type { Profile } from '../../core/profile';
 
 const me = (o: Partial<Profile> = {}): Profile => ({ ...emptyProfile(), ...o });
+const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 
 describe('УНП', () => {
   it('cleans prefix, spaces and Cyrillic look-alike letters', () => {
@@ -94,9 +95,9 @@ describe('names in documents', () => {
 describe('profile progress', () => {
   it('counts what documents need', () => {
     const empty = profileSteps(me());
-    expect(empty.map(s => s.id)).toEqual(['who', 'unp', 'contacts', 'address', 'logo']);
+    expect(empty.map(s => s.id)).toEqual(['who', 'unp', 'contacts', 'address', 'logo', 'sign', 'tool']);
     expect(empty.every(s => !s.done)).toBe(true);
-    const full = profileSteps(me({ kind: 'ip', name: 'К', unp: '200988541', phone: '1', address: 'Минск', logo: 'data:image/png;base64,A' }));
+    const full = profileSteps(me({ kind: 'ip', name: 'К', unp: '200988541', phone: '1', address: 'Минск', logo: 'data:image/png;base64,A', sign: PNG, tools: [{ id: 't', name: 'MI 3125', serial: '1', until: '2099-01-01' }] }));
     expect(full.every(s => s.done)).toBe(true);
     expect(profileSteps(me({ kind: 'self' })).map(s => s.id)).not.toContain('unp');
     expect(profileSteps(me({ unp: '200988542' })).find(s => s.id === 'unp')?.done).toBe(false);
@@ -107,5 +108,49 @@ describe('profile progress', () => {
     expect(docs.find(d => d.id === 'estimate')?.missing).toEqual([]);
     expect(docs.find(d => d.id === 'acts')?.missing).toEqual(['УНП', 'адрес']);
     expect(profileDocs(me()).find(d => d.id === 'a3')?.missing).toEqual(['название или ФИО']);
+  });
+});
+
+describe('signature, stamp and instruments', () => {
+  it('keeps only a PNG signature, an image stamp and sane instruments', () => {
+    const p = normProfile({
+      kind: 'ip',
+      sign: PNG,
+      stamp: 'data:image/png;base64,AAA',
+      tools: [{ id: 'a', name: ' MI 3125 BT ', serial: '23170412', until: '2027-03-14' }, { name: '' }, null, { name: 'Е6-24', serial: 'x'.repeat(50), until: 'вчера' }],
+      measBy: 'Ковалёв А. С.',
+      warranty: 24,
+      recheck: 3
+    });
+    expect(p.sign).toBe(PNG);
+    expect(p.stamp).toBe('data:image/png;base64,AAA');
+    expect(p.tools).toEqual([{ id: 'a', name: 'MI 3125 BT', serial: '23170412', until: '2027-03-14' }, { id: expect.any(String), name: 'Е6-24', serial: 'x'.repeat(30), until: '' }]);
+    expect([p.measBy, p.warranty, p.recheck]).toEqual(['Ковалёв А. С.', 24, 3]);
+    expect(normProfile({ kind: 'ip', sign: 'data:image/svg+xml,<svg/>', stamp: 'http://x', warranty: 500, recheck: -1 })).toMatchObject({ sign: '', stamp: '', warranty: 120, recheck: 0 });
+    expect(normProfile({ kind: 'ip', tools: Array.from({ length: 20 }, (_, i) => ({ name: 'П' + i })) }).tools).toHaveLength(10);
+    expect(emptyProfile()).toMatchObject({ sign: '', stamp: '', tools: [], measBy: '', warranty: 12, recheck: 0 });
+  });
+  it('labels an instrument for the protocol within 80 characters', () => {
+    expect(toolLabel({ id: 'a', name: 'MI 3125 BT', serial: '23170412', until: '2027-03-14' })).toBe('MI 3125 BT, № 23170412, поверка до 14.03.2027');
+    expect(toolLabel({ id: 'a', name: 'Е6-24', serial: '', until: '' })).toBe('Е6-24');
+    expect(toolLabel({ id: 'a', name: 'x'.repeat(60), serial: 'y'.repeat(30), until: '2027-03-14' }).length).toBeLessThanOrEqual(80);
+  });
+  it('tells when the verification of an instrument runs out', () => {
+    const t = { id: 'a', name: 'MI', serial: '', until: '2027-03-14' };
+    expect(toolState(t, '2027-01-01')).toBe('ok');
+    expect(toolState(t, '2027-02-20')).toBe('soon');
+    expect(toolState(t, '2027-03-14')).toBe('soon');
+    expect(toolState(t, '2027-03-15')).toBe('expired');
+    expect(toolState({ ...t, until: '' }, '2027-01-01')).toBe('none');
+  });
+  it('finds the instrument written in the protocol', () => {
+    const t = { id: 'a', name: 'MI', serial: '1', until: '2027-03-14' };
+    expect(toolOf([t], toolLabel(t))).toBe(t);
+    expect(toolOf([t], 'другой')).toBeUndefined();
+  });
+  it('fills a new project from my data', () => {
+    const p = me({ name: 'Ковалёв Андрей Сергеевич', warranty: 24, recheck: 3, tools: [{ id: 'old', name: 'Е6-24', serial: '', until: '2026-01-01' }, { id: 'a', name: 'MI', serial: '1', until: '2027-03-14' }] });
+    expect(newProjectDefaults(p, '2026-12-14')).toEqual({ author: 'Ковалёв А. С.', acts: { start: '', end: '', warranty: 24, recheck: 3 }, proto: { date: '', device: 'MI, № 1, поверка до 14.03.2027', by: 'Ковалёв А. С.' } });
+    expect(newProjectDefaults(me({ measBy: 'Петров П. П.' }), '2026-12-14')).toEqual({ author: '', acts: { start: '', end: '', warranty: 12 }, proto: { date: '', device: '', by: 'Петров П. П.' } });
   });
 });

@@ -2,7 +2,8 @@ import type { Calc, Project } from './types';
 import { protocolRows } from './protocol';
 import { wallPhotos } from './traces';
 import { plural } from './format';
-import { execTitle, unpValid } from './profile';
+import { execTitle, toolOf, toolState, unpValid } from './profile';
+import { localDay, ruDate } from './acts';
 import type { Profile } from './profile';
 
 export type GapAct = 'brand' | 'meta' | 'proto' | 'meas' | 'acts' | 'signs';
@@ -19,7 +20,7 @@ const ACTS = ['hidden', 'accept'];
 const SIGNED = ['hidden', 'accept', 'proto', 'old'];
 const FOR_CLIENT = ['report', 'proto', 'hidden', 'accept', 'passport', 'old', 'a3'];
 
-export function docsGaps(p: Project, a: Calc, brand: Profile, modes: readonly string[]): Gap[] {
+export function docsGaps(p: Project, a: Calc, brand: Profile, modes: readonly string[], now = Date.now()): Gap[] {
   const out: Gap[] = [];
   const any = (list: string[]) => modes.some(m => list.includes(m));
   if (any(FOR_CLIENT) && !p.client.trim()) out.push({ id: 'client', text: 'Не указан заказчик', act: 'meta', hard: false });
@@ -34,6 +35,8 @@ export function docsGaps(p: Project, a: Calc, brand: Profile, modes: readonly st
     if (bad) out.push({ id: 'bad', text: 'Не соответствуют норме ' + bad + ' ' + plural(bad, ['группа', 'группы', 'групп']), act: 'meas', hard: true });
     if (!p.proto?.date) out.push({ id: 'pdate', text: 'Нет даты замеров', act: 'proto', hard: false });
     if (!p.proto?.device.trim()) out.push({ id: 'pdev', text: 'Не указан прибор и дата поверки', act: 'proto', hard: false });
+    const tool = p.proto?.device ? toolOf(brand.tools, p.proto.device) : undefined;
+    if (tool && toolState(tool, p.proto?.date || localDay(now)) === 'expired') out.push({ id: 'pver', text: 'Поверка прибора истекла ' + ruDate(tool.until), act: 'proto', hard: true });
   }
   if (any(ACTS) && (!p.acts?.start || !p.acts?.end)) out.push({ id: 'dates', text: 'Нет дат начала и окончания работ', act: 'acts', hard: false });
   if (modes.includes('accept') && !modes.includes('proto') && protocolRows(a).some(r => r.verdict === 'bad')) out.push({ id: 'bad', text: 'В протоколе есть группы, которые не соответствуют норме', act: 'meas', hard: true });

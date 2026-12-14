@@ -130,6 +130,16 @@ describe('document kit check', () => {
     expect(g?.hard).toBe(true);
   });
 
+  it('stops the protocol when the verification of the instrument has run out', () => {
+    const tool = { id: 't', name: 'MI 3125', serial: '1', until: '2026-12-01' };
+    const x: Project = { ...p(), proto: { date: '2026-12-10', device: 'MI 3125, № 1, поверка до 01.12.2026', by: 'К' } };
+    const a = calcAll(x.lines, x.cfg);
+    const g = docsGaps(x, a, { ...emptyProfile(), tools: [tool] }, ['proto']).find(y => y.id === 'pver');
+    expect(g).toMatchObject({ text: 'Поверка прибора истекла 01.12.2026', hard: true });
+    expect(docsGaps({ ...x, proto: { ...x.proto!, date: '2026-11-30' } }, a, { ...emptyProfile(), tools: [tool] }, ['proto']).map(y => y.id)).not.toContain('pver');
+    expect(docsGaps({ ...x, proto: { ...x.proto!, date: '' } }, a, { ...emptyProfile(), tools: [tool] }, ['proto'], Date.parse('2026-11-01T12:00:00')).map(y => y.id)).not.toContain('pver');
+  });
+
   it('asks for the UNP of an entrepreneur or a company before acts', () => {
     const x: Project = { ...p(), author: 'Ковалёв' };
     const a = calcAll(x.lines, x.cfg);
