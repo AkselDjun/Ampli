@@ -12,8 +12,7 @@ const done = async (page: Page) => {
 };
 
 const openMyData = async (page: Page) => {
-  await page.getByRole('button', { name: 'Настройки и обучение' }).click();
-  await page.getByRole('menuitem', { name: /^Мои данные/ }).click();
+  await page.getByRole('button', { name: /^Мои данные/ }).click();
   const d = page.getByRole('dialog', { name: 'Мои данные' });
   await expect(d).toBeVisible();
   return d;
