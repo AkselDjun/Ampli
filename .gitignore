@@ -6,3 +6,4 @@ playwright-report
 release-notes.md
 lighthouse
 .lighthouseci
+.design-refs
