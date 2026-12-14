@@ -12,14 +12,15 @@ import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS } from '../core/norms';
 import { balanceLines, calcAll, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
-import { generalSockets } from '../core/gensock';
+import { GEN_LEN, generalSockets } from '../core/gensock';
+import { autoName, newLineFrom } from '../core/autofill';
 import type { AddKind } from '../core/gensock';
 import { nid } from '../core/ids';
 import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project';
 import type { WorkKey } from '../core/labor';
 import { pn, round2 } from '../core/format';
 import { APP_MAX, LINE_MAX, MEAS_MAX, numIn } from '../core/limits';
-import { normActs } from '../core/acts';
+import { ACCEPT_STAGE, WORK_STAGE, actsForStage, normActs } from '../core/acts';
 import { normDev, normUzoSet } from '../core/devset';
 import { OBS_LEVELS, normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
@@ -48,7 +49,7 @@ export type Action =
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'dupLine'; id: string }
-  | { t: 'stage'; n: number; sent?: Sent }
+  | { t: 'stage'; n: number; sent?: Sent; at?: number }
   | { t: 'noteAdd'; line: string; text: string }
   | { t: 'noteToggle'; line: string; id: string }
   | { t: 'noteDel'; line: string; id: string }
@@ -74,7 +75,7 @@ export type Action =
   | { t: 'lineWet'; id: string; wet: boolean; out?: boolean }
   | { t: 'prio'; set: Record<string, 'p' | 's' | ''> }
   | { t: 'appPower'; line: string; app: string; w: number }
-  | { t: 'lineMeas'; id: string; field: MeasField; value: string }
+  | { t: 'lineMeas'; id: string; field: MeasField; value: string; at?: number }
   | { t: 'check'; id: string; on: boolean }
   | { t: 'workQty'; key: WorkKey; value: string }
   | { t: 'proto'; field: 'date' | 'device' | 'by'; value: string }
@@ -139,7 +140,9 @@ export function reducer(s: State, a: Action): State {
     case 'select':
       return { ...s, sel: a.id };
     case 'addLine': {
-      const nl = a.type === 'general' ? generalSockets() : mkLine(TYPES[a.type].label, a.type, 15, []);
+      const kind = a.type === 'general' ? 'socket' : a.type;
+      const st = newLineFrom(p.lines, s.sel, kind, a.type === 'general' ? GEN_LEN : 15);
+      const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st };
       let next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
       next = { ...next, sel: nl.id };
       if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
@@ -262,7 +265,7 @@ export function reducer(s: State, a: Action): State {
       return next;
     }
     case 'addApps':
-      return patchLine(s, a.line, l => ({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));
+      return patchLine(s, a.line, l => autoName({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));
     case 'lineField': {
       let v = a.field in LINE_MAX ? numIn(a.value, LINE_MAX[a.field]) : a.value;
       if (a.field === 'zone' && typeof v === 'string') {
@@ -303,8 +306,12 @@ export function reducer(s: State, a: Action): State {
       });
     case 'linePhase':
       return patchLine(s, a.id, l => ({ ...l, phase: a.phase }));
-    case 'lineMeas':
-      return patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: numIn(a.value, MEAS_MAX) } }));
+    case 'lineMeas': {
+      const next = patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: numIn(a.value, MEAS_MAX) } }));
+      const from = normStage(p.stage) ?? 0;
+      if (from !== WORK_STAGE || !String(a.value).trim()) return next;
+      return patch(next, q => ({ ...q, stage: ACCEPT_STAGE, acts: actsForStage(q.acts, from, ACCEPT_STAGE, a.at ?? Date.now()) }));
+    }
     case 'workQty': {
       const v = a.value.trim();
       const n = Number(v.replace(',', '.'));
@@ -475,8 +482,9 @@ export function reducer(s: State, a: Action): State {
       }));
     case 'stage':
       return patch(s, q => {
-        const next: Project = { ...q, ...(a.sent ? { sent: a.sent } : {}) };
         const n = normStage(a.n);
+        const acts = actsForStage(q.acts, normStage(q.stage) ?? 0, n ?? 0, a.at ?? Date.now());
+        const next: Project = { ...q, ...(a.sent ? { sent: a.sent } : {}), ...(acts ? { acts } : {}) };
         if (n === undefined) delete next.stage;
         else next.stage = n;
         return next;
@@ -512,7 +520,7 @@ export function reducer(s: State, a: Action): State {
         const ex = a.m === undefined ? l.apps.find(x => x.name === a.name && pn(x.w, 0) === a.w && x.m === undefined) : undefined;
         if (ex) return { ...l, apps: l.apps.map(x => (x === ex ? { ...x, n: pn(x.n, 0) + 1 } : x)) };
         const app: Appliance = { id: nid(), name: a.name, w: a.w ?? '', n: 1, ...(a.m !== undefined ? { m: a.m } : {}) };
-        return { ...l, apps: [...l.apps, app] };
+        return autoName({ ...l, apps: [...l.apps, app] });
       });
     case 'delApp':
       return patchLine(s, a.line, l => ({ ...l, apps: l.apps.filter(x => x.id !== a.id) }));
