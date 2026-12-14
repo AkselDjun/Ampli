@@ -12,10 +12,10 @@
   --field-h:40px;--field-h-s:34px;--field-px:var(--s-3);--field-r:var(--r-s);--field-fs:var(--t-base);--field-bw:1px;--check-s:20px;--check-bw:1.5px;--check-edge:var(--line-strong);--check-mark-w:10px;--check-mark-h:6px;--check-mark-bw:2px;
   --gutter:16px;--gap:16px;--pad:16px;
 
-  --dur-fast:.15s;--dur:.2s;
+  --dur-press:.09s;--dur-fast:.15s;--dur:.2s;--press:.97;
   --ease-out:cubic-bezier(.2,.8,.2,1);
   --ease-spring:cubic-bezier(.32,.72,0,1);--dur-sheet:.46s;
-  --ease-screen:cubic-bezier(.2,.85,.25,1);--ease-pop:cubic-bezier(.34,1.4,.64,1);--dur-screen:.42s;--dur-pop:.3s;--dur-flash:.5s;
+  --ease-screen:cubic-bezier(.2,.85,.25,1);--ease-pop:cubic-bezier(.34,1.4,.64,1);--dur-screen:.42s;--dur-pop:.3s;--dur-flash:.5s;--dur-slow:.9s;
 
   --z-local-1:1;--z-local-2:2;--z-local-3:3;--z-safe:30;--z-page:30;--z-bar:31;--z-dropdown:35;--z-tabs:40;--z-fab:45;--z-peek:46;--z-open:48;--z-sheet:50;--z-tip:80;--z-hint:85;--z-toast:90;--z-skip:100;--z-tour:110;--z-lock:120;
 

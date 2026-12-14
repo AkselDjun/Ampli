@@ -9,6 +9,7 @@ import type { ProtoRow } from '../core/protocol';
 import { cableName, inPoles } from '../core/protection';
 import type { Action, MeasField } from '../store/reducer';
 import { Err, errAttrs } from './common';
+import { mediaMatches } from './media';
 import { fieldErr } from '../core/limits';
 import { Button, Meter, Pill } from './kit';
 import { DevFace } from './DevFace';
@@ -66,7 +67,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     setPick(order[k]);
     requestAnimationFrame(() => {
       const el = document.querySelector('.pmb-dev.sel');
-      if (el && 'scrollIntoView' in el) (el as HTMLElement).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (el && 'scrollIntoView' in el) (el as HTMLElement).scrollIntoView({ block: 'nearest', behavior: mediaMatches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
     });
   };
   const nextOpen = at >= 0 ? [...order.slice(at + 1), ...order.slice(0, at)].find(id => byNo.get(noOf(id))?.verdict === 'none') : undefined;
