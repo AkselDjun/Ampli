@@ -17,3 +17,4 @@
 @custom-media --wide-xl (min-width:1600px);
 @custom-media --wide-2xl (min-width:1800px);
 @custom-media --wide-3xl (min-width:2400px);
+@custom-media --touch (pointer:coarse);

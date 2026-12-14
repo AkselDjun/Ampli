@@ -226,3 +226,8 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 @media (--tablet) and (max-height:500px){
   .col-list>.home,.col-list>.home-panel{display:none}
 }
+@media (--touch){
+  .ltb-b{min-width:var(--tap);min-height:var(--tap)}
+  .list-head .add-b{width:var(--tap);min-height:var(--tap)}
+  .zone-h button{min-height:var(--tap)}
+}

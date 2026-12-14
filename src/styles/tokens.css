@@ -174,7 +174,7 @@
 }
 @media (--desktop){:root{--gutter:20px;--gap:16px;--pad:16px}}
 @media (--narrow){:root{--bar:64px}}
-@media (--tablet){:root{--field-h:44px;--field-h-s:40px}}
+@media (--tablet),(--touch){:root{--field-h:44px;--field-h-s:40px}}
 @media (--tablet),(pointer:coarse){:root{--field-fs:16px}}
 @media (--wide-xl){:root{--gap:24px}}
 @media (prefers-color-scheme: dark){
