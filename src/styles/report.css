@@ -146,8 +146,11 @@
 @media (pointer:fine) and (--desktop){
   .spec-t .opt-m{margin-top:var(--s-0-5)}
   .spec-t .opt-chip{min-height:24px}
-  .dt tr:not(:hover,:focus-within) .opt-chip:not(.on){opacity:0}
 }
+.est-opt{display:contents}
+.est-opt:not(.pick) .opt-chip:not(.on){display:none}
+.est-opt:not(.pick) .opt-m:not(:has(.on,.opt-out)){display:none}
+@media (pointer:coarse){.est-opt.pick .opt-chip{min-height:var(--tap)}}
 @media (--upto-420){
   .donut{flex-direction:column;align-items:stretch;gap:var(--s-2)}
   .donut svg{align-self:center}
