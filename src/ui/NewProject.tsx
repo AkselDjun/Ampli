@@ -7,6 +7,7 @@ import type { Action } from '../store/reducer';
 import { useLib } from '../store/LibContext';
 import { newProjectDefaults } from '../core/profile';
 import { localDay } from '../core/acts';
+import { applyDefs } from '../core/projdefs';
 import { Seg, Sheet } from './common';
 import { Button, Field } from './kit';
 import { IconList, IconPlan } from './Icons';
@@ -63,7 +64,8 @@ export function NewProjectSheet({
       toastOk('Создан проект: ' + fallback);
       return;
     }
-    dispatch({ t: 'addProject', content: startContent({ house, tpl: key, elec }), name: fallback, ...meta });
+    const base = startContent({ house, tpl: key, elec });
+    dispatch({ t: 'addProject', content: { ...base, cfg: applyDefs(base.cfg, lib.defs) }, name: fallback, ...meta });
     if (way === 'plan') {
       onPlan(!elec);
       return;

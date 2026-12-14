@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { stored } from '../stored';
+import { LIB_KEY } from '../../store/lib';
 import { click, dlg, isOpen, wide, toastText } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -193,6 +194,20 @@ describe('App', () => {
     click(np, 'Создать проект');
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
     expect(toastText()).toContain('Создан проект');
+  });
+
+  it('creates a project with the defaults from My data', () => {
+    localStorage.setItem(LIB_KEY, JSON.stringify({ defs: { prot: 'rcbo', grpCable: 'nym', method: 'open' } }));
+    render(<App />);
+    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    click(dlg('Проекты'), '+ Новый проект');
+    const np = dlg('Новый проект');
+    fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
+    fireEvent.click(within(np).getByRole('radio', { name: /Студия/ }));
+    click(np, 'Создать проект');
+    const st = stored();
+    const p = st.list.find((x: { id: string }) => x.id === st.cur);
+    expect(p.cfg).toMatchObject({ prot: 'rcbo', grpCable: 'nym', method: 'open' });
   });
 
   it('balance button on three phases', () => {

@@ -52,6 +52,10 @@ img.md-av{background:var(--paper);border:1px solid var(--line)}
 .md-logo-box img{max-width:104px;max-height:60px;object-fit:contain}
 .md-logo-a{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .md-sign-box{width:200px}
+.md-prices .money-in{flex:none;width:140px}
+.md .money-in input.price-in{width:100%}
+.md-add{display:flex;gap:var(--s-2)}
+.md-add input{flex:1;min-width:0}
 .md-tools .md-tool{display:grid;align-items:stretch;gap:var(--s-2-5);padding:var(--s-3) var(--s-4)}
 .md-tool-f{display:grid;gap:var(--s-2)}
 .md-tool-f label{display:grid;gap:var(--s-1);color:var(--ink-2);font-size:var(--t-xs)}
