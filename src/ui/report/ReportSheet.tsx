@@ -65,7 +65,7 @@ export function ReportSheet({
     if (empty && reportTab(id).empty) return null;
     if (id === 'scheme') return <SchemeTab p={p} a={a} />;
     if (id === 'assembly') return <AssemblyView a={a} />;
-    if (id === 'estimate') return <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} />;
+    if (id === 'estimate') return <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} onPrint={onPrint} />;
     return <NotesTab p={p} />;
   };
   return (

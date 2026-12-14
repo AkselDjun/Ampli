@@ -16,6 +16,7 @@ export interface SentLine {
 export interface Sent {
   at: number;
   lines: SentLine[];
+  total?: number;
 }
 
 const num = (v: unknown): number => {
@@ -36,7 +37,7 @@ const sentOf = (x: Row): SentLine => ({
   len: num(x.l.len)
 });
 
-export const snapshot = (rows: readonly Row[], at: number): Sent => ({ at, lines: rows.map(sentOf) });
+export const snapshot = (rows: readonly Row[], at: number, total?: number): Sent => ({ at, lines: rows.map(sentOf), ...(total !== undefined && Number.isFinite(total) && total > 0 ? { total: Math.round(total * 100) / 100 } : {}) });
 
 const ab = (In: number | null, curve: string): string => (In === null ? 'не подобран' : `${curve}${In}`);
 const sec = (S: number | null): string => (S === null ? '—' : fs(S));
@@ -88,5 +89,6 @@ export function normSent(v: unknown): Sent | undefined {
       len: num(l.len)
     });
   }
-  return { at, lines };
+  const total = typeof o.total === 'number' && Number.isFinite(o.total) && o.total > 0 ? Math.min(10_000_000, Math.round(o.total * 100) / 100) : undefined;
+  return total !== undefined ? { at, lines, total } : { at, lines };
 }

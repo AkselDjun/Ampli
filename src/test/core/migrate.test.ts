@@ -118,7 +118,7 @@ describe('schema 4: client approval, signatures and kept equipment', () => {
     const p3 = { ...v1(), schema: 3, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
     expect(migrate(p3)).toEqual(p3);
     const p = normProject({ ...p3, opt: ['Розетка', 'Розетка', 5], deal: { tier: 'safe', drop: ['Розетка'], total: 100, at: 1 }, lines: [{ ...p3.lines[0], have: ['dev', 'x', 'cab'] }] });
-    expect(p?.schema).toBe(4);
+    expect(p?.schema).toBe(SCHEMA);
     expect(p?.opt).toEqual(['Розетка']);
     expect(p?.deal).toEqual({ tier: 'safe', drop: ['Розетка'], total: 100, at: 1 });
     expect(p?.lines[0].have).toEqual(['dev', 'cab']);

@@ -22,7 +22,8 @@ export const APP_SHEET = {
   FLOOR: 'floor',
   WEAK: 'weak',
   PLAN: 'plan',
-  NEW_PROJECT: 'new'
+  NEW_PROJECT: 'new',
+  QUOTE: 'quote'
 } as const;
 
 export type AppSheet = typeof APP_SHEET[keyof typeof APP_SHEET];
@@ -60,6 +61,7 @@ export interface NavActions {
   compare: () => void;
   floor: () => void;
   weak: () => void;
+  quote: () => void;
   shop: () => void;
 }
 

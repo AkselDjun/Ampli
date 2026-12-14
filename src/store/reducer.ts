@@ -28,6 +28,10 @@ import type { OldSign } from '../core/types';
 import { normMarket } from '../core/market';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
+import type { Extra } from '../core/changes';
+import { makeOrder, normExtras, normOrders } from '../core/changes';
+import type { Walk, WalkCheck, WalkMark } from '../core/walk';
+import { normWalk, setWalkPoint } from '../core/walk';
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
 import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
@@ -85,6 +89,17 @@ export type Action =
   | { t: 'deal'; deal: Deal }
   | { t: 'dealClear' }
   | { t: 'sign'; role: SignRole; img: string | null }
+  | { t: 'sentTotal'; total: number }
+  | { t: 'extraAdd'; items: Extra[] }
+  | { t: 'extraField'; id: string; field: 'name' | 'qty' | 'unit' | 'price'; value: string }
+  | { t: 'extraDel'; id: string }
+  | { t: 'orderAdd'; total: number }
+  | { t: 'orderSign'; n: number; role: SignRole; img: string | null }
+  | { t: 'walkPoint'; key: string; s: WalkMark | null; note?: string }
+  | { t: 'walkAdd'; text: string }
+  | { t: 'walkAddDel'; i: number }
+  | { t: 'walkCheck'; key: WalkCheck; on: boolean }
+  | { t: 'walkSign'; role: SignRole; img: string | null }
   | { t: 'obsAdd'; text: string; lvl: ObsLevel; where?: string }
   | { t: 'obsSet'; id: string; field: 'text' | 'where' | 'lvl'; value: string }
   | { t: 'obsDel'; id: string }
@@ -123,6 +138,14 @@ const patch = (s: State, fn: (p: Project) => Project): State => ({
   ...s,
   list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: false, updated: Date.now() } : p))
 });
+
+const patchWalk = (s: State, fn: (w: Walk | undefined) => Walk): State =>
+  patch(s, q => {
+    const walk = normWalk(fn(q.walk));
+    const { walk: _w, ...rest } = q;
+    void _w;
+    return walk ? { ...rest, walk } : rest;
+  });
 
 const patchLine = (s: State, id: string, fn: (l: Line) => Line): State =>
   cur(s).lines.some(l => l.id === id) ? patch(s, p => ({ ...p, lines: p.lines.map(l => (l.id === id ? fn(l) : l)) })) : s;
@@ -387,6 +410,63 @@ export function reducer(s: State, a: Action): State {
         void deal;
         return rest;
       });
+    case 'sentTotal':
+      return patch(s, q => (q.sent && a.total > 0 ? { ...q, sent: { ...q.sent, total: Math.round(a.total * 100) / 100 } } : q));
+    case 'extraAdd':
+      return patch(s, q => {
+        const extras = normExtras([...(q.extras ?? []), ...a.items]);
+        const { extras: _e, ...rest } = q;
+        void _e;
+        return extras ? { ...rest, extras } : rest;
+      });
+    case 'extraField':
+      return patch(s, q => {
+        const extras = normExtras((q.extras ?? []).map(e => (e.id !== a.id ? e : { ...e, [a.field]: a.field === 'price' ? a.value : a.field === 'qty' ? (a.value.trim() === '' ? 0 : a.value) : a.value })));
+        const { extras: _e, ...rest } = q;
+        void _e;
+        return extras ? { ...rest, extras } : rest;
+      });
+    case 'extraDel':
+      return patch(s, q => {
+        const extras = normExtras((q.extras ?? []).filter(e => e.id !== a.id));
+        const { extras: _e, ...rest } = q;
+        void _e;
+        return extras ? { ...rest, extras } : rest;
+      });
+    case 'orderAdd':
+      return patch(s, q => {
+        const at = Date.now();
+        const rows = calcAll(q.lines, q.cfg, { at }).rows;
+        const orders = normOrders([...(q.orders ?? []), makeOrder(q, rows, a.total, at)]);
+        const sent = snapshot(rows, at, a.total);
+        const { extras: _e, ...rest } = q;
+        void _e;
+        return { ...rest, sent, ...(orders ? { orders } : {}) };
+      });
+    case 'orderSign':
+      return patch(s, q => {
+        const orders = (q.orders ?? []).map(o => {
+          if (o.n !== a.n) return o;
+          const signs = setSign(o.signs, a.role, a.img, Date.now());
+          const { signs: _s, ...rest } = o;
+          void _s;
+          return signs ? { ...rest, signs } : rest;
+        });
+        return { ...q, orders };
+      });
+    case 'walkPoint':
+      return patchWalk(s, w => setWalkPoint(w, a.key, a.s, a.note));
+    case 'walkAdd': {
+      const t = a.text.trim();
+      if (!t) return s;
+      return patchWalk(s, w => ({ ...(w ?? {}), adds: [...(w?.adds ?? []), t] }));
+    }
+    case 'walkAddDel':
+      return patchWalk(s, w => ({ ...(w ?? {}), adds: (w?.adds ?? []).filter((_, i) => i !== a.i) }));
+    case 'walkCheck':
+      return patchWalk(s, w => ({ ...(w ?? {}), checks: { ...(w?.checks ?? {}), [a.key]: a.on } }));
+    case 'walkSign':
+      return patchWalk(s, w => ({ ...(w ?? {}), signs: setSign(w?.signs, a.role, a.img, Date.now()) }));
     case 'sign':
       return patch(s, q => {
         const signs = setSign(q.signs, a.role, a.img, Date.now());

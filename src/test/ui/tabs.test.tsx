@@ -58,7 +58,7 @@ describe('sheets use tabs and one panel at a time', () => {
   };
   const cases: [string, string, string[]][] = [
     ['Отчёт', 'Отчёт и спецификация', ['Группы', 'Схема', 'Сборка', 'Смета', 'Основания']],
-    ['Приёмка', 'Приёмка', ['Чек-лист 0/10', 'Замеры 0/14', 'Документы']]
+    ['Приёмка', 'Приёмка', ['Обход', 'Чек-лист 0/10', 'Замеры 0/14', 'Документы']]
   ];
   cases.forEach(([opener, title, labels]) => {
     it(title + ' has tabs and shows only one panel', () => {

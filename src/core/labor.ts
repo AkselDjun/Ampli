@@ -3,8 +3,9 @@ import { fmt, plural, pn } from './format';
 import { floorCalc } from './floor';
 import { cableName } from './protection';
 import { has } from './calc';
+import { wallK } from './walls';
 
-export type WorkKey = 'panel' | 'module' | 'chase' | 'cable' | 'socket' | 'switch' | 'light' | 'power' | 'weak' | 'weakCable' | 'floor';
+export type WorkKey = 'demolish' | 'box' | 'visit' | 'panel' | 'module' | 'chase' | 'cable' | 'socket' | 'switch' | 'light' | 'power' | 'weak' | 'weakCable' | 'floor';
 
 export interface WorkDef {
   key: WorkKey;
@@ -14,18 +15,25 @@ export interface WorkDef {
 }
 
 export const WORKS: WorkDef[] = [
+  { key: 'demolish', name: 'Демонтаж старой проводки', unit: 'точка', hint: 'старые розетки, выключатели и светильники, укажите вручную' },
   { key: 'panel', name: 'Установка корпуса щитка', unit: 'шт', hint: 'один щиток на проект' },
   { key: 'module', name: 'Сборка щитка', unit: 'мод.', hint: 'по числу модулей аппаратов' },
   { key: 'chase', name: 'Штроба', unit: 'м', hint: 'при скрытой прокладке равна длине кабелей' },
   { key: 'cable', name: 'Прокладка кабеля', unit: 'м', hint: 'длины групп без запаса, как в акте скрытых работ' },
+  { key: 'box', name: 'Установка распаечной коробки', unit: 'шт', hint: 'укажите вручную' },
   { key: 'socket', name: 'Установка розетки', unit: 'точка', hint: 'по приборам розеточных групп' },
   { key: 'switch', name: 'Установка выключателя', unit: 'точка', hint: 'укажите вручную' },
   { key: 'light', name: 'Подключение светильника', unit: 'точка', hint: 'по приборам групп освещения' },
   { key: 'power', name: 'Подключение силового прибора', unit: 'шт', hint: 'плита, бойлер, кондиционер' },
   { key: 'floor', name: 'Монтаж тёплого пола с терморегулятором', unit: 'м²', hint: 'площадь из раздела «Тёплый пол»' },
   { key: 'weak', name: 'Установка слаботочной розетки', unit: 'точка', hint: 'интернет и ТВ из раздела «Слаботочка»' },
-  { key: 'weakCable', name: 'Прокладка слаботочного кабеля', unit: 'м', hint: 'UTP, коаксиальный и домофонный кабель без запаса' }
+  { key: 'weakCable', name: 'Прокладка слаботочного кабеля', unit: 'м', hint: 'UTP, коаксиальный и домофонный кабель без запаса' },
+  { key: 'visit', name: 'Выезд и диагностика', unit: 'шт', hint: 'укажите вручную' }
 ];
+
+export { WALLS, wallK } from './walls';
+
+export const WALL_WORKS: readonly WorkKey[] = ['chase', 'box', 'socket', 'switch'];
 
 export const WORK_SKIP = 'w:';
 
@@ -58,6 +66,9 @@ export function autoQty(a: Calc): Record<WorkKey, number> {
       .reduce((s, x) => s + x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0), 0);
   const points1 = (x: Calc['rows'][number]): number => x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0);
   return {
+    demolish: 0,
+    box: 0,
+    visit: 0,
     panel: groups.length && !a.c.haveBox ? 1 : 0,
     module: groups.length ? a.modSum : 0,
     chase: a.c.method === 'wall' ? cable + weakM : 0,
@@ -78,6 +89,7 @@ export interface WorkRow {
   auto: number;
   manual: boolean;
   price: number | null;
+  k: number;
   sum: number | null;
 }
 
@@ -91,14 +103,16 @@ const r2 = (v: number): number => Math.round(v * 100) / 100;
 
 export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPrices, skip?: ReadonlySet<string>): LaborEstimate {
   const auto = autoQty(a);
+  const wk = wallK(a.c.walls);
   let total = 0;
   const rows = WORKS.map(def => {
     const manual = qty?.[def.key] !== undefined;
     const q = skip?.has(WORK_SKIP + def.key) ? 0 : manual ? (qty?.[def.key] as number) : auto[def.key];
     const price = prices[def.key] ?? null;
-    const sum = price !== null && q > 0 ? r2(price * q) : null;
+    const k = WALL_WORKS.includes(def.key) ? wk : 1;
+    const sum = price !== null && q > 0 ? r2(price * q * k) : null;
     if (sum !== null) total += sum;
-    return { def, qty: q, auto: auto[def.key], manual, price, sum };
+    return { def, qty: q, auto: auto[def.key], manual, price, k, sum };
   });
   return { rows, total: r2(total), priced: rows.some(r => r.price !== null) };
 }

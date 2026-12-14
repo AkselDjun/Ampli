@@ -19,8 +19,10 @@ import { docsGaps } from '../core/ready';
 import { toolLabel } from '../core/profile';
 import type { Gap } from '../core/ready';
 import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
+import { WalkTab } from './WalkTab';
+import { walkPoints, walkStats } from '../core/walk';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly';
+export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'order' | 'walk';
 
 export function WorkSheet({
   open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta
@@ -60,6 +62,7 @@ export function WorkSheet({
   const empty = !rows.length;
   const walls = wallPhotos(p.photos).length;
   const traced = tracedCount(p.photos);
+  const walk = walkStats(p.walk, walkPoints(p.lines));
   const docs: { m: PrintMode; name: string; hint: string; one: string }[] = [
     { m: 'report', name: 'Отчёт и спецификация', hint: 'расчёт групп, схема, материалы и смета', one: 'Печать отчёта' },
     { m: 'a3', name: 'Схема щитка А3', hint: 'однолинейная по ГОСТ 21.613 со штампом', one: 'Печать схемы А3' },
@@ -70,7 +73,9 @@ export function WorkSheet({
     { m: 'passport', name: 'Паспорт для владельца', hint: 'оставить у щитка', one: 'Печать паспорта' },
     { m: 'stickers', name: 'Наклейки щитка', hint: 'по рядам, в размер модулей', one: 'Наклейки щитка' },
     { m: 'tags', name: 'Бирки кабелей', hint: 'по две на группу', one: 'Бирки кабелей' },
-    ...(oldStarted(p.old) ? [{ m: 'old' as PrintMode, name: 'Заключение по старой проводке', hint: 'результаты осмотра и вывод', one: 'Печать заключения по проводке' }] : [])
+    ...(oldStarted(p.old) ? [{ m: 'old' as PrintMode, name: 'Заключение по старой проводке', hint: 'результаты осмотра и вывод', one: 'Печать заключения по проводке' }] : []),
+    ...(p.walk ? [{ m: 'walk' as PrintMode, name: 'Акт чернового обхода', hint: 'проверено точек ' + walk.done + ' из ' + walk.total + (walk.move + walk.adds ? ', перенести и добавить ' + (walk.move + walk.adds) : ''), one: 'Печать акта обхода' }] : []),
+    ...(p.orders?.length ? [{ m: 'order' as PrintMode, name: 'Изменения к смете', hint: 'записано: ' + p.orders.length + ', подписано заказчиком: ' + p.orders.filter(o => o.signs?.client).length, one: 'Печать изменений к смете' }] : [])
   ];
   const chosen = docs.map(d => d.m).filter(m => pack.includes(m) && (m !== 'wiring' || walls > 0));
   const gaps = empty ? [] : docsGaps(p, a, lib.brand, chosen);
@@ -97,7 +102,10 @@ export function WorkSheet({
           ? <Button variant="primary" disabled={!chosen.length || empty} onClick={() => onPrint(chosen)}>Печать комплекта{chosen.length ? ' · ' + chosen.length : ''}</Button>
           : <Button variant="primary" onClick={() => setTab('docs')}>К документам</Button>}
       </>
-    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }, { id: 'docs', label: 'Документы' }]} />} tip="Во вкладке «Замеры» щиток показан так же, как он собран: нажмите на автомат и введите замеры. Цвет рычажка: зелёный соответствует, красный не соответствует, серый ещё не измерено. Те же значения есть в карточке группы.">
+    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'walk', label: walk.done ? 'Обход ' + walk.done + '/' + walk.total : 'Обход' }, { id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }, { id: 'docs', label: 'Документы' }]} />} tip="Во вкладке «Замеры» щиток показан так же, как он собран: нажмите на автомат и введите замеры. Цвет рычажка: зелёный соответствует, красный не соответствует, серый ещё не измерено. Те же значения есть в карточке группы.">
+      <TabPanel scope="wk" id="walk" cur={tab} lazy>
+        <WalkTab p={p} dispatch={dispatch} onPrint={m => onPrint(m)} />
+      </TabPanel>
       <TabPanel scope="wk" id="check" cur={tab}>
       <div className="wk-grid">
       <SumCard tag="aside" title="Готовность к сдаче" pill={<Pill tone={allDone ? 'ok' : 'none'}>{allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)}</Pill>}>

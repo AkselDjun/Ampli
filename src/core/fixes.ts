@@ -3,10 +3,11 @@ import { appW, calcLine } from './calc';
 import { pn } from './format';
 import { LINE_MAX } from './limits';
 import { isWetRoom } from './wet';
+import { INRUSH_RX } from './norms';
 
 export const WET_REF = 'ТКП 339-2022 с изм. № 1, п. 4.3.18.5; СН 4.04.01-2019, п. 16.3.13';
 
-export type FixAct = { k: 'len'; len: number } | { k: 'largest' } | { k: 'half' } | { k: 'wet' };
+export type FixAct = { k: 'len'; len: number } | { k: 'largest' } | { k: 'half' } | { k: 'wet' } | { k: 'curve'; curve: 'C' };
 
 export interface Fix {
   text: string;
@@ -65,6 +66,9 @@ export function fixFor(l: Line, r: LineResult, c: CfgN): Fix | null {
   }
   if (r.rcd && r.ma > 10 && !l.wet && !l.out && (c.house || l.type !== 'light') && isWetRoom(l.zone)) {
     return { text: 'Помещение похоже на мокрое: УЗО 10 мА (' + WET_REF + '), а сейчас ' + r.ma + ' мА.', label: 'Отметить как мокрое', act: { k: 'wet' } };
+  }
+  if (r.curve === 'B' && l.apps.some(a => appW(a) > 0 && INRUSH_RX.test(a.name))) {
+    return { text: 'Пусковой ток может отключить автомат с кривой B: возьмите кривую C.', label: 'Поставить кривую C', act: { k: 'curve', curve: 'C' } };
   }
   if (l.type === 'socket' && r.In > 16 && canSplit(l)) {
     const big = [...l.apps].sort((x, y) => appW(y) - appW(x))[0];

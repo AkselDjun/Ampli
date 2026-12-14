@@ -109,6 +109,9 @@ export function refPrice(name: string): number | null {
 }
 
 export const REF_LABOR: Record<WorkKey, number> = {
+  demolish: 6,
+  box: 12,
+  visit: 35,
   panel: 150,
   module: 12,
   chase: 10,

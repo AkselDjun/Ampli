@@ -33,6 +33,7 @@ export function paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, add
     { id: 'plan', group: 'Добавить', label: 'Собрать группы по планировке', words: 'планировка фото чертёж квартира', run: () => setSheet(APP_SHEET.PLAN) },
     { id: 'rooms', group: 'Добавить', label: 'Собрать группы из комнат', words: 'комнаты', run: () => setSheet(APP_SHEET.ROOMS) },
     { id: 'floor', group: 'Добавить', label: 'Тёплый пол', words: 'нагревательный мат кабель плёнка терморегулятор обогрев', run: () => setSheet(APP_SHEET.FLOOR) },
+    { id: 'quote', group: 'Документы', label: 'Прикинуть цену по площади', words: 'стоимость вилка квадрат заказчик звонок', run: () => setSheet(APP_SHEET.QUOTE) },
     { id: 'weak', group: 'Добавить', label: 'Слаботочка: интернет, ТВ, камеры', words: 'utp rj45 lan телевидение домофон коаксиальный роутер коммутатор', run: () => setSheet(APP_SHEET.WEAK) },
     { id: 'rep', group: 'Документы', label: 'Отчёт и спецификация', words: 'отчет', run: () => openSheet(APP_SHEET.REPORT, 'groups') },
     { id: 'est', group: 'Документы', label: 'Смета: работы и материалы', words: 'цены стоимость клиент', run: () => openSheet(APP_SHEET.REPORT, 'estimate') },

@@ -15,7 +15,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval } from '../core/deal';
 import { TIER_TITLE } from '../core/deal';
@@ -205,7 +205,9 @@ export function App() {
     const next = actsOf(actsForStage(p.acts, from, n, now));
     const dates = [next.start !== was.start ? 'начало работ ' + ruDate(next.start) : '', next.end !== was.end ? 'окончание ' + ruDate(next.end) : ''].filter(Boolean);
     stageSeen.current = { id: p.id, n };
-    dispatch({ t: 'stage', n, at: now, ...(n === SENT_STAGE && from < SENT_STAGE ? { sent: snapshot(a.rows, now) } : {}) });
+    const sending = n === SENT_STAGE && from < SENT_STAGE;
+    dispatch({ t: 'stage', n, at: now, ...(sending ? { sent: snapshot(a.rows, now) } : {}) });
+    if (sending) void import('./sentTotal').then(m => dispatch({ t: 'sentTotal', total: m.sentTotal(p, a, lib) }));
     toastOk('Этап: ' + STAGES[n].name + (dates.length ? '. В актах: ' + dates.join(', ') : ''));
   });
   useEffect(() => {
@@ -221,6 +223,11 @@ export function App() {
       toastOk('Отмечено как мокрое');
       return;
     }
+    if (act.k === 'curve') {
+      dispatch({ t: 'lineDev', id, field: 'curve', value: act.curve });
+      toastOk('Кривая ' + act.curve + ' поставлена');
+      return;
+    }
     if (act.k === 'len') dispatch({ t: 'lineField', id, field: 'len', value: act.len });
     else dispatch({ t: 'splitLine', id, mode: act.k });
     toastOk('Исправлено');
@@ -234,6 +241,7 @@ export function App() {
   const openOld = useStable(() => setSheet(APP_SHEET.OLD_WIRING));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
   const openWeak = useStable(() => setSheet(APP_SHEET.WEAK));
+  const openQuote = useStable(() => setSheet(APP_SHEET.QUOTE));
   const openRooms = useStable(() => setSheet(APP_SHEET.ROOMS));
   const [planGas, setPlanGas] = useState(false);
   const openPlan = useStable(() => { setPlanGas(false); setSheet(APP_SHEET.PLAN); });
@@ -305,8 +313,9 @@ export function App() {
     compare: () => setSheet(APP_SHEET.COMPARE),
     floor: openFloor,
     weak: openWeak,
+    quote: openQuote,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, projectsAt, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak]);
+  }), [switchProject, projectsAt, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak, openQuote]);
   const { tourOpen, sheetNav } = tour;
   const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint, onHouseSample });
   const tab = (v: AppView) => {
@@ -443,6 +452,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.NETWORK}><NetSheet key={pk} open={sheet === APP_SHEET.NETWORK} onClose={closeSheet} p={p} dispatch={dispatch} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} /></Hold>
         <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} start={projStart} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} /></Hold>

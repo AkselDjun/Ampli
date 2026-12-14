@@ -18,11 +18,13 @@ import { normDev, normUzoSet } from './devset';
 import { normDeal, normNames } from './deal';
 import { normMarket } from './market';
 import { normSigns } from './signs';
+import { normExtras, normOrders } from './changes';
+import { normWalk } from './walk';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
 const MEAS_KEYS = ['zs', 'ins', 'leak', 'rcd'] as const;
-const CFG_TEXT = ['method', 'minS', 'prot', 'box', 'inCable', 'spd', 'vr', 'afdd', 'grpCable', 'obj', 'haveBox', 'haveIn'] as const;
+const CFG_TEXT = ['method', 'minS', 'prot', 'box', 'inCable', 'spd', 'vr', 'afdd', 'grpCable', 'obj', 'haveBox', 'haveIn', 'walls'] as const;
 const CFG_NUM = ['ko', 'k', 'alloc', 'zs', 'feeder', 'margin', 'sip', 'rz'] as const;
 const ROOM_TAGS: readonly string[] = ['l', 's', 'p'];
 const HAVE_KEYS: HaveKey[] = ['dev', 'cab'];
@@ -186,7 +188,10 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normNames(x.opt).length ? { opt: normNames(x.opt) } : {}),
     ...(normDeal(x.deal) ? { deal: normDeal(x.deal) } : {}),
     ...(normSigns(x.signs) ? { signs: normSigns(x.signs) } : {}),
-    ...(normMarket(x.market) ? { market: normMarket(x.market) } : {})
+    ...(normMarket(x.market) ? { market: normMarket(x.market) } : {}),
+    ...(normExtras(x.extras) ? { extras: normExtras(x.extras) } : {}),
+    ...(normOrders(x.orders) ? { orders: normOrders(x.orders) } : {}),
+    ...(normWalk(x.walk) ? { walk: normWalk(x.walk) } : {})
   };
 }
 
