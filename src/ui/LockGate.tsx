@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LOCK_KEY, forgetKey, keyMatches, lockEnabled, lockPresent, lockVault, vaultOpen } from '../store/vault';
 import { prepareLockedBoot } from '../store/storage';
+import { prepareLockedLib } from '../store/lib';
 
 export const LOCK_EVENT = 'ampli-lock';
 export const AUTO_LOCK_MS = 5 * 60 * 1000;
@@ -70,6 +71,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <LockScreen onOpen={async () => {
           await prepareLockedBoot();
+          await prepareLockedLib();
           const { finishPending } = await import('../store/lock');
           await finishPending().catch(() => undefined);
           setOpen(true);

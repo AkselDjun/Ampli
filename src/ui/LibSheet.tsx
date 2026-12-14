@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { plural } from '../core/format';
 import { EXEC_KINDS, EXEC_KIND_LABEL, PROFILE_MAX, RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, toolState, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, profileDocs, profileSteps, unpValid } from '../core/profile';
@@ -26,10 +26,16 @@ import type { WorkKey } from '../core/labor';
 import { TIERS } from '../core/tiers';
 import { OWN_SHOPS_MAX, SHOPS, shopSite } from '../core/market';
 import type { Shop } from '../core/market';
-import type { UserTpl } from '../store/lib';
+import type { Lib, UserTpl } from '../store/lib';
+import { libFile, libSummary, readLibFile } from '../store/libfile';
+import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
+import type { Sealed } from '../store/seal';
+import { MAX_IMPORT_BYTES } from '../store/backup';
+import { lockEnabled } from '../store/vault';
+import { download } from './download';
 import '../styles/mydata.css';
 
-type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'app';
+type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'move' | 'app';
 
 const PRICE_ROWS = 50;
 
@@ -40,6 +46,7 @@ const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
   { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
   { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
+  { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом. Проекты переносятся резервной копией в «Проектах».' },
   { id: 'app', title: 'Тема и версия', group: 'Приложение', lead: 'Тема и версия хранятся на этом устройстве.' }
 ];
 
@@ -90,6 +97,119 @@ function Card({ title, sub, children }: { title: string; sub?: string; children:
       <h4>{title}{sub && <small>{sub}</small>}</h4>
       {children}
     </section>
+  );
+}
+
+function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void }) {
+  const [pass, setPass] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [locked, setLocked] = useState<Sealed | null>(null);
+  const [unlock, setUnlock] = useState('');
+  const [unlockErr, setUnlockErr] = useState('');
+  const [found, setFound] = useState<Lib | null>(null);
+  const [err, setErr] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (found) document.getElementById('mdFound')?.scrollIntoView({ block: 'center' });
+  }, [found]);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const f = libFile(lib);
+      download(f.name, pass ? await seal(f.text, pass, 'mydata') : f.text, 'application/json');
+      toastOk(pass ? 'Файл «Моих данных» с паролем подготовлен' : 'Файл «Моих данных» подготовлен');
+    } catch (e) {
+      void e;
+      toastBad('Не удалось сохранить файл на этом устройстве');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const take = (text: string) => {
+    let o: unknown;
+    try { o = JSON.parse(text); } catch (e) { void e; o = null; }
+    if (o && isSealed(o)) {
+      setLocked(o);
+      setUnlock('');
+      setUnlockErr('');
+      window.setTimeout(() => document.getElementById('mdUnlock')?.focus(), 0);
+      return;
+    }
+    const l = o ? readLibFile(o) : null;
+    if (!l) {
+      setErr('В файле нет «Моих данных» Ampli. Выберите файл «Моих данных» или резервную копию');
+      return;
+    }
+    setFound(l);
+  };
+  const open = async () => {
+    if (!locked || !unlock || busy) return;
+    setBusy(true);
+    try {
+      const text = await unseal(locked, unlock);
+      setLocked(null);
+      setUnlock('');
+      take(text);
+    } catch (e) {
+      if (e instanceof WrongPassword) setUnlockErr('Пароль не подходит. Проверьте раскладку и регистр');
+      else {
+        setLocked(null);
+        setErr('Файл повреждён или создан несовместимой версией');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reset = () => { setFound(null); setLocked(null); setUnlock(''); setUnlockErr(''); setErr(''); };
+  return (
+    <>
+      <Card title="Сохранить в файл" sub={libSummary(lib)}>
+        <Row id="mdMovePass" label="Пароль для файла" hint="Необязательно. Пароль нигде не хранится, забытый пароль не восстановить">
+          <input id="mdMovePass" aria-describedby="mdMovePassH" type="password" autoComplete="new-password" maxLength={128} value={pass} onChange={e => setPass(e.target.value)} />
+        </Row>
+        <div className="md-pad"><Button variant="primary" disabled={busy} onClick={() => { void save(); }}>Сохранить «Мои данные»</Button></div>
+      </Card>
+      <Card title="Загрузить из файла" sub="Файл «Моих данных» или резервная копия с ними">
+        <div className="md-pad">
+          <Button onClick={() => { reset(); file.current?.click(); }}>Выбрать файл</Button>
+          <input ref={file} id="mdMoveFile" type="file" accept=".json,application/json" hidden aria-label="Файл «Моих данных»" onChange={e => {
+            const f = e.target.files?.[0];
+            const input = e.target;
+            if (!f) return;
+            input.value = '';
+            if (f.size > MAX_IMPORT_BYTES) {
+              setErr('Файл больше 32 МБ. Выберите файл «Моих данных»');
+              return;
+            }
+            void f.text().then(take, () => setErr('Не удалось прочитать файл'));
+          }} />
+        </div>
+        {err && <p className="md-pad md-err" role="alert">{err}</p>}
+        {locked && (
+          <form aria-label="Файл защищён паролем" onSubmit={e => { e.preventDefault(); void open(); }}>
+            <Row id="mdUnlock" label="Пароль от файла" hint="Файл сохранён с паролем" err={unlockErr || undefined}>
+              <input id="mdUnlock" type="password" autoComplete="current-password" maxLength={128} value={unlock} aria-invalid={unlockErr ? true : undefined} aria-describedby={unlockErr ? 'mdUnlockH mdUnlockE' : 'mdUnlockH'} onChange={e => { setUnlock(e.target.value); setUnlockErr(''); }} />
+            </Row>
+            <div className="md-pad md-add">
+              <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+              <Button variant="quiet" onClick={reset}>Отмена</Button>
+            </div>
+          </form>
+        )}
+        {found && (
+          <div id="mdFound" className="md-pad md-found" role="status">
+            <p>В файле: {libSummary(found)}. Текущие «Мои данные» на этом устройстве заменятся.</p>
+            <div className="md-add">
+              <ArmButton variant="primary" label="Заменить мои данные" armedLabel="Точно заменить?" onRun={() => { dispatch({ t: 'replaceLib', lib: found }); reset(); toastOk('«Мои данные» загружены из файла'); }} />
+              <Button variant="quiet" onClick={reset}>Отмена</Button>
+            </div>
+          </div>
+        )}
+      </Card>
+      <Card title="Защита на устройстве">
+        <p className="md-pad">{lockEnabled() ? '«Мои данные» хранятся зашифрованными вместе с проектами: замок на устройстве включён.' : 'Включите «Замок на устройстве» в «Проектах → Обмен и данные», и «Мои данные» будут храниться зашифрованными вместе с проектами.'}</p>
+      </Card>
+    </>
   );
 }
 
@@ -415,6 +535,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
     if (id === 'defs') return { text: defsSummary(lib.defs) };
     if (id === 'prices') return { text: nPrices + ' ' + plural(nPrices, ['цена', 'цены', 'цен']) + ', работ ' + Object.keys(lib.labor).length };
     if (id === 'tpl') return { text: lib.templates.length + ' ' + plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов']) + ', ' + lib.shops.length + ' ' + plural(lib.shops.length, ['магазин', 'магазина', 'магазинов']) };
+    if (id === 'move') return { text: lockEnabled() ? 'файл профиля, под замком' : 'файл профиля' };
     return { text: THEME_LABEL[theme] + ', версия ' + APP_VERSION };
   };
   const go = (id: Sec, field?: string) => {
@@ -469,6 +590,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
           {cur === 'defs' && <Defs d={lib.defs} dispatch={dispatch} />}
           {cur === 'prices' && <Prices prices={lib.prices} labor={lib.labor} markup={lib.tiers.markup} dispatch={dispatch} />}
           {cur === 'tpl' && <TplShops templates={lib.templates} shops={lib.shops} dispatch={dispatch} />}
+          {cur === 'move' && <Move lib={lib} dispatch={dispatch} />}
           {cur === 'app' && (
             <>
               <Card title="Тема оформления" sub="«Авто» следует настройке телефона или компьютера">

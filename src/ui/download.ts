@@ -13,9 +13,9 @@ export function download(name: string, data: string | Uint8Array, type: string):
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function exportBackup(list: Project[], now = Date.now(), password = ''): Promise<boolean> {
+export async function exportBackup(list: Project[], now = Date.now(), password = '', mydata?: unknown): Promise<boolean> {
   try {
-    const f = await backupArchive(list, now);
+    const f = await backupArchive(list, now, mydata);
     download(f.name, password ? await seal(f.text, password, 'backup') : f.text, 'application/json');
     markBackup(now);
     return true;

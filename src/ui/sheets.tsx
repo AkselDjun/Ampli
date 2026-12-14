@@ -21,6 +21,7 @@ import { lockEnabled } from '../store/vault';
 import { ProblemBlock } from './ProblemBlock';
 import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
+import { libData, libEmpty, readLibFile } from '../store/libfile';
 import { Button, ButtonGroup, Field, IconButton } from './kit';
 import { ChoiceField, SecTitle, StepField } from './fields';
 
@@ -148,7 +149,7 @@ export function ProjectsSheet({
   onHouseSample: () => void;
   onNew: () => void;
 }) {
-  const { dispatch: libDispatch } = useLib();
+  const { lib, dispatch: libDispatch } = useLib();
   const [tab, setTab] = useState(open && start === 'share' ? 'share' : 'main');
   const [find, setFind] = useState('');
   const [onlyDue, setOnlyDue] = useState(false);
@@ -236,7 +237,14 @@ export function ProjectsSheet({
       note('В файле нет проекта Ampli', true);
       return;
     }
+    const mine = restore ? readLibFile(o) : null;
+    const takeLib = !!mine && libEmpty(lib) && !libEmpty(mine);
     if (!added.length) {
+      if (takeLib && mine) {
+        libDispatch({ t: 'replaceLib', lib: mine });
+        note('Проекты из копии уже есть на этом устройстве, «Мои данные» восстановлены');
+        return;
+      }
       note('Все проекты из копии уже есть на этом устройстве');
       return;
     }
@@ -248,7 +256,8 @@ export function ProjectsSheet({
       return;
     }
     dispatch({ t: 'importProjects', projects: added });
-    note((restore ? 'Восстановлено проектов: ' : 'Добавлено проектов: ') + added.length);
+    if (takeLib && mine) libDispatch({ t: 'replaceLib', lib: mine });
+    note((restore ? 'Восстановлено проектов: ' : 'Добавлено проектов: ') + added.length + (takeLib ? ' и «Мои данные»' : ''));
   };
   const openLocked = async () => {
     if (!locked || !unlock || busy) return;
@@ -400,7 +409,7 @@ export function ProjectsSheet({
       <SecTitle tipLabel="Зачем резервная копия" tip="Все проекты в одном файле. Сохраняйте его раз в неделю: если браузер очистит данные или телефон сломается, проекты можно вернуть кнопкой «Открыть из файла».">Резервная копия</SecTitle>
       <p className="muted">{last ? 'Последняя копия: ' + dfmt(last) + '.' : 'Копия ещё не сохранялась.'}</p>
       <div className="data-row">
-        <Button onClick={() => { void exportBackup(state.list, Date.now(), pass).then(ok => {
+        <Button onClick={() => { void exportBackup(state.list, Date.now(), pass, libData(lib)).then(ok => {
           if (ok) {
             setLast(lastBackup());
             note(pass ? 'Резервная копия с паролем подготовлена' : 'Резервная копия подготовлена');
