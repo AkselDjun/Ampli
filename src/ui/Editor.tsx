@@ -18,6 +18,7 @@ import { isWetRoom } from '../core/wet';
 import { cableName } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { ArmButton, Err, errAttrs } from './common';
+import { mediaMatches } from './media';
 import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
 import { asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
@@ -224,7 +225,7 @@ export function Editor({
         {r && (
           <>
             {mini && !r.empty && r.In && document.getElementById('ab-sub') && createPortal(
-              <button type="button" className={'ed-mini ' + r.status} onClick={() => resRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
+              <button type="button" className={'ed-mini ' + r.status} onClick={() => resRef.current?.scrollIntoView({ block: 'center', behavior: mediaMatches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' })}>
                 <span className="vh">{'Группа ' + groupNo(idx) + ': '}</span>
                 <i className="dot" aria-hidden="true">{r.status === 'ok' ? '' : '!'}</i>
                 <Flash v={fmt(r.I, 1) + NB + 'А'} />
