@@ -1,7 +1,7 @@
 export const ONBOARDING_KEY = 'ampli-onboarding-v1';
 export const ONBOARDING_STEP_KEY = 'ampli-onboarding-step';
 export const ONBOARDING_FRESH_KEY = 'ampli-onboarding-fresh';
-export const ONBOARDING_REVISION = '3';
+export const ONBOARDING_REVISION = '4';
 
 const read = (key: string): string | null => {
   try {
@@ -56,4 +56,14 @@ export function chapterHintPending(chapter: string): boolean {
 
 export function markChapterHint(chapter: string): void {
   write(HINT_KEY + chapter, 'shown');
+}
+
+const SECTION_KEY = 'ampli-section-hint-';
+
+export function sectionHintPending(id: string): boolean {
+  return read(SECTION_KEY + id) === null;
+}
+
+export function markSectionHint(id: string): void {
+  write(SECTION_KEY + id, 'shown');
 }

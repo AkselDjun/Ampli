@@ -4,7 +4,7 @@ import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
 
 const TOTAL = ONBOARDING_STEPS.length;
 const FRESH = ONBOARDING_STEPS.filter(s => s.fresh);
-const VIEW: Record<string, string> = { estimate: 'report', panel: 'work' };
+const VIEW: Record<string, string> = { estimate: 'report', panel: 'work', walk: 'work' };
 const card = (page: Page) => page.locator('.tour [role="dialog"]');
 const heading = (page: Page) => card(page).locator('h2');
 
@@ -72,7 +72,7 @@ test('highlights every step and never covers the highlighted element', async ({ 
     const s = ONBOARDING_STEPS[i];
     await expect(heading(page)).toHaveText(s.title);
     await expect(card(page)).toContainText((i + 1) + ' из ' + TOTAL);
-    if (!['home', 'editor', 'wiring'].includes(s.scene)) await expect(page.locator(`[data-tour-view="${VIEW[s.scene] ?? s.scene}"]`)).toBeVisible();
+    if (!['home', 'editor'].includes(s.scene)) await expect(page.locator(`[data-tour-view="${VIEW[s.scene] ?? s.scene}"]`)).toBeVisible();
     if (s.fresh) await expect.poll(() => page.evaluate(sel => sel.some(x => [...document.querySelectorAll(x)].some(el => el.getBoundingClientRect().height > 0)), s.targets.slice(0, -1)), s.id).toBe(true);
     const spot = page.locator('.tour-spot');
     await expect(spot, s.id).toBeVisible();
@@ -177,6 +177,33 @@ test('shows returning users only what is new', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
   await expect(page.locator('.ab-dot')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('explains a new section once when it is opened for the first time', async ({ page }) => {
+  const errs = errors(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('ampli-onboarding-v1', 'done');
+    localStorage.setItem('ampli-onboarding-fresh', '4');
+    localStorage.setItem('ampli-chapter-hint-build', 'shown');
+  });
+  await page.goto('/#work/walk');
+  const sheet = page.getByRole('dialog', { name: 'Приёмка' });
+  const hint = sheet.locator('.sheet-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('до штукатурки');
+  await expect(hint.getByRole('button')).toHaveCount(1);
+  await sheet.getByRole('tab', { name: /^Замеры/ }).click();
+  await expect(hint).toHaveCount(0);
+  await sheet.getByRole('tab', { name: /^Обход/ }).click();
+  await expect(sheet.locator('#wk-tp-walk .wk-grid')).toBeVisible();
+  await expect(hint).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Приёмка' }).locator('#wk-tp-walk .wk-grid')).toBeVisible();
+  await expect(page.locator('.sheet-hint')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect(errs).toEqual([]);
 });
 

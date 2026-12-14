@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ONBOARDING_FRESH_KEY, ONBOARDING_KEY, ONBOARDING_REVISION, ONBOARDING_STEP_KEY, freshPending, markFreshSeen, markOnboardingDone, onboardingPending, saveStep, savedStep } from '../../features/onboarding/storage';
+import { ONBOARDING_FRESH_KEY, ONBOARDING_KEY, ONBOARDING_REVISION, ONBOARDING_STEP_KEY, freshPending, markFreshSeen, markOnboardingDone, markSectionHint, onboardingPending, saveStep, savedStep, sectionHintPending } from '../../features/onboarding/storage';
 
 describe('onboarding storage', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -73,5 +73,14 @@ describe('onboarding storage', () => {
     localStorage.removeItem(ONBOARDING_KEY);
     markOnboardingDone();
     expect(freshPending()).toBe(false);
+  });
+});
+
+describe('first-visit hints of new sections', () => {
+  it('shows each section hint once and keeps the others pending', () => {
+    expect(sectionHintPending('walk')).toBe(true);
+    markSectionHint('walk');
+    expect(sectionHintPending('walk')).toBe(false);
+    expect(sectionHintPending('estimate')).toBe(true);
   });
 });

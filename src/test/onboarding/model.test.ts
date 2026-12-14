@@ -71,7 +71,7 @@ describe('onboarding content', () => {
   it('opens a real application view for every scene', () => {
     for (const s of ALL) {
       const sheet = sheetForTourScene(s.scene);
-      const inPlace = s.scene === TOUR_SCENE.HOME || s.scene === TOUR_SCENE.EDITOR || s.scene === TOUR_SCENE.WIRING;
+      const inPlace = s.scene === TOUR_SCENE.HOME || s.scene === TOUR_SCENE.EDITOR;
       expect(inPlace || sheet !== null, s.id).toBe(true);
       if (sheet) expect(s.targets.some(t => t.includes(`[data-tour-view="${SHEET_VIEW[sheet]}"]`)), s.id).toBe(true);
       else expect(s.targets.some(t => t.includes('[data-tour-view')), s.id).toBe(false);
@@ -160,8 +160,8 @@ describe('onboarding progress', () => {
 
 describe('what is new in the tour', () => {
   it('covers every feature added after the first tour', () => {
-    expect(FRESH.map(s => s.id)).toEqual(['editor', 'network', 'rooms', 'panel', 'work', 'tiers']);
-    expect(minutesFor(FRESH.length)).toBe(1);
+    expect(FRESH.map(s => s.id)).toEqual(['group', 'editor', 'rooms', 'walk', 'panel', 'work', 'tiers', 'me']);
+    expect(minutesFor(FRESH.length)).toBe(2);
   });
 
   it('keeps the full tour unchanged in the full mode', () => {
@@ -171,38 +171,47 @@ describe('what is new in the tour', () => {
   it('shows only chapters that have new steps', () => {
     const p = chapterProgress(ONBOARDING_CHAPTERS, FRESH, 0);
     expect(p.map(c => c.id)).toEqual([TOUR_CHAPTER.DESIGN, TOUR_CHAPTER.BUILD, TOUR_CHAPTER.HANDOVER]);
-    expect(p.map(c => c.total)).toEqual([3, 2, 1]);
-    expect(chapterProgress(ONBOARDING_CHAPTERS, [byId('wiring')], 0).map(c => c.id)).toEqual([TOUR_CHAPTER.BUILD]);
+    expect(p.map(c => c.total)).toEqual([3, 3, 2]);
+    expect(chapterProgress(ONBOARDING_CHAPTERS, [byId('walk')], 0).map(c => c.id)).toEqual([TOUR_CHAPTER.BUILD]);
     expect(chapterProgress(ONBOARDING_CHAPTERS, [], 0)).toEqual([]);
   });
 
   it('explains the private house, power limit, wiring map and estimate tiers', () => {
     expect(byId('network').text).toMatch(/дом/);
     expect(byId('network').text).toMatch(/PEN/);
-    expect(byId('fit').text).toMatch(/реле приоритета/);
-    expect(byId('fit').targets[0]).toContain('.pfit');
-    expect(byId('wiring').text).toMatch(/«Стена»/);
-    expect(byId('wiring').scene).toBe(TOUR_SCENE.WIRING);
+    expect(byId('network').text).toMatch(/реле приоритета/);
+    expect(byId('network').tip).toMatch(/реконструкции/);
+    expect(byId('walk').tip).toMatch(/картой проводки/);
+    expect(byId('walk').scene).toBe(TOUR_SCENE.WALK);
     expect(byId('tiers').text).toMatch(/Базовый.*Надёжный.*Максимум/);
     expect(byId('tiers').scene).toBe(TOUR_SCENE.ESTIMATE);
   });
 
-  it('tells about the plan photo, reconstruction, panel, document check and client approval', () => {
-    expect(byId('rooms').text).toMatch(/планировки/);
-    expect(byId('network').text).toMatch(/реконструкции/);
-    expect(byId('fit').text).toMatch(/зарядку электромобиля/);
+  it('tells about every feature of December in the step where it lives', () => {
+    expect(byId('group').text).toMatch(/Новая группа сама берёт помещение/);
+    expect(byId('editor').text).toMatch(/насоса.*кривую C/);
     expect(byId('editor').tip).toMatch(/«Аппарате».*«Дополнительно»/);
-    expect(byId('panel').text).toMatch(/что отключится/);
-    expect(byId('work').text).toMatch(/не заполнено.*распишется/);
-    expect(byId('work').tip).toMatch(/ленточного принтера.*повторная проверка/);
-    expect(byId('tiers').text).toMatch(/«По выбору клиента».*запишете в проект/);
+    expect(byId('rooms').text).toMatch(/планировки/);
+    expect(byId('rooms').tip).toMatch(/Прикинуть цену/);
+    expect(byId('walk').text).toMatch(/До штукатурки.*дополнительные работы/);
+    expect(byId('panel').text).toMatch(/отключающая способность/);
+    expect(byId('work').text).toMatch(/Даты работ в актах ставятся сами/);
+    expect(byId('tiers').text).toMatch(/Ориентировочные цены.*изменения после сметы/);
+    expect(byId('me').text).toMatch(/«Мои данные».*подпись, печать и приборы с поверкой/);
+    expect(byId('me').targets[0]).toContain('.ab-me');
+  });
+
+  it('marks the sections whose first-visit hint the tour already covers', () => {
+    expect(ALL.filter(s => s.hint).map(s => [s.id, s.hint])).toEqual([['walk', 'walk'], ['tiers', 'estimate'], ['me', 'library']]);
   });
 
   it('keeps the new steps in the chapters where the features live', () => {
-    expect(chapterIndex(byId('fit').chapter)).toBe(chapterIndex(TOUR_CHAPTER.DESIGN));
-    expect(chapterIndex(byId('wiring').chapter)).toBe(chapterIndex(TOUR_CHAPTER.BUILD));
+    expect(chapterIndex(byId('walk').chapter)).toBe(chapterIndex(TOUR_CHAPTER.BUILD));
+    expect(chapterIndex(byId('me').chapter)).toBe(chapterIndex(TOUR_CHAPTER.HANDOVER));
     expect(chapterIndex(byId('tiers').chapter)).toBe(chapterIndex(TOUR_CHAPTER.HANDOVER));
-    expect(ALL.indexOf(byId('fit'))).toBe(ALL.indexOf(byId('network')) + 1);
+    expect(ALL.indexOf(byId('walk'))).toBe(chapterStart(ALL, TOUR_CHAPTER.BUILD));
+    expect(ALL.indexOf(byId('panel'))).toBe(ALL.indexOf(byId('walk')) + 1);
     expect(ALL.indexOf(byId('tiers'))).toBe(ALL.indexOf(byId('report')) + 1);
+    expect(ALL.indexOf(byId('me'))).toBe(ALL.indexOf(byId('projects')) - 1);
   });
 });

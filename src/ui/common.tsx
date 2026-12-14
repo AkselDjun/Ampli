@@ -379,7 +379,7 @@ export function Sheet({
         {nav.hint && (
           <div className="sheet-hint" role="status">
             <span>{nav.hint.text}</span>
-            <button type="button" className="sheet-hint-a" onClick={nav.hint.run}>{nav.hint.label}</button>
+            {nav.hint.run && <button type="button" className="sheet-hint-a" onClick={nav.hint.run}>{nav.hint.label}</button>}
             <button type="button" className="sheet-hint-x" aria-label="Скрыть подсказку" onClick={nav.hint.close}><IconClose /></button>
           </div>
         )}

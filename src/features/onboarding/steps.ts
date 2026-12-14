@@ -3,8 +3,8 @@ import type { OnboardingChapter, OnboardingStep } from './model';
 
 export const ONBOARDING_CHAPTERS: readonly OnboardingChapter[] = [
   { id: TOUR_CHAPTER.DESIGN, title: 'Расчёт', text: 'Новый проект, группы, ввод и выделенная мощность' },
-  { id: TOUR_CHAPTER.BUILD, title: 'Монтаж', text: 'Щиток, карта скрытой проводки и приёмка' },
-  { id: TOUR_CHAPTER.HANDOVER, title: 'Документы', text: 'Схема, смета с согласованием и обмен' }
+  { id: TOUR_CHAPTER.BUILD, title: 'Монтаж', text: 'Черновой обход, щиток с замерами и приёмка' },
+  { id: TOUR_CHAPTER.HANDOVER, title: 'Документы', text: 'Схема, смета, ваши реквизиты и обмен' }
 ];
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
@@ -25,9 +25,10 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.HOME,
     icon: 'group',
     title: 'Группа — это одна линия от щитка',
-    text: 'Свет, розетки или мощный прибор. Под названием автомат и сечение, которые подобрал Ampli, справа ток и значок: норма, совет или нарушение.',
+    text: 'Свет, розетки или мощный прибор. Справа ток и значок: норма, совет или нарушение. Новая группа сама берёт помещение и длину соседней.',
     tip: 'Наведите на группу: справа появятся кнопки «Копировать» и «Удалить».',
     touch: { tip: 'Смахните группу вправо, чтобы скопировать, или влево, чтобы удалить.' },
+    fresh: true,
     targets: ['[data-tour="group"]', '.rows .row-wrap']
   },
   {
@@ -36,7 +37,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.EDITOR,
     icon: 'editor',
     title: 'Впишите приборы — остальное посчитает Ampli',
-    text: 'Сверху ток, автомат, сечение и потеря напряжения, под ними замечания. Ниже тип, длина, помещение и приборы. Всё пересчитывается сразу.',
+    text: 'Сверху ток, автомат, сечение и потеря напряжения, под ними замечания. Для насоса или компрессора на кривой B Ampli предложит кривую C.',
     tip: 'Свой автомат и то, что уже стоит, задаются в «Аппарате» и «Дополнительно».',
     fresh: true,
     targets: ['#editor .ed-res', '[aria-label="Редактор группы"]']
@@ -47,19 +48,9 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.NETWORK,
     icon: 'network',
     title: 'Квартира или частный дом',
-    text: 'Выберите объект и число фаз. Для дома Ampli добавит ввод СИП, разделение PEN и УЗИП. При реконструкции отметьте корпус и вводной, которые остаются.',
-    fresh: true,
+    text: 'Выберите объект и фазы: для дома Ampli добавит ввод СИП, разделение PEN и УЗИП. Если мощности не хватит, ниже появятся советы, например реле приоритета.',
+    tip: 'При реконструкции отметьте корпус и вводной, которые остаются.',
     targets: ['[data-tour-view="network"] [data-tour="object"]', '[data-tour-view="network"]']
-  },
-  {
-    id: 'fit',
-    chapter: TOUR_CHAPTER.DESIGN,
-    scene: TOUR_SCENE.NETWORK,
-    icon: 'fit',
-    title: 'Уложиться в выделенную мощность',
-    text: 'Если расчётная мощность больше выделенной, Ampli предложит выход: ограничить зарядку электромобиля, реле приоритета, три фазы или больше мощности.',
-    tip: 'Советы появятся под этим полем, как только мощности не хватит.',
-    targets: ['[data-tour-view="network"] .pfit', '[data-tour-view="network"] [data-tour="alloc"]', '[data-tour-view="network"]']
   },
   {
     id: 'rooms',
@@ -68,8 +59,22 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     icon: 'rooms',
     title: 'Быстрый старт по планировке или комнатам',
     text: 'В новом проекте приложите фото планировки: Ampli прочтёт подписи помещений и соберёт группы. Или отметьте комнаты и крупные приборы здесь.',
+    tip: 'Цену по площади до выезда прикинет «Инструменты → Прикинуть цену».',
     fresh: true,
     targets: ['[data-tour-view="rooms"] .chips', '[data-tour-view="rooms"]']
+  },
+  {
+    id: 'walk',
+    chapter: TOUR_CHAPTER.BUILD,
+    scene: TOUR_SCENE.WALK,
+    icon: 'walk',
+    title: 'Черновой обход с заказчиком',
+    text: 'До штукатурки пройдите с заказчиком помещения и отметьте каждую точку: на месте или перенести. Переносы попадут в дополнительные работы.',
+    tip: 'Фото стен с трассами в карточке группы станут картой проводки.',
+    fresh: true,
+    hint: 'walk',
+    targets: ['[data-tour-view="work"] .wk-grid > .wk-prog', '[data-tour-view="work"] .wk-grid', '[data-tour-view="work"]'],
+    compactTargets: ['[data-tour-view="work"] .walk-list > li:first-child', '[data-tour-view="work"] .wk-grid > .wk-prog']
   },
   {
     id: 'panel',
@@ -77,21 +82,11 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.PANEL,
     icon: 'panel',
     title: 'Щиток как настоящий',
-    text: 'Аппараты стоят по рядам, как на DIN-рейке. Нажмите на автомат, чтобы записать замеры. Во вкладке «Щиток» видно, что отключится при срабатывании.',
+    text: 'Аппараты стоят по рядам, как на DIN-рейке, на корпусе видна отключающая способность. Нажмите на автомат, чтобы записать замеры.',
     tip: 'Цвет рычажка: зелёный соответствует, красный нет, серый ещё не измерено.',
     fresh: true,
     targets: ['[data-tour-view="work"] .pmb-dev.sel', '[data-tour-view="work"] .pmb-box', '[data-tour-view="work"]'],
     compactTargets: ['[data-tour-view="work"] .pmb-dev.sel', '[data-tour-view="work"] .pmb-box']
-  },
-  {
-    id: 'wiring',
-    chapter: TOUR_CHAPTER.BUILD,
-    scene: TOUR_SCENE.WIRING,
-    icon: 'wiring',
-    title: 'Карта скрытой проводки',
-    text: 'В «Замерах и фото» сфотографируйте стену до штукатурки, отметьте фото как «Стена» и нарисуйте трассы кабелей. Владелец получит карту в PDF.',
-    tip: 'Так через год никто не попадёт сверлом в кабель.',
-    targets: ['#editor .meas', '[aria-label="Редактор группы"]']
   },
   {
     id: 'work',
@@ -99,8 +94,8 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.WORK,
     icon: 'work',
     title: 'Приёмка и документы',
-    text: 'Чек-лист по разделам, замеры по каждой группе и документы. Перед печатью Ampli покажет, что не заполнено, а заказчик распишется прямо на экране.',
-    tip: 'В «Документах» есть наклейки для ленточного принтера и повторная проверка.',
+    text: 'Чек-лист, замеры и документы. Даты работ в актах ставятся сами по этапу проекта, а перед печатью Ampli покажет, что не заполнено.',
+    tip: 'В «Документах» подписи на экране, наклейки и повторная проверка.',
     fresh: true,
     targets: ['[data-tour-view="work"] .tabbar', '[data-tour-view="work"]']
   },
@@ -119,10 +114,23 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.ESTIMATE,
     icon: 'tiers',
     title: 'Смета, которую клиент согласует сам',
-    text: 'Клиент откроет ссылку, выберет Базовый, Надёжный или Максимум и уберёт позиции «По выбору клиента». Согласование вы запишете в проект одной кнопкой.',
-    tip: 'Отметьте «Показывать варианты в ссылке для клиента» и задайте наценки.',
+    text: 'Ориентировочные цены заполнят пустые поля. Клиент выберет по ссылке Базовый, Надёжный или Максимум, а изменения после сметы подпишет на экране.',
+    tip: 'Включите «Ориентировочные цены для пустых полей» в начале сметы.',
     fresh: true,
+    hint: 'estimate',
     targets: ['[data-tour-view="report"] .tier-set .tier-on', '[data-tour-view="report"]']
+  },
+  {
+    id: 'me',
+    chapter: TOUR_CHAPTER.HANDOVER,
+    scene: TOUR_SCENE.HOME,
+    icon: 'me',
+    title: 'Ваши реквизиты в каждом документе',
+    text: 'Кружок с инициалами в шапке открывает «Мои данные». Реквизиты, подпись, печать и приборы с поверкой сами попадут в акты и протокол.',
+    tip: 'Точка на кружке: основные реквизиты ещё не заполнены.',
+    fresh: true,
+    hint: 'library',
+    targets: ['.appbar .ab-me', '.appbar']
   },
   {
     id: 'projects',
