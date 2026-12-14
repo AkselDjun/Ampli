@@ -6,6 +6,8 @@ import { normProject, uniqName } from '../core/project';
 import type { Cfg, Line } from '../core/types';
 import { pn } from '../core/format';
 import { nid } from '../core/ids';
+import { normDefs } from '../core/projdefs';
+import type { DefKey, ProjDefs } from '../core/projdefs';
 import { USAGE_LIMIT, normName } from '../core/catalog';
 import type { Usage } from '../core/catalog';
 import { isWorkKey } from '../core/labor';
@@ -39,10 +41,11 @@ export interface Lib {
   labor: WorkPrices;
   tiers: { on: boolean; markup: Markup };
   shops: Shop[];
+  defs: ProjDefs;
 }
 
 export const emptyBrand = (): Brand => emptyProfile();
-export const emptyLib = (): Lib => ({ templates: [], prices: {}, brand: emptyBrand(), usage: {}, labor: {}, tiers: { on: false, markup: [0, 0, 0] }, shops: [] });
+export const emptyLib = (): Lib => ({ templates: [], prices: {}, brand: emptyBrand(), usage: {}, labor: {}, tiers: { on: false, markup: [0, 0, 0] }, shops: [], defs: {} });
 
 export function normLib(o: unknown): Lib {
   const lib = emptyLib();
@@ -78,6 +81,7 @@ export function normLib(o: unknown): Lib {
     lib.tiers = { on: t.on === true, markup: normMarkup(t.markup) ?? [0, 0, 0] };
   }
   lib.shops = normShops(x.shops);
+  lib.defs = normDefs(x.defs);
   lib.brand = normProfile(x.brand);
   return lib;
 }
@@ -121,7 +125,9 @@ export type LibAction =
   | { t: 'tiersOn'; on: boolean }
   | { t: 'tierMarkup'; i: 0 | 1 | 2; value: string }
   | { t: 'shopAdd'; site: string }
-  | { t: 'shopDel'; id: string };
+  | { t: 'shopDel'; id: string }
+  | { t: 'renTpl'; id: string; name: string }
+  | { t: 'defs'; key: DefKey; value: string };
 
 export function libReducer(l: Lib, a: LibAction): Lib {
   switch (a.t) {
@@ -129,6 +135,15 @@ export function libReducer(l: Lib, a: LibAction): Lib {
       const name = uniqName(l.templates.map(t => t.name), a.name.trim() || 'Мой шаблон');
       const copy: UserTpl = { id: nid() + Date.now().toString(36), name: name.slice(0, 60), cfg: { ...a.cfg }, lines: JSON.parse(JSON.stringify(a.lines)), ...(a.floor?.length ? { floor: normFloor(a.floor) } : {}), ...(weakStarted(a.weak) ? { weak: normWeak(a.weak) } : {}) };
       return { ...l, templates: [...l.templates, copy] };
+    }
+    case 'renTpl': {
+      const name = a.name.replace(/\s+/g, ' ').trim().slice(0, 60);
+      return name ? { ...l, templates: l.templates.map(x => (x.id === a.id ? { ...x, name } : x)) } : l;
+    }
+    case 'defs': {
+      const rest: Record<string, unknown> = { ...l.defs };
+      delete rest[a.key];
+      return { ...l, defs: normDefs(a.value === '' ? rest : { ...rest, [a.key]: a.value }) };
     }
     case 'delTpl':
       return { ...l, templates: l.templates.filter(x => x.id !== a.id) };

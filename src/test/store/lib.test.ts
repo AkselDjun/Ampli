@@ -143,3 +143,23 @@ describe('LibContext', () => {
     expect(dispatch).toHaveBeenCalledWith({ t: 'clearPrices' });
   });
 });
+
+describe('project defaults and template names', () => {
+  it('stores and clears defaults for new projects', () => {
+    let l = libReducer(emptyLib(), { t: 'defs', key: 'prot', value: 'rcbo' });
+    l = libReducer(l, { t: 'defs', key: 'margin', value: '1,25' });
+    l = libReducer(l, { t: 'defs', key: 'grpCable', value: 'pvs' });
+    expect(l.defs).toEqual({ prot: 'rcbo', margin: 1.25 });
+    l = libReducer(l, { t: 'defs', key: 'prot', value: '' });
+    expect(l.defs).toEqual({ margin: 1.25 });
+    expect(normLib({ defs: { method: 'open', x: 1 } }).defs).toEqual({ method: 'open' });
+  });
+
+  it('renames a template and ignores an empty name', () => {
+    let l = libReducer(emptyLib(), { t: 'addTpl', name: 'Однушка', cfg: defaultCfg(), lines: [mkLine('Свет', 'light', 10, [['Люстра', 100, 1]])] });
+    const id = l.templates[0].id;
+    l = libReducer(l, { t: 'renTpl', id, name: '  Однушка   с бойлером ' });
+    expect(l.templates[0].name).toBe('Однушка с бойлером');
+    expect(libReducer(l, { t: 'renTpl', id, name: '  ' })).toBe(l);
+  });
+});

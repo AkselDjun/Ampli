@@ -13,21 +13,33 @@ import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
-import { Button, Meter, Pill } from './kit';
+import { Button, Meter, MoneyInput, Pill } from './kit';
 import type { Tone } from './kit';
 import { APP_VERSION, NORMS_CHECKED, normsEdition } from '../core/version';
 import { CHANGELOG_URL } from './release';
 import { IconBack, IconChev } from './Icons';
+import { IN_CABLE } from '../core/norms';
+import { METHOD_LABEL, PROT_LABEL, defsSummary } from '../core/projdefs';
+import type { DefCable, DefKey, DefMethod, DefProt, ProjDefs } from '../core/projdefs';
+import { WORKS } from '../core/labor';
+import type { WorkKey } from '../core/labor';
+import { TIERS } from '../core/tiers';
+import { OWN_SHOPS_MAX, SHOPS, shopSite } from '../core/market';
+import type { Shop } from '../core/market';
+import type { UserTpl } from '../store/lib';
 import '../styles/mydata.css';
 
-type Sec = 'exec' | 'kit' | 'meas' | 'prices' | 'tpl' | 'app';
+type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'app';
+
+const PRICE_ROWS = 50;
 
 const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'exec', title: 'Исполнитель и реквизиты', group: 'Для документов', lead: 'Печатаются в шапке сметы, актов, протокола и паспорта, а название и контакты видит клиент по ссылке на смету. В новых проектах поле «Исполнитель» заполнится само.' },
   { id: 'kit', title: 'Подпись, печать, логотип', group: 'Для документов', lead: 'Подпись и печать встают в акты, протокол и заключение проекта по кнопке «Моя подпись» в «Приёмке → Документы». Логотип стоит в шапке отчёта, сметы, актов и протокола.' },
   { id: 'meas', title: 'Замеры и гарантия', group: 'Для документов', lead: 'Прибор, «Измерения выполнил», гарантия и повторная проверка подставляются в каждый новый проект. Прибор с истёкшей поверкой не подставляется, а в проверке комплекта он помечается.' },
-  { id: 'prices', title: 'Цены в смете', group: 'Для сметы', lead: 'Цены вводятся в «Отчёте», на вкладке «Смета», и запоминаются по названию позиции для всех проектов.' },
-  { id: 'tpl', title: 'Мои шаблоны', group: 'Для сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную.' },
+  { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
+  { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
+  { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
   { id: 'app', title: 'Тема и версия', group: 'Приложение', lead: 'Тема и версия хранятся на этом устройстве.' }
 ];
 
@@ -212,6 +224,127 @@ function Meas({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
   );
 }
 
+const MARGINS = ['1.1', '1.15', '1.2', '1.25', '1.3', '1.4', '1.5'];
+const cables = Object.keys(IN_CABLE) as DefCable[];
+
+function Pick({ id, value, onChange, items, auto }: { id: string; value: string; onChange: (v: string) => void; items: [string, string][]; auto: string }) {
+  return (
+    <select id={id} value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">{auto}</option>
+      {items.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+    </select>
+  );
+}
+
+function Defs({ d, dispatch }: { d: ProjDefs; dispatch: (a: LibAction) => void }) {
+  const set = (key: DefKey) => (value: string) => dispatch({ t: 'defs', key, value });
+  return (
+    <Card title="Расчёт нового проекта" sub="Свои шаблоны не меняются">
+      <Row id="mdProt" label="Защита групп"><Pick id="mdProt" value={d.prot ?? ''} onChange={set('prot')} auto="Как в шаблоне" items={(Object.keys(PROT_LABEL) as DefProt[]).map(k => [k, PROT_LABEL[k]])} /></Row>
+      <Row id="mdGc" label="Кабель групп"><Pick id="mdGc" value={d.grpCable ?? ''} onChange={set('grpCable')} auto="Как в шаблоне" items={cables.map(k => [k, IN_CABLE[k]])} /></Row>
+      <Row id="mdIc" label="Кабель ввода"><Pick id="mdIc" value={d.inCable ?? ''} onChange={set('inCable')} auto="Как в шаблоне" items={cables.map(k => [k, IN_CABLE[k]])} /></Row>
+      <Row id="mdMet" label="Прокладка кабеля"><Pick id="mdMet" value={d.method ?? ''} onChange={set('method')} auto="Как в шаблоне" items={(Object.keys(METHOD_LABEL) as DefMethod[]).map(k => [k, METHOD_LABEL[k]])} /></Row>
+      <Row id="mdMar" label="Запас по автомату" hint="Ток группы умножается на запас"><Pick id="mdMar" value={d.margin ? String(d.margin) : ''} onChange={set('margin')} auto="Без запаса" items={MARGINS.map(m => [m, m.replace('.', ',')])} /></Row>
+    </Card>
+  );
+}
+
+const money = (n: number | undefined): string => (n === undefined ? '' : String(n).replace('.', ','));
+
+function Prices({ prices, labor, markup, dispatch }: { prices: Record<string, number>; labor: Partial<Record<WorkKey, number>>; markup: readonly number[]; dispatch: (a: LibAction) => void }) {
+  const [q, setQ] = useState('');
+  const names = Object.keys(prices).sort((a, b) => a.localeCompare(b, 'ru'));
+  const qq = q.trim().toLowerCase();
+  const found = qq ? names.filter(n => n.toLowerCase().includes(qq)) : names;
+  const shown = found.slice(0, PRICE_ROWS);
+  return (
+    <>
+      <Card title="Мои цены материалов" sub={names.length ? names.length + ' ' + plural(names.length, ['позиция', 'позиции', 'позиций']) : undefined}>
+        {names.length === 0 && <p className="md-pad muted">Своих цен пока нет. Впишите цену в «Отчёте» на вкладке «Смета», и она запомнится здесь для всех проектов.</p>}
+        {names.length > 5 && <div className="md-pad"><input type="search" aria-label="Найти позицию" placeholder="Найти позицию" value={q} onChange={e => setQ(e.target.value)} /></div>}
+        {names.length > 0 && found.length === 0 && <p className="md-pad muted" role="status">Ничего не нашлось. Проверьте название.</p>}
+        <ul className="md-list md-prices">
+          {shown.map(n => (
+            <li key={n}>
+              <span className="md-nt"><b>{n}</b></span>
+              <MoneyInput key={n + prices[n]} aria-label={'Цена: ' + n} defaultValue={money(prices[n])} onBlur={e => { if (e.target.value.trim() && e.target.value !== money(prices[n])) dispatch({ t: 'price', name: n, value: e.target.value }); else e.target.value = money(prices[n]); }} />
+              <Button size="sm" variant="quiet" aria-label={'Удалить цену: ' + n} onClick={() => { dispatch({ t: 'price', name: n, value: '' }); toastOk('Цена удалена: ' + n); }}>Удалить</Button>
+            </li>
+          ))}
+        </ul>
+        {found.length > shown.length && <p className="md-pad muted">Ещё {found.length - shown.length}. Уточните поиск.</p>}
+        {names.length > 0 && (
+          <div className="md-pad">
+            <ArmButton variant="ghost" label="Очистить все цены" armedLabel="Точно очистить?" onRun={() => { dispatch({ t: 'clearPrices' }); toastOk('Цены очищены'); }} />
+          </div>
+        )}
+      </Card>
+      <Card title="Расценки работ" sub="За единицу, для всех проектов">
+        {WORKS.map(w => (
+          <Row key={w.key} id={'mdW' + w.key} label={w.name} hint={'за ' + w.unit}>
+            <MoneyInput key={w.key + String(labor[w.key])} id={'mdW' + w.key} aria-describedby={'mdW' + w.key + 'H'} defaultValue={money(labor[w.key])} onBlur={e => { if (e.target.value !== money(labor[w.key])) dispatch({ t: 'labor', key: w.key, value: e.target.value }); }} />
+          </Row>
+        ))}
+      </Card>
+      <Card title="Наценки вариантов сметы" sub="На материалы, в процентах">
+        {TIERS.map((t, i) => (
+          <Row key={t.id} id={'mdTier' + i} label={'«' + t.title + '»'} hint={t.about}>
+            <input id={'mdTier' + i} type="text" inputMode="numeric" aria-describedby={'mdTier' + i + 'H'} placeholder="0" value={markup[i] || ''} onChange={e => dispatch({ t: 'tierMarkup', i: i as 0 | 1 | 2, value: e.target.value })} />
+          </Row>
+        ))}
+      </Card>
+    </>
+  );
+}
+
+function TplShops({ templates, shops, dispatch }: { templates: UserTpl[]; shops: Shop[]; dispatch: (a: LibAction) => void }) {
+  const [site, setSite] = useState('');
+  const add = () => {
+    const s = shopSite(site);
+    if (!s) { toastBad('Впишите адрес сайта магазина, например elektrika.by'); return; }
+    if (SHOPS.some(x => x.site === s) || shops.some(x => x.site === s)) { toastOk('Этот магазин уже есть в списке'); setSite(''); return; }
+    if (shops.length >= OWN_SHOPS_MAX) { toastBad('Своих магазинов может быть до ' + OWN_SHOPS_MAX + '. Удалите ненужный'); return; }
+    dispatch({ t: 'shopAdd', site: s });
+    setSite('');
+    toastOk('Магазин добавлен: ' + s);
+  };
+  return (
+    <>
+      <Card title={templates.length ? 'Мои шаблоны' : 'Шаблонов пока нет'}>
+        {templates.length === 0 && <p className="md-pad muted">Сохранить текущий проект как шаблон можно в «Проектах», раздел «Шаблон и примеры».</p>}
+        <ul className="md-list">
+          {templates.map(t => (
+            <li key={t.id}>
+              <span className="md-nt">
+                <input key={t.name} type="text" maxLength={60} aria-label={'Название шаблона: ' + t.name} defaultValue={t.name} onBlur={e => { if (e.target.value.trim() && e.target.value.trim() !== t.name) { dispatch({ t: 'renTpl', id: t.id, name: e.target.value }); toastOk('Шаблон переименован'); } else e.target.value = t.name; }} />
+                <small>{t.lines.length} {plural(t.lines.length, ['группа', 'группы', 'групп'])}</small>
+              </span>
+              <ArmButton variant="danger" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'delTpl', id: t.id }); toastOk('Шаблон удалён: ' + t.name); }} />
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title="Мои магазины" sub="Появляются в «Где купить»">
+        {shops.length === 0 && <p className="md-pad muted">Добавьте сайт магазина, где обычно берёте материалы, и ищите позиции сметы сразу в нём.</p>}
+        <ul className="md-list">
+          {shops.map(x => (
+            <li key={x.id}>
+              <span className="md-nt"><b>{x.name}</b></span>
+              <Button size="sm" variant="quiet" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); toastOk('Магазин удалён: ' + x.name); }}>Удалить</Button>
+            </li>
+          ))}
+        </ul>
+        {shops.length < OWN_SHOPS_MAX && (
+          <form className="md-pad md-add" onSubmit={e => { e.preventDefault(); add(); }}>
+            <input type="text" inputMode="url" autoComplete="off" aria-label="Сайт магазина" placeholder="elektrika.by" value={site} onChange={e => setSite(e.target.value)} />
+            <Button type="submit" variant="tonal">Добавить</Button>
+          </form>
+        )}
+      </Card>
+    </>
+  );
+}
+
 function Miss({ on, children }: { on: boolean; children: ReactNode }) {
   return on ? <span className="md-miss">{children}</span> : <>{children}</>;
 }
@@ -279,8 +412,9 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
       if (bad) return { text: 'поверка истекла: ' + bad, warn: true };
       return { text: b.tools.length + ' ' + plural(b.tools.length, ['прибор', 'прибора', 'приборов']) + ', гарантия ' + b.warranty + ' мес.' };
     }
-    if (id === 'prices') return { text: nPrices + ' ' + plural(nPrices, ['позиция', 'позиции', 'позиций']) };
-    if (id === 'tpl') return { text: lib.templates.length + ' ' + plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов']) };
+    if (id === 'defs') return { text: defsSummary(lib.defs) };
+    if (id === 'prices') return { text: nPrices + ' ' + plural(nPrices, ['цена', 'цены', 'цен']) + ', работ ' + Object.keys(lib.labor).length };
+    if (id === 'tpl') return { text: lib.templates.length + ' ' + plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов']) + ', ' + lib.shops.length + ' ' + plural(lib.shops.length, ['магазин', 'магазина', 'магазинов']) };
     return { text: THEME_LABEL[theme] + ', версия ' + APP_VERSION };
   };
   const go = (id: Sec, field?: string) => {
@@ -332,26 +466,9 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
           {cur === 'exec' && <Exec b={b} dispatch={dispatch} />}
           {cur === 'kit' && <Kit b={b} dispatch={dispatch} />}
           {cur === 'meas' && <Meas b={b} dispatch={dispatch} />}
-          {cur === 'prices' && (
-            <Card title={nPrices ? 'Запомнено ' + nPrices + ' ' + plural(nPrices, ['цена', 'цены', 'цен']) : 'Своих цен пока нет'}>
-              <div className="md-pad">
-                <ArmButton variant="ghost" label="Очистить все цены" armedLabel="Точно очистить?" disabled={nPrices === 0} onRun={() => { dispatch({ t: 'clearPrices' }); toastOk('Цены очищены'); }} />
-              </div>
-            </Card>
-          )}
-          {cur === 'tpl' && (
-            <Card title={lib.templates.length ? 'Сохранённые шаблоны' : 'Шаблонов пока нет'}>
-              {lib.templates.length === 0 && <p className="md-pad muted">Сохранить текущий проект как шаблон можно в «Проектах», раздел «Шаблон и примеры».</p>}
-              <ul className="md-list">
-                {lib.templates.map(t => (
-                  <li key={t.id}>
-                    <span className="md-nt"><b>{t.name}</b><small>{t.lines.length} {plural(t.lines.length, ['группа', 'группы', 'групп'])}</small></span>
-                    <ArmButton variant="danger" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'delTpl', id: t.id }); toastOk('Шаблон удалён: ' + t.name); }} />
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+          {cur === 'defs' && <Defs d={lib.defs} dispatch={dispatch} />}
+          {cur === 'prices' && <Prices prices={lib.prices} labor={lib.labor} markup={lib.tiers.markup} dispatch={dispatch} />}
+          {cur === 'tpl' && <TplShops templates={lib.templates} shops={lib.shops} dispatch={dispatch} />}
           {cur === 'app' && (
             <>
               <Card title="Тема оформления" sub="«Авто» следует настройке телефона или компьютера">

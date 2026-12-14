@@ -107,6 +107,49 @@ test('прибор с поверкой и гарантия из «Моих да�
   await expect(work.getByLabel('Измерения выполнил')).toHaveValue('Ковалёв А. С.');
 });
 
+test('настройки новых проектов, цены и наценки задаются в «Моих данных»', async ({ page, isMobile }) => {
+  await done(page);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ampli-lib-v1')) localStorage.setItem('ampli-lib-v1', JSON.stringify({ prices: { 'Автомат C16 1P': 6.7, 'Кабель ВВГнг(А)-LS 3×2,5': 5.4 } }));
+  });
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  const d = await openMyData(page);
+  await d.getByRole('button', { name: /^Новые проекты/ }).click();
+  await d.getByLabel('Защита групп').selectOption({ label: 'Дифавтомат на группу' });
+  await d.getByLabel('Кабель групп').selectOption({ label: 'NYM' });
+  if (isMobile) await d.getByRole('button', { name: 'Все разделы' }).click();
+  await expect(d.getByRole('button', { name: /^Новые проекты/ })).toContainText('дифавтоматы, NYM');
+  await d.getByRole('button', { name: /^Цены и наценки/ }).click();
+  const price = d.getByRole('textbox', { name: 'Цена: Автомат C16 1P' });
+  await expect(price).toHaveValue('6,7');
+  await price.fill('7,2');
+  await price.blur();
+  await d.getByRole('button', { name: 'Удалить цену: Кабель ВВГнг(А)-LS 3×2,5' }).click();
+  await expect(d.getByRole('textbox', { name: /^Цена: Кабель/ })).toHaveCount(0);
+  await d.getByLabel('Установка корпуса щитка').fill('120');
+  await d.getByLabel('«Надёжный»').fill('15');
+  await d.getByRole('button', { name: 'Готово' }).click();
+  const lib = await page.evaluate(() => JSON.parse(localStorage.getItem('ampli-lib-v1') as string));
+  expect(lib.prices).toEqual({ 'Автомат C16 1P': 7.2 });
+  expect(lib.labor.panel).toBe(120);
+  expect(lib.tiers.markup[1]).toBe(15);
+  await page.reload();
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Новый проект');
+  await page.keyboard.press('Enter');
+  const np = page.getByRole('dialog', { name: 'Новый проект' });
+  await np.getByRole('radio', { name: /Вручную/ }).check();
+  await np.getByRole('radio', { name: /Студия/ }).check();
+  await np.getByRole('button', { name: 'Создать проект' }).click();
+  await expect(np).toBeHidden();
+  await expect.poll(() => page.evaluate(() => {
+    const b = JSON.parse(localStorage.getItem('ampli-boot') ?? '{}') as { project?: { name: string; cfg: { prot?: string; grpCable?: string } } };
+    return b.project ? [b.project.name, b.project.cfg.prot, b.project.cfg.grpCable] : [];
+  })).toEqual(['Студия', 'rcbo', 'nym']);
+});
+
 test('старые реквизиты из трёх полей переносятся в новые поля', async ({ page }) => {
   await done(page);
   await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { company: 'ИП Петров Пётр', contacts: '+375 33 765-43-21, petrov@mail.by', signer: '', logo: '' } })));
@@ -129,7 +172,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const d = await openMyData(page);
     const scan = async () => (await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '));
     expect(await scan()).toEqual([]);
-    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Цены в смете', 'Мои шаблоны', 'Тема и версия']) {
+    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Тема и версия']) {
       if (isMobile && name !== 'Исполнитель и реквизиты') await d.getByRole('button', { name: 'Все разделы' }).click();
       await d.getByRole('button', { name: new RegExp('^' + name) }).click();
       await expect(d.getByRole('heading', { name, level: 3 })).toBeFocused();

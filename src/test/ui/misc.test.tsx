@@ -175,10 +175,10 @@ describe('LibSheet', () => {
     expect(d.textContent).toContain('Заполнено 3 из 7');
     click(d, /\|Заполнить: адрес/);
     expect(document.activeElement).toBe(d.querySelector('#mdAddr'));
-    click(d, /\|Цены в смете/);
-    const clear = Array.from(d.querySelectorAll('button')).find(b => b.textContent === 'Очистить все цены') as HTMLButtonElement;
-    expect(clear.disabled).toBe(true);
-    click(d, /\|Мои шаблоны/);
+    click(d, /\|Цены и наценки/);
+    expect(d.textContent).toContain('Своих цен пока нет');
+    expect(Array.from(d.querySelectorAll('button')).some(b => b.textContent === 'Очистить все цены')).toBe(false);
+    click(d, /\|Шаблоны и магазины/);
     expect(d.textContent).toContain('Шаблонов пока нет');
     click(d, 'Все разделы');
     expect(d.querySelector('.md')?.getAttribute('data-open')).toBe('0');
@@ -192,8 +192,12 @@ describe('LibSheet', () => {
     click(pj, 'Сохранить как шаблон');
     click(pj, 'Открыть мои данные');
     const d = dlg('Мои данные');
-    click(d, /\|Мои шаблоны/);
+    click(d, /\|Шаблоны и магазины/);
     expect(d.querySelectorAll('.md-list li').length).toBe(1);
+    const tn = within(d).getByRole('textbox', { name: /^Название шаблона/ });
+    fireEvent.change(tn, { target: { value: 'Моя двушка' } });
+    fireEvent.blur(tn);
+    expect(lib().templates[0].name).toBe('Моя двушка');
     click(d, 'Удалить');
     click(d, 'Точно?');
     expect(lib().templates.length).toBe(0);
@@ -204,11 +208,42 @@ describe('LibSheet', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(pj, 'Открыть мои данные');
-    click(d, /\|Цены в смете/);
-    expect(d.textContent).toContain('Запомнено 1 цена');
+    click(d, /\|Цены и наценки/);
+    expect(d.textContent).toContain('1 позиция');
+    const pr = within(d).getAllByRole('textbox', { name: /^Цена: / })[0];
+    fireEvent.change(pr, { target: { value: '7,5' } });
+    fireEvent.blur(pr);
+    expect(Object.values(lib().prices)).toEqual([7.5]);
+    const w = d.querySelector('#mdWpanel') as HTMLInputElement;
+    fireEvent.change(w, { target: { value: '120' } });
+    fireEvent.blur(w);
+    expect(lib().labor.panel).toBe(120);
+    change(d.querySelector('#mdTier1') as HTMLElement, '15');
+    expect(lib().tiers.markup).toEqual([0, 15, 0]);
     click(d, 'Очистить все цены');
     click(d, 'Точно очистить?');
     expect(lib().prices).toEqual({});
+  });
+
+  it('sets defaults for new projects and keeps own shops', () => {
+    render(<App />);
+    const d = openLib();
+    click(d, /\|Новые проекты/);
+    expect(d.textContent).toContain('как в шаблонах');
+    fireEvent.change(d.querySelector('#mdProt') as HTMLSelectElement, { target: { value: 'rcbo' } });
+    fireEvent.change(d.querySelector('#mdGc') as HTMLSelectElement, { target: { value: 'nym' } });
+    fireEvent.change(d.querySelector('#mdMar') as HTMLSelectElement, { target: { value: '1.25' } });
+    expect(lib().defs).toEqual({ prot: 'rcbo', grpCable: 'nym', margin: 1.25 });
+    expect(d.textContent).toContain('дифавтоматы, NYM, запас 1,25');
+    fireEvent.change(d.querySelector('#mdProt') as HTMLSelectElement, { target: { value: '' } });
+    expect(lib().defs).toEqual({ grpCable: 'nym', margin: 1.25 });
+    click(d, /\|Шаблоны и магазины/);
+    const site = within(d).getByRole('textbox', { name: 'Сайт магазина' });
+    fireEvent.change(site, { target: { value: 'https://elektrika.by/catalog' } });
+    fireEvent.submit(site.closest('form') as HTMLFormElement);
+    expect(lib().shops.map((x: { site: string }) => x.site)).toEqual(['elektrika.by']);
+    click(d, 'Удалить');
+    expect(lib().shops).toEqual([]);
   });
 
   it('keeps instruments with verification dates and defaults for new projects', () => {
