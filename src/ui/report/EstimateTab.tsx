@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import { fmt } from '../../core/format';
@@ -25,6 +26,8 @@ import { Stack } from './charts';
 
 export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void }) {
   const { lib, dispatch: libDispatch } = useLib();
+  const [pick, setPick] = useState(false);
+  const marked = p.opt?.length ?? 0;
   const skip = dropSet(p.deal);
   const book = usePriceBook(p, a);
   const est = estimate(buildSpec(a), book.prices, skip);
@@ -100,7 +103,11 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
         </section>
       )}
       {have.length > 0 && <p className="have-note">Уже стоит у заказчика и в смету не входит: {have.join(', ')}.</p>}
-      <h3 className="sec-t">Спецификация · {est.rows.length}</h3>
+      <div className={'est-opt' + (pick ? ' pick' : '')}>
+      <div className="sec-row">
+        <h3 className="sec-t">Спецификация · {est.rows.length}</h3>
+        <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору клиента: ' + marked : 'Отметить позиции по выбору клиента'}</Button>
+      </div>
       <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>} foot={(
         <tr>
           <td className="c-t" colSpan={3}>Материалы</td>
@@ -121,6 +128,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
       </DataTable>
       {noPrice > 0 && priced > 0 && <p className="muted">Без цены {noPrice} поз., в итог материалов они не вошли.</p>}
       <LaborTable p={p} a={a} dispatch={dispatch} book={book} />
+      </div>
     </RepLayout>
   );
 }
