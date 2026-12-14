@@ -16,6 +16,7 @@ import { Button, Field, IconButton, Meter, Pill, SumCard } from './kit';
 import { SecTitle } from './fields';
 import { useLib } from '../store/LibContext';
 import { docsGaps } from '../core/ready';
+import { toolLabel } from '../core/profile';
 import type { Gap } from '../core/ready';
 import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
 
@@ -73,6 +74,7 @@ export function WorkSheet({
   ];
   const chosen = docs.map(d => d.m).filter(m => pack.includes(m) && (m !== 'wiring' || walls > 0));
   const gaps = empty ? [] : docsGaps(p, a, lib.brand, chosen);
+  const tools = [...new Set(lib.brand.tools.filter(t => t.name.trim()).map(toolLabel))];
   const focusSoon = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
   const goGap = (g: Gap) => {
     if (g.act === 'brand') onBrand?.();
@@ -151,7 +153,7 @@ export function WorkSheet({
         <div className="meta-grid">
           <Field id="pDate" label="Дата замеров"><input id="pDate" type="date" value={proto.date} onChange={e => dispatch({ t: 'proto', field: 'date', value: e.target.value })} /></Field>
           <Field id="pBy" label="Измерения выполнил"><input id="pBy" type="text" maxLength={80} autoComplete="off" value={proto.by} onChange={e => dispatch({ t: 'proto', field: 'by', value: e.target.value })} /></Field>
-          <Field id="pDev" label="Прибор, номер, поверка" wide><input id="pDev" type="text" maxLength={120} autoComplete="off" value={proto.device} onChange={e => dispatch({ t: 'proto', field: 'device', value: e.target.value })} /></Field>
+          <Field id="pDev" label="Прибор, номер, поверка" wide><input id="pDev" type="text" maxLength={120} autoComplete="off" list={tools.length ? 'pDevL' : undefined} value={proto.device} onChange={e => dispatch({ t: 'proto', field: 'device', value: e.target.value })} />{tools.length > 0 && <datalist id="pDevL">{tools.map(t => <option key={t} value={t} />)}</datalist>}</Field>
         </div>
         </details>
       </MeasBoard>

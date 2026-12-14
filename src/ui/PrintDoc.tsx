@@ -84,7 +84,7 @@ function SignBlock({ p }: { p: Project }) {
   return (
     <div className="pd-sign">
       <span>{execSigner(b) || p.author || 'Исполнитель'} ______________________</span>
-      <span>Подпись {img ? <img className="sig-img" src={img} alt="" /> : '______________'}</span>
+      <span>Подпись {img ? <img className="sig-img" src={img} alt="" /> : '______________'}{b.stamp && <img className="stamp-img" src={b.stamp} alt="" />}</span>
     </div>
   );
 }
@@ -266,6 +266,8 @@ function ActLine({ label, value, sub }: { label: string; value?: string; sub?: s
 }
 
 function Signs({ who, p }: { who: [string, string, SignRole?][]; p: Project }) {
+  const { lib } = useLib();
+  const stamp = lib.brand.stamp;
   return (
     <div className="act-sig">
       {who.map(([role, name, r], i) => {
@@ -273,7 +275,7 @@ function Signs({ who, p }: { who: [string, string, SignRole?][]; p: Project }) {
         return (
           <div key={i}>
             <span>{role}</span>
-            <span className="act-sl">{img ? <img className="sig-img" src={img} alt="" /> : '______________'}{name ? ' ' + name : img ? '' : ' / ______________'}</span>
+            <span className="act-sl">{img ? <img className="sig-img" src={img} alt="" /> : '______________'}{r === 'master' && stamp && <img className="stamp-img" src={stamp} alt="" />}{name ? ' ' + name : img ? '' : ' / ______________'}</span>
           </div>
         );
       })}

@@ -1,4 +1,13 @@
+import { isSignImage } from './signs';
+
 export type ExecKind = 'self' | 'ip' | 'org';
+
+export interface Tool {
+  id: string;
+  name: string;
+  serial: string;
+  until: string;
+}
 
 export interface Profile {
   kind: ExecKind;
@@ -14,9 +23,15 @@ export interface Profile {
   bank: string;
   bic: string;
   logo: string;
+  sign: string;
+  stamp: string;
+  tools: Tool[];
+  measBy: string;
+  warranty: number;
+  recheck: number;
 }
 
-export type ProfileField = Exclude<keyof Profile, 'kind' | 'logo'>;
+export type ProfileField = Exclude<keyof Profile, 'kind' | 'logo' | 'sign' | 'stamp' | 'tools' | 'warranty' | 'recheck'>;
 
 export const EXEC_KINDS: ExecKind[] = ['self', 'ip', 'org'];
 
@@ -33,10 +48,15 @@ export const PROFILE_MAX: Record<ProfileField, number> = {
   address: 160,
   iban: 28,
   bank: 120,
-  bic: 11
+  bic: 11,
+  measBy: 80
 };
 
-export const emptyProfile = (): Profile => ({ kind: 'ip', name: '', post: '', company: '', unp: '', phone: '', email: '', msg: '', address: '', iban: '', bank: '', bic: '', logo: '' });
+export const TOOLS_MAX = 10;
+export const WARRANTY_MAX = 120;
+export const RECHECK_YEARS_MAX = 10;
+
+export const emptyProfile = (): Profile => ({ kind: 'ip', name: '', post: '', company: '', unp: '', phone: '', email: '', msg: '', address: '', iban: '', bank: '', bic: '', logo: '', sign: '', stamp: '', tools: [], measBy: '', warranty: 12, recheck: 0 });
 
 const LOOK = 'АВЕКМНОРСТ';
 const LAT = 'ABEKMHOPCT';
@@ -84,6 +104,44 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+const img = (v: unknown): string => (typeof v === 'string' && v.startsWith('data:image/') ? v : '');
+
+const int = (v: unknown, max: number, def: number): number => {
+  const n = Number(v);
+  return v === undefined || v === null || v === '' || !Number.isFinite(n) ? def : Math.min(max, Math.max(0, Math.round(n)));
+};
+
+let seq = 0;
+export const toolId = (): string => 't' + Date.now().toString(36) + (seq++).toString(36);
+
+function normTools(v: unknown): Tool[] {
+  if (!Array.isArray(v)) return [];
+  const out: Tool[] = [];
+  for (const t of v) {
+    if (!t || typeof t !== 'object') continue;
+    const o = t as Record<string, unknown>;
+    const name = str(o.name, 60);
+    if (!name) continue;
+    const until = str(o.until, 10);
+    out.push({ id: str(o.id, 40) || toolId(), name, serial: str(o.serial, 30), until: DAY.test(until) ? until : '' });
+    if (out.length >= TOOLS_MAX) break;
+  }
+  return out;
+}
+
+function normExtra(x: Record<string, unknown>): Pick<Profile, 'sign' | 'stamp' | 'tools' | 'measBy' | 'warranty' | 'recheck'> {
+  return {
+    sign: isSignImage(x.sign) ? x.sign : '',
+    stamp: img(x.stamp),
+    tools: normTools(x.tools),
+    measBy: str(x.measBy, PROFILE_MAX.measBy),
+    warranty: int(x.warranty, WARRANTY_MAX, 12),
+    recheck: int(x.recheck, RECHECK_YEARS_MAX, 0)
+  };
+}
+
 function fromOld(x: Record<string, unknown>): Profile {
   const p = emptyProfile();
   const company = str(x.company, PROFILE_MAX.company);
@@ -118,14 +176,14 @@ export function normProfile(v: unknown): Profile {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return emptyProfile();
   const x = v as Record<string, unknown>;
   const logo = typeof x.logo === 'string' && x.logo.startsWith('data:image/') ? x.logo : '';
-  if (!('kind' in x) && ('signer' in x || 'contacts' in x || 'company' in x)) return { ...fromOld(x), logo };
+  if (!('kind' in x) && ('signer' in x || 'contacts' in x || 'company' in x)) return { ...fromOld(x), logo, ...normExtra(x) };
   const p = emptyProfile();
   if (EXEC_KINDS.includes(x.kind as ExecKind)) p.kind = x.kind as ExecKind;
   for (const k of Object.keys(PROFILE_MAX) as ProfileField[]) p[k] = str(x[k], PROFILE_MAX[k]);
   p.unp = normUnp(p.unp).slice(0, PROFILE_MAX.unp);
   p.iban = normIban(p.iban).slice(0, PROFILE_MAX.iban);
   p.logo = logo;
-  return p;
+  return { ...p, ...normExtra(x) };
 }
 
 export function profileValue(f: ProfileField, v: string): string {
@@ -166,7 +224,7 @@ export function execInPerson(p: Profile): string {
   return who ? ' (' + who + ')' : '';
 }
 
-export type StepId = 'who' | 'unp' | 'contacts' | 'address' | 'logo';
+export type StepId = 'who' | 'unp' | 'contacts' | 'address' | 'logo' | 'sign' | 'tool';
 
 export interface Step {
   id: StepId;
@@ -180,7 +238,9 @@ export function profileSteps(p: Profile): Step[] {
   out.push(
     { id: 'contacts', label: 'Телефон или почта', done: !!(p.phone.trim() || p.email.trim()) },
     { id: 'address', label: 'Адрес', done: !!p.address.trim() },
-    { id: 'logo', label: 'Логотип', done: !!p.logo }
+    { id: 'logo', label: 'Логотип', done: !!p.logo },
+    { id: 'sign', label: 'Подпись', done: !!p.sign },
+    { id: 'tool', label: 'Прибор для замеров', done: p.tools.length > 0 }
   );
   return out;
 }
@@ -203,4 +263,41 @@ export function profileDocs(p: Profile): DocReady[] {
     { id: 'acts', label: 'Акты, протокол, заключение', missing: [...title, ...unp, ...addr] },
     { id: 'a3', label: 'Штамп схемы А3', missing: title }
   ];
+}
+
+const ru = (iso: string): string => (DAY.test(iso) ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '');
+
+export function toolLabel(t: Tool): string {
+  const tail = [t.serial ? '№ ' + t.serial : '', t.until ? 'поверка до ' + ru(t.until) : ''].filter(Boolean);
+  const room = 80 - tail.join(', ').length - (tail.length ? 2 : 0);
+  return [t.name.slice(0, Math.max(10, room)), ...tail].join(', ').slice(0, 80);
+}
+
+export type ToolState = 'none' | 'ok' | 'soon' | 'expired';
+
+export const TOOL_SOON_DAYS = 30;
+
+export function toolState(t: Tool, today: string): ToolState {
+  if (!t.until) return 'none';
+  if (today > t.until) return 'expired';
+  const left = (Date.parse(t.until) - Date.parse(today)) / 86400000;
+  return left <= TOOL_SOON_DAYS ? 'soon' : 'ok';
+}
+
+export const toolOf = (tools: Tool[], device: string): Tool | undefined => tools.find(t => toolLabel(t) === device.trim());
+
+export interface NewDefaults {
+  author: string;
+  acts: { start: string; end: string; warranty: number; recheck?: number };
+  proto: { date: string; device: string; by: string };
+}
+
+export function newProjectDefaults(p: Profile, today: string): NewDefaults {
+  const author = execShort(p.name);
+  const tool = p.tools.find(t => toolState(t, today) !== 'expired');
+  return {
+    author,
+    acts: { start: '', end: '', warranty: p.warranty, ...(p.recheck ? { recheck: p.recheck } : {}) },
+    proto: { date: '', device: tool ? toolLabel(tool) : '', by: p.measBy.trim() || author }
+  };
 }

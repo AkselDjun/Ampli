@@ -51,6 +51,13 @@ img.md-av{background:var(--paper);border:1px solid var(--line)}
 .md-logo-box{display:grid;place-items:center;width:120px;height:72px;border:1px dashed var(--line-strong);border-radius:var(--r-m);background:var(--print-paper);color:var(--print-ink-4);font-size:var(--t-xs)}
 .md-logo-box img{max-width:104px;max-height:60px;object-fit:contain}
 .md-logo-a{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.md-sign-box{width:200px}
+.md-tools .md-tool{display:grid;align-items:stretch;gap:var(--s-2-5);padding:var(--s-3) var(--s-4)}
+.md-tool-f{display:grid;gap:var(--s-2)}
+.md-tool-f label{display:grid;gap:var(--s-1);color:var(--ink-2);font-size:var(--t-xs)}
+.md-tool-a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
+.md-sig{display:flex;align-items:flex-end;gap:var(--s-1)}
+.md-sig img{max-height:28px;max-width:84px;object-fit:contain}
 .md-prev{display:grid;gap:var(--s-3);align-content:start;padding:var(--pad);min-width:0}
 .md-prev h4{margin:0;font-size:var(--t-base)}
 .md-prev-s{margin:calc(var(--s-2) * -1) 0 0;color:var(--ink-2);font-size:var(--t-xs)}
@@ -74,6 +81,7 @@ img.md-av{background:var(--paper);border:1px solid var(--line)}
 .md-docs .warn{color:var(--warn)}
 @media (--above-tablet){
   .md-row{grid-template-columns:200px minmax(0,1fr);align-items:center;gap:var(--s-4)}
+  .md-tool-f{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(168px,1fr)}
 }
 @media (--desktop){
   .md{grid-template-columns:300px minmax(0,1fr);min-height:100%}

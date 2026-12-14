@@ -12,6 +12,7 @@ import { APPROVE_PREFIX, packApproval } from '../../core/links';
 import type { EstimateShare } from '../../core/links';
 import type { Project } from '../../core/types';
 import { KEY } from '../../store/storage';
+import { LIB_KEY } from '../../store/lib';
 import { click, dlg, isOpen, toastText, wide } from './util';
 import { stored } from '../stored';
 
@@ -125,6 +126,21 @@ describe('documents tab', () => {
     expect(tape.textContent).toMatch(/Скачать PNG · \d+ файл/);
     fireEvent.click(within(tape).getByRole('radio', { name: 'По аппаратам' }));
     expect(tape.textContent).toMatch(/Скачать PNG · \d+ файл/);
+  });
+
+  it('puts the signature from My data and offers my instruments for the protocol', () => {
+    wide(true);
+    seed(mine());
+    localStorage.setItem(LIB_KEY, JSON.stringify({ brand: { name: 'Петров Пётр', sign: 'data:image/png;base64,QUJD', tools: [{ id: 't1', name: 'MI 3125 BT', serial: '123', until: '2099-01-01' }] } }));
+    render(<App />);
+    const d = openDocs();
+    const signs = d.querySelector('.signs-box') as HTMLElement;
+    fireEvent.click(within(signs).getByRole('button', { name: 'Моя подпись' }));
+    expect(stored().list[0].signs?.master).toBe('data:image/png;base64,QUJD');
+    expect(within(signs).queryByRole('button', { name: 'Моя подпись' })).toBeNull();
+    fireEvent.click(within(d).getByRole('tab', { name: /^Замеры/, hidden: true }));
+    const opts = Array.from(d.querySelectorAll('#pDevL option')).map(o => o.getAttribute('value'));
+    expect(opts).toEqual(['MI 3125 BT, № 123, поверка до 01.01.2099']);
   });
 
   it('computes the periodic check date from the end of works', () => {

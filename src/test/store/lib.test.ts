@@ -101,6 +101,27 @@ describe('libReducer', () => {
     l = libReducer(l, { t: 'logo', value: 'data:image/png;base64,A' });
     expect(l.brand).toEqual({ ...emptyProfile(), kind: 'org', company: 'ООО', phone: 'tel', name: 'Иванов ', logo: 'data:image/png;base64,A' });
   });
+  it('keeps the signature, stamp, instruments and defaults of my data', () => {
+    const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+    let l = libReducer(base, { t: 'brandImg', field: 'sign', value: PNG });
+    l = libReducer(l, { t: 'brandImg', field: 'stamp', value: 'data:image/png;base64,S' });
+    expect(libReducer(l, { t: 'brandImg', field: 'sign', value: 'data:image/svg+xml,x' })).toBe(l);
+    expect(libReducer(l, { t: 'brandImg', field: 'stamp', value: 'http://x' })).toBe(l);
+    expect([l.brand.sign, l.brand.stamp]).toEqual([PNG, 'data:image/png;base64,S']);
+    l = libReducer(l, { t: 'brandNum', field: 'warranty', value: '500' });
+    l = libReducer(l, { t: 'brandNum', field: 'recheck', value: '3' });
+    expect([l.brand.warranty, l.brand.recheck]).toEqual([120, 3]);
+    expect(libReducer(l, { t: 'brandNum', field: 'recheck', value: 'x' }).brand.recheck).toBe(0);
+    l = libReducer(l, { t: 'toolAdd', name: 'MI 3125' });
+    const id = l.brand.tools[0].id;
+    l = libReducer(l, { t: 'toolSet', id, field: 'until', value: '2027-03-14' });
+    l = libReducer(l, { t: 'toolSet', id, field: 'serial', value: 'z'.repeat(40) });
+    expect(l.brand.tools[0]).toMatchObject({ name: 'MI 3125', serial: 'z'.repeat(30), until: '2027-03-14' });
+    for (let i = 0; i < 12; i++) l = libReducer(l, { t: 'toolAdd' });
+    expect(l.brand.tools).toHaveLength(10);
+    l = libReducer(l, { t: 'toolDel', id });
+    expect(l.brand.tools.find(t => t.id === id)).toBeUndefined();
+  });
   it('ignores unknown actions', () => {
     expect(libReducer(base, { t: 'nope' } as never)).toBe(base);
   });
