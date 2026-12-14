@@ -31,6 +31,10 @@ import { stamp } from '../core/version';
 import { AssemblyView } from './AssemblyView';
 import { usePriceBook } from './priceBook';
 import { execContacts, execInPerson, execReqs, execSigner, execTitle } from '../core/profile';
+import type { Signs as SignSet } from '../core/signs';
+import { extraSum, extrasOf, extrasTotal } from '../core/changes';
+import type { Extra } from '../core/changes';
+import { NO_ZONE, WALK_CHECKS, walkPoints, walkStats } from '../core/walk';
 
 function ProtoTable({ a }: { a: Calc }) {
   const rows = protocolRows(a);
@@ -253,6 +257,8 @@ export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?
   if (mode === 'old') return <div className="printdoc act" aria-hidden="true"><OldDoc p={p} a={a} /></div>;
   if (mode === 'assembly') return <div className="printdoc" aria-hidden="true"><BrandHead /><AssemblyDoc p={p} a={a} /></div>;
   if (mode === 'accept') return <div className="printdoc act" aria-hidden="true"><AcceptDoc p={p} a={a} /></div>;
+  if (mode === 'order') return <div className="printdoc act" aria-hidden="true"><OrderDoc p={p} /></div>;
+  if (mode === 'walk') return <div className="printdoc act" aria-hidden="true"><WalkDoc p={p} /></div>;
   return <ReportDoc p={p} a={a} />;
 }
 
@@ -265,13 +271,14 @@ function ActLine({ label, value, sub }: { label: string; value?: string; sub?: s
   );
 }
 
-function Signs({ who, p }: { who: [string, string, SignRole?][]; p: Project }) {
+function Signs({ who, p, signs }: { who: [string, string, SignRole?][]; p: Project; signs?: SignSet }) {
   const { lib } = useLib();
   const stamp = lib.brand.stamp;
+  const set = signs ?? p.signs;
   return (
     <div className="act-sig">
       {who.map(([role, name, r], i) => {
-        const img = r ? p.signs?.[r] : undefined;
+        const img = r ? set?.[r] : undefined;
         return (
           <div key={i}>
             <span>{role}</span>
@@ -390,9 +397,11 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
   const le = laborEstimate(a, p.work, book.labor, skip);
   const works = le.rows.filter(r => r.qty > 0);
   const est = estimate(buildSpec(a), book.prices, skip);
-  const priced = le.priced;
+  const extras = extrasOf(p).filter(e => e.name.trim() && e.qty > 0);
+  const priced = le.priced || extras.some(e => e.price !== null);
+  const workSum = le.total + extrasTotal(extras);
   const mats = Object.keys(book.prices).length > 0 ? est.total : 0;
-  const total = grandTotal(mats, le.total);
+  const total = grandTotal(mats, workSum);
   return (
     <>
       <BrandHead />
@@ -417,20 +426,131 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
               {priced && <td className="r">{r.sum === null ? '—' : fmt(r.sum, 2)}</td>}
             </tr>
           ))}
+          {extras.map((e, i) => (
+            <tr key={e.id}>
+              <td>{works.length + i + 1}</td>
+              <td>{e.name}</td>
+              <td>{e.unit}</td>
+              <td className="r">{fmt(e.qty, e.qty % 1 ? 1 : 0)}</td>
+              {priced && <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>}
+              {priced && <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>}
+            </tr>
+          ))}
         </tbody>
         {priced && (
           <tfoot>
-            <tr><td colSpan={5}>Работы</td><td className="r">{fmt(le.total, 2)}</td></tr>
+            <tr><td colSpan={5}>Работы</td><td className="r">{fmt(workSum, 2)}</td></tr>
             {mats > 0 && <tr><td colSpan={5}>Материалы по спецификации</td><td className="r">{fmt(mats, 2)}</td></tr>}
             {mats > 0 && <tr><td colSpan={5}>Итого</td><td className="r">{fmt(total, 2)}</td></tr>}
           </tfoot>
         )}
       </table>
-      <p>Работы выполнены в полном объёме{priced ? ' на сумму ' + fmt(mats > 0 ? total : le.total, 2) + ' BYN' : ''}. Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
+      <p>Работы выполнены в полном объёме{priced ? ' на сумму ' + fmt(mats > 0 ? total : workSum, 2) + ' BYN' : ''}. Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
       {x.warranty > 0 && <p>Гарантийный срок на выполненные работы: {warrantyText(x.warranty)} с даты подписания акта. Гарантия не распространяется на повреждения, вызванные вмешательством третьих лиц и нарушением правил эксплуатации.</p>}
       <p>Заказчику переданы: однолинейная схема щитка, протокол замеров, паспорт щитка с назначением автоматов.</p>
       {execReqs(b).length > 0 && <p>Реквизиты исполнителя: {execReqs(b).join('; ')}.</p>}
       <Signs p={p} who={[['Работы сдал, исполнитель', execSigner(b) || p.author, 'master'], ['Работы принял, заказчик', p.client, 'client']]} />
+    </>
+  );
+}
+
+function ExtraTable({ list }: { list: Extra[] }) {
+  return (
+    <table>
+      <thead><tr><th>№</th><th>Работа</th><th>Ед. изм.</th><th className="r">Количество</th><th className="r">Цена, BYN</th><th className="r">Сумма, BYN</th></tr></thead>
+      <tbody>
+        {list.map((e, i) => (
+          <tr key={e.id}>
+            <td>{i + 1}</td>
+            <td>{e.name || '—'}</td>
+            <td>{e.unit}</td>
+            <td className="r">{fmt(e.qty, e.qty % 1 ? 1 : 0)}</td>
+            <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>
+            <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const signed = (v: number): string => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 2);
+
+function OrderDoc({ p }: { p: Project }) {
+  const { lib } = useLib();
+  const b = lib.brand;
+  const list = p.orders ?? [];
+  if (!list.length) return <p>Изменения к смете ещё не записаны.</p>;
+  return (
+    <>
+      {list.map(o => (
+        <section key={o.n} className="pd-page">
+          <BrandHead />
+          <h1 className="act-h">Изменения к смете № {o.n}</h1>
+          <div className="act-top"><span>{p.address || p.name || '—'}</span><span>{dfmt(o.at)}</span></div>
+          <p>
+            Исполнитель {execTitle(b) || p.author || '________________'}{execInPerson(b)} и заказчик {p.client || '________________'} согласовали изменения работ по монтажу электропроводки{p.address ? ' по адресу: ' + p.address : ''} после отправки сметы.
+          </p>
+          <h2>Что изменилось в группах</h2>
+          {o.lines.length ? <ul>{o.lines.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p>Группы не менялись.</p>}
+          <h2>Дополнительные работы</h2>
+          {o.extras.length ? <ExtraTable list={o.extras} /> : <p>Дополнительных работ нет.</p>}
+          <table className="pd-sum">
+            <tbody>
+              <tr><td>Сумма по смете до изменений</td><td className="r">{o.base === null ? 'не записана' : fmt(o.base, 2) + ' BYN'}</td></tr>
+              <tr><td>Сумма с изменениями</td><td className="r">{fmt(o.total, 2)} BYN</td></tr>
+              {o.base !== null && <tr><td>Разница</td><td className="r">{signed(o.total - o.base)} BYN</td></tr>}
+            </tbody>
+          </table>
+          <p>Остальные условия сметы не меняются. Изменения выполняются после подписания этого документа обеими сторонами.</p>
+          <Signs p={p} signs={o.signs} who={[['Исполнитель', execSigner(b) || p.author, 'master'], ['Заказчик', p.client, 'client']]} />
+        </section>
+      ))}
+    </>
+  );
+}
+
+function WalkDoc({ p }: { p: Project }) {
+  const { lib } = useLib();
+  const b = lib.brand;
+  const items = walkPoints(p.lines);
+  const w = p.walk;
+  const st = walkStats(w, items);
+  const zones = [...new Set(items.map(i => i.zone))];
+  const now = useNow();
+  return (
+    <>
+      <BrandHead />
+      <h1 className="act-h">Акт чернового обхода</h1>
+      <p className="act-c">места точек и проверка проводки до штукатурки</p>
+      <div className="act-top"><span>{p.address || p.name || '—'}</span><span>{dfmt(now)}</span></div>
+      <p>Исполнитель {execTitle(b) || p.author || '________________'}{execInPerson(b)} и заказчик {p.client || '________________'} обошли объект после черновой прокладки кабеля и до штукатурки. Проверено точек: {st.done} из {st.total}, перенести: {st.move}, добавить: {st.adds}.</p>
+      <table>
+        <thead><tr><th>Помещение</th><th>Точка</th><th className="r">Шт</th><th>Решение</th></tr></thead>
+        <tbody>
+          {zones.flatMap(z => items.filter(i => i.zone === z).map(i => {
+            const m = w?.pts?.[i.key];
+            return (
+              <tr key={i.key}>
+                <td>{z === NO_ZONE ? '—' : z}</td>
+                <td>{i.name}</td>
+                <td className="r">{i.n}</td>
+                <td>{!m ? 'не проверено' : m.s === 'ok' ? 'на месте' : 'перенести' + (m.note ? ': ' + m.note : '')}</td>
+              </tr>
+            );
+          }))}
+        </tbody>
+      </table>
+      {(w?.adds?.length ?? 0) > 0 && (
+        <>
+          <h2>Добавить точки</h2>
+          <ol>{w?.adds?.map((t, i) => <li key={i}>{t}</li>)}</ol>
+        </>
+      )}
+      <h2>Перед штукатуркой</h2>
+      <ul>{WALK_CHECKS.map(c => <li key={c.key}>{c.label}: {w?.checks?.[c.key] ? 'да' : 'нет'}</li>)}</ul>
+      <p>Переносы и новые точки выполняются по согласованию сторон и оформляются изменениями к смете.</p>
+      <Signs p={p} signs={w?.signs} who={[['Исполнитель', execSigner(b) || p.author, 'master'], ['Заказчик', p.client, 'client']]} />
     </>
   );
 }
@@ -539,6 +659,8 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const priced = Object.keys(book.prices).length > 0;
   const le = laborEstimate(a, p.work, book.labor, skip);
   const works = le.rows.filter(r => r.qty > 0 && r.price !== null);
+  const extras = extrasOf(p).filter(e => e.name.trim() && e.qty > 0 && e.price !== null);
+  const workSum = le.total + extrasTotal(extras);
   const now = dfmt(useNow());
   return (
     <div className="printdoc" aria-hidden="true">
@@ -639,7 +761,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
         )}
       </table>
       {priced && est.missing > 0 && <p className="pd-note">Для {est.missing} поз. не задана цена или количество, они не входят в итог.</p>}
-      {le.priced && (
+      {(le.priced || extras.length > 0) && (
         <>
           <h2>Работы</h2>
           <table>
@@ -655,10 +777,18 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
                   <td className="r">{fmt(r.sum as number, 2)}</td>
                 </tr>
               ))}
+              {extras.map(e => (
+                <tr key={e.id}>
+                  <td>{e.name}</td>
+                  <td className="r">{fmt(e.qty, e.qty % 1 ? 1 : 0) + ' ' + e.unit}</td>
+                  <td className="r">{fmt(e.price as number, 2)}</td>
+                  <td className="r">{fmt(extraSum(e), 2)}</td>
+                </tr>
+              ))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={3}>Работы</td><td className="r">{fmt(le.total, 2)}</td></tr>
-              <tr><td colSpan={3}>Итого: работы и материалы</td><td className="r">{fmt(grandTotal(est.total, le.total), 2)}</td></tr>
+              <tr><td colSpan={3}>Работы</td><td className="r">{fmt(workSum, 2)}</td></tr>
+              <tr><td colSpan={3}>Итого: работы и материалы</td><td className="r">{fmt(grandTotal(est.total, workSum), 2)}</td></tr>
             </tfoot>
           </table>
         </>

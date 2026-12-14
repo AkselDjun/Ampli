@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import type { Project } from '../core/types';
+import type { Action } from '../store/reducer';
+import type { PrintMode } from './WorkSheet';
+import { NO_ZONE, WALK_ADD_MAX, WALK_CHECKS, walkExtras, walkPoints, walkStats } from '../core/walk';
+import { plural } from '../core/format';
+import { Button, IconButton, Meter, Pill, SumCard } from './kit';
+import { IconPrint, IconTrash } from './Icons';
+import { SignPad } from './SignPad';
+import { Tip } from './common';
+import { toastOk } from './toast';
+import '../styles/client.css';
+
+function NoteInput({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return <input className="walk-note" type="text" maxLength={200} aria-label={label} placeholder="Куда перенести" value={text ?? value} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== null && text !== value) onCommit(text); setText(null); }} />;
+}
+
+export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Action) => void; onPrint: (m: PrintMode) => void }) {
+  const [add, setAdd] = useState('');
+  const [pad, setPad] = useState(false);
+  const items = walkPoints(p.lines);
+  const w = p.walk;
+  const st = walkStats(w, items);
+  const zones = [...new Set(items.map(i => i.zone))];
+  const toFix = st.move + st.adds;
+  const all = st.total > 0 && st.done === st.total;
+  const addPoint = () => {
+    const t = add.trim();
+    if (!t) return;
+    dispatch({ t: 'walkAdd', text: t });
+    setAdd('');
+  };
+  const toExtras = () => {
+    const list = walkExtras(w, items);
+    dispatch({ t: 'extraAdd', items: list });
+    toastOk('В изменения к смете добавлено: ' + list.length + ' ' + plural(list.length, ['работа', 'работы', 'работ']) + '. Цены впишите в «Отчёт → Смета»');
+  };
+  if (!items.length) return <p className="muted wk-walk-empty">Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</p>;
+  return (
+    <div className="wk-grid">
+      <SumCard tag="aside" title="Черновой обход" pill={<Pill tone={all ? 'ok' : 'none'}>{all ? 'Все точки проверены' : 'Осталось ' + (st.total - st.done)}</Pill>}>
+        <p className="wk-big"><b>{st.done}</b> из {st.total}</p>
+        <Meter done={st.done} total={st.total} tone={all ? 'ok' : undefined} label={'Проверено точек ' + st.done + ' из ' + st.total} />
+        <p className="wk-next">{toFix ? <>Перенести: <b>{st.move}</b>, добавить: <b>{st.adds}</b></> : 'Пройдите помещения с заказчиком до штукатурки и отметьте каждую точку.'}</p>
+        <ul className="ck walk-ck" aria-label="Перед штукатуркой">
+          {WALK_CHECKS.map(c => (
+            <li key={c.key} className={w?.checks?.[c.key] ? 'on' : undefined}>
+              <label>
+                <input type="checkbox" checked={!!w?.checks?.[c.key]} onChange={e => dispatch({ t: 'walkCheck', key: c.key, on: e.target.checked })} />
+                <span className="ck-t"><b>{c.label}</b><small>{c.hint}</small></span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <div className="walk-acts">
+          <Button size="sm" variant="tonal" disabled={!toFix} onClick={toExtras}>Перенести в доп. работы{toFix ? ' · ' + toFix : ''}</Button>
+          <Button size="sm" variant={w?.signs?.client ? 'quiet' : 'tonal'} onClick={() => setPad(true)}>{w?.signs?.client ? 'Подписать заново' : 'Подпись заказчика'}</Button>
+          <IconButton label="Печать акта обхода" tip="Печать акта" onClick={() => onPrint('walk')}><IconPrint /></IconButton>
+        </div>
+      </SumCard>
+      <div className="wk-ck">
+        {zones.map(z => {
+          const list = items.filter(i => i.zone === z);
+          const done = list.filter(i => w?.pts?.[i.key]).length;
+          return (
+            <section key={z} className="box wk-sec" aria-label={z}>
+              <div className="wk-sec-h">
+                <h3>{z === NO_ZONE ? 'Без помещения' : z}</h3>
+                <span className={'pill ' + (done === list.length ? 'ok' : 'none')}>{done}/{list.length}</span>
+              </div>
+              <ul className="walk-list">
+                {list.map(i => {
+                  const m = w?.pts?.[i.key];
+                  return (
+                    <li key={i.key} className={m ? 'walk-' + m.s : undefined}>
+                      <span className="walk-t">{i.name}{i.n > 1 && <small> × {i.n}</small>}</span>
+                      <span className="walk-b" role="group" aria-label={'Решение: ' + i.name}>
+                        <button type="button" className="opt-chip" aria-pressed={m?.s === 'ok'} onClick={() => dispatch({ t: 'walkPoint', key: i.key, s: m?.s === 'ok' ? null : 'ok' })}>На месте</button>
+                        <button type="button" className="opt-chip" aria-pressed={m?.s === 'move'} onClick={() => dispatch({ t: 'walkPoint', key: i.key, s: m?.s === 'move' ? null : 'move' })}>Перенести</button>
+                      </span>
+                      {m?.s === 'move' && <NoteInput label={'Куда перенести: ' + i.name} value={m.note ?? ''} onCommit={v => dispatch({ t: 'walkPoint', key: i.key, s: 'move', note: v })} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+        <section className="box wk-sec" aria-labelledby="walk-add-h">
+          <div className="wk-sec-h">
+            <h3 id="walk-add-h">Добавить точки<Tip label="О новых точках">Точки, которых нет в проекте: розетка у дивана, ещё один светильник. Их можно перенести в доп. работы, а в проект добавить приборами в группах.</Tip></h3>
+            <span className="pill none">{st.adds}</span>
+          </div>
+          {(w?.adds?.length ?? 0) > 0 && (
+            <ul className="walk-adds">
+              {w?.adds?.map((t, i) => (
+                <li key={i}><span>{t}</span><IconButton label={'Удалить: ' + t} onClick={() => dispatch({ t: 'walkAddDel', i })}><IconTrash /></IconButton></li>
+              ))}
+            </ul>
+          )}
+          <form className="walk-new" onSubmit={e => { e.preventDefault(); addPoint(); }}>
+            <input type="text" maxLength={120} aria-label="Новая точка" placeholder="Например, розетка у дивана" value={add} onChange={e => setAdd(e.target.value)} disabled={st.adds >= WALK_ADD_MAX} />
+            <Button size="sm" type="submit" disabled={!add.trim() || st.adds >= WALK_ADD_MAX}>Добавить</Button>
+          </form>
+        </section>
+      </div>
+      {pad && <SignPad role="client" open onClose={() => setPad(false)} onSave={img => { dispatch({ t: 'walkSign', role: 'client', img }); setPad(false); toastOk('Заказчик подписал акт обхода'); }} />}
+    </div>
+  );
+}

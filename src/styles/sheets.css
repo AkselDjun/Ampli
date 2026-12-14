@@ -169,6 +169,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .labor tr.idle td{color:var(--ink-2)}
 .lb-q{display:inline-flex;align-items:center;gap:var(--s-1-5);justify-content:flex-end}
 .lb-u{font-size:var(--t-xs);color:var(--ink-2);min-width:36px;text-align:left}
+.lb-walls{max-width:320px;margin-bottom:var(--s-2)}
 .est-view h1{font-size:var(--t-2xl);margin:var(--s-1) 0 var(--s-1);letter-spacing:-0.01em}
 .est-view h2{font-size:var(--t-l);margin:var(--s-6) 0 var(--s-2)}
 .ev-brand{display:flex;flex-direction:column;gap:var(--s-0-5);margin:0 0 var(--s-3);font-size:var(--t-sm);color:var(--ink-2)}

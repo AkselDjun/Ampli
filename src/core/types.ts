@@ -1,3 +1,6 @@
+import type { Walls } from './walls';
+import type { Extra, Order } from './changes';
+import type { Walk } from './walk';
 import type { WorkQty } from './labor';
 import type { Weak, WeakCalc } from './weak';
 import type { FloorRoom } from './floor';
@@ -166,6 +169,7 @@ export interface Cfg {
   uzoSet?: Record<string, UzoSet>;
   haveBox?: string;
   haveIn?: string;
+  walls?: string;
 }
 
 export type Region = 'minsk' | 'center' | 'town' | 'village';
@@ -202,6 +206,9 @@ export interface Project {
   deal?: Deal;
   signs?: Signs;
   market?: Market;
+  extras?: Extra[];
+  orders?: Order[];
+  walk?: Walk;
 }
 
 export interface Content {
@@ -238,6 +245,7 @@ export interface CfgN {
   uzoSet?: Record<string, UzoSet>;
   haveBox: boolean;
   haveIn: boolean;
+  walls: Walls;
 }
 
 export interface LineResult {

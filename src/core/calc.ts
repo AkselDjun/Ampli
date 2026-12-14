@@ -1,7 +1,8 @@
 import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, Uzo, UzoSet } from './types';
 import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
-import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
+import { isWalls } from './walls';
+import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
@@ -37,7 +38,8 @@ export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
     sn2: at >= SN_CH2_AT,
     uzoSet: normUzoSet(c.uzoSet) ?? {},
     haveBox: c.haveBox === 'on',
-    haveIn: c.haveIn === 'on'
+    haveIn: c.haveIn === 'on',
+    walls: isWalls(c.walls) ? c.walls : 'brick'
   };
 }
 
@@ -157,6 +159,8 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     r.In = STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
     if (r.In && c.margin > 1) r.tips.push('Запас по автомату ×' + fs(c.margin) + ' не помещается в ряд до ' + STD[STD.length - 1] + ' А: автомат ' + curve + r.In + ' подобран по току группы без запаса. Разделите нагрузку, если запас нужен.');
   }
+  const inrush = live.filter(a => INRUSH_RX.test(a.name));
+  if (curve === 'B' && inrush.length) r.tips.push('Пусковой ток ' + inrush.map(a => '«' + a.name.trim() + '»').join(', ') + ' в 5–7 раз больше рабочего и может отключить автомат с кривой B при пуске: возьмите кривую C (ГОСТ IEC 60898-1: B отключает мгновенно от 3–5 In, C от 5–10 In).');
   if (!r.In) {
     r.status = 'bad';
     r.notes.push('Ток линии больше 63 А. Разделите нагрузку на несколько групп.');

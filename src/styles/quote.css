@@ -1,0 +1,15 @@
+@import './media.css';
+.sheet[data-kind=dialog] .sheet-panel:has(.qt){width:min(600px,100%)}
+.qt{display:grid;gap:var(--s-4)}
+.qt-lead{margin:0;font-size:var(--t-sm)}
+.qt-dem{display:flex;align-items:center;gap:var(--s-2);min-height:var(--field-h);align-self:end;cursor:pointer}
+.qt-res{display:grid;gap:var(--s-2);padding:var(--s-4)}
+.qt-h{margin:0;font-size:var(--t-sm);font-weight:500;color:var(--ink-2)}
+.qt-sum{margin:0;font:600 var(--t-3xl)/1.15 var(--font-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.qt-note{margin:0;font-size:var(--t-xs)}
+@media (--phone){
+  .qt-sum{font-size:var(--t-2xl)}
+}
+@media (--touch){
+  .qt-dem{min-height:var(--tap)}
+}

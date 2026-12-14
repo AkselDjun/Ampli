@@ -272,6 +272,11 @@ export function Editor({
                     toastOk('Отмечено как мокрое');
                     return;
                   }
+                  if (fix.act.k === 'curve') {
+                    dispatch({ t: 'lineDev', id: l.id, field: 'curve', value: fix.act.curve });
+                    toastOk('Кривая ' + fix.act.curve + ' поставлена');
+                    return;
+                  }
                   if (fix.act.k === 'len') dispatch({ t: 'lineField', id: l.id, field: 'len', value: fix.act.len });
                   else dispatch({ t: 'splitLine', id: l.id, mode: fix.act.k });
                   toastOk('Исправлено');

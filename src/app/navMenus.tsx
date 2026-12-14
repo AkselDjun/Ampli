@@ -2,7 +2,7 @@ import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import type { Project } from '../core/types';
 import { STAGES, stageOf } from '../core/stage';
-import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconNet, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
+import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconMeter, IconNet, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
 import type { MenuGroup } from '../ui/MenuButton';
 import type { NavActions } from './types';
 import { FRESH_HINT } from './useTour';
@@ -53,6 +53,7 @@ export const toolsMenu = (go: NavActions): MenuGroup[] => [
     items: [
       { id: 'floor', label: 'Тёплый пол', hint: 'Мат, кабель, терморегулятор', icon: <IconHeat />, run: go.floor },
       { id: 'weak', label: 'Слаботочка', hint: 'Интернет, ТВ, камеры, домофон', icon: <IconLan />, run: go.weak },
+      { id: 'quote', label: 'Прикинуть цену', hint: 'Вилка цены по площади до проекта', icon: <IconMeter />, run: go.quote },
       { id: 'calcs', label: 'Калькуляторы по нормам', hint: 'Сечение, потеря напряжения, петля, утечка. Откроются в новой вкладке', icon: <IconGrid />, run: () => { window.open('./calc/', '_blank', 'noopener'); } }
     ]
   },

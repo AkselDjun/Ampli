@@ -1,8 +1,11 @@
+import { useId } from 'react';
 import type { Calc, Project } from '../core/types';
-import { fmt } from '../core/format';
-import { buildSpec, estimate } from '../core/spec';
-import { grandTotal, laborEstimate } from '../core/labor';
-import type { LaborEstimate } from '../core/labor';
+import { fmt, fs } from '../core/format';
+import { WALLS, laborEstimate } from '../core/labor';
+import { projectTotals } from '../core/totals';
+import type { ProjectTotals } from '../core/totals';
+import { isWalls, wallOf } from '../core/walls';
+import { FieldLabel } from './fields';
 import type { Action } from '../store/reducer';
 import { useLib } from '../store/LibContext';
 import { Err, Tip, errAttrs } from './common';
@@ -27,15 +30,22 @@ export function OptMark({ name, p, dispatch }: { name: string; p: Project; dispa
 export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: PriceBook }) {
   const { lib, dispatch: libDispatch } = useLib();
   const le = laborEstimate(a, p.work, book.labor, dropSet(p.deal));
+  const wid = useId();
   return (
     <>
       <div className="sec-row">
         <h3 className="sec-t">Работы<Tip>Количество подставляется из проекта, его можно изменить. Ваши расценки сохраняются на этом устройстве и подставляются во все проекты.</Tip></h3>
       </div>
+      <div className="f lb-walls">
+        <FieldLabel id={wid} label="Стены" tipLabel="О стенах" tip={'Расценки штробы, распаечных коробок, розеток и выключателей указаны для кирпича и умножаются на коэффициент стен: ' + WALLS.map(w => w.name.toLowerCase() + ' ×' + fs(w.k)).join(', ') + '. Коэффициенты приняты по практике.'} />
+        <select aria-labelledby={wid} value={a.c.walls} onChange={e => { if (isWalls(e.target.value)) dispatch({ t: 'cfg', field: 'walls', value: e.target.value }); }}>
+          {WALLS.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </select>
+      </div>
       <DataTable label="Работы" className="labor" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>}>
         {le.rows.filter(r => r.manual || (r.def.key === 'floor' ? !!a.floor : r.def.key === 'weak' || r.def.key === 'weakCable' ? !!a.weak : true)).map(r => (
           <tr key={r.def.key} className={r.qty > 0 ? '' : 'idle'}>
-            <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}</small>{(r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={p} dispatch={dispatch} />}</td>
+            <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}{r.k !== 1 && r.qty > 0 ? ' · ' + wallOf(a.c.walls).name.toLowerCase() + ' ×' + fs(r.k) : ''}</small>{(r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={p} dispatch={dispatch} />}</td>
             <td className="num c-m">
               <span className="lb-q">
                 <input className="price-in" type="text" inputMode="decimal" min={0} step="any" aria-label={'Количество: ' + r.def.name} placeholder={String(r.auto)} value={r.manual ? String(r.qty) : ''} onChange={e => dispatch({ t: 'workQty', key: r.def.key, value: e.target.value })} />
@@ -54,11 +64,8 @@ export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; disp
   );
 }
 
-export function totals(a: Calc, p: Project, prices: Record<string, number>, labor: Parameters<typeof laborEstimate>[2]): { materials: number; works: number; total: number; le: LaborEstimate } {
-  const skip = dropSet(p.deal);
-  const materials = estimate(buildSpec(a), prices, skip).total;
-  const le = laborEstimate(a, p.work, labor, skip);
-  return { materials, works: le.total, total: grandTotal(materials, le.total), le };
+export function totals(a: Calc, p: Project, prices: Record<string, number>, labor: Parameters<typeof laborEstimate>[2]): ProjectTotals {
+  return projectTotals(a, p, prices, labor);
 }
 
 const money = (v: number): string => (v > 0 ? fmt(v, 2) + ' BYN' : '—');

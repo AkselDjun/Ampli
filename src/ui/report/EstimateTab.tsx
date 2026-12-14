@@ -22,9 +22,11 @@ import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
+import { ChangesCard } from './ChangesCard';
+import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 
-export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void }) {
+export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onPrint?: (m: PrintMode) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
   const [pick, setPick] = useState(false);
   const marked = p.opt?.length ?? 0;
@@ -129,6 +131,7 @@ export function EstimateTab({ p, a, dispatch, onShop }: { p: Project; a: Calc; d
       {noPrice > 0 && priced > 0 && <p className="muted">Без цены {noPrice} поз., в итог материалов они не вошли.</p>}
       <LaborTable p={p} a={a} dispatch={dispatch} book={book} />
       </div>
+      <ChangesCard p={p} a={a} dispatch={dispatch} book={book} onPrint={onPrint} />
     </RepLayout>
   );
 }
