@@ -13,6 +13,7 @@ const panelMode = async (page: Page) => {
   await page.keyboard.press('Enter');
   const sheet = page.locator('[role="dialog"]:visible').last();
   await expect(sheet.locator('.pm')).toBeVisible();
+  await sheet.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined))));
   return sheet;
 };
 

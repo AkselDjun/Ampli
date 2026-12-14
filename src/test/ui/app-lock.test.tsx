@@ -7,6 +7,7 @@ import { sample } from '../../core/templates';
 import { BOOT_KEY, KEY, resetProjectDb } from '../../store/storage';
 import { resetPhotoCache } from '../../store/photos';
 import { LOCK_KEY, lockPresent, resetVault, vaultOpen } from '../../store/vault';
+import { LIB_KEY, resetLibStore } from '../../store/lib';
 import { click, dlg, toastText } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -53,6 +54,7 @@ const seed = () => {
 describe('app lock', () => {
   it('encrypts data, asks for the password on the next start and opens the projects', async () => {
     seed();
+    localStorage.setItem(LIB_KEY, JSON.stringify({ brand: { kind: 'ip', name: 'Жуков Олег Петрович', unp: '191234563' } }));
     mount();
     await settle();
     await enable('тайна');
@@ -61,8 +63,11 @@ describe('app lock', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     await waitFor(() => expect(localStorage.getItem(BOOT_KEY)).toContain('"vault"'));
     expect(localStorage.getItem(BOOT_KEY)).not.toContain('Жуков');
+    await waitFor(() => expect(localStorage.getItem(LIB_KEY)).toMatch(/^\{"vault"/));
+    expect(localStorage.getItem(LIB_KEY)).not.toContain('191234563');
 
     restart();
+    resetLibStore();
     mount();
     await waitFor(() => expect(lockScreen()).not.toBeNull());
     expect(document.body.textContent).not.toContain('Квартира Жукова');
@@ -73,6 +78,11 @@ describe('app lock', () => {
     fireEvent.click(Array.from(lockScreen()?.querySelectorAll('button') ?? []).find(b => b.textContent === 'Открыть') as HTMLElement);
     await waitFor(() => expect(lockScreen()).toBeNull(), { timeout: 15000 });
     await waitFor(() => expect(document.body.textContent).toContain('Квартира Жукова'));
+    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    click(dlg('Проекты'), 'Открыть мои данные');
+    expect(dlg('Мои данные').textContent).toContain('ИП Жуков Олег Петрович');
+    await settle();
+    expect(localStorage.getItem(LIB_KEY)).not.toContain('191234563');
   });
 
   it('locks on demand and after five minutes in the background without losing the open project', async () => {

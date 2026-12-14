@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 
 const done = async (page: Page) => {
@@ -150,6 +151,43 @@ test('настройки новых проектов, цены и наценки
   })).toEqual(['Студия', 'rcbo', 'nym']);
 });
 
+test('«Мои данные» переносятся файлом с паролем на другое устройство', async ({ page, browser }) => {
+  await done(page);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ampli-lib-v1')) localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { kind: 'ip', name: 'Ковалёв Андрей Сергеевич', unp: '191234563', phone: '+375 29 123-45-67' }, prices: { 'Автомат C16': 7 } }));
+  });
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  const d = await openMyData(page);
+  await d.getByRole('button', { name: /^Перенос и копия/ }).click();
+  await expect(d.getByText('ИП Ковалёв Андрей Сергеевич, 1 цена')).toBeVisible();
+  await d.getByLabel('Пароль для файла').fill('секрет-2026');
+  const [dl] = await Promise.all([page.waitForEvent('download'), d.getByRole('button', { name: 'Сохранить «Мои данные»' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^ampli-moi-dannye-\d{4}-\d{2}-\d{2}\.json$/);
+  const path = await dl.path();
+  const text = await readFile(path, 'utf8');
+  expect(JSON.parse(text)).toMatchObject({ kind: 'sealed', of: 'mydata' });
+  expect(text).not.toContain('Ковалёв');
+
+  const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = test.info().project.use;
+  const ctx = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor, userAgent });
+  const other = await ctx.newPage();
+  await done(other);
+  await other.goto(new URL('/', page.url()).href);
+  await expect(other.locator('.rows .row').first()).toBeVisible();
+  const o = await openMyData(other);
+  await o.getByRole('button', { name: /^Перенос и копия/ }).click();
+  await o.locator('#mdMoveFile').setInputFiles(path);
+  await o.getByLabel('Пароль от файла').fill('секрет-2026');
+  await o.getByRole('button', { name: 'Открыть' }).click();
+  await expect(o.getByText(/В файле: ИП Ковалёв Андрей Сергеевич, 1 цена/)).toBeVisible();
+  await o.getByRole('button', { name: 'Заменить мои данные' }).click();
+  await o.getByRole('button', { name: 'Точно заменить?' }).click();
+  await expect(o.getByText('ИП Ковалёв Андрей Сергеевич, 1 цена')).toBeVisible();
+  expect(await other.evaluate(() => JSON.parse(localStorage.getItem('ampli-lib-v1') ?? '{}').brand.unp)).toBe('191234563');
+  await ctx.close();
+});
+
 test('старые реквизиты из трёх полей переносятся в новые поля', async ({ page }) => {
   await done(page);
   await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { company: 'ИП Петров Пётр', contacts: '+375 33 765-43-21, petrov@mail.by', signer: '', logo: '' } })));
@@ -172,7 +210,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const d = await openMyData(page);
     const scan = async () => (await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '));
     expect(await scan()).toEqual([]);
-    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Тема и версия']) {
+    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Тема и версия']) {
       if (isMobile && name !== 'Исполнитель и реквизиты') await d.getByRole('button', { name: 'Все разделы' }).click();
       await d.getByRole('button', { name: new RegExp('^' + name) }).click();
       await expect(d.getByRole('heading', { name, level: 3 })).toBeFocused();

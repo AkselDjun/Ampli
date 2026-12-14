@@ -46,13 +46,13 @@ export function backupDue(list: Project[], now = Date.now()): boolean {
   return now - since >= WEEK && mine.some(p => p.updated > last);
 }
 
-export function backupFile(list: Project[], now = Date.now()): { name: string; text: string } {
-  const data = { app: 'ampli', kind: 'backup', version: 1, schema: SCHEMA, appVersion: APP_VERSION, norms: normsEdition(), created: now, list: own(list) };
+export function backupFile(list: Project[], now = Date.now(), mydata?: unknown): { name: string; text: string } {
+  const data = { app: 'ampli', kind: 'backup', version: 1, schema: SCHEMA, appVersion: APP_VERSION, norms: normsEdition(), created: now, list: own(list), ...(mydata ? { mydata } : {}) };
   return { name: 'ampli-backup-' + new Date(now).toISOString().slice(0, 10) + '.json', text: JSON.stringify(data) };
 }
 
-export async function backupArchive(list: Project[], now = Date.now()): Promise<{ name: string; text: string }> {
-  const base = backupFile(list, now);
+export async function backupArchive(list: Project[], now = Date.now(), mydata?: unknown): Promise<{ name: string; text: string }> {
+  const base = backupFile(list, now, mydata);
   const photos: Record<string, { type: string; data: string }> = {};
   for (const id of referencedPhotoIds(list.filter(p => !p.sample))) {
     const blob = await getPhoto(id);

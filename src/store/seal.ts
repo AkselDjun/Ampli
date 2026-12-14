@@ -8,7 +8,7 @@ export interface Sealed {
   app: 'ampli';
   kind: typeof SEAL_KIND;
   v: 1;
-  of: 'backup' | 'project';
+  of: 'backup' | 'project' | 'mydata';
   kdf: { name: 'PBKDF2'; hash: 'SHA-256'; iter: number; salt: string };
   alg: 'AES-GCM';
   iv: string;

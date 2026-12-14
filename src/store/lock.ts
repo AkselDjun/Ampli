@@ -4,6 +4,7 @@ import { resealPhotos } from './photos';
 import { createVault, forgetKey, keyMatches, lockMeta, saveLockMeta, unlockVault } from './vault';
 import type { LockMeta } from './vault';
 import { SCHEMA } from '../core/migrate';
+import { rewriteLib } from './lib';
 
 const dropPlainCopies = (): void => {
   for (const k of [KEY, OLDKEY, PREMIGRATE_KEY]) localStorage.removeItem(k);
@@ -17,6 +18,7 @@ async function rewriteAll(list: Project[]): Promise<Project[]> {
   const all = mergeLists(list, await readProjects(), list.map(p => p.id));
   await writeProjects(all, []);
   await resealPhotos();
+  await rewriteLib();
   return all;
 }
 

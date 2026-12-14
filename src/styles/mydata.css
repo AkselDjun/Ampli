@@ -55,6 +55,9 @@ img.md-av{background:var(--paper);border:1px solid var(--line)}
 .md-prices .money-in{flex:none;width:140px}
 .md .money-in input.price-in{width:100%}
 .md-add{display:flex;gap:var(--s-2)}
+.md-found{display:grid;gap:var(--s-2)}
+.md-found p{margin:0;font-size:var(--t-sm)}
+p.md-err{font-size:var(--t-sm)}
 .md-add input{flex:1;min-width:0}
 .md-tools .md-tool{display:grid;align-items:stretch;gap:var(--s-2-5);padding:var(--s-3) var(--s-4)}
 .md-tool-f{display:grid;gap:var(--s-2)}

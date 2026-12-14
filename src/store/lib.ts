@@ -9,6 +9,7 @@ import { nid } from '../core/ids';
 import { normDefs } from '../core/projdefs';
 import type { DefKey, ProjDefs } from '../core/projdefs';
 import { USAGE_LIMIT, normName } from '../core/catalog';
+import { lockEnabled, openText, sealText, vaultOpen, watchVault } from './vault';
 import type { Usage } from '../core/catalog';
 import { isWorkKey } from '../core/labor';
 import type { WorkKey, WorkPrices } from '../core/labor';
@@ -21,6 +22,8 @@ import type { ExecKind, Profile, ProfileField, Tool } from '../core/profile';
 import { isSignImage } from '../core/signs';
 
 export const LIB_KEY = 'ampli-lib-v1';
+export const TPL_MAX = 200;
+export const PRICES_MAX = 5000;
 
 export interface UserTpl {
   id: string;
@@ -52,15 +55,19 @@ export function normLib(o: unknown): Lib {
   if (!o || typeof o !== 'object') return lib;
   const x = o as Partial<Record<keyof Lib, unknown>>;
   if (Array.isArray(x.templates)) {
-    lib.templates = x.templates
-      .filter((t): t is UserTpl => !!t && typeof (t as UserTpl).name === 'string' && Array.isArray((t as UserTpl).lines) && !!(t as UserTpl).cfg)
-      .filter(t => !!normProject({ cfg: t.cfg, lines: t.lines }))
-      .map(t => ({ id: String(t.id || nid()), name: t.name.slice(0, 60), cfg: t.cfg, lines: t.lines, ...(normFloor(t.floor).length ? { floor: normFloor(t.floor) } : {}), ...(weakStarted(normWeak(t.weak)) ? { weak: normWeak(t.weak) } : {}) }));
+    for (const t of x.templates as unknown[]) {
+      if (lib.templates.length >= TPL_MAX) break;
+      const u = t as Partial<UserTpl> | null;
+      if (!u || typeof u.name !== 'string' || !Array.isArray(u.lines) || !u.cfg) continue;
+      const p = normProject({ cfg: u.cfg, lines: u.lines });
+      if (!p) continue;
+      lib.templates.push({ id: String(u.id || nid()).slice(0, 40), name: u.name.slice(0, 60), cfg: p.cfg, lines: p.lines, ...(normFloor(u.floor).length ? { floor: normFloor(u.floor) } : {}), ...(weakStarted(normWeak(u.weak)) ? { weak: normWeak(u.weak) } : {}) });
+    }
   }
   if (x.prices && typeof x.prices === 'object') {
-    for (const [k, v] of Object.entries(x.prices as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(x.prices as Record<string, unknown>).slice(0, PRICES_MAX)) {
       const n = pn(v, NaN);
-      if (isFinite(n) && n >= 0) lib.prices[k] = n;
+      if (k.length <= 200 && isFinite(n) && n >= 0) lib.prices[k] = n;
     }
   }
   if (x.labor && typeof x.labor === 'object') {
@@ -86,10 +93,44 @@ export function normLib(o: unknown): Lib {
   return lib;
 }
 
+const LIB_ID = 'lib';
+const isVaultText = (r: string): boolean => r.trimStart().startsWith('{"vault"');
+
+let opened: { raw: string; o: unknown } | null = null;
+let blocked = false;
+let chain: Promise<void> = Promise.resolve();
+let held: Lib | null = null;
+let watching = false;
+
+const flushHeld = (): void => {
+  if (!held || !vaultOpen()) return;
+  const l = held;
+  held = null;
+  saveLib(l);
+};
+
+export async function prepareLockedLib(): Promise<void> {
+  opened = null;
+  const raw = localStorage.getItem(LIB_KEY);
+  if (!raw || !isVaultText(raw)) return;
+  try {
+    opened = { raw, o: await openText(raw, LIB_ID) };
+  } catch (e) {
+    void e;
+  }
+}
+
 export function loadLib(): Lib {
+  blocked = false;
   try {
     const r = localStorage.getItem(LIB_KEY);
-    return r ? normLib(JSON.parse(r)) : emptyLib();
+    if (!r) return emptyLib();
+    if (isVaultText(r)) {
+      if (opened?.raw === r) return normLib(opened.o);
+      blocked = true;
+      return emptyLib();
+    }
+    return normLib(JSON.parse(r));
   } catch (e) {
     void e;
     return emptyLib();
@@ -97,13 +138,49 @@ export function loadLib(): Lib {
 }
 
 export function saveLib(l: Lib): boolean {
+  if (blocked) return false;
   try {
+    if (lockEnabled()) {
+      if (!vaultOpen()) {
+        held = l;
+        if (!watching) {
+          watching = true;
+          watchVault(flushHeld);
+        }
+        return true;
+      }
+      held = null;
+      chain = chain.then(async () => {
+        const text = await sealText(l, LIB_ID);
+        if (vaultOpen() && lockEnabled()) localStorage.setItem(LIB_KEY, text);
+      }).catch(() => undefined);
+      return true;
+    }
+    held = null;
     localStorage.setItem(LIB_KEY, JSON.stringify(l));
     return true;
   } catch (e) {
     void e;
     return false;
   }
+}
+
+export const libIdle = (): Promise<void> => chain;
+
+export function resetLibStore(): void {
+  opened = null;
+  blocked = false;
+  held = null;
+}
+
+export async function rewriteLib(): Promise<void> {
+  await chain;
+  const raw = localStorage.getItem(LIB_KEY);
+  if (!raw) return;
+  const sealed = isVaultText(raw);
+  if (sealed === lockEnabled()) return;
+  if (sealed) localStorage.setItem(LIB_KEY, JSON.stringify(normLib(await openText(raw, LIB_ID))));
+  else localStorage.setItem(LIB_KEY, await sealText(normLib(JSON.parse(raw)), LIB_ID));
 }
 
 export type LibAction =
@@ -127,7 +204,8 @@ export type LibAction =
   | { t: 'shopAdd'; site: string }
   | { t: 'shopDel'; id: string }
   | { t: 'renTpl'; id: string; name: string }
-  | { t: 'defs'; key: DefKey; value: string };
+  | { t: 'defs'; key: DefKey; value: string }
+  | { t: 'replaceLib'; lib: Lib };
 
 export function libReducer(l: Lib, a: LibAction): Lib {
   switch (a.t) {
@@ -136,6 +214,8 @@ export function libReducer(l: Lib, a: LibAction): Lib {
       const copy: UserTpl = { id: nid() + Date.now().toString(36), name: name.slice(0, 60), cfg: { ...a.cfg }, lines: JSON.parse(JSON.stringify(a.lines)), ...(a.floor?.length ? { floor: normFloor(a.floor) } : {}), ...(weakStarted(a.weak) ? { weak: normWeak(a.weak) } : {}) };
       return { ...l, templates: [...l.templates, copy] };
     }
+    case 'replaceLib':
+      return { ...normLib(a.lib), usage: l.usage };
     case 'renTpl': {
       const name = a.name.replace(/\s+/g, ' ').trim().slice(0, 60);
       return name ? { ...l, templates: l.templates.map(x => (x.id === a.id ? { ...x, name } : x)) } : l;

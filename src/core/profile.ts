@@ -106,7 +106,9 @@ const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const img = (v: unknown): string => (typeof v === 'string' && v.startsWith('data:image/') ? v : '');
+export const IMG_MAX = 2_000_000;
+
+const img = (v: unknown): string => (typeof v === 'string' && v.length <= IMG_MAX && /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/.test(v) ? v : '');
 
 const int = (v: unknown, max: number, def: number): number => {
   const n = Number(v);
@@ -175,7 +177,7 @@ function fromOld(x: Record<string, unknown>): Profile {
 export function normProfile(v: unknown): Profile {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return emptyProfile();
   const x = v as Record<string, unknown>;
-  const logo = typeof x.logo === 'string' && x.logo.startsWith('data:image/') ? x.logo : '';
+  const logo = img(x.logo);
   if (!('kind' in x) && ('signer' in x || 'contacts' in x || 'company' in x)) return { ...fromOld(x), logo, ...normExtra(x) };
   const p = emptyProfile();
   if (EXEC_KINDS.includes(x.kind as ExecKind)) p.kind = x.kind as ExecKind;
