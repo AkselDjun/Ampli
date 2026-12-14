@@ -1,12 +1,11 @@
 import { Suspense } from 'react';
-import { Brand, IconBack, IconDown, IconGear, IconMoon, IconSun, IconTick, IconUser } from '../ui/Icons';
+import { Brand, IconBack, IconDown, IconGear, IconTick, IconUser } from '../ui/Icons';
 import { useLib } from '../store/LibContext';
 import { execInitials, execTitle, profileBasicsMissing } from '../core/profile';
 import { MenuButton } from '../ui/MenuButton';
 import { useNow } from '../ui/now';
 import { Button } from '../ui/kit';
 import { StageBar } from '../ui/parts';
-import { useTheme } from '../ui/theme';
 import { initials, whenLabel } from '../core/recent';
 import { showsStage, stageOf } from '../core/stage';
 import { netLine } from '../core/netline';
@@ -19,8 +18,6 @@ const SAVE: Record<AppHeaderProps['saveStatus'], string> = { saving: 'Сохра
 export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStatus, calc, onBack, onNetwork, onStage, onStageAct }: AppHeaderProps) {
   const time = useNow();
   const name = list.find(x => x.id === cur)?.name ?? '';
-  const [theme, setTheme] = useTheme();
-  const dark = theme === 'dark' || (theme === 'auto' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const stage = stageOf(p);
   const staged = showsStage(p) && p.lines.length > 0;
   const net = netLine(calc.c);
@@ -62,7 +59,6 @@ export function AppHeader({ p, list, cur, nav, selected, selectedIndex, saveStat
           <button type="button" className="net-chip" onClick={onNetwork} data-tip="Параметры сети"><span className="vh">Параметры сети: </span>{net}</button>
           <span className="grow" />
           <span className={'save-indicator' + (saveStatus === 'error' || saveStatus === 'conflict' ? ' bad' : '')} aria-live="polite"><IconTick wait={saveStatus === 'saving'} />{SAVE[saveStatus]}</span>
-          <button type="button" className="ab-ib ab-theme" aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} data-tip="Сменить тему" onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <IconSun /> : <IconMoon />}</button>
           <MenuButton
             className="ab-ib ab-gear"
             label={nav.whatsNew ? 'Настройки и обучение, есть новое' : 'Настройки и обучение'}

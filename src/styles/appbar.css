@@ -60,7 +60,7 @@
 .tabs .tab[aria-current="page"] .cnt{background:var(--accent-soft);color:var(--accent)}
 
 @media (--narrow){
-  .crumb-a,.crumb-s,.net-chip,.ab-theme{display:none}
+  .crumb-a,.crumb-s,.net-chip{display:none}
   .pj-switch{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:auto;min-height:var(--tap);padding:var(--s-0-5) var(--s-1-5);font-size:var(--t-l)}
   .pj-net{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-size:var(--t-xs);font-weight:400;font-variant-numeric:tabular-nums}
 }
