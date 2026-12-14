@@ -110,3 +110,4 @@
   #app[data-view="groups"] .addmenu.fab{bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 }
 @media (--tablet) and (max-height:500px) and (prefers-reduced-motion:reduce){.tabs{transition:none}}
+@media (--touch){.ab-ib,.ab-me{width:var(--tap);height:var(--tap)}}

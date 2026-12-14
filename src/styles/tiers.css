@@ -1,3 +1,4 @@
+@import './media.css';
 .tiers{display:grid;gap:var(--s-2);grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:var(--s-3) 0}
 .tier{display:grid;gap:var(--s-1);align-content:start;padding:var(--s-2-5) var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .tier.on{border-color:var(--accent);box-shadow:var(--ring)}
@@ -26,3 +27,4 @@
 .tier-on{display:flex;gap:var(--s-2);align-items:center;cursor:pointer}
 .tier-mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2);margin:var(--s-3) 0 0;padding:0;border:0}
 .tier-mk legend{grid-column:1/-1;padding:0;margin-bottom:var(--s-1);font-size:var(--t-sm);color:var(--ink-2)}
+@media (--touch){.tier-more summary{min-height:var(--tap)}}
