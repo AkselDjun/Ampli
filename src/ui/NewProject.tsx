@@ -5,7 +5,8 @@ import { startContent, startName, startTemplates } from '../core/templates';
 import { plural } from '../core/format';
 import type { Action } from '../store/reducer';
 import { useLib } from '../store/LibContext';
-import { execShort } from '../core/profile';
+import { newProjectDefaults } from '../core/profile';
+import { localDay } from '../core/acts';
 import { Seg, Sheet } from './common';
 import { Button, Field } from './kit';
 import { IconList, IconPlan } from './Icons';
@@ -55,7 +56,7 @@ export function NewProjectSheet({
     if (!tpl.startsWith('my:')) setTpl(DEFAULT_TPL(h));
   };
   const create = () => {
-    const meta = { address: address.trim(), client: client.trim(), author: execShort(lib.brand.name) };
+    const meta = { address: address.trim(), client: client.trim(), ...newProjectDefaults(lib.brand, localDay(Date.now())) };
     if (way === 'hand' && mine) {
       dispatch({ t: 'addProject', content: { sample: false, cfg: mine.cfg, lines: mine.lines, floor: mine.floor, weak: mine.weak }, name: fallback, ...meta });
       onClose();

@@ -14,8 +14,9 @@ import { TIER_MARKUP_MAX, normMarkup } from '../core/links';
 import type { Markup } from '../core/links';
 import { normShops } from '../core/market';
 import type { Shop } from '../core/market';
-import { emptyProfile, normProfile, profileValue } from '../core/profile';
-import type { ExecKind, Profile, ProfileField } from '../core/profile';
+import { RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, emptyProfile, normProfile, profileValue, toolId } from '../core/profile';
+import type { ExecKind, Profile, ProfileField, Tool } from '../core/profile';
+import { isSignImage } from '../core/signs';
 
 export const LIB_KEY = 'ampli-lib-v1';
 
@@ -111,6 +112,11 @@ export type LibAction =
   | { t: 'clearUsage' }
   | { t: 'brand'; field: ProfileField; value: string }
   | { t: 'execKind'; kind: ExecKind }
+  | { t: 'brandImg'; field: 'sign' | 'stamp'; value: string }
+  | { t: 'brandNum'; field: 'warranty' | 'recheck'; value: string }
+  | { t: 'toolAdd'; name?: string }
+  | { t: 'toolSet'; id: string; field: Exclude<keyof Tool, 'id'>; value: string }
+  | { t: 'toolDel'; id: string }
   | { t: 'logo'; value: string }
   | { t: 'tiersOn'; on: boolean }
   | { t: 'tierMarkup'; i: 0 | 1 | 2; value: string }
@@ -159,6 +165,23 @@ export function libReducer(l: Lib, a: LibAction): Lib {
       return { ...l, brand: { ...l.brand, [a.field]: profileValue(a.field, a.value) } };
     case 'execKind':
       return { ...l, brand: { ...l.brand, kind: a.kind } };
+    case 'brandImg': {
+      const ok = a.value === '' || (a.field === 'sign' ? isSignImage(a.value) : a.value.startsWith('data:image/'));
+      return ok ? { ...l, brand: { ...l.brand, [a.field]: a.value } } : l;
+    }
+    case 'brandNum': {
+      const n = Math.round(pn(a.value.trim(), 0));
+      const max = a.field === 'warranty' ? WARRANTY_MAX : RECHECK_YEARS_MAX;
+      return { ...l, brand: { ...l.brand, [a.field]: isFinite(n) ? Math.min(max, Math.max(0, n)) : 0 } };
+    }
+    case 'toolAdd':
+      return l.brand.tools.length >= TOOLS_MAX ? l : { ...l, brand: { ...l.brand, tools: [...l.brand.tools, { id: toolId(), name: (a.name ?? '').slice(0, 60), serial: '', until: '' }] } };
+    case 'toolSet': {
+      const max = a.field === 'name' ? 60 : a.field === 'serial' ? 30 : 10;
+      return { ...l, brand: { ...l.brand, tools: l.brand.tools.map(t => (t.id === a.id ? { ...t, [a.field]: a.value.slice(0, max) } : t)) } };
+    }
+    case 'toolDel':
+      return { ...l, brand: { ...l.brand, tools: l.brand.tools.filter(t => t.id !== a.id) } };
     case 'logo':
       return { ...l, brand: { ...l.brand, logo: a.value } };
     case 'tiersOn':

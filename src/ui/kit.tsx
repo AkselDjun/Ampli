@@ -65,7 +65,7 @@ export function MoneyInput({ className, ...rest }: ComponentProps<'input'>) {
   );
 }
 
-type Tone = 'ok' | 'bad' | 'warn' | 'none';
+export type Tone = 'ok' | 'bad' | 'warn' | 'none';
 
 export function SumCard({ title, pill, tag = 'section', className, children }: { title: ReactNode; pill?: ReactNode; tag?: 'section' | 'aside'; className?: string; children?: ReactNode }) {
   const id = useId();

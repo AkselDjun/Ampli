@@ -1,5 +1,5 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Room, RoomApp, Trace } from '../core/types';
+import type { Acts, Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace } from '../core/types';
 import type { Deal } from '../core/deal';
 import { normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
@@ -110,7 +110,7 @@ export type Action =
   | { t: 'meta'; field: 'name' | 'address' | 'client' | 'author'; value: string }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
-  | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string }
+  | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
   | { t: 'dupProject'; id: string }
   | { t: 'delProject'; id: string }
@@ -549,7 +549,7 @@ export function reducer(s: State, a: Action): State {
       return t ? { ...s, cur: t.id, sel: firstId(t) } : s;
     }
     case 'addProject': {
-      const pr = newProject({ ...a.content, address: a.address ?? '', client: a.client ?? '', author: a.author ?? '' }, uniqName(s.list.map(x => x.name), a.name));
+      const pr = newProject({ ...a.content, address: a.address ?? '', client: a.client ?? '', author: a.author ?? '', ...(a.acts ? { acts: a.acts } : {}), ...(a.proto ? { proto: a.proto } : {}) }, uniqName(s.list.map(x => x.name), a.name));
       return { ...s, list: [...s.list, pr], cur: pr.id, sel: firstId(pr) };
     }
     case 'dupProject': {

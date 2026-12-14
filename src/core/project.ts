@@ -1,4 +1,4 @@
-import type { Appliance, Cfg, Content, HaveKey, Line, LineType, Meas, Phase, Project, Proto, Room, RoomApp } from './types';
+import type { Acts, Appliance, Cfg, Content, HaveKey, Line, LineType, Meas, Phase, Project, Proto, Room, RoomApp } from './types';
 import { normActs } from './acts';
 import { normOld, oldStarted } from './oldwire';
 import { CLIMITS, TYPES } from './norms';
@@ -193,7 +193,7 @@ export function normProject(o: unknown, keep = false): Project | null {
 export const SAMPLE_NAME = 'Пример: двухкомнатная квартира';
 export const HOUSE_SAMPLE_NAME = 'Пример: частный дом';
 
-export function newProject(src: (Content & { address?: string; client?: string; author?: string }) | Project, name: string): Project {
+export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }) | Project, name: string): Project {
   const now = Date.now();
   return normProject({ ...src, id: undefined, name, created: now, updated: now }) as Project;
 }

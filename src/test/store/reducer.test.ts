@@ -302,6 +302,8 @@ describe('replace and projects', () => {
   it('takes the executor of a new project from my data', () => {
     expect(cur(run(mk(), { t: 'addProject', content: blank(), name: 'А', author: 'Ковалёв А. С.' })).author).toBe('Ковалёв А. С.');
     expect(cur(run(mk(), { t: 'addProject', content: blank(), name: 'Б' })).author).toBe('');
+    const s = cur(run(mk(), { t: 'addProject', content: blank(), name: 'В', acts: { start: '', end: '', warranty: 24, recheck: 3 }, proto: { date: '', device: 'MI 3125', by: 'К' } }));
+    expect([s.acts, s.proto]).toEqual([{ start: '', end: '', warranty: 24, recheck: 3 }, { date: '', device: 'MI 3125', by: 'К' }]);
   });
   it('duplicates projects after the source', () => {
     const a = sampleProject();

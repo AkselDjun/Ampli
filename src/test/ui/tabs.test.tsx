@@ -100,7 +100,7 @@ describe('sheets use tabs and one panel at a time', () => {
     click(d, 'Открыть мои данные');
     const l = dlg('Мои данные');
     expect(within(l).queryAllByRole('tab')).toEqual([]);
-    expect(Array.from(l.querySelectorAll('.md-ni b')).map(b => b.textContent)).toEqual(['Исполнитель и реквизиты', 'Логотип', 'Цены в смете', 'Мои шаблоны', 'Тема и версия']);
+    expect(Array.from(l.querySelectorAll('.md-ni b')).map(b => b.textContent)).toEqual(['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Цены в смете', 'Мои шаблоны', 'Тема и версия']);
     expect(l.querySelector('.md-h')?.textContent).toBe('Исполнитель и реквизиты');
   });
   it('where to buy switches to the list after a price list is loaded', () => {
