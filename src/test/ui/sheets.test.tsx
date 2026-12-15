@@ -218,8 +218,12 @@ describe('ProjectsSheet', () => {
   const importFile = async (d: HTMLElement, text: string, type = 'application/json') => {
     const input = d.querySelector('input[type="file"]') as HTMLInputElement;
     const f = new File([text], 'p.json', { type });
+    const before = toastText();
     fireEvent.change(input, { target: { files: [f] } });
     await act(async () => { await new Promise(r => setTimeout(r, 30)); });
+    for (let t = 0; t < 40 && toastText() === before; t++) {
+      await act(async () => { await new Promise(r => setTimeout(r, 25)); });
+    }
   };
 
   it('imports projects from a file in all shapes and handles bad input', async () => {

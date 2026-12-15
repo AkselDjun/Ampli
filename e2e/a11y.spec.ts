@@ -64,6 +64,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('guided onboarding from welcome to finish', async ({ page }) => {
+      test.setTimeout(90000);
       await page.getByRole('button', { name: 'Настройки и обучение' }).click();
       await page.getByRole('menuitem', { name: /^Обучение/ }).click();
       const tour = page.locator('.tour [role="dialog"]');

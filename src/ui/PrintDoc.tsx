@@ -29,6 +29,7 @@ import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } f
 import { useNow } from './now';
 import { stamp } from '../core/version';
 import { AssemblyView } from './AssemblyView';
+import { BuildStepsDoc } from './BuildSteps';
 import { usePriceBook } from './priceBook';
 import { execContacts, execInPerson, execReqs, execSigner, execTitle } from '../core/profile';
 import type { Signs as SignSet } from '../core/signs';
@@ -255,6 +256,7 @@ export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?
   if (mode === 'hidden') return <div className="printdoc act" aria-hidden="true"><HiddenDoc p={p} a={a} /></div>;
   if (mode === 'wiring') return <div className="printdoc" aria-hidden="true"><BrandHead /><WiringDoc p={p} /></div>;
   if (mode === 'old') return <div className="printdoc act" aria-hidden="true"><OldDoc p={p} a={a} /></div>;
+  if (mode === 'steps') return <div className="printdoc" aria-hidden="true"><BrandHead /><BuildStepsDoc p={p} a={a} /></div>;
   if (mode === 'assembly') return <div className="printdoc" aria-hidden="true"><BrandHead /><AssemblyDoc p={p} a={a} /></div>;
   if (mode === 'accept') return <div className="printdoc act" aria-hidden="true"><AcceptDoc p={p} a={a} /></div>;
   if (mode === 'order') return <div className="printdoc act" aria-hidden="true"><OrderDoc p={p} /></div>;

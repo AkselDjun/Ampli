@@ -160,7 +160,7 @@ describe('onboarding progress', () => {
 
 describe('what is new in the tour', () => {
   it('covers every feature added after the first tour', () => {
-    expect(FRESH.map(s => s.id)).toEqual(['group', 'editor', 'rooms', 'walk', 'panel', 'work', 'tiers', 'me']);
+    expect(FRESH.map(s => s.id)).toEqual(['group', 'editor', 'rooms', 'walk', 'panel', 'work', 'report', 'tiers', 'me']);
     expect(minutesFor(FRESH.length)).toBe(2);
   });
 
@@ -171,7 +171,7 @@ describe('what is new in the tour', () => {
   it('shows only chapters that have new steps', () => {
     const p = chapterProgress(ONBOARDING_CHAPTERS, FRESH, 0);
     expect(p.map(c => c.id)).toEqual([TOUR_CHAPTER.DESIGN, TOUR_CHAPTER.BUILD, TOUR_CHAPTER.HANDOVER]);
-    expect(p.map(c => c.total)).toEqual([3, 3, 2]);
+    expect(p.map(c => c.total)).toEqual([3, 3, 3]);
     expect(chapterProgress(ONBOARDING_CHAPTERS, [byId('walk')], 0).map(c => c.id)).toEqual([TOUR_CHAPTER.BUILD]);
     expect(chapterProgress(ONBOARDING_CHAPTERS, [], 0)).toEqual([]);
   });
@@ -202,7 +202,7 @@ describe('what is new in the tour', () => {
   });
 
   it('marks the sections whose first-visit hint the tour already covers', () => {
-    expect(ALL.filter(s => s.hint).map(s => [s.id, s.hint])).toEqual([['walk', 'walk'], ['tiers', 'estimate'], ['me', 'library']]);
+    expect(ALL.filter(s => s.hint).map(s => [s.id, s.hint])).toEqual([['walk', 'walk'], ['report', 'steps'], ['tiers', 'estimate'], ['me', 'library']]);
   });
 
   it('keeps the new steps in the chapters where the features live', () => {
