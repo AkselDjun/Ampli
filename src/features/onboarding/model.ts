@@ -30,7 +30,7 @@ export type TourMode = typeof TOUR_MODE[keyof typeof TOUR_MODE];
 
 export type TourIcon = 'summary' | 'group' | 'editor' | 'network' | 'rooms' | 'walk' | 'panel' | 'work' | 'report' | 'tiers' | 'me' | 'projects';
 
-export type SectionHint = 'walk' | 'estimate' | 'library';
+export type SectionHint = 'walk' | 'estimate' | 'steps' | 'library';
 
 export interface OnboardingChapter {
   id: TourChapter;

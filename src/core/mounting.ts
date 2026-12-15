@@ -34,6 +34,7 @@ export interface MDev {
   label: string;
   sub: string;
   title: string;
+  g?: string;
   top: MPin[];
   bot: MPin[];
 }
@@ -71,8 +72,11 @@ export interface MBus {
   size: string;
 }
 
+export type WireKind = 'in' | 'jump' | 'feed' | 'line';
+
 export interface MWire {
   c: Core;
+  k: WireKind;
   ref: string;
   pts: [number, number][];
   s?: number;
@@ -102,6 +106,7 @@ interface End {
 
 interface Raw {
   c: Core;
+  k: WireKind;
   ref: string;
   pts: [number, Y][];
   s?: number;
@@ -150,7 +155,8 @@ export function mounting(a: Calc): Mount | null {
     const x = slots[k].col * MOD;
     const w = d.mod * MOD;
     const cs = coresOf(d);
-    return { x, y: 0, w, h: DH, kind: d.kind, label: d.label, sub: d.sub, title: d.title, top: pinsAt(x, w, cs), bot: d.kind === 'spd' ? pinsAt(x, w, ['PE']) : pinsAt(x, w, cs) };
+    const gi = d.lid !== undefined && (d.kind === 'mcb' || d.kind === 'rcd') ? a.rows.findIndex(x => x.l.id === d.lid) : -1;
+    return { x, y: 0, w, h: DH, kind: d.kind, label: d.label, sub: d.sub, title: d.title, ...(gi >= 0 ? { g: 'Г' + (gi + 1) } : {}), top: pinsAt(x, w, cs), bot: d.kind === 'spd' ? pinsAt(x, w, ['PE']) : pinsAt(x, w, cs) };
   });
   const rowOf = (k: number): number => slots[k].row;
   const byName = (name: string): number => {
@@ -194,7 +200,7 @@ export function mounting(a: Calc): Mount | null {
     const i = lanes[ch]++;
     return () => chLane[ch] + i * LG;
   };
-  const route = (s: End, t: End, side: 'l' | 'r', c: Core, ref: string, w?: number) => {
+  const route = (s: End, t: End, side: 'l' | 'r', c: Core, k: WireKind, ref: string, w?: number) => {
     let pts: [number, Y][];
     if (s.ch === t.ch) {
       const y = lane(s.ch);
@@ -205,14 +211,14 @@ export function mounting(a: Calc): Mount | null {
       const gx = side === 'l' ? -(6 + gl++ * GG) : W + 6 + gr++ * GG;
       pts = [[s.x, s.y], [s.x, ya], [gx, ya], [gx, yb], [t.x, yb], [t.x, t.y]];
     }
-    raws.push({ c, ref, pts, ...(w ? { s: w } : {}) });
+    raws.push({ c, k, ref, pts, ...(w ? { s: w } : {}) });
   };
   const riser = (sk: number, sp: MPin, tk: number, tp: MPin, i: number, ref: string, w?: number) => {
     const r = rowOf(sk);
     const rx = devs[tk].x - 3 - i * 3;
     const yb: Y = () => railTop[r] + DH + 4 + i * 3;
     const yt: Y = () => railTop[r] - 15 - i * 3;
-    raws.push({ c: sp.c, ref, pts: [[sp.x, () => railTop[r] + DH - PINY], [sp.x, yb], [rx, yb], [rx, yt], [tp.x, yt], [tp.x, () => railTop[r] + PINY]], li: 3, ...(w ? { s: w } : {}) });
+    raws.push({ c: sp.c, k: 'jump', ref, pts: [[sp.x, () => railTop[r] + DH - PINY], [sp.x, yb], [rx, yb], [rx, yt], [tp.x, yt], [tp.x, () => railTop[r] + PINY]], li: 3, ...(w ? { s: w } : {}) });
   };
   const pick = (ps: MPin[], c: Core): MPin | undefined => ps.find(p => p.c === c) ?? ps.find(p => p.c !== 'N' && p.c !== 'PE');
   const jump = (sk: number, tk: number, cores: Core[], ref: string, w?: number) => {
@@ -223,7 +229,7 @@ export function mounting(a: Calc): Mount | null {
       const tp = pick(devs[tk].top, c);
       if (!sp || !tp) return;
       if (adj) riser(sk, sp, tk, tp, i, ref, i === 0 ? w : undefined);
-      else route(bot(sk, sp), top(tk, tp), 'l', c, ref, i === 0 ? w : undefined);
+      else route(bot(sk, sp), top(tk, tp), 'l', c, 'jump', ref, i === 0 ? w : undefined);
     });
   };
   const inK = a.devs.findIndex(d => d.kind === 'in');
@@ -248,7 +254,7 @@ export function mounting(a: Calc): Mount | null {
     tags.push(tag);
     tagOf.set(l.g, { k, tag });
     const r = rowOf(k);
-    d.bot.forEach(p => raws.push({ c: p.c, ref: l.g, pts: [[p.x, () => railTop[r] + DH - PINY], [p.x, () => railTop[r] + DH + TAGY]] }));
+    d.bot.forEach(p => raws.push({ c: p.c, k: 'line', ref: l.g, pts: [[p.x, () => railTop[r] + DH - PINY], [p.x, () => railTop[r] + DH + TAGY]] }));
   });
   const tagEnd = (g: string, c: 'N' | 'PE'): End | null => {
     const t = tagOf.get(g);
@@ -258,7 +264,7 @@ export function mounting(a: Calc): Mount | null {
     return { x: c === 'N' ? cx - 3 : cx + 3, y: () => railTop[r] + DH + TAGY + TAGH, ch: 2 * r + 1 };
   };
   const holes: MBus[] = [];
-  const jobs: { from: End; to: End; c: Core; ref: string; key: number }[] = [];
+  const jobs: { from: End; to: End; c: Core; k: WireKind; ref: string; key: number }[] = [];
   busSpecs.forEach((s, bi) => {
     const pl = placed[bi];
     const bus: MBus = { kind: s.b.kind, name: s.b.name, x: pl.x, y: 0, w: s.w, holes: [], size: (s.b.count > 1 ? s.b.count + ' × ' : '') + s.b.holes };
@@ -270,15 +276,15 @@ export function mounting(a: Calc): Mount | null {
     const c: Core = s.b.kind === 'pe' ? 'PE' : 'N';
     s.b.terms.forEach((t, i) => {
       const hole: End = { x: bus.holes[i].x, y: () => lineTop[pl.line], ch: 2 * pl.line + 1 };
-      const out = (from: End | null, ref: string) => {
-        if (from) jobs.push({ from, to: hole, c, ref, key: hole.x });
+      const out = (from: End | null, ref: string, k: WireKind = 'feed') => {
+        if (from) jobs.push({ from, to: hole, c, k, ref, key: hole.x });
       };
       const feed = (k: number, ref: string) => {
         const p = k >= 0 ? devs[k].top.find(q => q.c === 'N') : undefined;
-        if (p) jobs.push({ from: hole, to: top(k, p), c, ref, key: hole.x });
+        if (p) jobs.push({ from: hole, to: top(k, p), c, k: 'feed', ref, key: hole.x });
       };
       if (t === 'PE ввода') {
-        if (input) out({ x: input.x + input.w - 3, y: inTagBot, ch: 0 }, 'Ввод');
+        if (input) out({ x: input.x + input.w - 3, y: inTagBot, ch: 0 }, 'Ввод', 'in');
       } else if (t === 'N ввода') {
         const p = inK >= 0 ? devs[inK].bot.find(q => q.c === 'N') : undefined;
         if (p) out(bot(inK, p), 'Ввод');
@@ -297,13 +303,13 @@ export function mounting(a: Calc): Mount | null {
         const k = byName(t);
         const x = a.rows[Number(t.slice(1)) - 1];
         if (c === 'N' && x?.r.rcbo) feed(k, t);
-        else out(tagEnd(t, c), t);
+        else out(tagEnd(t, c), t, 'line');
       }
     });
   });
-  jobs.sort((p, q) => p.key - q.key).forEach(j => route(j.from, j.to, 'r', j.c, j.ref));
+  jobs.sort((p, q) => p.key - q.key).forEach(j => route(j.from, j.to, 'r', j.c, j.k, j.ref));
   if (input) {
-    devs[inK].top.forEach(p => raws.push({ c: p.c, ref: 'Ввод', pts: [[p.x, inTagBot], [p.x, () => railTop[0] + PINY]] }));
+    devs[inK].top.forEach(p => raws.push({ c: p.c, k: 'in', ref: 'Ввод', pts: [[p.x, inTagBot], [p.x, () => railTop[0] + PINY]] }));
   }
   let y = M;
   for (let k = 0; k < R; k++) {
@@ -338,7 +344,7 @@ export function mounting(a: Calc): Mount | null {
   });
   const wires: MWire[] = raws.map(r => {
     const pts = r.pts.map(([x, f]) => [x + ox, f()] as [number, number]);
-    const out: MWire = { c: r.c, ref: r.ref, pts };
+    const out: MWire = { c: r.c, k: r.k, ref: r.ref, pts };
     if (r.s) {
       out.s = r.s;
       let best = -1;

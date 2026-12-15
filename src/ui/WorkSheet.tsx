@@ -22,7 +22,7 @@ import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
 import { WalkTab } from './WalkTab';
 import { walkPoints, walkStats } from '../core/walk';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'order' | 'walk';
+export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk';
 
 export function WorkSheet({
   open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta
