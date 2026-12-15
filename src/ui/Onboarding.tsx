@@ -3,12 +3,12 @@ import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as 
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { plural } from '../core/format';
-import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconGear, IconInfo, IconList, IconMeter, IconNet, IconPanel, IconRooms, IconShare, IconSocket } from './Icons';
+import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconGear, IconInfo, IconList, IconNet, IconPanel, IconRooms, IconShare, IconSocket, IconUser } from './Icons';
 import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
 import { useMedia } from './media';
 import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
 import { ONBOARDING_CHAPTERS, ONBOARDING_STEPS } from '../features/onboarding/steps';
-import { markOnboardingDone, saveStep, savedStep } from '../features/onboarding/storage';
+import { markOnboardingDone, markSectionHint, saveStep, savedStep } from '../features/onboarding/storage';
 import { EDGE, NARROW, needsScroll, placeCard, spotBox } from '../features/onboarding/placement';
 import type { Box, CardPlace } from '../features/onboarding/placement';
 
@@ -20,13 +20,13 @@ const ICON: Record<TourIcon, () => JSX.Element> = {
   group: () => <IconList />,
   editor: () => <IconSocket />,
   network: () => <IconNet />,
-  fit: () => <IconMeter />,
   rooms: () => <IconRooms />,
+  walk: () => <IconCamera />,
   panel: () => <IconPanel />,
-  wiring: () => <IconCamera />,
   work: () => <IconCheck />,
   report: () => <IconDoc />,
   tiers: () => <IconShare />,
+  me: () => <IconUser />,
   projects: () => <IconFolder />
 };
 
@@ -147,6 +147,11 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
   }, [phase, step]);
+
+  const seen = phase === 'step' ? current.hint : undefined;
+  useEffect(() => {
+    if (seen) markSectionHint(seen);
+  }, [seen]);
 
   useLayoutEffect(() => {
     if (!targets) return;

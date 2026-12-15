@@ -13,7 +13,7 @@ import { shareUrl } from '../../core/share';
 import { toastText } from './util';
 
 const TOTAL = ONBOARDING_STEPS.length;
-const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.ESTIMATE]: 'report', [TOUR_SCENE.PANEL]: 'work' };
+const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.ESTIMATE]: 'report', [TOUR_SCENE.PANEL]: 'work', [TOUR_SCENE.WALK]: 'work' };
 const WELCOME = 'Добро пожаловать в Ampli';
 const tour = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.tour [role="dialog"]');
@@ -72,8 +72,9 @@ describe('first-run onboarding in the app', () => {
       expect(tour()).toHaveTextContent((i + 1) + ' из ' + TOTAL);
       expect(screen.getByRole('progressbar', { name: 'Прогресс обучения' })).toHaveAttribute('aria-valuenow', String(i + 1));
       expect(tour().querySelector('[aria-live="polite"]')).toHaveTextContent('Шаг ' + (i + 1) + ' из ' + TOTAL + ': ' + s.title);
-      if (s.scene === TOUR_SCENE.EDITOR || s.scene === TOUR_SCENE.WIRING) expect(screen.getByLabelText('Редактор группы')).toBeInTheDocument();
+      if (s.scene === TOUR_SCENE.EDITOR) expect(screen.getByLabelText('Редактор группы')).toBeInTheDocument();
       else if (s.scene !== TOUR_SCENE.HOME) await waitFor(() => expect(document.querySelector(`[data-tour-view="${VIEW[s.scene] ?? s.scene}"]`)).toBeVisible());
+      if (s.scene === TOUR_SCENE.WALK) await waitFor(() => expect(screen.getByRole('tab', { name: /^Обход/ })).toHaveAttribute('aria-selected', 'true'));
       if (s.scene === TOUR_SCENE.PANEL) await waitFor(() => expect(screen.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true'));
       if (s.scene === TOUR_SCENE.ESTIMATE) await waitFor(() => expect(screen.getByRole('tab', { name: 'Смета' })).toHaveAttribute('aria-selected', 'true'));
       if (s.scene === TOUR_SCENE.REPORT) await waitFor(() => expect(screen.getByRole('tab', { name: 'Группы' })).toHaveAttribute('aria-selected', 'true'));
@@ -112,7 +113,7 @@ describe('first-run onboarding in the app', () => {
     const hello = await screen.findByRole('dialog', { name: WELCOME });
     await user.click(within(hello).getByRole('button', { name: /^Начать с раздела Монтаж/ }));
     expect(title()).toBe(ONBOARDING_STEPS.find(s => s.chapter === 'build')?.title);
-    await waitFor(() => expect(document.querySelector('[data-tour-view="work"] .pmb-box')).toBeVisible());
+    await waitFor(() => expect(document.querySelector('[data-tour-view="work"] .wk-grid')).toBeVisible());
     await user.click(within(tour()).getByRole('button', { name: 'Назад' }));
     expect(title()).toBe(ONBOARDING_STEPS.find(s => s.id === 'rooms')?.title);
   });
@@ -307,7 +308,7 @@ describe('what is new for those who already know Ampli', () => {
   const openFresh = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'Настройки и обучение, есть новое' }));
     const item = screen.getByRole('menuitem', { name: /^Что нового/ });
-    expect(item).toHaveTextContent(/планировке.*реконструкция.*щиток.*подписи.*согласование сметы/);
+    expect(item).toHaveTextContent(/обход.*«Мои данные».*ориентировочные цены.*изменения после сметы.*кривая C/);
     await user.click(item);
   };
   const veteran = () => {
@@ -449,7 +450,7 @@ describe('welcome and finish texts', () => {
     const onScene = vi.fn<(s: TourScene) => void>();
     render(<Onboarding mode="fresh" onScene={onScene} onClose={() => undefined} />);
     expect(title()).toBe(ONBOARDING_STEPS.find(s => s.fresh)?.title);
-    expect(onScene).toHaveBeenLastCalledWith(TOUR_SCENE.EDITOR);
+    expect(onScene).toHaveBeenLastCalledWith(TOUR_SCENE.HOME);
     expect(screen.getByRole('progressbar', { name: 'Прогресс обучения' })).toHaveAttribute('aria-valuemax', String(ONBOARDING_STEPS.filter(s => s.fresh).length));
   });
 });

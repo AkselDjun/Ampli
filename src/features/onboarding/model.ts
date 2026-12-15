@@ -2,7 +2,7 @@ export const TOUR_SCENE = {
   HOME: 'home',
   NETWORK: 'network',
   EDITOR: 'editor',
-  WIRING: 'wiring',
+  WALK: 'walk',
   ROOMS: 'rooms',
   PANEL: 'panel',
   WORK: 'work',
@@ -28,7 +28,9 @@ export const TOUR_MODE = {
 
 export type TourMode = typeof TOUR_MODE[keyof typeof TOUR_MODE];
 
-export type TourIcon = 'summary' | 'group' | 'editor' | 'network' | 'fit' | 'rooms' | 'panel' | 'wiring' | 'work' | 'report' | 'tiers' | 'projects';
+export type TourIcon = 'summary' | 'group' | 'editor' | 'network' | 'rooms' | 'walk' | 'panel' | 'work' | 'report' | 'tiers' | 'me' | 'projects';
+
+export type SectionHint = 'walk' | 'estimate' | 'library';
 
 export interface OnboardingChapter {
   id: TourChapter;
@@ -46,6 +48,7 @@ export interface OnboardingStep {
   tip?: string;
   touch?: { text?: string; tip?: string };
   fresh?: boolean;
+  hint?: SectionHint;
   targets: readonly string[];
   compactTargets?: readonly string[];
 }

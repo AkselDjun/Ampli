@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { MeasBoard } from '../../ui/MeasBoard';
@@ -8,7 +8,8 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { cur, init, reducer } from '../../store/reducer';
-import { chapterHintPending, markChapterHint } from '../../features/onboarding/storage';
+import { chapterHintPending, markChapterHint, markSectionHint, sectionHintPending } from '../../features/onboarding/storage';
+import { SECTION_HINTS } from '../../features/onboarding/hints';
 import { TOUR_CHAPTER, chapterStart } from '../../features/onboarding/model';
 import { ONBOARDING_STEPS } from '../../features/onboarding/steps';
 import type { Cfg, Line, Project } from '../../core/types';
@@ -153,7 +154,7 @@ describe('chapter hints', () => {
     fireEvent.click(within(nav).getByRole('button', { name: /Отчёт/ }));
     await waitFor(() => expect(document.querySelector('.sheet:not([hidden]) .sheet-hint')).not.toBeNull());
     const hint = document.querySelector('.sheet:not([hidden]) .sheet-hint') as HTMLElement;
-    expect(hint.textContent).toContain('Покажем схему и смету');
+    expect(hint.textContent).toContain('Покажем схему, смету и реквизиты');
     fireEvent.click(within(hint).getByRole('button', { name: 'Показать' }));
     expect(document.querySelector('.tour [role="dialog"] h2')?.textContent).toBe(ONBOARDING_STEPS[chapterStart(ONBOARDING_STEPS, TOUR_CHAPTER.HANDOVER)].title);
     expect(chapterHintPending(TOUR_CHAPTER.HANDOVER)).toBe(false);
@@ -166,5 +167,64 @@ describe('chapter hints', () => {
     await new Promise(r => setTimeout(r, 10));
     expect(document.querySelector('.sheet-hint')).toBeNull();
     unmount();
+  });
+});
+
+describe('first-visit hints of new sections', () => {
+  const hint = () => document.querySelector('.sheet:not([hidden]) .sheet-hint') as HTMLElement | null;
+  const open = (name: RegExp) => fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name }));
+  beforeEach(() => window.history.replaceState(null, '', window.location.pathname));
+
+  it('explains the walk-through once, after the chapter hint and without an extra action', async () => {
+    markChapterHint(TOUR_CHAPTER.BUILD);
+    const { unmount } = render(<App />);
+    open(/Приёмка/);
+    fireEvent.click(await screen.findByRole('tab', { name: /^Обход/ }));
+    await waitFor(() => expect(hint()).not.toBeNull());
+    expect(hint()?.textContent).toBe(SECTION_HINTS.walk);
+    expect(within(hint() as HTMLElement).getAllByRole('button')).toHaveLength(1);
+    expect(sectionHintPending('walk')).toBe(false);
+    fireEvent.click(screen.getByRole('tab', { name: 'Документы' }));
+    await waitFor(() => expect(hint()).toBeNull());
+    fireEvent.click(screen.getByRole('tab', { name: /^Обход/ }));
+    await new Promise(r => setTimeout(r, 10));
+    expect(hint()).toBeNull();
+    unmount();
+  });
+
+  it('keeps the chapter offer first and tells about changes on the next visit to the estimate', async () => {
+    const { unmount } = render(<App />);
+    open(/Отчёт/);
+    await waitFor(() => expect(hint()?.textContent).toContain('Покажем'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Смета' }));
+    await waitFor(() => expect(hint()?.textContent).toBe(SECTION_HINTS.estimate));
+    fireEvent.click(within(hint() as HTMLElement).getByRole('button', { name: 'Скрыть подсказку' }));
+    expect(hint()).toBeNull();
+    expect(sectionHintPending('estimate')).toBe(false);
+    unmount();
+  });
+
+  it('asks to fill in my data on the first visit and stays quiet once the tour told about it', async () => {
+    const first = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Мои данные/ }));
+    await waitFor(() => expect(hint()?.textContent).toBe(SECTION_HINTS.library));
+    first.unmount();
+    localStorage.removeItem('ampli-section-hint-library');
+    markSectionHint('library');
+    const again = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Мои данные/ }));
+    await screen.findByRole('dialog', { name: 'Мои данные' });
+    await new Promise(r => setTimeout(r, 10));
+    expect(hint()).toBeNull();
+    again.unmount();
+  });
+
+  it('marks a section as told when the tour shows its step', () => {
+    render(<Onboarding mode="fresh" onScene={() => undefined} onClose={() => undefined} />);
+    const steps = ONBOARDING_STEPS.filter(s => s.fresh);
+    for (const s of steps) {
+      if (document.querySelector('.tour [role="dialog"] h2')?.textContent !== s.title) fireEvent.keyDown(document.querySelector('.tour') as HTMLElement, { key: 'ArrowRight' });
+    }
+    expect(['walk', 'estimate', 'library'].map(sectionHintPending)).toEqual([false, false, false]);
   });
 });

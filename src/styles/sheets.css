@@ -325,7 +325,7 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
   .sheet-hint-a{min-height:44px;padding:0 var(--s-2)}
   .sheet-hint-x{width:44px;height:44px}
 }
-.sheet:has(.mb .pm) .sheet-hint{display:none}
+.sheet:has(.tabpanel:not([hidden]) .mb .pm) .sheet-hint{display:none}
 .sheet-tw{min-width:0;display:grid}
 .sheet-sub{margin:0;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--pad);padding-bottom:max(var(--s-3),env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}

@@ -5,19 +5,28 @@ import type { Action } from '../store/reducer';
 import { useStable } from '../ui/hold';
 import { BP, mediaMatches } from '../ui/media';
 import type { TourFinish } from '../ui/Onboarding';
-import { chapterHintPending, freshPending, markChapterHint, markFreshSeen, onboardingPending } from '../features/onboarding/storage';
+import { chapterHintPending, freshPending, markChapterHint, markFreshSeen, markSectionHint, onboardingPending, sectionHintPending } from '../features/onboarding/storage';
+import { SECTION_HINTS } from '../features/onboarding/hints';
 import { TOUR_CHAPTER, TOUR_MODE, TOUR_SCENE } from '../features/onboarding/model';
-import type { TourChapter, TourMode, TourScene } from '../features/onboarding/model';
+import type { SectionHint, TourChapter, TourMode, TourScene } from '../features/onboarding/model';
 import { sheetForTourScene } from './navigation';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppSheet, AppView, SheetId, SheetNav } from './types';
 
-export const FRESH_HINT = 'Черновик по планировке, реконструкция, живой щиток, подписи и согласование сметы';
+export const FRESH_HINT = 'Черновой обход, «Мои данные», ориентировочные цены, изменения после сметы и кривая C для насосов';
+
+export const sectionOf = (sheet: SheetId, tab: string | undefined): SectionHint | null => {
+  if (sheet === APP_SHEET.LIBRARY) return 'library';
+  if (sheet === APP_SHEET.WORK && tab === 'walk') return 'walk';
+  if (sheet === APP_SHEET.REPORT && tab === 'estimate') return 'estimate';
+  return null;
+};
 
 const SCENE_TAB: Partial<Record<TourScene, string>> = {
   [TOUR_SCENE.REPORT]: 'groups',
   [TOUR_SCENE.ESTIMATE]: 'estimate',
   [TOUR_SCENE.PANEL]: 'meas',
+  [TOUR_SCENE.WALK]: 'walk',
   [TOUR_SCENE.WORK]: 'check'
 };
 
@@ -55,6 +64,7 @@ export function useTour(d: TourDeps): TourApi {
   const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
   const [fresh, setFresh] = useState(() => !atStart && !quiet && freshPending());
   const [hintCh, setHintCh] = useState<TourChapter | null>(null);
+  const [hintSec, setHintSec] = useState<SectionHint | null>(null);
 
   const firstLine = lines[0]?.id;
   const onTourScene = useCallback((scene: TourScene) => {
@@ -62,7 +72,7 @@ export function useTour(d: TourDeps): TourApi {
     if (scene === TOUR_SCENE.HOME) {
       setSheet(null);
       setView(APP_VIEW.GROUPS);
-    } else if (scene === TOUR_SCENE.EDITOR || scene === TOUR_SCENE.WIRING) {
+    } else if (scene === TOUR_SCENE.EDITOR) {
       setSheet(null);
       if (firstLine) dispatch({ t: 'select', id: firstLine });
       setView(mediaMatches(BP.desktop) ? APP_VIEW.GROUPS : APP_VIEW.EDITOR);
@@ -74,15 +84,23 @@ export function useTour(d: TourDeps): TourApi {
     }
   }, [firstLine, closePalette, dispatch, openSheet, setSheet, setView]);
 
+  const section = sectionOf(sheet, tab);
   useEffect(() => {
+    if (tourOpen || onboardingPending()) return;
     const ch = sheet === APP_SHEET.WORK ? TOUR_CHAPTER.BUILD : (sheet === APP_SHEET.REPORT ? TOUR_CHAPTER.HANDOVER : null);
-    if (!ch || tourOpen || onboardingPending() || !chapterHintPending(ch)) return;
+    const chapterFirst = !!ch && chapterHintPending(ch);
+    if (!chapterFirst && (!section || !sectionHintPending(section))) return;
     const t = window.setTimeout(() => {
-      markChapterHint(ch);
-      setHintCh(ch);
+      if (chapterFirst && ch) {
+        markChapterHint(ch);
+        setHintCh(ch);
+      } else if (section) {
+        markSectionHint(section);
+        setHintSec(section);
+      }
     }, 0);
     return () => window.clearTimeout(t);
-  }, [sheet, tourOpen]);
+  }, [sheet, section, tourOpen]);
 
   const [hintTab, setHintTab] = useState<string | undefined>(undefined);
   if (hintCh !== null && hintTab === undefined && tab !== undefined) setHintTab(tab);
@@ -90,16 +108,24 @@ export function useTour(d: TourDeps): TourApi {
     setHintCh(null);
     setHintTab(undefined);
   }
-  const hintOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.REPORT));
-  const sheetNav = useMemo(() => (hintOn && hintCh ? {
-    ...nav,
-    hint: {
-      text: hintCh === TOUR_CHAPTER.BUILD ? 'Покажем щиток, проводку и чек-лист за минуту.' : 'Покажем схему и смету за минуту.',
-      label: 'Показать',
-      run: () => { setHintCh(null); setTourChapter(hintCh); setTourOpen(true); },
-      close: () => setHintCh(null)
+  const chOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.REPORT));
+  if (hintSec !== null && hintSec !== section) setHintSec(null);
+  const secOn = !chOn && hintSec !== null && hintSec === section;
+  const sheetNav = useMemo(() => {
+    if (chOn && hintCh) {
+      return {
+        ...nav,
+        hint: {
+          text: hintCh === TOUR_CHAPTER.BUILD ? 'Покажем обход, щиток и приёмку за минуту.' : 'Покажем схему, смету и реквизиты за минуту.',
+          label: 'Показать',
+          run: () => { setHintCh(null); setTourChapter(hintCh); setTourOpen(true); },
+          close: () => setHintCh(null)
+        }
+      };
     }
-  } : nav), [hintOn, hintCh, nav]);
+    if (secOn && hintSec) return { ...nav, hint: { text: SECTION_HINTS[hintSec], close: () => setHintSec(null) } };
+    return nav;
+  }, [chOn, secOn, hintCh, hintSec, nav]);
 
   const closeTour = useCallback(() => {
     setTourChapter(undefined);

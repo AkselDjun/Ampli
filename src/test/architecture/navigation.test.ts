@@ -18,7 +18,7 @@ describe('typed app navigation', () => {
     expect(sheetForTourScene(TOUR_SCENE.PROJECTS)).toBe(APP_SHEET.PROJECTS);
     expect(sheetForTourScene(TOUR_SCENE.HOME)).toBeNull();
     expect(sheetForTourScene(TOUR_SCENE.EDITOR)).toBeNull();
-    expect(sheetForTourScene(TOUR_SCENE.WIRING)).toBeNull();
+    expect(sheetForTourScene(TOUR_SCENE.WALK)).toBe(APP_SHEET.WORK);
   });
 
   it('exposes parent navigation only for nested sheets', () => {
