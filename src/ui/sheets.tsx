@@ -24,7 +24,7 @@ import { ChoiceField, StepField } from './fields';
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
 import { APP_VERSION, normsEdition } from '../core/version';
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
-import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
+import { WrongPassword, isSealed, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { useNow } from './now';
 import type { StageAct } from '../core/stage';
@@ -139,7 +139,6 @@ export function ProjectsSheet({
   const file = useRef<HTMLInputElement>(null);
   const [last, setLast] = useState(lastBackup);
   const [wasOpen, setWasOpen] = useState(open);
-  const [pass, setPass] = useState('');
   const [locked, setLocked] = useState<Sealed | null>(null);
   const [unlock, setUnlock] = useState('');
   const [unlockErr, setUnlockErr] = useState<string | null>(null);
@@ -150,17 +149,15 @@ export function ProjectsSheet({
       setTab(start === 'share' ? 'share' : 'main');
       setLast(lastBackup());
     } else {
-      setPass('');
       setLocked(null);
       setUnlock('');
       setUnlockErr(null);
     }
   }
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
-  const exportFile = async (x: Project = p) => {
+  const exportFile = (x: Project = p) => {
     try {
-      const plain = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
-      const text = pass ? await seal(plain, pass, 'project') : plain;
+      const text = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
       const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = u;
@@ -169,7 +166,7 @@ export function ProjectsSheet({
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(u), 2000);
-      note(pass ? 'Файл сохранён с паролем' : 'Файл сохранён');
+      note('Файл сохранён');
     } catch (e) {
       void e;
       note('Не удалось сохранить файл на этом устройстве', true);
@@ -271,10 +268,10 @@ export function ProjectsSheet({
     rd.readAsText(f);
   };
   const backup = () => {
-    void exportBackup(state.list, Date.now(), pass, libData(lib)).then(ok => {
+    void exportBackup(state.list, Date.now(), libData(lib)).then(ok => {
       if (ok) {
         setLast(lastBackup());
-        note(pass ? 'Резервная копия с паролем подготовлена' : 'Резервная копия подготовлена');
+        note('Резервная копия подготовлена');
       } else note('Не удалось сохранить файл на этом устройстве', true);
     });
   };
@@ -292,7 +289,7 @@ export function ProjectsSheet({
       if (id !== state.cur) dispatch({ t: 'openProject', id });
       onEstimate();
     },
-    save: x => { void exportFile(x); },
+    save: x => exportFile(x),
     tpl: x => { libDispatch({ t: 'addTpl', name: x.name || 'Мой шаблон', cfg: x.cfg, lines: x.lines, floor: x.floor, weak: x.weak }); note('Шаблон сохранён: ' + (x.name || 'Мой шаблон')); },
     file: () => { setTab('share'); file.current?.click(); },
     create: onNew,
@@ -317,11 +314,9 @@ export function ProjectsSheet({
           cur={state.cur}
           p={p}
           now={now}
-          pass={pass}
-          onPass={setPass}
           last={last}
           onBackup={backup}
-          onSave={x => { void exportFile(x); }}
+          onSave={x => exportFile(x)}
           fileRef={file}
           onFile={readFile}
           onLib={onLib}

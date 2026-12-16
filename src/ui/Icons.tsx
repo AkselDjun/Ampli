@@ -76,12 +76,6 @@ export const IconUpload = make(0, (
     <path d="M5 4h14" />
   </>
 ));
-export const IconLock = make(0, (
-  <>
-    <rect x="5" y="11" width="14" height="9" rx="2" />
-    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-  </>
-));
 export const IconBug = make(0, (
   <>
     <rect x="7" y="7" width="10" height="13" rx="5" />

@@ -1,4 +1,4 @@
-import { sealParts } from '../core/crypto';
+import { sealParts } from './sealed';
 
 const toB64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
 const aad = (id: string) => new TextEncoder().encode('ampli-vault-v1:' + id);

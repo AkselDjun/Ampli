@@ -159,7 +159,7 @@ test('настройки новых проектов, цены и наценки
   })).toEqual(['Студия', 'rcbo', 'nym']);
 });
 
-test('«Мои данные» переносятся файлом с паролем на другое устройство', async ({ page, browser }) => {
+test('«Мои данные» переносятся файлом на другое устройство', async ({ page, browser }) => {
   await done(page);
   await page.addInitScript(() => {
     if (!localStorage.getItem('ampli-lib-v1')) localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { kind: 'ip', name: 'Ковалёв Андрей Сергеевич', unp: '191234563', phone: '+375 29 123-45-67' }, prices: { 'Автомат C16': 7 } }));
@@ -169,13 +169,11 @@ test('«Мои данные» переносятся файлом с парол�
   const d = await openMyData(page);
   await d.getByRole('button', { name: /^Перенос и копия/ }).click();
   await expect(d.getByText('ИП Ковалёв Андрей Сергеевич, 1 цена')).toBeVisible();
-  await d.getByLabel('Пароль для файла').fill('секрет-2026');
   const [dl] = await Promise.all([page.waitForEvent('download'), d.getByRole('button', { name: 'Сохранить «Мои данные»' }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^ampli-moi-dannye-\d{4}-\d{2}-\d{2}\.json$/);
   const path = await dl.path();
   const text = await readFile(path, 'utf8');
-  expect(JSON.parse(text)).toMatchObject({ kind: 'sealed', of: 'mydata' });
-  expect(text).not.toContain('Ковалёв');
+  expect(JSON.parse(text)).toMatchObject({ app: 'ampli', kind: 'mydata' });
 
   const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = test.info().project.use;
   const ctx = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor, userAgent });
@@ -186,8 +184,6 @@ test('«Мои данные» переносятся файлом с парол�
   const o = await openMyData(other);
   await o.getByRole('button', { name: /^Перенос и копия/ }).click();
   await o.locator('#mdMoveFile').setInputFiles(path);
-  await o.getByLabel('Пароль от файла').fill('секрет-2026');
-  await o.getByRole('button', { name: 'Открыть' }).click();
   await expect(o.getByText(/В файле: ИП Ковалёв Андрей Сергеевич, 1 цена/)).toBeVisible();
   await o.getByRole('button', { name: 'Заменить мои данные' }).click();
   await o.getByRole('button', { name: 'Точно заменить?' }).click();

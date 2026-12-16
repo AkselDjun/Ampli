@@ -28,7 +28,7 @@ import { OWN_SHOPS_MAX, SHOPS, shopSite } from '../core/market';
 import type { Shop } from '../core/market';
 import type { Lib, UserTpl } from '../store/lib';
 import { libFile, libSummary, readLibFile } from '../store/libfile';
-import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
+import { WrongPassword, isSealed, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { MAX_IMPORT_BYTES } from '../store/backup';
 import { download } from './download';
@@ -95,7 +95,6 @@ function Card({ title, sub, children }: { title: string; sub?: string; children:
 }
 
 function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void }) {
-  const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState<Sealed | null>(null);
   const [unlock, setUnlock] = useState('');
@@ -106,17 +105,14 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
   useEffect(() => {
     if (found) document.getElementById('mdFound')?.scrollIntoView?.({ block: 'center' });
   }, [found]);
-  const save = async () => {
-    setBusy(true);
+  const save = () => {
     try {
       const f = libFile(lib);
-      download(f.name, pass ? await seal(f.text, pass, 'mydata') : f.text, 'application/json');
-      toastOk(pass ? 'Файл «Моих данных» с паролем подготовлен' : 'Файл «Моих данных» подготовлен');
+      download(f.name, f.text, 'application/json');
+      toastOk('Файл «Моих данных» подготовлен');
     } catch (e) {
       void e;
       toastBad('Не удалось сохранить файл на этом устройстве');
-    } finally {
-      setBusy(false);
     }
   };
   const take = (text: string) => {
@@ -158,10 +154,7 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
   return (
     <>
       <Card title="Сохранить в файл" sub={libSummary(lib)}>
-        <Row id="mdMovePass" label="Пароль для файла" hint="Необязательно. Пароль нигде не хранится, забытый пароль не восстановить">
-          <input id="mdMovePass" aria-describedby="mdMovePassH" type="password" autoComplete="new-password" maxLength={128} value={pass} onChange={e => setPass(e.target.value)} />
-        </Row>
-        <div className="md-pad"><Button variant="primary" disabled={busy} onClick={() => { void save(); }}>Сохранить «Мои данные»</Button></div>
+        <div className="md-pad"><Button variant="primary" onClick={save}>Сохранить «Мои данные»</Button></div>
       </Card>
       <Card title="Загрузить из файла" sub="Файл «Моих данных» или резервная копия с ними">
         <div className="md-pad">

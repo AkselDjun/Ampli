@@ -4,7 +4,7 @@ import { normWork } from './labor';
 import { normProject } from './project';
 import { NewerSchema, SCHEMA, isNewer } from './migrate';
 import { ESTIMATE_PREFIX, OWNER_PREFIX, SHARE_PREFIX, LOCKED_VERSION, normMarkup } from './links';
-import { openBytes, sealBytes } from './crypto';
+import { openBytes } from './crypto';
 import type { EstimateShare } from './links';
 import { normCabinet } from './cabinet';
 
@@ -93,11 +93,6 @@ export function ownerUrl(p: Project, base: string): string {
   return base.split('#')[0] + OWNER_PREFIX + packProject(p);
 }
 
-export async function lockProject(p: Project, password: string): Promise<string> {
-  const plain = deflateSync(strToU8(JSON.stringify(slimProject(p))), { level: 9 });
-  return LOCKED_VERSION + b64(await sealBytes(new Uint8Array(plain), password));
-}
-
 export async function unlockProject(text: string, password: string): Promise<Project | null> {
   const t = text.trim();
   if (!t.startsWith(LOCKED_VERSION) || t.length > LINK_LIMIT) return null;
@@ -120,10 +115,6 @@ export async function unlockProject(text: string, password: string): Promise<Pro
   } catch (e) {
     return passNewer(e);
   }
-}
-
-export async function lockedUrl(p: Project, base: string, password: string, owner = false): Promise<string> {
-  return base.split('#')[0] + (owner ? OWNER_PREFIX : SHARE_PREFIX) + await lockProject(p, password);
 }
 
 const priceMap = (o: unknown): Record<string, number> => {

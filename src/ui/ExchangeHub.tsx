@@ -8,11 +8,11 @@ import { initials } from '../core/recent';
 import { isArchived } from '../core/projlist';
 import { profileSteps } from '../core/profile';
 import { useLib } from '../store/LibContext';
-import { Button, Field } from './kit';
+import { Button } from './kit';
 import { Tip } from './common';
 import { ShareBlock } from './ShareBlock';
 import { ProblemBlock } from './ProblemBlock';
-import { IconBook, IconBug, IconChev, IconDown, IconDownload, IconFolder, IconLock, IconUpload } from './Icons';
+import { IconBook, IconBug, IconChev, IconDown, IconDownload, IconFolder, IconUpload } from './Icons';
 import '../styles/exchange.css';
 
 const MB = 1024 * 1024;
@@ -32,14 +32,12 @@ function useUsage(): number | null {
 const projWord = (n: number): string => plural(n, ['проект', 'проекта', 'проектов']);
 
 export function ExchangeHub({
-  list, cur, p, now, pass, onPass, last, onBackup, onSave, fileRef, onFile, onLib, unlock, extra
+  list, cur, p, now, last, onBackup, onSave, fileRef, onFile, onLib, unlock, extra
 }: {
   list: Project[];
   cur: string;
   p: Project;
   now: number;
-  pass: string;
-  onPass: (v: string) => void;
   last: number;
   onBackup: () => void;
   onSave: (x: Project) => void;
@@ -64,7 +62,7 @@ export function ExchangeHub({
   const pickable = list.filter(x => x.id === cur || !isArchived(x));
   const sendP = pick === cur ? p : (list.find(x => x.id === pick) ?? p);
   const meta = [sendP.id === cur ? 'Открыт' : '', sendP.lines.length + ' ' + plural(sendP.lines.length, ['группа', 'группы', 'групп']), sendP.address].filter(Boolean).join(' · ');
-  const fileName = 'ampli-' + slug(sendP.name) + '.json' + (pass ? ', с паролем' : '');
+  const fileName = 'ampli-' + slug(sendP.name) + '.json';
   const when = backupWhen(s.days);
   const drop = (e: DragEvent) => {
     e.preventDefault();
@@ -83,11 +81,6 @@ export function ExchangeHub({
         <span>Резервная копия</span>
         {s.days === null ? <b className="xh-kpi-t">Не сохранялась</b> : s.days < 2 ? <b className="xh-kpi-t">{when[0].toUpperCase() + when.slice(1)}</b> : <b>{s.days} <small>{plural(s.days, ['день', 'дня', 'дней'])} назад</small></b>}
         <em>{s.days === null ? 'сохраните все проекты в файл' : s.changed ? 'после неё изменено ' + s.changed + ' ' + projWord(s.changed) : 'после неё изменений нет'}</em>
-      </div>
-      <div className={'xh-kpi' + (pass ? ' ok' : '')} role="listitem">
-        <span>Пароль для ссылок и файлов</span>
-        <b className="xh-kpi-t">{pass ? 'Задан' : 'Не задан'}</b>
-        <em>{pass ? 'ссылки и файлы шифруются' : 'ссылки и файлы открыты'}</em>
       </div>
       <div className="xh-kpi" role="listitem">
         <span>Мои данные</span>
@@ -120,7 +113,7 @@ export function ExchangeHub({
               </label>
             )}
           </div>
-          <ShareBlock key={sendP.id} p={sendP} password={pass} file={{ name: fileName, save: () => onSave(sendP) }} />
+          <ShareBlock key={sendP.id} p={sendP} file={{ name: fileName, save: () => onSave(sendP) }} />
         </section>
         <section className="xh-card xh-bk" aria-labelledby="xh-bk-t">
           <div className="xh-h">
@@ -129,7 +122,7 @@ export function ExchangeHub({
           </div>
           <div className="xh-bk-b">
             <div className="xh-bk-t">
-              <p>{last ? 'Последняя копия ' + dfmt(last) + ', ' + when + '.' : 'Копия ещё не сохранялась.'} {s.projects ? 'В файл попадут ' + s.projects + ' ' + projWord(s.projects) + ', фото и «Мои данные»' + (pass ? ', файл будет с паролем.' : '.') : 'Примеры в копию не входят, в неё попадут ваши проекты и «Мои данные».'}</p>
+              <p>{last ? 'Последняя копия ' + dfmt(last) + ', ' + when + '.' : 'Копия ещё не сохранялась.'} {s.projects ? 'В файл попадут ' + s.projects + ' ' + projWord(s.projects) + ', фото и «Мои данные».' : 'Примеры в копию не входят, в неё попадут ваши проекты и «Мои данные».'}</p>
               <p className="muted">Сохраняйте копию раз в неделю: если браузер очистит данные или телефон сломается, проекты вернутся из файла.</p>
             </div>
             <Button variant={s.due ? 'tonal' : 'default'} onClick={onBackup}><IconDownload />Сохранить резервную копию</Button>
@@ -147,7 +140,7 @@ export function ExchangeHub({
             onDrop={drop}
           >
             <IconUpload />
-            <p className="xh-drop-t">Перетащите файл сюда или выберите его на устройстве. Файл с паролем спросит пароль.</p>
+            <p className="xh-drop-t">Перетащите файл сюда или выберите его на устройстве.</p>
             <Button onClick={() => fileRef.current?.click()}><IconFolder />Открыть из файла</Button>
           </div>
           <input
@@ -167,13 +160,6 @@ export function ExchangeHub({
         </section>
       </div>
       <div className="xh-side">
-        <section className="xh-card xh-pass" aria-labelledby="xh-pass-t">
-          <div className="xh-h"><IconLock /><h3 id="xh-pass-t">Защита паролем</h3>{pass && <span className="xh-pill ok"><i aria-hidden="true" />Задан</span>}</div>
-          <Field id="filePass" label="Пароль для ссылки и файлов" hint="Запишите пароль и отправляйте его отдельно от ссылки. Он нигде не сохраняется, забытый пароль не восстановить.">
-            <input id="filePass" type="password" autoComplete="new-password" maxLength={128} placeholder="Необязательно" value={pass} onChange={e => onPass(e.target.value)} />
-          </Field>
-          <p className="xh-note">{pass ? 'Ссылка на проект, файл и резервная копия будут зашифрованы.' : 'Без пароля ссылка и файлы открываются у любого, кто их получит.'} Ссылка для заказчика остаётся открытой.</p>
-        </section>
         <div className="xh-card xh-more">
           <div className="xh-row">
             <IconBook />

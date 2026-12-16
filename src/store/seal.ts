@@ -1,6 +1,6 @@
-import { SEAL_ITER, WrongPassword, openParts, sealParts } from '../core/crypto';
+import { WrongPassword, openParts } from '../core/crypto';
 
-export { SEAL_ITER, WrongPassword };
+export { WrongPassword };
 
 export const SEAL_KIND = 'sealed';
 
@@ -15,12 +15,6 @@ export interface Sealed {
   data: string;
 }
 
-const toB64 = (bytes: Uint8Array): string => {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  return btoa(s);
-};
-
 const fromB64 = (s: string): Uint8Array<ArrayBuffer> => {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error('invalid sealed file');
   const bin = atob(s);
@@ -31,12 +25,6 @@ const fromB64 = (s: string): Uint8Array<ArrayBuffer> => {
 
 export function isSealed(o: unknown): o is Sealed {
   return !!o && typeof o === 'object' && (o as { app?: unknown }).app === 'ampli' && (o as { kind?: unknown }).kind === SEAL_KIND;
-}
-
-export async function seal(text: string, password: string, of: Sealed['of'], iter = SEAL_ITER): Promise<string> {
-  const { salt, iv, data } = await sealParts(new TextEncoder().encode(text), password, iter);
-  const out: Sealed = { app: 'ampli', kind: SEAL_KIND, v: 1, of, kdf: { name: 'PBKDF2', hash: 'SHA-256', iter, salt: toB64(salt) }, alg: 'AES-GCM', iv: toB64(iv), data: toB64(data) };
-  return JSON.stringify(out);
 }
 
 export async function unseal(o: unknown, password: string): Promise<string> {

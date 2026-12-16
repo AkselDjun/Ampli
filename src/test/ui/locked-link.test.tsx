@@ -3,7 +3,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
-import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, lockProject, unlockProject } from '../../core/share';
+import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, SHARE_VERSION } from '../../core/share';
+import { lockProject } from '../sealed';
 import { KEY } from '../../store/storage';
 import { click, dlg, isOpen, toastText } from './util';
 
@@ -17,7 +18,7 @@ const project = (name: string) => ({ ...newProject({ ...sample(), sample: false 
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 30)); });
 const type = (el: HTMLInputElement, v: string) => fireEvent.change(el, { target: { value: v } });
 
-describe('project links protected with a password', () => {
+describe('old project links protected with a password', () => {
   it('asks for the password and then offers to add the project', async () => {
     window.location.hash = SHARE_PREFIX + await lockProject(project('Объект с паролем'), 'верный');
     render(<App />);
@@ -68,7 +69,7 @@ describe('project links protected with a password', () => {
     expect(window.location.hash).toBe('');
   });
 
-  it('copies a protected link and a message without the address', async () => {
+  it('copies an open link without asking for a password', async () => {
     const p = project('Квартира');
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     const write = vi.fn(() => Promise.resolve());
@@ -78,17 +79,11 @@ describe('project links protected with a password', () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
     click(d, 'Обмен и данные');
-    expect(d.textContent).toContain('Без пароля ссылка и файлы открываются у любого');
-    type(d.querySelector('#filePass') as HTMLInputElement, 'тайна');
-    click(d, /ссылку на проект с паролем/);
-    await waitFor(() => expect(toastText()).toContain('Ссылка с паролем скопирована'), { timeout: 10000 });
+    expect(d.querySelector('input[type="password"]')).toBeNull();
+    expect(d.textContent).not.toContain('Пароль');
+    click(d, 'Скопировать ссылку на проект');
+    await waitFor(() => expect(toastText()).toContain('Ссылка скопирована'), { timeout: 10000 });
     const url = (write.mock.calls[0] as unknown as [string])[0];
-    expect(url).toContain(SHARE_PREFIX + LOCKED_VERSION);
-    expect((await unlockProject(url.slice(url.indexOf(SHARE_PREFIX) + SHARE_PREFIX.length), 'тайна'))?.address).toBe(p.address);
-    click(d, 'Отправить в Viber или Telegram');
-    await waitFor(() => expect(d.querySelector('.send-text')).not.toBeNull(), { timeout: 10000 });
-    const text = (d.querySelector('.send-text') as HTMLTextAreaElement).value;
-    expect(text).toContain('защищён паролем');
-    expect(text).not.toContain('Витебск');
+    expect(url).toContain(SHARE_PREFIX + SHARE_VERSION);
   });
 });

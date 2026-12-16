@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
-import { seal } from '../../store/seal';
+import { sealFile } from '../sealed';
 import { storedProjects } from '../stored';
 import { click, dlg, toastText } from './util';
 
@@ -26,26 +26,22 @@ const importFile = async (d: HTMLElement, text: string) => {
 };
 const type = (el: HTMLInputElement, v: string) => fireEvent.change(el, { target: { value: v } });
 
-describe('files protected with a password', () => {
-  it('saves the backup and the project file encrypted when a password is set', async () => {
+describe('old files protected with a password', () => {
+  it('saves the backup and the project file open, without a password field', async () => {
     seed(project('Квартира'));
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     render(<App />);
     await settle();
     const d = openShare();
-    expect(d.textContent).toContain('Без пароля ссылка и файлы открываются у любого');
-    type(d.querySelector('#filePass') as HTMLInputElement, 'секрет');
-    expect(d.textContent).toContain('Запишите пароль');
+    expect(d.querySelector('input[type="password"]')).toBeNull();
     click(d, 'Сохранить резервную копию');
-    await waitFor(() => expect(toastText()).toContain('Резервная копия с паролем подготовлена'), { timeout: 10000 });
+    await waitFor(() => expect(toastText()).toContain('Резервная копия подготовлена'), { timeout: 10000 });
     click(d, 'Сохранить в файл');
-    await waitFor(() => expect(toastText()).toContain('Файл сохранён с паролем'), { timeout: 10000 });
+    await waitFor(() => expect(toastText()).toContain('Файл сохранён'), { timeout: 10000 });
     for (const call of create.mock.calls) {
       const text = await (call[0] as Blob).text();
-      const o = JSON.parse(text) as { kind: string };
-      expect(o.kind).toBe('sealed');
-      expect(text).not.toContain('Петров');
-      expect(text).not.toContain('Гродно');
+      expect((JSON.parse(text) as { kind?: string }).kind).not.toBe('sealed');
+      expect(text).toContain('Петров');
     }
     expect(create).toHaveBeenCalledTimes(2);
     create.mockRestore();
@@ -58,7 +54,7 @@ describe('files protected with a password', () => {
     render(<App />);
     await settle();
     const d = openShare();
-    const file = await seal(JSON.stringify({ app: 'ampli', kind: 'backup', list: [a, b] }), 'верный', 'backup', 100000);
+    const file = await sealFile(JSON.stringify({ app: 'ampli', kind: 'backup', list: [a, b] }), 'верный', 'backup', 100000);
     await importFile(d, file);
     const input = d.querySelector('#unlockPass') as HTMLInputElement;
     expect(input).toBeTruthy();
@@ -80,7 +76,7 @@ describe('files protected with a password', () => {
     render(<App />);
     await settle();
     const d = openShare();
-    await importFile(d, await seal(JSON.stringify(project('Дача')), 'p', 'project', 100000));
+    await importFile(d, await sealFile(JSON.stringify(project('Дача')), 'p', 'project', 100000));
     click(d, 'Отмена');
     expect(d.querySelector('#unlockPass')).toBeNull();
     expect((await storedProjects()).length).toBe(1);
@@ -91,7 +87,7 @@ describe('files protected with a password', () => {
     render(<App />);
     await settle();
     const d = openShare();
-    const o = JSON.parse(await seal('x', 'p', 'project', 100000)) as Record<string, unknown>;
+    const o = JSON.parse(await sealFile('x', 'p', 'project', 100000)) as Record<string, unknown>;
     await importFile(d, JSON.stringify({ ...o, v: 9 }));
     type(d.querySelector('#unlockPass') as HTMLInputElement, 'p');
     click(d, 'Открыть');
