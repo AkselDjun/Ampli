@@ -95,6 +95,7 @@ export type Action =
   | { t: 'extraDel'; id: string }
   | { t: 'orderAdd'; total: number }
   | { t: 'orderSign'; n: number; role: SignRole; img: string | null }
+  | { t: 'orderOk'; n: number; at: number }
   | { t: 'walkPoint'; key: string; s: WalkMark | null; note?: string }
   | { t: 'walkAdd'; text: string }
   | { t: 'walkAddDel'; i: number }
@@ -454,6 +455,8 @@ export function reducer(s: State, a: Action): State {
         });
         return { ...q, orders };
       });
+    case 'orderOk':
+      return patch(s, q => (q.orders?.some(o => o.n === a.n) ? { ...q, orders: q.orders.map(o => (o.n === a.n ? { ...o, ok: a.at } : o)) } : q));
     case 'walkPoint':
       return patchWalk(s, w => setWalkPoint(w, a.key, a.s, a.note));
     case 'walkAdd': {

@@ -1,7 +1,7 @@
-import type { Approval } from '../core/deal';
+import type { Approval, OrderReply } from '../core/deal';
 import { WORK_OPT } from '../core/deal';
 import type { Project } from '../core/types';
-import { fmt, plural } from '../core/format';
+import { dfmt, fmt, plural } from '../core/format';
 import { TIER_TITLE } from '../core/deal';
 import { WORKS } from '../core/labor';
 import { Sheet } from './common';
@@ -14,7 +14,42 @@ const dropName = (n: string): string => {
   return WORKS.find(w => w.key === k)?.name ?? k;
 };
 
-export function ApprovalSheet({ approval, list, onApply, onClose }: { approval: Approval | null; list: Project[]; onApply: (p: Project, a: Approval) => void; onClose: () => void }) {
+function OrderReplySheet({ reply, list, onApply, onClose }: { reply: OrderReply; list: Project[]; onApply: (p: Project, r: OrderReply) => void; onClose: () => void }) {
+  const p = list.find(x => x.id === reply.ref) ?? null;
+  const o = p?.orders?.find(x => x.n === reply.n) ?? null;
+  const diff = reply.base === null ? null : Math.round((reply.total - reply.base) * 100) / 100;
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={'Заказчик согласовал изменения № ' + reply.n}
+      kind="dialog"
+      historyLayer={false}
+      footer={
+        <>
+          <span className="foot-st" />
+          <Button variant="ghost" onClick={onClose}>{p && o ? 'Отмена' : 'Закрыть'}</Button>
+          {p && o && <Button variant="primary" onClick={() => onApply(p, reply)}>Записать в проект</Button>}
+        </>
+      }
+    >
+      <p><b>{reply.name || 'Без названия'}</b>{', согласовано ' + dfmt(reply.at)}</p>
+      <p className="appr-sum">{fmt(reply.total, 2)} BYN</p>
+      {diff !== null && <p className="muted">{diff === 0 ? 'Сумма не изменилась' : (diff > 0 ? 'Больше на ' : 'Меньше на ') + fmt(Math.abs(diff), 2) + ' BYN'}, до изменений {fmt(reply.base as number, 2)} BYN.</p>}
+      {o && o.total !== reply.total && <p className="appr-miss">В проекте у изменений № {reply.n} другая сумма: {fmt(o.total, 2)} BYN. Заказчик открыл старую ссылку, отправьте ему новую.</p>}
+      {p && o ? (
+        <p className="muted">У изменений № {reply.n} в проекте «{p.name}» появится отметка «Заказчик согласовал».</p>
+      ) : p ? (
+        <p className="appr-miss">В проекте «{p.name}» нет изменений № {reply.n}.</p>
+      ) : (
+        <p className="appr-miss">Проекта с этими изменениями нет на этом устройстве. Откройте ссылку на телефоне или компьютере, где ведёте проект.</p>
+      )}
+    </Sheet>
+  );
+}
+
+export function ApprovalSheet({ approval, order, list, onApply, onOrder, onClose }: { approval: Approval | null; order?: OrderReply | null; list: Project[]; onApply: (p: Project, a: Approval) => void; onOrder?: (p: Project, r: OrderReply) => void; onClose: () => void }) {
+  if (order && onOrder) return <OrderReplySheet reply={order} list={list} onApply={onOrder} onClose={onClose} />;
   const p = approval ? list.find(x => x.id === approval.ref) ?? null : null;
   const n = approval?.drop.length ?? 0;
   return (

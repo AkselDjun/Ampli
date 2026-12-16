@@ -505,6 +505,7 @@ function OrderDoc({ p }: { p: Project }) {
             </tbody>
           </table>
           <p>Остальные условия сметы не меняются. Изменения выполняются после подписания этого документа обеими сторонами.</p>
+          {o.ok && <p>Заказчик согласовал изменения по ссылке {dfmt(o.ok)}.</p>}
           <Signs p={p} signs={o.signs} who={[['Исполнитель', execSigner(b) || p.author, 'master'], ['Заказчик', p.client, 'client']]} />
         </section>
       ))}

@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { execContacts, execTitle } from '../core/profile';
+import { execContacts, execReqs, execTitle } from '../core/profile';
+import { cabinetOf } from '../core/cabinet';
 import type { Project } from '../core/types';
 import { estimateUrl, lockedUrl, ownerUrl, shareUrl } from '../core/share';
 import { buildSpec } from '../core/spec';
@@ -19,7 +20,7 @@ type Kind = 'project' | 'owner' | 'estimate';
 const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; tip: string }> = {
   project: { name: 'Ссылка на проект', btn: 'Скопировать ссылку на проект', qr: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.', tip: 'Проект хранится в самой ссылке, без сервера. Получатель добавит себе копию. Фото не передаются.' },
   owner: { name: 'Ссылка для владельца', btn: 'Скопировать ссылку для владельца', qr: 'QR-код паспорта', big: 'Паспорт слишком большой для QR-кода. Отправьте ссылку.', tip: 'Паспорт щитка только для просмотра. Данные хранятся в самой ссылке, без сервера. Фото не передаются.' },
-  estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Клиент увидит смету и итог «работы + материалы» с текущими ценами, без редактора. Кнопкой «Согласовать» он отправит вам подтверждение.' }
+  estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации клиент увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
 };
 
 export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Project; owner?: boolean; kind?: Kind; password?: string }) {
@@ -53,7 +54,7 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
     Object.entries(book.prices).forEach(([n, v]) => {
       if (names.has(n)) prices[n] = v;
     });
-    return estimateUrl({ p, prices, labor: book.labor, company: execTitle(lib.brand), contacts: execContacts(lib.brand), at, ref: p.id, ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
+    return estimateUrl({ p, prices, labor: book.labor, company: execTitle(lib.brand), contacts: execContacts(lib.brand), at, ref: p.id, cab: cabinetOf(p, execTitle(lib.brand), execReqs(lib.brand)), ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {

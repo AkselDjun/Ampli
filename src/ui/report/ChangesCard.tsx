@@ -89,7 +89,7 @@ export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: 
             <li key={o.n}>
               <span className="chg-o-t">
                 <span><b>Изменения № {o.n}</b> · {dfmt(o.at)}{o.base !== null ? ' · ' + signed(o.total - o.base) : ''}</span>
-                <small>{o.lines.length + o.extras.length} {plural(o.lines.length + o.extras.length, ['пункт', 'пункта', 'пунктов'])} · {o.signs?.client ? 'заказчик подписал' : 'без подписи заказчика'}</small>
+                <small>{o.lines.length + o.extras.length} {plural(o.lines.length + o.extras.length, ['пункт', 'пункта', 'пунктов'])} · {o.signs?.client ? 'заказчик подписал' : o.ok ? 'заказчик согласовал по ссылке ' + dfmt(o.ok) : 'без подписи заказчика'}</small>
               </span>
               <span className="chg-o-a">
                 <Button size="sm" variant={o.signs?.client ? 'quiet' : 'tonal'} onClick={() => setPad({ n: o.n, role: 'client' })}>{o.signs?.client ? 'Подписать заново' : 'Подпись заказчика'}</Button>

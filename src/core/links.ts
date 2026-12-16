@@ -1,7 +1,8 @@
 import type { Project } from './types';
 import type { WorkPrices } from './labor';
-import type { Approval } from './deal';
-import { normApproval } from './deal';
+import type { Approval, OrderReply } from './deal';
+import { normApproval, normOrderReply } from './deal';
+import type { Cabinet } from './cabinet';
 
 export const SHARE_PREFIX = '#p=';
 export const OWNER_PREFIX = '#o=';
@@ -31,6 +32,7 @@ export interface EstimateShare {
   at: number;
   tiers?: Markup;
   ref?: string;
+  cab?: Cabinet;
 }
 
 const readHash = (hash: string, prefix: string): string | null => {
@@ -58,18 +60,36 @@ export function packApproval(a: Approval): string {
   return toB64(new TextEncoder().encode(JSON.stringify(o)));
 }
 
-export function unpackApproval(text: string): Approval | null {
+function readReply(text: string): Record<string, unknown> | null {
   const t = text.trim();
   if (!t || t.length > APPROVE_LIMIT || !/^[A-Za-z0-9_-]+$/.test(t)) return null;
   try {
     const s = atob(t.replace(/-/g, '+').replace(/_/g, '/'));
     const u = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-    return normApproval(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)));
+    const o: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u));
+    return o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : null;
   } catch (e) {
     void e;
     return null;
   }
 }
 
+export function unpackApproval(text: string): Approval | null {
+  const o = readReply(text);
+  return o && o.o === undefined ? normApproval(o) : null;
+}
+
 export const approvalUrl = (a: Approval, base: string): string => base.split('#')[0] + APPROVE_PREFIX + packApproval(a);
+
+export function packOrderReply(r: OrderReply): string {
+  const o = { ref: r.ref, name: r.name, o: r.n, total: r.total, base: r.base, at: r.at };
+  return toB64(new TextEncoder().encode(JSON.stringify(o)));
+}
+
+export function unpackOrderReply(text: string): OrderReply | null {
+  const o = readReply(text);
+  return o && o.o !== undefined ? normOrderReply({ ...o, n: o.o }) : null;
+}
+
+export const orderReplyUrl = (r: OrderReply, base: string): string => base.split('#')[0] + APPROVE_PREFIX + packOrderReply(r);

@@ -7,7 +7,7 @@ const proj = (o: { name?: string; address?: string; client?: string } = {}) => (
 describe('messages for messengers', () => {
   it('writes the estimate text with the client and address', () => {
     const t = shareText('estimate', proj({ client: ' Иван ', address: ' Минск, Притыцкого 10 ' }), 'https://a/#e=1');
-    expect(t).toBe('Здравствуйте, Иван! Подготовил смету на электромонтаж по адресу Минск, Притыцкого 10. Посмотреть работы и материалы и согласовать можно по ссылке: https://a/#e=1');
+    expect(t).toBe('Здравствуйте, Иван! Подготовил смету на электромонтаж по адресу Минск, Притыцкого 10. По ссылке смета, этапы работ и реквизиты для оплаты, там же можно согласовать смету: https://a/#e=1');
   });
   it('writes the owner and project texts without client or address', () => {
     expect(shareText('owner', proj(), 'U')).toBe('Здравствуйте! Паспорт электрощитка: какая группа на каком автомате, сколько можно включать и что делать, если автомат выключился. Сохраните ссылку: U');

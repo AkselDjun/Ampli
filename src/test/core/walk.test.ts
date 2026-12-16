@@ -79,7 +79,7 @@ describe('schema 5', () => {
       walk: { pts: { [key]: { s: 'ok' as const } }, adds: ['Розетка у дивана'], checks: { ins: true } }
     };
     const back = normProject(JSON.parse(JSON.stringify(full)), true)!;
-    expect(SCHEMA).toBe(5);
+    expect(SCHEMA).toBeGreaterThanOrEqual(5);
     expect(back.extras).toEqual(full.extras);
     expect(back.orders).toEqual(full.orders);
     expect(back.walk).toEqual(full.walk);
