@@ -38,7 +38,7 @@ describe('feedback for actions without a visible result', () => {
     click(pj, /^Действия: /);
     click(pj, 'Сохранить как шаблон');
     click(pj, /Обмен и данные/);
-    click(pj, 'Открыть мои данные');
+    click(pj, /Открыть мои данные/i);
     const lib = dlg('Мои данные');
     click(lib, /\|Шаблоны и магазины/);
     const row = lib.querySelector('.md-list li') as HTMLElement;

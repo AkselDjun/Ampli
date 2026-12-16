@@ -49,6 +49,45 @@ export const IconShare = make(0, (
     <path d="m8.2 10.8 6.6-3.6M8.2 13.2l6.6 3.6" />
   </>
 ));
+export const IconLink = make(0, (
+  <>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </>
+));
+export const IconQr = make(0, (
+  <>
+    <rect x="4" y="4" width="6" height="6" />
+    <rect x="14" y="4" width="6" height="6" />
+    <rect x="4" y="14" width="6" height="6" />
+    <path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" />
+  </>
+));
+export const IconSend = make(0, (
+  <>
+    <path d="M21 3 10 14" />
+    <path d="m21 3-7 18-4-7-7-4z" />
+  </>
+));
+export const IconUpload = make(0, (
+  <>
+    <path d="M12 20V8" />
+    <path d="m7 13 5-5 5 5" />
+    <path d="M5 4h14" />
+  </>
+));
+export const IconLock = make(0, (
+  <>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </>
+));
+export const IconBug = make(0, (
+  <>
+    <rect x="7" y="7" width="10" height="13" rx="5" />
+    <path d="M12 9v11M4 12h3M17 12h3M5 18l2.5-1.5M19 18l-2.5-1.5M9 4l1.5 2.5M15 4l-1.5 2.5" />
+  </>
+));
 export const IconCamera = make(0, (
   <>
     <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />

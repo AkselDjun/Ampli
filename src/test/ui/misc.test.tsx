@@ -148,7 +148,7 @@ describe('RoomsSheet', () => {
 describe('LibSheet', () => {
   const openLib = () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-    click(dlg('Проекты'), 'Открыть мои данные');
+    click(dlg('Проекты'), /Открыть мои данные/i);
     return dlg('Мои данные');
   };
 
@@ -191,7 +191,7 @@ describe('LibSheet', () => {
     const pj = dlg('Проекты');
     click(pj, /^Действия: /);
     click(pj, 'Сохранить как шаблон');
-    click(pj, 'Открыть мои данные');
+    click(pj, /Открыть мои данные/i);
     const d = dlg('Мои данные');
     click(d, /\|Шаблоны и магазины/);
     expect(d.querySelectorAll('.md-list li').length).toBe(1);
@@ -208,7 +208,7 @@ describe('LibSheet', () => {
     change(dlg('Отчёт и спецификация').querySelector('.price-in') as HTMLElement, '5');
     fireEvent.keyDown(document, { key: 'Escape' });
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-    click(pj, 'Открыть мои данные');
+    click(pj, /Открыть мои данные/i);
     click(d, /\|Цены и наценки/);
     expect(d.textContent).toContain('1 позиция');
     const pr = within(d).getAllByRole('textbox', { name: /^Цена: / })[0];
@@ -289,7 +289,7 @@ describe('LibSheet', () => {
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     render(<App />);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-    click(dlg('Проекты'), 'Открыть мои данные');
+    click(dlg('Проекты'), /Открыть мои данные/i);
     const d = dlg('Мои данные');
     click(d, /\|Подпись, печать, логотип/);
     click(d, 'Загрузить логотип');
