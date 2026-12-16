@@ -89,7 +89,7 @@ function raw(): Project {
     deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000 },
     market: { ref: true, region: 'center' },
     extras: [{ id: 'x1', name: 'Перенос розетки на кухне', qty: 2, unit: 'шт', price: 18 }],
-    orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['01 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 } }],
+    orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['01 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
     walk: { pts: { [ids[0] + ':0:x']: { s: 'move', note: 'на 30 см левее' } }, adds: ['Розетка у дивана'], checks: { tags: true, ins: true }, signs: { client: SIGN } },
     signs: { client: SIGN, master: SIGN, at: T + 7200_000 },
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },

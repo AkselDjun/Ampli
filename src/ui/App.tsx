@@ -17,7 +17,7 @@ import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
 import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { EditorSkeleton, SideSkeleton } from './Skeleton';
-import type { Approval } from '../core/deal';
+import type { Approval, OrderReply } from '../core/deal';
 import { TIER_TITLE } from '../core/deal';
 import type { Project } from '../core/types';
 import { Hold, useStable } from './hold';
@@ -131,6 +131,13 @@ export function App() {
     if (pr.id !== state.cur) dispatch({ t: 'openProject', id: pr.id });
     dispatch({ t: 'deal', deal: { tier: ap.tier, drop: ap.drop, total: ap.total, at: ap.at } });
     toastOk('Смета согласована: вариант «' + TIER_TITLE[ap.tier] + '»');
+    loc.dropApproval();
+    openSheet(APP_SHEET.REPORT, 'estimate');
+  };
+  const applyOrderReply = (pr: Project, r: OrderReply) => {
+    if (pr.id !== state.cur) dispatch({ t: 'openProject', id: pr.id });
+    dispatch({ t: 'orderOk', n: r.n, at: r.at });
+    toastOk('Изменения № ' + r.n + ' согласованы заказчиком');
     loc.dropApproval();
     openSheet(APP_SHEET.REPORT, 'estimate');
   };
@@ -470,7 +477,7 @@ export function App() {
         {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
-        {loc.approval && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} list={state.list} onApply={applyApproval} onClose={loc.dropApproval} /></Suspense>}
+        {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={loc.dropApproval} /></Suspense>}
         <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} chapter={tour.tourChapter} mode={tour.tourMode} />}</Hold>
       </div>
       <Hold open={printing}>{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>

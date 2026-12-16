@@ -6,6 +6,7 @@ import { NewerSchema, SCHEMA, isNewer } from './migrate';
 import { ESTIMATE_PREFIX, OWNER_PREFIX, SHARE_PREFIX, LOCKED_VERSION, normMarkup } from './links';
 import { openBytes, sealBytes } from './crypto';
 import type { EstimateShare } from './links';
+import { normCabinet } from './cabinet';
 
 export * from './links';
 
@@ -135,7 +136,7 @@ const priceMap = (o: unknown): Record<string, number> => {
 };
 
 export function packEstimate(e: EstimateShare): string {
-  return packJson({ p: slimProject(e.p), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}), ...(e.ref ? { ref: e.ref } : {}) });
+  return packJson({ p: slimProject(e.p), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}) });
 }
 
 export function unpackEstimate(text: string): EstimateShare | null {
@@ -144,6 +145,7 @@ export function unpackEstimate(text: string): EstimateShare | null {
     const p = o ? normProject(newerGuard(o.p)) : null;
     if (!o || !p) return null;
     const tiers = normMarkup(o.tiers);
+    const cab = normCabinet(o.cab);
     return {
       p,
       prices: priceMap(o.prices),
@@ -152,7 +154,8 @@ export function unpackEstimate(text: string): EstimateShare | null {
       contacts: String(o.contacts ?? '').slice(0, 160),
       at: Number(o.at) || 0,
       ...(tiers ? { tiers } : {}),
-      ...(typeof o.ref === 'string' && o.ref.trim() ? { ref: o.ref.trim().slice(0, 64) } : {})
+      ...(typeof o.ref === 'string' && o.ref.trim() ? { ref: o.ref.trim().slice(0, 64) } : {}),
+      ...(cab ? { cab } : {})
     };
   } catch (e) {
     return passNewer(e);

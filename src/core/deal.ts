@@ -80,3 +80,22 @@ export function tierCfg(cfg: Cfg, id: DealTier): Cfg {
   if (id === 'safe') return safe;
   return { ...safe, afdd: cfg.afdd === 'all' ? 'all' : 'sock' };
 }
+
+export interface OrderReply {
+  ref: string;
+  name: string;
+  n: number;
+  total: number;
+  base: number | null;
+  at: number;
+}
+
+export function normOrderReply(v: unknown): OrderReply | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const n = typeof o.n === 'number' && Number.isInteger(o.n) && o.n > 0 && o.n <= 1000 ? o.n : 0;
+  const at = when(o.at);
+  const ref = typeof o.ref === 'string' ? o.ref.trim().slice(0, 64) : '';
+  if (!n || !at || !ref) return null;
+  return { ref, name: typeof o.name === 'string' ? o.name.slice(0, 80) : '', n, total: money(o.total), base: typeof o.base === 'number' ? money(o.base) : null, at };
+}

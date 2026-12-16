@@ -21,6 +21,7 @@ export interface Order {
   lines: string[];
   extras: Extra[];
   signs?: Signs;
+  ok?: number;
 }
 
 export const EXTRA_MAX = 30;
@@ -89,7 +90,8 @@ export function normOrders(v: unknown): Order[] | undefined {
     if (!n || !at || total === null) continue;
     const lines = Array.isArray(o.lines) ? o.lines.filter((s): s is string => typeof s === 'string').map(s => s.slice(0, LINE_MAX)).slice(0, LINES_MAX) : [];
     const signs = normSigns(o.signs);
-    out.push({ n, at, base: money(o.base), total, lines, extras: normExtras(o.extras) ?? [], ...(signs ? { signs } : {}) });
+    const ok = when(o.ok);
+    out.push({ n, at, base: money(o.base), total, lines, extras: normExtras(o.extras) ?? [], ...(signs ? { signs } : {}), ...(ok ? { ok } : {}) });
     if (out.length >= ORDER_MAX) break;
   }
   return out.length ? out : undefined;

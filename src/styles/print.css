@@ -59,7 +59,7 @@
   .toast-zone,.hover-tip{display:none}
 
   .owner{position:static;overflow:visible;padding:0;background:var(--print-paper)}
-  .owner-act,.ev-fallback{display:none!important}
+  .owner-act,.ev-fallback,.cab-tabs,.cab-wait,.cab-order-a{display:none!important}
 
   .printdoc .stk-legend{display:flex;flex-wrap:wrap;gap:3mm 6mm;margin:0 0 4mm;font-size:8pt}
   .printdoc .stk-k svg,.printdoc .stk-top svg{width:3.4mm;height:3.4mm}
