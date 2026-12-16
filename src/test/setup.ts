@@ -33,10 +33,12 @@ class MemStorage implements Storage {
   }
 }
 
+const COLD_IMPORT_MS = 60_000;
+
 beforeAll(async () => {
   await preloadParts();
   await loadCodec();
-});
+}, COLD_IMPORT_MS);
 
 beforeEach(() => {
   Object.defineProperty(window, 'localStorage', { value: new MemStorage(), configurable: true, writable: true });
