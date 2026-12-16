@@ -20,8 +20,8 @@ describe('Editor', () => {
   it('shows empty hint when there is no selection', () => {
     wide(true);
     render(<App />);
-    click(document.querySelector('.col-list') as HTMLElement, 'Начать с нуля');
-    click(document.querySelector('.col-list') as HTMLElement, 'Нажмите ещё раз');
+    click(document.querySelector('.cp') as HTMLElement, 'Начать с нуля');
+    click(document.querySelector('.cp') as HTMLElement, 'Нажмите ещё раз');
     expect(rows().length).toBe(0);
     expect(ed().textContent).toContain('Выберите группу');
   });

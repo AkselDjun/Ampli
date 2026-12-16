@@ -28,7 +28,7 @@ describe('listView', () => {
   });
 
   it('группа без приборов не считается нарушением', () => {
-    expect(listCounts(rows)).toEqual({ bad: 1, warn: 2 });
+    expect(listCounts(rows)).toEqual({ bad: 1, warn: 2, load: 0 });
   });
 
   it('сортирует внутри помещения по убыванию', () => {
@@ -51,5 +51,14 @@ describe('listView', () => {
     const flat = [row('x', '', 'bad', 1, 1, 1), row('y', '', 'ok', 2, 2, 2)];
     expect(listView(flat, null, 'i')).toEqual([{ zone: null, items: [1, 0] }]);
     expect(listView(flat, 'warn', 'no')).toEqual([]);
+  });
+
+  it('фильтр загрузки оставляет автоматы, загруженные выше 90 %', () => {
+    const hot = [row('a', 'Кухня', 'ok', 7000, 31.3, 1), row('b', 'Кухня', 'ok', 2000, 8, 1), row('c', 'Ванная', 'ok', 0, 0, 0, true)];
+    hot[0].r.load = 0.98;
+    hot[1].r.load = 0.5;
+    hot[2].r.load = 0.99;
+    expect(listView(hot, 'load', 'no').map(g => g.items)).toEqual([[0]]);
+    expect(listCounts(hot).load).toBe(1);
   });
 });

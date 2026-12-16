@@ -1,8 +1,9 @@
 import type { Row } from './types';
+import { LOAD_WARN } from './norms';
 import { roomGroups } from './zonelist';
 import type { ZoneGroup } from './zonelist';
 
-export type ListFilter = 'bad' | 'warn' | 'chg' | 'note';
+export type ListFilter = 'bad' | 'warn' | 'load' | 'chg' | 'note';
 export type ListSort = 'no' | 'p' | 'i' | 'du';
 
 export interface ListMarks {
@@ -14,7 +15,10 @@ const NONE: ListMarks = { chg: new Set(), note: new Set() };
 
 const isStatus = (x: Row, s: 'bad' | 'warn'): boolean => !x.r.empty && x.r.status === s;
 
+export const isLoaded = (x: Row): boolean => !x.r.empty && x.r.load > LOAD_WARN;
+
 const keep = (x: Row, f: ListFilter, m: ListMarks): boolean => {
+  if (f === 'load') return isLoaded(x);
   if (f === 'chg') return m.chg.has(x.l.id);
   if (f === 'note') return m.note.has(x.l.id);
   return isStatus(x, f);
@@ -37,7 +41,8 @@ export function listView(rows: readonly Row[], filter: ListFilter | null, sort: 
     .filter(g => g.items.length);
 }
 
-export const listCounts = (rows: readonly Row[]): { bad: number; warn: number } => ({
+export const listCounts = (rows: readonly Row[]): { bad: number; warn: number; load: number } => ({
   bad: rows.filter(x => isStatus(x, 'bad')).length,
-  warn: rows.filter(x => isStatus(x, 'warn')).length
+  warn: rows.filter(x => isStatus(x, 'warn')).length,
+  load: rows.filter(isLoaded).length
 });

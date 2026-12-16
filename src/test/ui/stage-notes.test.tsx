@@ -18,7 +18,7 @@ const seed = (f: (p: Project) => Project = p => p) => {
   return p;
 };
 
-const bar = () => screen.getByRole('group', { name: 'Этап проекта' });
+const bar = () => screen.getByRole('region', { name: 'Сводка проекта' });
 const rows = () => Array.from(document.querySelectorAll<HTMLElement>('.rows .row'));
 const filters = () => screen.getByRole('toolbar', { name: 'Отбор и порядок групп' });
 
@@ -30,7 +30,7 @@ describe('этап проекта', () => {
     expect(bar()).toHaveTextContent('Нарушений нет: отправьте смету заказчику');
     expect(within(bar()).getByRole('button', { name: 'Открыть смету' })).toBeInTheDocument();
     await user.click(within(bar()).getByRole('button', { name: 'Этап: Расчёт. Сменить этап' }));
-    const items = screen.getAllByRole('menuitem');
+    const items = screen.getAllByRole('menuitem').filter(x => x.closest('[role="group"]')?.getAttribute('aria-label') !== 'Следующий шаг');
     expect(items.map(x => x.querySelector('.dd-l')?.textContent)).toEqual(['Расчёт', 'Смета отправлена', 'Монтаж', 'Приёмка', 'Сдан']);
     expect(items[0]).toHaveAttribute('aria-current', 'true');
     await user.click(items[1]);
@@ -45,7 +45,7 @@ describe('этап проекта', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(bar()).getByRole('button', { name: 'Этап: Смета отправлена. Сменить этап' }));
-    await user.click(screen.getAllByRole('menuitem')[2]);
+    await user.click(screen.getByRole('menuitem', { name: /^Монтаж/ }));
     const start = stored().list[0].acts.start;
     expect(start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(screen.getByRole('status')).toHaveTextContent('Этап: Монтаж. В актах: начало работ ' + start.split('-').reverse().join('.'));
@@ -55,7 +55,7 @@ describe('этап проекта', () => {
     const p = sampleProject();
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
-    expect(screen.queryByRole('group', { name: 'Этап проекта' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Этап: / })).toBeNull();
   });
 
   it('группы, изменённые после отправки, видны в списке и в карточке', async () => {

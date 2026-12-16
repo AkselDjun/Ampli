@@ -92,6 +92,8 @@ export const TraceSheet = part(() => import('./Traces').then(m => m.TraceSheet))
 export const Palette = part(() => import('./Palette').then(m => m.Palette));
 export const Qr = part(() => import('./Qr').then(m => m.Qr));
 export const SumBox = part(() => import('./Overview').then(m => m.SumBox));
-export const ChecksBox = part(() => import('./Overview').then(m => m.ChecksBox));
-export const HomeSum = part(() => import('./Overview').then(m => m.HomeSum));
+export const ProjectStrip = part(() => import('./Cockpit').then(m => m.ProjectStrip));
+export const TodoBox = part(() => import('./Cockpit').then(m => m.TodoBox));
+export const TodoSheet = part(() => import('./Cockpit').then(m => m.TodoSheet));
+export const HomeCard = part(() => import('./Cockpit').then(m => m.HomeCard));
 export const ApprovalSheet = part(() => import('./ApprovalSheet').then(m => m.ApprovalSheet));

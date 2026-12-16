@@ -85,8 +85,8 @@ describe('group list by rooms', () => {
     expect(body.hidden).toBe(true);
     fireEvent.click(zh('Комнаты'));
     expect(zh('Комнаты')).toHaveAttribute('aria-expanded', 'false');
-    await screen.findByRole('heading', { name: 'Проверки' });
-    fireEvent.click(Array.from(document.querySelectorAll<HTMLElement>('.ov-chk button.iss-t')).find(b => b.textContent === 'Группа 02 · Перегруз') as HTMLElement);
+    await screen.findByRole('heading', { name: 'Что сделать' });
+    fireEvent.click(Array.from(document.querySelectorAll<HTMLElement>('.todo button.td-t')).find(b => b.textContent === '02 · Перегруз') as HTMLElement);
     expect(head).toHaveAttribute('aria-expanded', 'true');
     expect(zh('Комнаты')).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(head);

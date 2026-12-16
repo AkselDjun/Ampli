@@ -83,30 +83,19 @@ export function SideSkeleton({ panel = false }: { panel?: boolean }) {
   );
 }
 
-export function HomeSkeleton() {
+export function HomeSkeleton({ tall }: { tall: boolean }) {
   return (
-    <div className="home-sum sk-home" aria-hidden="true">
-      <div className="hs-nums">
-        {[4, 4, 3].map((w, i) => (
-          <span className="hs-n" key={i}>
-            <span className="hs-k"><Bar w={w as W} /></span>
-            <b><Bar w={w as W} t="num" /></b>
-          </span>
-        ))}
-        <span className="hs-of"><Bar w={6} /></span>
-        <i className="sk sk-track" />
-      </div>
+    <div className="sk-home" aria-hidden="true">
+      <i className={'sk sk-hc' + (tall ? ' tall' : '')} />
+      <span className="sk-pair"><i className="sk sk-hb" /><i className="sk sk-hb" /></span>
     </div>
   );
 }
 
-export function StageSkeleton({ n, pill = false }: { n: number; pill?: boolean }) {
-  const name = STAGES[n]?.name ?? '';
-  if (pill) return <span className="stg-w sk-stg-w" aria-hidden="true"><span className="sk sk-pill">{name}</span></span>;
-  return (
-    <div className="stg sk-stg" aria-hidden="true">
-      <span className="sk-stg-b"><Bar w={2} /></span>
-      <span className="sk-stg-n"><Bar w={6} /></span>
-    </div>
-  );
+export function CockpitSkeleton() {
+  return <div className="sk sk-cp" aria-hidden="true" />;
+}
+
+export function StageSkeleton({ n }: { n: number }) {
+  return <span className="stg-w sk-stg-w" aria-hidden="true"><span className="sk sk-pill">{STAGES[n]?.name ?? ''}</span></span>;
 }

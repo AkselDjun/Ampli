@@ -6,19 +6,16 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { showsStage, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
-import { whenLabel } from '../core/recent';
-import { HomeSum, RowPeek, StageBar } from './parts';
-import { HomeSkeleton, StageSkeleton } from './Skeleton';
+import { HomeCard, RowPeek } from './parts';
+import { HomeSkeleton } from './Skeleton';
 import { MenuButton } from './MenuButton';
-import type { CheckFix } from '../core/checks';
 import { lineChanges } from '../core/sent';
 import { BP, mediaMatches, useMedia } from './media';
-import { useNow } from './now';
 import { floorSummary } from '../core/floor';
 import { weakSummary } from '../core/weak';
 import { roomGroups } from '../core/zonelist';
@@ -144,11 +141,11 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onCheckFix = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined
 }: {
+  onTodo?: () => void;
   onRenumber?: () => void;
   onPanel?: () => void;
-  onCheckFix?: (f: CheckFix) => void;
   onStage?: (n: number) => void;
   onStageAct?: (a: StageAct) => void;
   onCopy: (id: string) => void;
@@ -176,10 +173,11 @@ export const GroupList = memo(function GroupList({
 }) {
   const c = a.c;
   const phone = useMedia(BP.tablet);
+  const desk = useMedia(BP.desktop);
+  const beside = useMedia(BP.aboveTablet);
   const three = c.supply === 3;
   const count = p.lines.length;
   const mounted = useRef(false);
-  const now = useNow();
   const [peek, setPeek] = useState<{ id: string; top: number; left: number } | null>(null);
   const peekT = useRef(0);
   useEffect(() => () => window.clearTimeout(peekT.current), []);
@@ -228,7 +226,7 @@ export const GroupList = memo(function GroupList({
   const cnt = listCounts(a.rows);
   const stage = stageOf(p);
   const showChg = !!p.sent && stage > 0;
-  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
+  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'load', label: 'Загрузка выше 90 %', n: beside || filter === 'load' ? cnt.load : 0 }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
   const uzoOf = (z: string) => a.uzos.find(u => u.zone.toLowerCase() === z.toLowerCase());
   const [shut, setShut] = useState<string[]>([]);
   const selZone = groups.find(g => g.zone !== null && g.items.some(k => a.rows[k].l.id === sel))?.zone ?? null;
@@ -268,15 +266,13 @@ export const GroupList = memo(function GroupList({
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
-      {showsStage(p) && count > 0 && <Suspense fallback={<StageSkeleton n={stage} />}><StageBar n={stage} ctx={{ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length }} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onStageAct} /></Suspense>}
-      {p.sample && (
+      {p.sample && (!desk || showsStage(p)) && (
         <div className="sample">
           <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span>{p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}
-      {count > 0 && <div className="home" data-tour="summary"><Suspense fallback={<HomeSkeleton />}><HomeSum a={a} onNet={onOpenNet} onGroup={onSelect} onFix={onCheckFix} /></Suspense></div>}
-      {count > 0 && onPanel && <button type="button" className="home-panel" onClick={onPanel}><IconPanel /><span className="hp-t">Щиток</span><span className="hp-m">{a.size}{NB}мод.</span><IconChev /></button>}
+      {count > 0 && !desk && <div className="home"><Suspense fallback={<HomeSkeleton tall={showsStage(p)} />}><HomeCard p={p} a={a} onNet={onOpenNet} onStage={onStage} onAct={onStageAct} onPanel={onPanel} onTodo={onTodo} /></Suspense></div>}
       {(oldLabel || floorSummary(p.floor) || weakSummary(p.weak)) && (
         <div className="extras">
           {oldLabel && <button className="xchip" type="button" onClick={onOpenOld}><IconWire /><span className="vh">Старая проводка: </span>{oldLabel}</button>}
