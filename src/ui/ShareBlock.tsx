@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { execContacts, execReqs, execTitle } from '../core/profile';
 import { cabinetOf } from '../core/cabinet';
 import type { Project } from '../core/types';
@@ -8,7 +8,7 @@ import { calcAll } from '../core/calc';
 import { tierPriceNames } from '../core/tiers';
 import { priceBook } from '../core/refprices';
 import { useLib } from '../store/LibContext';
-import { IconShare } from './Icons';
+import { IconDownload, IconLink, IconQr, IconSend, IconShare } from './Icons';
 import { toast, toastOk } from './toast';
 import { shareText, telegramUrl, viberUrl } from '../core/message';
 import { Button } from './kit';
@@ -23,7 +23,13 @@ const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; t
   estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации клиент увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
 };
 
-export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Project; owner?: boolean; kind?: Kind; password?: string }) {
+export interface ShareFile {
+  name: string;
+  save: () => void;
+}
+
+export function ShareBlock({ p, owner = false, kind, password = '', file }: { p: Project; owner?: boolean; kind?: Kind; password?: string; file?: ShareFile }) {
+  const uid = useId();
   const k: Kind = kind ?? (owner ? 'owner' : 'project');
   const { lib } = useLib();
   const [fallback, setFallback] = useState<string | null>(null);
@@ -100,16 +106,8 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
     }
   };
   const canShare = typeof navigator.share === 'function';
-  return (
-    <div className="share">
-      <div className="share-main">
-        <Button disabled={busy} onClick={() => { void copy(); }}><IconShare /> {locked ? t.btn + ' с паролем' : t.btn}</Button>
-        <Tip label="Что увидит получатель">{t.tip}</Tip>
-      </div>
-      <div className="data-row share-row">
-        <Button size="sm" variant="tonal" disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
-        <Button size="sm" variant="tonal" disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
-      </div>
+  const panels = (
+    <>
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.name} />}
       {qr !== null && <Suspense fallback={null}><Qr text={qr} label={t.qr} tooBig={t.big} /></Suspense>}
       {send && (
@@ -124,6 +122,49 @@ export function ShareBlock({ p, owner = false, kind, password = '' }: { p: Proje
           </div>
         </div>
       )}
+    </>
+  );
+  if (file) {
+    const d = (x: string) => uid + x;
+    return (
+      <div className="share xh-share">
+        <div className="xh-acts">
+          <div className="xh-act">
+            <IconLink />
+            <button type="button" disabled={busy} aria-describedby={d('l')} onClick={() => { void copy(); }}>Скопировать ссылку<span className="vh"> на проект{locked ? ' с паролем' : ''}</span></button>
+            <span id={d('l')}>{locked ? 'Откроется после ввода пароля, фото не передаются' : 'Откроется в браузере, фото не передаются'}</span>
+          </div>
+          <div className="xh-act">
+            <IconQr />
+            <button type="button" disabled={busy} aria-pressed={qr !== null} aria-describedby={d('q')} onClick={() => { void toggleQr(); }}>QR-код</button>
+            <span id={d('q')}>Для телефона рядом с вами</span>
+          </div>
+          <div className="xh-act">
+            <IconSend />
+            <button type="button" disabled={busy} aria-expanded={send !== null} aria-describedby={d('s')} onClick={() => { void toggle(); }}><span className="vh">Отправить в </span>Viber или Telegram</button>
+            <span id={d('s')}>Ссылка с текстом сообщения</span>
+          </div>
+          <div className="xh-act">
+            <IconDownload />
+            <button type="button" aria-describedby={d('f')} onClick={file.save}>Сохранить в файл</button>
+            <span id={d('f')}>{file.name}</span>
+          </div>
+        </div>
+        {panels}
+      </div>
+    );
+  }
+  return (
+    <div className="share">
+      <div className="share-main">
+        <Button disabled={busy} onClick={() => { void copy(); }}><IconShare /> {locked ? t.btn + ' с паролем' : t.btn}</Button>
+        <Tip label="Что увидит получатель">{t.tip}</Tip>
+      </div>
+      <div className="data-row share-row">
+        <Button size="sm" variant="tonal" disabled={busy} aria-expanded={send !== null} onClick={() => { void toggle(); }}>Отправить в Viber или Telegram</Button>
+        <Button size="sm" variant="tonal" disabled={busy} aria-pressed={qr !== null} onClick={() => { void toggleQr(); }}>QR-код</Button>
+      </div>
+      {panels}
     </div>
   );
 }

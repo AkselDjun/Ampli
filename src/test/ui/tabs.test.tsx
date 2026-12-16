@@ -97,7 +97,7 @@ describe('sheets use tabs and one panel at a time', () => {
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
     expect(within(d).getAllByRole('tab').map(t => t.textContent)).toEqual(['Проекты', 'Обмен и данные']);
-    click(d, 'Открыть мои данные');
+    click(d, /Открыть мои данные/i);
     const l = dlg('Мои данные');
     expect(within(l).queryAllByRole('tab')).toEqual([]);
     expect(Array.from(l.querySelectorAll('.md-ni b')).map(b => b.textContent)).toEqual(['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Тема и версия']);

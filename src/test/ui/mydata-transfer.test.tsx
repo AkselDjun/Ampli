@@ -23,7 +23,7 @@ const theirs = () => {
 
 const openMove = () => {
   click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-  click(dlg('Проекты'), 'Открыть мои данные');
+  click(dlg('Проекты'), /Открыть мои данные/i);
   const d = dlg('Мои данные');
   click(d, /\|Перенос и копия/);
   return d;

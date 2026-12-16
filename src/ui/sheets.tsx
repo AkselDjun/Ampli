@@ -4,9 +4,9 @@ import type { Project } from '../core/types';
 import { MAX_PROJECTS, cfgErr } from '../core/limits';
 import { cfgN } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
-import { dfmt, fmt, fs, plural } from '../core/format';
+import { fmt, fs, plural } from '../core/format';
 import { exportBackup } from './download';
-import { IconBook, IconChev, IconDownload, IconFolder, IconWire } from './Icons';
+import { IconChev, IconDownload, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
@@ -15,13 +15,11 @@ import { DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
 import { toastBad, toastOk } from './toast';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
-import { ShareBlock } from './ShareBlock';
-import { ProblemBlock } from './ProblemBlock';
 import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
 import { libData, libEmpty, readLibFile } from '../store/libfile';
-import { Button, ButtonGroup, Field } from './kit';
-import { ChoiceField, SecTitle, StepField } from './fields';
+import { Button, Field } from './kit';
+import { ChoiceField, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
 import { APP_VERSION, normsEdition } from '../core/version';
@@ -31,6 +29,7 @@ import type { Sealed } from '../store/seal';
 import { useNow } from './now';
 import type { StageAct } from '../core/stage';
 import { ProjectsHub } from './ProjectsHub';
+import { ExchangeHub } from './ExchangeHub';
 import type { HubActions } from './ProjectsHub';
 
 export function NetSheet({
@@ -261,6 +260,24 @@ export function ProjectsSheet({
       setBusy(false);
     }
   };
+  const readFile = (f: File) => {
+    if (f.size > MAX_IMPORT_BYTES) {
+      note('Файл больше 32 МБ. Импорт отменён', true);
+      return;
+    }
+    const rd = new FileReader();
+    rd.onload = () => { void importText(String(rd.result)); };
+    rd.onerror = () => note('Не удалось прочитать файл', true);
+    rd.readAsText(f);
+  };
+  const backup = () => {
+    void exportBackup(state.list, Date.now(), pass, libData(lib)).then(ok => {
+      if (ok) {
+        setLast(lastBackup());
+        note(pass ? 'Резервная копия с паролем подготовлена' : 'Резервная копия подготовлена');
+      } else note('Не удалось сохранить файл на этом устройстве', true);
+    });
+  };
   const n = state.list.length;
   const now = useNow();
   const go: HubActions = {
@@ -290,83 +307,38 @@ export function ProjectsSheet({
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
         <Button variant="primary" onClick={onNew}>+ Новый проект</Button>
       </>
-    ) : <DoneFoot onDone={onClose} status="Пароль нигде не сохраняется" />} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
+    ) : <DoneFoot onDone={onClose} status="Проекты хранятся только в этом браузере" />} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
       <TabPanel scope="pj" id="main" cur={tab}>
         <ProjectsHub list={state.list} cur={state.cur} now={now} dispatch={dispatch} go={go} />
       </TabPanel>
       <TabPanel scope="pj" id="share" cur={tab}>
-      <SecTitle tipLabel="Как перенести проект" tip="Ссылка и QR-код открывают этот проект на другом телефоне или компьютере. Файл подходит для архива и отправки почтой. С паролем проект шифруется, забытый пароль восстановить нельзя.">Перенести на другое устройство</SecTitle>
-      <details className="bd-help pass-d">
-        <summary>Защитить паролем<small>{pass ? 'Пароль задан: ссылка, файл и резервная копия будут зашифрованы' : 'Необязательно. Без пароля ссылка и файлы открываются у любого, кто их получит'}</small></summary>
-        <Field id="filePass" label="Пароль для ссылки и файлов" hint="Запишите пароль и отправляйте его отдельно от ссылки: без него их не открыть, забытый пароль не восстановить.">
-          <input id="filePass" type="password" autoComplete="new-password" maxLength={128} value={pass} onChange={e => setPass(e.target.value)} />
-        </Field>
-      </details>
-      <ShareBlock p={p} password={pass} />
-      <div className="data-row">
-        <ButtonGroup label="Файл проекта">
-          <Button onClick={() => { void exportFile(); }}><IconDownload />Сохранить в файл</Button>
-          <Button onClick={() => file.current?.click()}><IconFolder />Открыть из файла</Button>
-        </ButtonGroup>
-        <input
-          className="pj-file"
-          ref={file}
-          type="file"
-          accept=".json,application/json"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={e => {
-            const f = e.target.files && e.target.files[0];
-            const input = e.target;
-            if (!f) return;
-            if (f.size > MAX_IMPORT_BYTES) {
-              note('Файл больше 32 МБ. Импорт отменён', true);
-              input.value = '';
-              return;
-            }
-            const rd = new FileReader();
-            rd.onload = () => {
-              void importText(String(rd.result));
-              input.value = '';
-            };
-            rd.onerror = () => note('Не удалось прочитать файл', true);
-            rd.readAsText(f);
-          }}
+        <ExchangeHub
+          list={state.list}
+          cur={state.cur}
+          p={p}
+          now={now}
+          pass={pass}
+          onPass={setPass}
+          last={last}
+          onBackup={backup}
+          onSave={x => { void exportFile(x); }}
+          fileRef={file}
+          onFile={readFile}
+          onLib={onLib}
+          extra={<InstallBlock />}
+          unlock={locked && (
+            <form className="meta-grid xh-unlock" aria-label="Файл защищён паролем" onSubmit={e => { e.preventDefault(); void openLocked(); }}>
+              <Field id="unlockPass" label="Файл защищён паролем. Введите пароль" wide>
+                <input id="unlockPass" type="password" autoComplete="current-password" maxLength={128} value={unlock} onChange={e => { setUnlock(e.target.value); setUnlockErr(null); }} {...errAttrs(unlockErr ? { msg: unlockErr, hard: true } : null, 'unlockErr')} />
+                <Err e={unlockErr ? { msg: unlockErr, hard: true } : null} id="unlockErr" />
+              </Field>
+              <div className="data-row">
+                <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+                <Button variant="ghost" onClick={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }}>Отмена</Button>
+              </div>
+            </form>
+          )}
         />
-      </div>
-      {locked && (
-        <form className="meta-grid" aria-label="Файл защищён паролем" onSubmit={e => { e.preventDefault(); void openLocked(); }}>
-          <Field id="unlockPass" label="Файл защищён паролем. Введите пароль" wide>
-            <input id="unlockPass" type="password" autoComplete="current-password" maxLength={128} value={unlock} onChange={e => { setUnlock(e.target.value); setUnlockErr(null); }} {...errAttrs(unlockErr ? { msg: unlockErr, hard: true } : null, 'unlockErr')} />
-            <Err e={unlockErr ? { msg: unlockErr, hard: true } : null} id="unlockErr" />
-          </Field>
-          <div className="data-row">
-            <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
-            <Button variant="ghost" onClick={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }}>Отмена</Button>
-          </div>
-        </form>
-      )}
-      <SecTitle tipLabel="Зачем резервная копия" tip="Все проекты в одном файле. Сохраняйте его раз в неделю: если браузер очистит данные или телефон сломается, проекты можно вернуть кнопкой «Открыть из файла».">Резервная копия</SecTitle>
-      <p className="muted">{last ? 'Последняя копия: ' + dfmt(last) + '.' : 'Копия ещё не сохранялась.'}</p>
-      <div className="data-row">
-        <Button onClick={() => { void exportBackup(state.list, Date.now(), pass, libData(lib)).then(ok => {
-          if (ok) {
-            setLast(lastBackup());
-            note(pass ? 'Резервная копия с паролем подготовлена' : 'Резервная копия подготовлена');
-          } else note('Не удалось сохранить файл на этом устройстве', true);
-        }); }}>Сохранить резервную копию</Button>
-      </div>
-      <h3 className="sec-t">Ещё</h3>
-      <details className="bd-help pj-more">
-        <summary>Сообщить о проблеме<small>Отчёт для разработчика без проектов и контактов</small></summary>
-        <div className="pj-more-b"><ProblemBlock bare /></div>
-      </details>
-      <InstallBlock />
-      <button className="netfold net-old" type="button" aria-label="Открыть мои данные" onClick={onLib}>
-        <IconBook />
-        <span className="nf-main">Мои данные<small>реквизиты для документов, шаблоны и цены</small></span>
-        <IconChev className="chev" />
-      </button>
       </TabPanel>
     </Sheet>
   );

@@ -69,7 +69,7 @@ describe('back arrow between sheets', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(document.querySelector('.crumb-a') as HTMLElement);
     fireEvent.click(screen.getByRole('tab', { name: /Обмен|Перенос|Поделиться/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Открыть мои данные' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Открыть мои данные$/i }));
     expect(within(dlg('Мои данные')).getByRole('button', { name: 'Назад: Проекты' })).toBeTruthy();
   });
 });
