@@ -216,6 +216,7 @@ describe('ProjectsSheet', () => {
     (URL as unknown as Record<string, unknown>).createObjectURL = create;
     (URL as unknown as Record<string, unknown>).revokeObjectURL = revoke;
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    wide(true);
     render(<App />);
     const d = open('Проекты');
     click(d, 'Сохранить в файл');
@@ -228,6 +229,7 @@ describe('ProjectsSheet', () => {
 
   it('reports export failure', () => {
     (URL as unknown as Record<string, unknown>).createObjectURL = () => { throw new Error('no'); };
+    wide(true);
     render(<App />);
     const d = open('Проекты');
     click(d, 'Сохранить в файл');
@@ -249,7 +251,8 @@ describe('ProjectsSheet', () => {
     render(<App />);
     const d = open('Проекты');
     const clickInput = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
-    click(d, 'Открыть из файла');
+    click(d, 'Файл и примеры');
+    click(d, /\|Открыть файл/);
     expect(clickInput).toHaveBeenCalled();
     const status = toastText;
     const proj = { name: 'Имп', lines: [], cfg: {} };

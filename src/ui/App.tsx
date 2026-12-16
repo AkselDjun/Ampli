@@ -15,7 +15,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, Summary, PanelSel, SumBox, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import { TIER_TITLE } from '../core/deal';
@@ -35,7 +35,7 @@ import type { FixAct } from '../core/fixes';
 import type { CheckFix } from '../core/checks';
 import { onboardingPending } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
-import type { AppSheet, AppView, NavActions, ProjStart } from '../app/types';
+import type { AppSheet, AppView, NavActions } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
 import { AppTabs } from '../app/AppTabs';
 import { readLocation } from '../app/location';
@@ -59,7 +59,6 @@ export function App() {
   const beside = useMedia(BP.aboveTablet);
   const [whyOpen, setWhyOpen] = useState(false);
   const [pal, setPal] = useState(false);
-  const [projStart, setProjStart] = useState<ProjStart>('main');
   const scrollPos = useRef(0);
   const p = cur(state);
   const { lines: pLines, cfg: pCfg, weak: pWeak, floor: pFloor } = p;
@@ -68,6 +67,7 @@ export function App() {
   const da = useDeferredValue(a);
   const [hot, setHot] = useState<string | null>(null);
   const [keys, setKeys] = useState(false);
+  const [problem, setProblem] = useState(false);
   const [todo, setTodo] = useState(false);
   const checkOpen = (() => { const pr = progress(dp.checks); return pr.total - pr.done; })();
   const oldLabel = oldStarted(p.old) ? oldVerdict(p.old, a).label : '';
@@ -244,7 +244,7 @@ export function App() {
   const moveZone = useStable((id: string, zone: string) => { dispatch({ t: 'lineField', id, field: 'zone', value: zone }); toastOk(zone ? 'Группа перенесена в помещение «' + zone + '»' : 'Группа перенесена в «Без помещения»'); });
   const renumber = useStable(() => { dispatch({ t: 'sortByZone' }); toastOk('Группы перенумерованы по помещениям'); });
   const balance = useStable(() => { dispatch({ t: 'balance' }); toastOk('Фазы выровнены'); });
-  const openProj = useStable(() => { setProjStart('main'); setSheet(APP_SHEET.PROJECTS); });
+  const openProj = useStable(() => setSheet(APP_SHEET.PROJECTS));
   const openNet = useStable(() => setSheet(APP_SHEET.NETWORK));
   const openOld = useStable(() => setSheet(APP_SHEET.OLD_WIRING));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
@@ -255,7 +255,6 @@ export function App() {
   const openPlan = useStable(() => { setPlanGas(false); setSheet(APP_SHEET.PLAN); });
   const openNew = useStable(() => setSheet(APP_SHEET.NEW_PROJECT));
   const newToPlan = useStable((gas: boolean) => { setPlanGas(gas); setSheet(APP_SHEET.PLAN); });
-  const projectsAt = useStable((at: ProjStart) => { setProjStart(at); setSheet(APP_SHEET.PROJECTS); });
   const onBlank = useStable(() => {
     const was = { sample: !!p.sample, cfg: p.cfg, lines: p.lines };
     const name = p.name;
@@ -310,9 +309,9 @@ export function App() {
   const nav: NavActions = useMemo(() => ({
     project: switchProject,
     newProject: openNew,
-    projects: () => projectsAt('main'),
+    projects: openProj,
     network: openNet,
-    share: () => projectsAt('share'),
+    problem: () => setProblem(true),
     library: () => setSheet(APP_SHEET.LIBRARY),
     tour: tour.startTour,
     whatsNew: tour.fresh ? tour.openFresh : undefined,
@@ -325,7 +324,7 @@ export function App() {
     weak: openWeak,
     quote: openQuote,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, projectsAt, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak, openQuote]);
+  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak, openQuote]);
   const { tourOpen, sheetNav } = tour;
   const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint, onHouseSample });
   const tab = (v: AppView) => {
@@ -466,7 +465,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
-        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} start={projStart} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => openSheet(APP_SHEET.REPORT, 'estimate')} /></Hold>
+        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => openSheet(APP_SHEET.REPORT, 'estimate')} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} /></Hold>
         <Hold open={sheet === APP_SHEET.NEW_PROJECT}><NewProjectSheet open={sheet === APP_SHEET.NEW_PROJECT} onClose={closeSheet} count={state.list.length} dispatch={dispatch} onPlan={newToPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
@@ -481,6 +480,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} /></Hold>
         </SheetNavContext.Provider>
         {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
+        {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
         {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={loc.dropApproval} /></Suspense>}

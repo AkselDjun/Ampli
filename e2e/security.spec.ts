@@ -24,6 +24,18 @@ const palette = async (page: Page, text: string) => {
   await page.keyboard.press('Enter');
 };
 
+const projectCard = async (page: Page) => {
+  const sheet = page.getByRole('dialog', { name: 'Проекты' });
+  await expect(sheet).toBeVisible();
+  const side = sheet.getByRole('complementary', { name: /^Карточка объекта/ });
+  if (await side.isVisible()) return side;
+  await sheet.getByRole('button', { name: /^Действия: / }).first().click();
+  await page.getByRole('menuitem', { name: /^Карточка объекта/ }).click();
+  const card = page.getByRole('dialog').filter({ has: page.getByRole('region', { name: 'Отправить проект' }) }).last();
+  await expect(card).toBeVisible();
+  return card;
+};
+
 test('ships a content security policy without inline code or eval', async ({ page }) => {
   await page.goto('/');
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
@@ -54,10 +66,9 @@ test('runs the main flows without policy violations', async ({ page }) => {
 test('opens a shared project link without policy violations and keeps the forced theme', async ({ page }) => {
   await page.goto('/');
   await palette(page, 'Проекты');
-  const sheet = page.getByRole('dialog', { name: 'Проекты' });
-  await sheet.getByRole('tab', { name: 'Обмен и данные' }).click();
-  await sheet.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
-  const text = await sheet.getByLabel('Текст сообщения').inputValue();
+  const card = await projectCard(page);
+  await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
+  const text = await card.getByLabel('Текст сообщения').inputValue();
   const link = (text.match(/https?:\/\/\S+#p=v1\.\S+/) ?? [''])[0];
   expect(link).not.toBe('');
   await page.evaluate(() => localStorage.setItem('ampli-theme', 'dark'));

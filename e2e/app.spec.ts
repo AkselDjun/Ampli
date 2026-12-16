@@ -28,6 +28,18 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+const projectCard = async (page: Page) => {
+  const sheet = page.getByRole('dialog', { name: 'Проекты' });
+  await expect(sheet).toBeVisible();
+  const side = sheet.getByRole('complementary', { name: /^Карточка объекта/ });
+  if (await side.isVisible()) return side;
+  await sheet.getByRole('button', { name: /^Действия: / }).first().click();
+  await page.getByRole('menuitem', { name: /^Карточка объекта/ }).click();
+  const card = page.getByRole('dialog').filter({ has: page.getByRole('region', { name: 'Отправить проект' }) }).last();
+  await expect(card).toBeVisible();
+  return card;
+};
+
 test('opens the sample apartment with groups and totals', async ({ page }) => {
   const errs = errors(page);
   await page.goto('/');
@@ -88,12 +100,11 @@ test('prepares a Viber and Telegram message for the client estimate link', async
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
   await page.keyboard.press('Enter');
-  const sheet = page.getByRole('dialog', { name: 'Проекты' });
-  await sheet.getByRole('tab', { name: 'Обмен и данные' }).click();
-  await sheet.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
-  await expect(sheet.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
-  await expect(sheet.locator('a.send-viber')).toHaveAttribute('href', /^viber:\/\/forward\?text=/);
-  await expect(sheet.locator('a.send-tg')).toHaveAttribute('href', /^https:\/\/t\.me\/share\/url\?url=/);
+  const card = await projectCard(page);
+  await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
+  await expect(card.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
+  await expect(card.locator('a.send-viber')).toHaveAttribute('href', /^viber:\/\/forward\?text=/);
+  await expect(card.locator('a.send-tg')).toHaveAttribute('href', /^https:\/\/t\.me\/share\/url\?url=/);
   await noSideScroll(page);
 });
 

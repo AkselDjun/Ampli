@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Проекты' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Сообщить о проблеме' });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -11,9 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 const openShare = async (page: Page) => {
   await page.getByRole('button', { name: 'Настройки и обучение' }).click();
-  await page.getByRole('menuitem', { name: /^Обмен и резервные копии/ }).click();
-  await sheet(page).getByRole('tab', { name: 'Обмен и данные' }).click();
-  await sheet(page).getByText(/^Сообщить о проблеме/).click();
+  await page.getByRole('menuitem', { name: /^Сообщить о проблеме/ }).click();
   await expect(sheet(page).getByRole('button', { name: 'Скачать отчёт' })).toBeVisible();
 };
 

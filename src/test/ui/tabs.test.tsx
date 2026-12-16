@@ -91,13 +91,13 @@ describe('sheets use tabs and one panel at a time', () => {
     fireEvent.click(within(d).getByRole('tab', { name: 'Схема' }));
     expect(d.querySelector('#rep-tp-scheme svg')).toBeTruthy();
   });
-  it('projects keep two tabs, Мои данные is one page without tabs', () => {
+  it('projects are one page without tabs, Мои данные is one page without tabs', () => {
     seed();
     render(<App />);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
-    expect(within(d).getAllByRole('tab').map(t => t.textContent)).toEqual(['Проекты', 'Обмен и данные']);
-    click(d, /Открыть мои данные/i);
+    expect(within(d).queryAllByRole('tab')).toEqual([]);
+    click(d, 'Файл и примеры'); click(d, /\|Мои данные/);
     const l = dlg('Мои данные');
     expect(within(l).queryAllByRole('tab')).toEqual([]);
     expect(Array.from(l.querySelectorAll('.md-ni b')).map(b => b.textContent)).toEqual(['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Тема и версия']);

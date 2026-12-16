@@ -60,7 +60,7 @@ describe('theme', () => {
   it('switches the theme from my data and from quick actions', () => {
     render(<App />);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-    click(dlg('Проекты'), /Открыть мои данные/i);
+    click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     const d = dlg('Мои данные');
     click(d, /\|Тема и версия/);
     const dark = screen.getByRole('radio', { name: 'Тёмная' });

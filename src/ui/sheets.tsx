@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Project } from '../core/types';
 import { MAX_PROJECTS, cfgErr } from '../core/limits';
 import { cfgN } from '../core/calc';
@@ -10,8 +11,7 @@ import { IconChev, IconDownload, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
-import type { ProjStart } from '../app/types';
-import { DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
+import { DoneFoot, Err, errAttrs, Sheet, Tip } from './common';
 import { toastBad, toastOk } from './toast';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
@@ -29,7 +29,6 @@ import type { Sealed } from '../store/seal';
 import { useNow } from './now';
 import type { StageAct } from '../core/stage';
 import { ProjectsHub } from './ProjectsHub';
-import { ExchangeHub } from './ExchangeHub';
 import type { HubActions } from './ProjectsHub';
 
 export function NetSheet({
@@ -118,11 +117,10 @@ export function NetSheet({
 }
 
 export function ProjectsSheet({
-  open, onClose, start = 'main', state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate
+  open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate
 }: {
   open: boolean;
   onClose: () => void;
-  start?: ProjStart;
   state: { list: Project[]; cur: string };
   p: Project;
   dispatch: (a: Action) => void;
@@ -135,7 +133,6 @@ export function ProjectsSheet({
   onEstimate: () => void;
 }) {
   const { lib, dispatch: libDispatch } = useLib();
-  const [tab, setTab] = useState(open && start === 'share' ? 'share' : 'main');
   const file = useRef<HTMLInputElement>(null);
   const [last, setLast] = useState(lastBackup);
   const [wasOpen, setWasOpen] = useState(open);
@@ -146,7 +143,6 @@ export function ProjectsSheet({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setTab(start === 'share' ? 'share' : 'main');
       setLast(lastBackup());
     } else {
       setLocked(null);
@@ -291,50 +287,54 @@ export function ProjectsSheet({
     },
     save: x => exportFile(x),
     tpl: x => { libDispatch({ t: 'addTpl', name: x.name || 'Мой шаблон', cfg: x.cfg, lines: x.lines, floor: x.floor, weak: x.weak }); note('Шаблон сохранён: ' + (x.name || 'Мой шаблон')); },
-    file: () => { setTab('share'); file.current?.click(); },
+    file: () => file.current?.click(),
+    drop: readFile,
+    backup,
     create: onNew,
     houseSample: () => { onHouseSample(); onClose(); },
     sample: () => { onSample(); onClose(); },
     blank: () => { onBlank(); onClose(); },
     lib: onLib
   };
+  const unlockForm = locked && (
+    <form className="meta-grid" aria-label="Файл защищён паролем" onSubmit={e => { e.preventDefault(); void openLocked(); }}>
+      <Field id="unlockPass" label="Файл защищён паролем. Введите пароль" wide>
+        <input id="unlockPass" type="password" autoComplete="current-password" maxLength={128} value={unlock} onChange={e => { setUnlock(e.target.value); setUnlockErr(null); }} {...errAttrs(unlockErr ? { msg: unlockErr, hard: true } : null, 'unlockErr')} />
+        <Err e={unlockErr ? { msg: unlockErr, hard: true } : null} id="unlockErr" />
+      </Field>
+      <div className="data-row">
+        <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+        <Button variant="ghost" onClick={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }}>Отмена</Button>
+      </div>
+    </form>
+  );
   return (
-    <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="page" name="projects" footer={tab === 'main' ? (
+    <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="page" name="projects" footer={(
       <>
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
         <Button variant="primary" onClick={onNew}>+ Новый проект</Button>
       </>
-    ) : <DoneFoot onDone={onClose} status="Проекты хранятся только в этом браузере" />} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
-      <TabPanel scope="pj" id="main" cur={tab}>
-        <ProjectsHub list={state.list} cur={state.cur} now={now} dispatch={dispatch} go={go} />
-      </TabPanel>
-      <TabPanel scope="pj" id="share" cur={tab}>
-        <ExchangeHub
-          list={state.list}
-          cur={state.cur}
-          p={p}
-          now={now}
-          last={last}
-          onBackup={backup}
-          onSave={x => exportFile(x)}
-          fileRef={file}
-          onFile={readFile}
-          onLib={onLib}
-          extra={<InstallBlock />}
-          unlock={locked && (
-            <form className="meta-grid xh-unlock" aria-label="Файл защищён паролем" onSubmit={e => { e.preventDefault(); void openLocked(); }}>
-              <Field id="unlockPass" label="Файл защищён паролем. Введите пароль" wide>
-                <input id="unlockPass" type="password" autoComplete="current-password" maxLength={128} value={unlock} onChange={e => { setUnlock(e.target.value); setUnlockErr(null); }} {...errAttrs(unlockErr ? { msg: unlockErr, hard: true } : null, 'unlockErr')} />
-                <Err e={unlockErr ? { msg: unlockErr, hard: true } : null} id="unlockErr" />
-              </Field>
-              <div className="data-row">
-                <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
-                <Button variant="ghost" onClick={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }}>Отмена</Button>
-              </div>
-            </form>
-          )}
-        />
-      </TabPanel>
+    )} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой. Раз в неделю сохраняйте резервную копию всех проектов.">
+      <ProjectsHub list={state.list} cur={state.cur} now={now} last={last} dispatch={dispatch} go={go} />
+      <input
+        className="pj-file"
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={e => {
+          const f = e.target.files && e.target.files[0];
+          if (f) readFile(f);
+          e.target.value = '';
+        }}
+      />
+      {open && createPortal(
+        <Sheet open={!!locked} onClose={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }} title="Открыть файл" kind="dialog">
+          {unlockForm}
+        </Sheet>,
+        document.body
+      )}
     </Sheet>
   );
 }

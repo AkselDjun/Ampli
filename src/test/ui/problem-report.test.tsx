@@ -13,11 +13,11 @@ vi.setConfig({ testTimeout: 60000 });
 
 const project = () => ({ ...newProject({ ...sample(), sample: false }, 'Квартира Петрова'), client: 'Петров П. П.', address: 'Гродно, ул. Советская, 5' });
 const settle = (ms = 30) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
-const openShare = () => {
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-  const d = dlg('Проекты');
-  click(d, 'Обмен и данные');
-  return d;
+const openShare = async () => {
+  click(document.querySelector('.appbar') as HTMLElement, /^Настройки и обучение/);
+  click(document.body, /\|Сообщить о проблеме/);
+  await settle();
+  return dlg('Сообщить о проблеме');
 };
 const blobs = async (spy: { mock: { calls: unknown[][] } }) => Promise.all(spy.mock.calls.map(c => (c[0] as Blob).text()));
 
@@ -35,7 +35,7 @@ describe('report a problem', () => {
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     render(<App />);
     await settle();
-    const d = openShare();
+    const d = await openShare();
     expect(d.textContent).toContain('Сообщить о проблеме');
     expect(d.textContent).toContain('записано: 1 ошибка');
     fireEvent.change(d.querySelector('#problemNote') as HTMLTextAreaElement, { target: { value: 'Смета не открывается' } });
@@ -51,7 +51,7 @@ describe('report a problem', () => {
   it('says when nothing was logged and hides the clear button', async () => {
     render(<App />);
     await settle();
-    const d = openShare();
+    const d = await openShare();
     expect(d.textContent).toContain('Ошибок на этом устройстве не записано');
     expect(d.textContent).not.toContain('Очистить журнал');
     expect(d.querySelector('a[href*="issues/new"]')?.getAttribute('rel')).toBe('noopener noreferrer');
@@ -60,7 +60,7 @@ describe('report a problem', () => {
     recordError('rejection', 'lost', { now: 1 });
     render(<App />);
     await settle();
-    const d = openShare();
+    const d = await openShare();
     click(d, 'Очистить журнал');
     expect(localStorage.getItem(ERR_KEY)).not.toBeNull();
     click(d, 'Очистить? Нажмите ещё раз');
@@ -73,7 +73,7 @@ describe('report a problem', () => {
     Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
     render(<App />);
     await settle();
-    const d = openShare();
+    const d = await openShare();
     click(d, 'Отправить отчёт');
     await waitFor(() => expect(toastText()).toContain('Отчёт отправлен'));
     const files = (share.mock.calls[0][0] as { files: File[] }).files;
@@ -84,7 +84,7 @@ describe('report a problem', () => {
     Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
     render(<App />);
     await settle();
-    const d = openShare();
+    const d = await openShare();
     click(d, 'Отправить отчёт');
     await settle(50);
     expect(toastText()).not.toContain('Не удалось');

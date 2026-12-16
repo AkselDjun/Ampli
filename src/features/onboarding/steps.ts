@@ -141,8 +141,8 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.PROJECTS,
     icon: 'projects',
     title: 'Проекты и резервные копии',
-    text: 'Ведите несколько объектов, отправляйте проект ссылкой, QR-кодом или файлом. Данные хранятся только на этом устройстве.',
-    tip: 'Раз в неделю сохраняйте резервную копию в файл.',
-    targets: ['[data-tour-view="projects"] .tabbar', '[data-tour-view="projects"]']
+    text: 'Ведите несколько объектов в одном списке. Любой проект отправляется из его карточки ссылкой, QR-кодом или файлом. Данные хранятся только на этом устройстве.',
+    tip: 'Давность резервной копии видна в сводке: сохраняйте её раз в неделю.',
+    targets: ['[data-tour-view="projects"] .pjh-kpis', '[data-tour-view="projects"]']
   }
 ];

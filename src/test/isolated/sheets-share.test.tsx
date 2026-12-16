@@ -158,8 +158,8 @@ describe('incoming project flow', () => {
 
 describe('ShareBlock', () => {
   const openProj = () => {
+    wide(true);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-    fireEvent.click(within(dlg('Проекты')).getByRole('tab', { name: 'Обмен и данные' }));
     return dlg('Проекты');
   };
   const clip = (impl: () => Promise<void>) => {
