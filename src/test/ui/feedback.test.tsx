@@ -378,7 +378,7 @@ describe('small window fixes', () => {
     const d = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(x => x.querySelector('h2')?.textContent === 'Проекты') as HTMLElement;
     const share = d.querySelector('#pj-tp-share') as HTMLElement;
     expect(Array.from(share.querySelectorAll('h3')).map(h => h.textContent)).toEqual(['Перенести на другое устройство', 'Резервная копия', 'Ещё']);
-    expect(Array.from(share.querySelectorAll('details.pj-more summary')).map(s => s.firstChild?.textContent)).toEqual(['Замок на устройстве', 'Сообщить о проблеме']);
+    expect(Array.from(share.querySelectorAll('details.pj-more summary')).map(s => s.firstChild?.textContent)).toEqual(['Сообщить о проблеме']);
     expect(share.querySelectorAll('.sec-tip .tip [role="tooltip"]').length).toBe(2);
   });
   it('keeps one primary action on the documents tab of acceptance', () => {

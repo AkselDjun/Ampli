@@ -9,7 +9,6 @@ import { nid } from '../core/ids';
 import { normDefs } from '../core/projdefs';
 import type { DefKey, ProjDefs } from '../core/projdefs';
 import { USAGE_LIMIT, normName } from '../core/catalog';
-import { lockEnabled, openText, sealText, vaultOpen, watchVault } from './vault';
 import type { Usage } from '../core/catalog';
 import { isWorkKey } from '../core/labor';
 import type { WorkKey, WorkPrices } from '../core/labor';
@@ -93,44 +92,10 @@ export function normLib(o: unknown): Lib {
   return lib;
 }
 
-const LIB_ID = 'lib';
-const isVaultText = (r: string): boolean => r.trimStart().startsWith('{"vault"');
-
-let opened: { raw: string; o: unknown } | null = null;
-let blocked = false;
-let chain: Promise<void> = Promise.resolve();
-let held: Lib | null = null;
-let watching = false;
-
-const flushHeld = (): void => {
-  if (!held || !vaultOpen()) return;
-  const l = held;
-  held = null;
-  saveLib(l);
-};
-
-export async function prepareLockedLib(): Promise<void> {
-  opened = null;
-  const raw = localStorage.getItem(LIB_KEY);
-  if (!raw || !isVaultText(raw)) return;
-  try {
-    opened = { raw, o: await openText(raw, LIB_ID) };
-  } catch (e) {
-    void e;
-  }
-}
-
 export function loadLib(): Lib {
-  blocked = false;
   try {
     const r = localStorage.getItem(LIB_KEY);
-    if (!r) return emptyLib();
-    if (isVaultText(r)) {
-      if (opened?.raw === r) return normLib(opened.o);
-      blocked = true;
-      return emptyLib();
-    }
-    return normLib(JSON.parse(r));
+    return r ? normLib(JSON.parse(r)) : emptyLib();
   } catch (e) {
     void e;
     return emptyLib();
@@ -138,49 +103,13 @@ export function loadLib(): Lib {
 }
 
 export function saveLib(l: Lib): boolean {
-  if (blocked) return false;
   try {
-    if (lockEnabled()) {
-      if (!vaultOpen()) {
-        held = l;
-        if (!watching) {
-          watching = true;
-          watchVault(flushHeld);
-        }
-        return true;
-      }
-      held = null;
-      chain = chain.then(async () => {
-        const text = await sealText(l, LIB_ID);
-        if (vaultOpen() && lockEnabled()) localStorage.setItem(LIB_KEY, text);
-      }).catch(() => undefined);
-      return true;
-    }
-    held = null;
     localStorage.setItem(LIB_KEY, JSON.stringify(l));
     return true;
   } catch (e) {
     void e;
     return false;
   }
-}
-
-export const libIdle = (): Promise<void> => chain;
-
-export function resetLibStore(): void {
-  opened = null;
-  blocked = false;
-  held = null;
-}
-
-export async function rewriteLib(): Promise<void> {
-  await chain;
-  const raw = localStorage.getItem(LIB_KEY);
-  if (!raw) return;
-  const sealed = isVaultText(raw);
-  if (sealed === lockEnabled()) return;
-  if (sealed) localStorage.setItem(LIB_KEY, JSON.stringify(normLib(await openText(raw, LIB_ID))));
-  else localStorage.setItem(LIB_KEY, await sealText(normLib(JSON.parse(raw)), LIB_ID));
 }
 
 export type LibAction =

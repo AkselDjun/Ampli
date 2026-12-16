@@ -6,7 +6,6 @@
 .dd-pop[data-side=up]{animation-name:dd-up}
 .dd-pop[data-side=down]{animation-name:dd-in}
 .appbar:has(.dd.open),.tabs:has(.dd.open){z-index:var(--z-open)}
-body:has(.lock) :popover-open{display:none}
 .dd-pop ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-px)}
 .dd-g+.dd-g{margin-top:var(--s-1)}
 .dd-g.sep{padding-top:var(--s-1);border-top:1px solid var(--line)}

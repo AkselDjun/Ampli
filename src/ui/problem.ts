@@ -2,7 +2,6 @@ import { problemReport } from '../core/problem';
 import type { ProblemEnv } from '../core/problem';
 import { APP_VERSION, normsEdition } from '../core/version';
 import { readErrors } from '../store/errlog';
-import { lockEnabled } from '../store/vault';
 
 const mb = (bytes: number): string => (bytes / 1048576).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' МБ';
 
@@ -28,7 +27,6 @@ export async function problemEnv(): Promise<ProblemEnv> {
     lang: navigator.language,
     screen: window.innerWidth + '×' + window.innerHeight + ', ×' + Math.round(window.devicePixelRatio * 100) / 100,
     online: navigator.onLine,
-    lock: lockEnabled(),
     storage: await storageInfo(),
   };
 }
