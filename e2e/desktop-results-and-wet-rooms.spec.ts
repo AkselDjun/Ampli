@@ -38,7 +38,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }])
     await net.getByRole('radio', { name: '3 фазы · 400 В' }).check();
     await page.keyboard.press('Escape');
     await expect(net).toBeHidden();
-    await expect(col.getByText(/4P/).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Сводка проекта' }).getByText('Ток самой загруженной фазы')).toBeVisible();
     expect(await clipped(page)).toEqual([]);
   });
 }

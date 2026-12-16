@@ -38,7 +38,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(ed.x).toBeGreaterThanOrEqual(list.x + list.width);
       expect(side.x).toBeGreaterThanOrEqual(ed.x + ed.width);
       await expect(res.getByRole('heading', { name: 'Щиток' })).toBeVisible();
-      await expect(res.getByRole('heading', { name: 'Итоги' })).toBeVisible();
+      await expect(res.getByRole('heading', { name: 'Что сделать' })).toBeVisible();
       expect(await noSideScroll(page)).toBe(true);
     });
   }

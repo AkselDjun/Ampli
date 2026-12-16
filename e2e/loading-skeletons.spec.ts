@@ -33,14 +33,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: /Свет: комнаты/ }).first()).toBeVisible();
       const busy = page.locator('[aria-busy="true"]');
       if (isMobile) {
-        await expect(page.locator('[data-tour="summary"] [aria-hidden="true"]').first()).toBeVisible();
-        await expect(page.getByText('Расчётная')).toHaveCount(0);
+        await expect(page.locator('.home [aria-hidden="true"]').first()).toBeVisible();
+        await expect(page.getByText('Ток ввода', { exact: true })).toHaveCount(0);
       } else {
         await expect(page.getByRole('region', { name: 'Редактор группы' })).toHaveAttribute('aria-busy', 'true');
         await expect(page.getByRole('complementary', { name: 'Итоги расчёта' }).locator('[aria-hidden="true"]').first()).toBeVisible();
       }
       open();
-      await expect(page.getByText('Расчётная').filter({ visible: true }).first()).toBeVisible();
+      await expect(page.getByText('Ток ввода', { exact: true }).filter({ visible: true }).first()).toBeVisible();
       await expect(busy).toHaveCount(0);
       expect(await shift(page)).toBeLessThan(0.01);
     });
@@ -55,7 +55,7 @@ test('без анимации заглушки стоят неподвижно',
   await expect(hidden).toBeVisible();
   expect(await hidden.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   open();
-  await expect(page.getByText('Расчётная').filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('Ток ввода', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
 test('у проекта с этапом чип сети в шапке не сдвигается, пока грузится этап', async ({ page, isMobile }) => {
