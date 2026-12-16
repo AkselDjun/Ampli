@@ -123,7 +123,8 @@ export type Action =
   | { t: 'cfg'; field: keyof Cfg; value: string | number }
   | { t: 'cfgStep'; field: 'alloc' | 'ko' | 'k' | 'zs' | 'feeder' | 'margin' | 'sip' | 'rz'; d: number }
   | { t: 'balance' }
-  | { t: 'meta'; field: 'name' | 'address' | 'client' | 'author'; value: string }
+  | { t: 'meta'; field: 'name' | 'address' | 'client' | 'author'; value: string; id?: string }
+  | { t: 'archiveProject'; id: string; on: boolean }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
@@ -139,6 +140,9 @@ const patch = (s: State, fn: (p: Project) => Project): State => ({
   ...s,
   list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: false, updated: Date.now() } : p))
 });
+
+const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
+  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: false, updated: Date.now() } : p)) } : s;
 
 const patchWalk = (s: State, fn: (w: Walk | undefined) => Walk): State =>
   patch(s, q => {
@@ -621,7 +625,14 @@ export function reducer(s: State, a: Action): State {
     case 'balance':
       return patch(s, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
     case 'meta':
+      if (a.id && a.id !== s.cur) return patchOf(s, a.id, q => ({ ...q, [a.field]: a.value }));
       return patch(s, q => ({ ...q, [a.field]: a.value }));
+    case 'archiveProject':
+      return patchOf(s, a.id, q => {
+        const { archived: _a, ...rest } = q;
+        void _a;
+        return a.on ? { ...rest, archived: Date.now() } : rest;
+      });
     case 'replace': {
       const next = patch(s, q => ({ ...q, cfg: a.content.cfg, lines: a.content.lines, ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
       const np = cur(next);

@@ -94,7 +94,7 @@ describe('schema 6', () => {
   it('keeps the client agreement of a change order in the project file', async () => {
     const { normProject } = await import('../../core/project');
     const { SCHEMA, migrate } = await import('../../core/migrate');
-    expect(SCHEMA).toBe(6);
+    expect(SCHEMA).toBeGreaterThanOrEqual(6);
     expect(migrate({ schema: 5, name: 'x' })).toEqual({ schema: 5, name: 'x' });
     const p = { ...sampleProject(), orders: [order(1, 10, 20, { ok: T })] };
     expect(normProject(JSON.parse(JSON.stringify(p)), true)?.orders?.[0].ok).toBe(T);

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
 import { sampleProject } from '../../core/project';
-import { dlg, wide } from './util';
+import { dlg, isOpen, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -27,9 +27,10 @@ const bar = () => screen.getByRole('toolbar', { name: 'Отбор и поряд�
 const switchTo = (name: string) => {
   fireEvent.click(screen.getAllByRole('button', { name: /Проекты/ })[0]);
   const d = dlg('Проекты');
-  const open = Array.from(d.querySelectorAll<HTMLElement>('.pj-open')).find(x => x.textContent?.includes(name));
+  const open = Array.from(d.querySelectorAll<HTMLElement>('.pjh-open')).find(x => x.textContent?.includes(name));
   if (!open) throw new Error('no project ' + name);
   fireEvent.click(open);
+  if (isOpen('Проекты')) fireEvent.click(within(d.querySelector('.pjh-side') as HTMLElement).getByRole('button', { name: 'Открыть проект' }));
 };
 
 const openReport = () => fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /^Отчёт/ }));

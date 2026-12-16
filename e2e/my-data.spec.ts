@@ -72,7 +72,16 @@ test('новый проект получает исполнителя из «М�
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Проекты' }).getByLabel('Исполнитель')).toHaveValue('Ковалёв А. С.');
+  const sheet = page.getByRole('dialog', { name: 'Проекты' });
+  await expect(sheet).toBeVisible();
+  let card = sheet.locator('.pjh-side');
+  if (!(await card.isVisible())) {
+    await sheet.locator('.pjh-row.cur').getByRole('button', { name: /^Действия:/ }).click();
+    await page.getByRole('menuitem', { name: 'Карточка объекта' }).click();
+    card = page.locator('.sheet-panel').filter({ has: page.locator('.pjh-card') }).last();
+  }
+  await card.getByRole('button', { name: 'Изменить' }).click();
+  await expect(card.getByLabel('Исполнитель')).toHaveValue('Ковалёв А. С.');
 });
 
 test('прибор с поверкой и гарантия из «Моих данных» подставляются в новый проект', async ({ page, isMobile }) => {

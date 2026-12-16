@@ -162,12 +162,13 @@ describe('projects due for a check', () => {
     render(<App />);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
-    expect(d.querySelectorAll('.pj-open').length).toBe(2);
-    expect(d.querySelector('.pj-re.due')?.textContent).toContain('Пора проверить, срок 01.02.2023');
-    const chip = within(d).getByRole('button', { name: 'Пора проверить · 1' });
+    expect(d.querySelectorAll('.pjh-open').length).toBe(2);
+    expect(d.querySelector('.pjh-next-t.warn')?.textContent).toContain('Пора проверить, срок 01.02.2023');
+    expect(d.querySelector('.pjh-kpi.warn')?.textContent).toContain('Старый объект');
+    const chip = within(d).getByRole('button', { name: /^Пора проверить/ });
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-pressed')).toBe('true');
-    expect(Array.from(d.querySelectorAll('.pj-name')).map(x => x.textContent)).toEqual(['Старый объект']);
+    expect(Array.from(d.querySelectorAll('.pjh-name')).map(x => x.textContent)).toEqual(['Старый объект']);
   });
 });
 

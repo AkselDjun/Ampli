@@ -422,7 +422,7 @@ function TplShops({ templates, shops, dispatch }: { templates: UserTpl[]; shops:
   return (
     <>
       <Card title={templates.length ? 'Мои шаблоны' : 'Шаблонов пока нет'}>
-        {templates.length === 0 && <p className="md-pad muted">Сохранить текущий проект как шаблон можно в «Проектах», раздел «Шаблон и примеры».</p>}
+        {templates.length === 0 && <p className="md-pad muted">Сохранить текущий проект как шаблон можно в «Проектах»: меню «•••» у строки проекта, «Сохранить как шаблон».</p>}
         <ul className="md-list">
           {templates.map(t => (
             <li key={t.id}>

@@ -109,14 +109,19 @@ describe('NetSheet', () => {
 
 describe('ProjectsSheet', () => {
   it('edits metadata', () => {
+    wide(true);
     render(<App />);
     const d = open('Проекты');
-    change(d.querySelector('#mName') as HTMLElement, 'Дом');
-    change(d.querySelector('#mAddr') as HTMLElement, 'Минск');
-    change(d.querySelector('#mClient') as HTMLElement, 'Иванов');
-    change(d.querySelector('#mAuthor') as HTMLElement, 'Петров');
+    const card = d.querySelector('.pjh-side') as HTMLElement;
+    click(card, 'Изменить');
+    change(card.querySelector('[id^="pjName-"]') as HTMLElement, 'Дом');
+    change(card.querySelector('[id^="pjAddr-"]') as HTMLElement, 'Минск');
+    change(card.querySelector('[id^="pjClient-"]') as HTMLElement, 'Иванов');
+    change(card.querySelector('[id^="pjAuthor-"]') as HTMLElement, 'Петров');
     const p = stored().list[0];
     expect([p.name, p.address, p.client, p.author]).toEqual(['Дом', 'Минск', 'Иванов', 'Петров']);
+    click(card, 'Готово');
+    expect(card.textContent).toContain('Иванов');
   });
 
   it('creates projects from templates, blank, own templates; stove toggle', () => {
@@ -139,6 +144,7 @@ describe('ProjectsSheet', () => {
     expect(stored().order.length).toBe(3);
     expect(stored().list.find(x => x.id === stored().cur)?.name).toContain('Проект 3');
     const d = open('Проекты');
+    click(d, /^Действия: /);
     click(d, 'Сохранить как шаблон');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).templates.length).toBe(1);
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -148,19 +154,21 @@ describe('ProjectsSheet', () => {
     expect(toastText()).toBe('');
   });
 
-  it('finds a project by name, address or client when the list is long', () => {
+  it('finds a project by name, address, client or executor', () => {
+    wide(true);
     render(<App />);
     let d = open('Проекты');
-    expect(within(d).queryByRole('searchbox')).toBeNull();
-    for (let i = 0; i < 6; i++) click(d, 'Копировать');
-    change(d.querySelector('#mAddr') as HTMLElement, 'Гомель, Советская 5');
+    const card = () => d.querySelector('.pjh-side') as HTMLElement;
+    for (let i = 0; i < 3; i++) click(card(), 'Копия');
+    click(card(), 'Изменить');
+    change(card().querySelector('[id^="pjAddr-"]') as HTMLElement, 'Гомель, Советская 5');
     fireEvent.keyDown(document, { key: 'Escape' });
     d = open('Проекты');
     const q = within(d).getByRole('searchbox', { name: /Найти проект/ });
     change(q, 'гомель');
-    expect(d.querySelectorAll('.pj').length).toBe(1);
+    expect(d.querySelectorAll('.pjh-row').length).toBe(1);
     change(q, 'нет такого');
-    expect(d.querySelectorAll('.pj').length).toBe(0);
+    expect(d.querySelectorAll('.pjh-row').length).toBe(0);
     expect(d.textContent).toContain('Ничего не нашли');
   });
 
@@ -170,7 +178,7 @@ describe('ProjectsSheet', () => {
     expect(isOpen('Новый проект')).toBe(true);
   });
 
-  it('opens, duplicates and deletes projects', () => {
+  it('opens, duplicates, archives and deletes projects', () => {
     render(<App />);
     let d = open('Проекты');
     click(d, '+ Новый проект');
@@ -178,16 +186,27 @@ describe('ProjectsSheet', () => {
     fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
     click(np, 'Создать проект');
     d = open('Проекты');
-    click(d, 'Копировать');
+    click(d, /^Действия: /);
+    click(d, 'Копировать проект');
     expect(stored().order.length).toBe(3);
-    const opens = d.querySelectorAll<HTMLElement>('.pj-open');
-    fireEvent.click(opens[0]);
+    const name = 'Пример: двухкомнатная квартира';
+    fireEvent.click(Array.from(d.querySelectorAll<HTMLElement>('.pjh-open')).find(x => x.textContent === name) as HTMLElement);
     expect(isOpen('Проекты')).toBe(false);
-    expect(stored().cur).toBe(stored().order[0]);
+    expect(stored().list.find(x => x.id === stored().cur)?.name).toBe(name);
     d = open('Проекты');
-    fireEvent.click(d.querySelectorAll<HTMLElement>('.pj [aria-label="Удалить"]')[2]);
-    click(d, 'Точно удалить?');
+    click(d, new RegExp('^Действия: ' + name));
+    click(d, 'В архив');
+    expect(d.querySelector('.pjh-chip[aria-pressed="true"]')?.textContent).toContain('Все');
+    expect(Array.from(d.querySelectorAll('.pjh-name')).map(x => x.textContent)).not.toContain(name);
+    click(d, /\|Архив/);
+    expect(Array.from(d.querySelectorAll('.pjh-name')).map(x => x.textContent)).toEqual([name]);
+    click(d, new RegExp('^Действия: ' + name));
+    click(d, 'Удалить…');
+    const del = dlg('Удалить проект?');
+    expect(del.textContent).toContain(name);
+    click(del, 'Удалить проект');
     expect(stored().order.length).toBe(2);
+    expect(isOpen('Удалить проект?')).toBe(false);
   });
 
   it('exports to file', () => {
@@ -258,9 +277,9 @@ describe('ProjectsSheet', () => {
     const before = stored().list.length;
     await importFile(d, JSON.stringify({ schema: 99, name: 'Будущее', lines: [], cfg: {} }));
     expect(toastText()).toBe('Файл из более новой версии Ampli. Обновите страницу');
-    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 7, name: 'Будущее', lines: [], cfg: {} }]));
+    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 8, name: 'Будущее', lines: [], cfg: {} }]));
     expect(toastText()).toContain('более новой версии');
-    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 7, list: [{ name: 'X', cfg: {}, lines: [] }] }));
+    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 8, list: [{ name: 'X', cfg: {}, lines: [] }] }));
     expect(toastText()).toContain('более новой версии');
     await act(async () => { await new Promise(r => setTimeout(r, 450)); });
     expect(stored().list).toHaveLength(before);
@@ -336,6 +355,7 @@ describe('ReportSheet', () => {
   });
 
   it('shows empty groups, three-phase columns and unfit rows', () => {
+    wide(true);
     render(<App />);
     let d = open('Проекты');
     click(d, 'Начать с нуля');
