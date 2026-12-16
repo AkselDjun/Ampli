@@ -189,6 +189,7 @@ describe('LibSheet', () => {
     render(<App />);
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const pj = dlg('Проекты');
+    click(pj, /^Действия: /);
     click(pj, 'Сохранить как шаблон');
     click(pj, 'Открыть мои данные');
     const d = dlg('Мои данные');

@@ -124,3 +124,13 @@ describe('schema 4: client approval, signatures and kept equipment', () => {
     expect(p?.lines[0].have).toEqual(['dev', 'cab']);
   });
 });
+
+describe('schema 7: project archive', () => {
+  it('opens a schema 6 project unchanged and keeps the archive mark through normalisation', () => {
+    const p6 = { ...v1(), schema: 6, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p6)).toEqual(p6);
+    const p = normProject({ ...p6, archived: 1765000000000 });
+    expect(p?.schema).toBe(SCHEMA);
+    expect(p?.archived).toBe(1765000000000);
+  });
+});

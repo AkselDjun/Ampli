@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 const palette = async (page: Page, text: string) => {
   await page.keyboard.press('Control+k');
@@ -14,6 +14,34 @@ const openProjects = async (page: Page) => {
   return sheet;
 };
 
+const editCurrent = async (page: Page, sheet: Locator) => {
+  const side = sheet.locator('.pjh-side');
+  let scope: Locator = side;
+  if (!(await side.isVisible())) {
+    await sheet.locator('.pjh-row.cur').getByRole('button', { name: /^Действия:/ }).click();
+    await page.getByRole('menuitem', { name: 'Карточка объекта' }).click();
+    scope = page.locator('.sheet-panel').filter({ has: page.locator('.pjh-card') }).last();
+  }
+  await scope.getByRole('button', { name: 'Изменить' }).click();
+  return scope;
+};
+
+const closeCard = async (page: Page, sheet: Locator) => {
+  if (!(await sheet.locator('.pjh-side').isVisible())) await page.keyboard.press('Escape');
+};
+
+const openRow = async (page: Page, sheet: Locator, name: string) => {
+  const row = sheet.locator('.pjh-row', { hasText: name });
+  if (await row.evaluate(el => el.classList.contains('cur'))) await page.keyboard.press('Escape');
+  else {
+    await row.getByRole('button', { name: /^Действия:/ }).click();
+    await page.getByRole('menuitem', { name: 'Открыть', exact: true }).click();
+  }
+  await expect(sheet).toBeHidden();
+};
+
+const names = async (sheet: Locator) => (await sheet.locator('.pjh-name').allTextContents()).sort();
+
 const quiet = () => {
   localStorage.setItem('ampli-onboarding-v1', 'done');
   localStorage.setItem('ampli-onboarding-fresh', '5');
@@ -26,7 +54,8 @@ test.beforeEach(async ({ page }) => {
 test('exports a project, imports it as an independent copy and keeps both after reload', async ({ page }) => {
   await page.goto('/');
   let sheet = await openProjects(page);
-  await sheet.getByRole('textbox', { name: 'Название' }).fill('Проект для переноса');
+  await (await editCurrent(page, sheet)).getByRole('textbox', { name: 'Название' }).fill('Проект для переноса');
+  await closeCard(page, sheet);
   await sheet.getByRole('tab', { name: 'Обмен и данные' }).click();
 
   const downloadPromise = page.waitForEvent('download');
@@ -39,13 +68,13 @@ test('exports a project, imports it as an independent copy and keeps both after 
   await sheet.locator('input[type="file"]').setInputFiles(path as string);
   await expect(page.getByText('Добавлено проектов: 1')).toBeVisible();
   await sheet.getByRole('tab', { name: 'Проекты' }).click();
-  await expect(sheet.locator('.pj')).toHaveCount(2);
-  await expect(sheet.locator('.pj-name')).toHaveText(['Проект для переноса', 'Проект для переноса 2']);
+  await expect(sheet.locator('.pjh-row')).toHaveCount(2);
+  await expect.poll(() => names(sheet)).toEqual(['Проект для переноса', 'Проект для переноса 2']);
 
   await page.reload();
   sheet = await openProjects(page);
-  await expect(sheet.locator('.pj')).toHaveCount(2);
-  await expect(sheet.locator('.pj-name')).toHaveText(['Проект для переноса', 'Проект для переноса 2']);
+  await expect(sheet.locator('.pjh-row')).toHaveCount(2);
+  await expect.poll(() => names(sheet)).toEqual(['Проект для переноса', 'Проект для переноса 2']);
 });
 
 test('accepts a shared project without replacing local data and persists it', async ({ page }) => {
@@ -65,11 +94,11 @@ test('accepts a shared project without replacing local data and persists it', as
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
 
   sheet = await openProjects(page);
-  await expect(sheet.locator('.pj')).toHaveCount(2);
-  await expect(sheet.locator('.pj-name')).toHaveText(['Пример: двухкомнатная квартира', 'Пример: двухкомнатная квартира 2']);
+  await expect(sheet.locator('.pjh-row')).toHaveCount(2);
+  await expect.poll(() => names(sheet)).toEqual(['Пример: двухкомнатная квартира', 'Пример: двухкомнатная квартира 2']);
   await page.reload();
   sheet = await openProjects(page);
-  await expect(sheet.locator('.pj')).toHaveCount(2);
+  await expect(sheet.locator('.pjh-row')).toHaveCount(2);
 });
 
 test('rejects malformed files and broken links without changing projects', async ({ page }) => {
@@ -81,30 +110,32 @@ test('rejects malformed files and broken links without changing projects', async
   });
   await expect(page.getByText('Файл не похож на проект Ampli')).toBeVisible();
   await sheet.getByRole('tab', { name: 'Проекты' }).click();
-  await expect(sheet.locator('.pj')).toHaveCount(1);
+  await expect(sheet.locator('.pjh-row')).toHaveCount(1);
 
   await page.goto('/#p=v1.garbage');
   await expect(page.getByText(/Ссылка повреждена или обрезана/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
   sheet = await openProjects(page);
-  await expect(sheet.locator('.pj')).toHaveCount(1);
+  await expect(sheet.locator('.pjh-row')).toHaveCount(1);
 });
 
 test('requires confirmation before deleting and always leaves a valid project', async ({ page }) => {
   await page.goto('/');
   let sheet = await openProjects(page);
-  const remove = sheet.locator('.pj').getByRole('button', { name: 'Удалить' });
-  await remove.click();
-  await expect(sheet.locator('.pj')).toHaveCount(1);
-  await expect(sheet.locator('.pj').getByRole('button', { name: 'Точно удалить?' })).toBeVisible();
-  await sheet.locator('.pj').getByRole('button', { name: 'Точно удалить?' }).click();
-  await expect(sheet.locator('.pj')).toHaveCount(1);
-  await expect(sheet.locator('.pj-name')).toHaveText('Новый проект');
+  await sheet.locator('.pjh-row').getByRole('button', { name: /^Действия:/ }).click();
+  await page.getByRole('menuitem', { name: 'Удалить…' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Удалить проект?' });
+  await expect(confirm).toBeVisible();
+  await expect(sheet.locator('.pjh-row')).toHaveCount(1);
+  await confirm.getByRole('button', { name: 'Удалить проект' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(sheet.locator('.pjh-row')).toHaveCount(1);
+  await expect(sheet.locator('.pjh-name')).toHaveText('Новый проект');
 
   await page.reload();
   sheet = await openProjects(page);
-  await expect(sheet.locator('.pj')).toHaveCount(1);
-  await expect(sheet.locator('.pj-name')).toHaveText('Новый проект');
+  await expect(sheet.locator('.pjh-row')).toHaveCount(1);
+  await expect(sheet.locator('.pjh-name')).toHaveText('Новый проект');
 });
 
 test('persists edited calculation data and measurements after reload', async ({ page }) => {
@@ -155,10 +186,10 @@ test('restores a downloaded backup in a clean browser context', async ({ page, b
   await sheet.locator('input[type="file"]').setInputFiles(path as string);
   await expect(clean.getByText('Восстановлено проектов: 1')).toBeVisible();
   await sheet.getByRole('tab', { name: 'Проекты' }).click();
-  await expect(sheet.locator('.pj-name')).toContainText(['Пример: двухкомнатная квартира', 'Проект из резервной копии']);
+  await expect.poll(() => names(sheet)).toEqual(['Пример: двухкомнатная квартира', 'Проект из резервной копии']);
   await clean.reload();
   sheet = await openProjects(clean);
-  await expect(sheet.locator('.pj-name')).toContainText(['Пример: двухкомнатная квартира', 'Проект из резервной копии']);
+  await expect.poll(() => names(sheet)).toEqual(['Пример: двухкомнатная квартира', 'Проект из резервной копии']);
   await cleanContext.close();
 });
 
@@ -216,7 +247,8 @@ test('restores group photos and wiring traces from a backup in a clean browser c
   await expect(page.getByRole('button', { name: 'Трассы: 1' })).toBeVisible();
 
   const sheet = await openProjects(page);
-  await sheet.getByRole('textbox', { name: 'Название' }).fill('Проект с фото стены');
+  await (await editCurrent(page, sheet)).getByRole('textbox', { name: 'Название' }).fill('Проект с фото стены');
+  await closeCard(page, sheet);
   await sheet.getByRole('tab', { name: 'Обмен и данные' }).click();
   const downloadPromise = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Сохранить резервную копию' }).click();
@@ -232,7 +264,7 @@ test('restores group photos and wiring traces from a backup in a clean browser c
   await restored.locator('input[type="file"]').setInputFiles(path as string);
   await expect(clean.getByText('Восстановлено проектов: 1')).toBeVisible();
   await restored.getByRole('tab', { name: 'Проекты' }).click();
-  await restored.locator('.pj-open', { hasText: 'Проект с фото стены' }).click();
+  await openRow(clean, restored, 'Проект с фото стены');
 
   const check = async () => {
     await openPhotos(clean);
@@ -244,7 +276,7 @@ test('restores group photos and wiring traces from a backup in a clean browser c
   await check();
   await clean.reload();
   restored = await openProjects(clean);
-  await restored.locator('.pj-open', { hasText: 'Проект с фото стены' }).click();
+  await openRow(clean, restored, 'Проект с фото стены');
   await check();
   await cleanContext.close();
 });

@@ -22,14 +22,18 @@ describe('пример частного дома', () => {
   it('открывается отдельным проектом из окна «Проекты» и не дублируется', async () => {
     wide(true);
     render(<App />);
-    click(openProjects(), 'Открыть пример частного дома');
+    const pj = openProjects();
+    click(pj, 'Файл и примеры');
+    click(pj, /Открыть пример частного дома/);
     await waitFor(() => expect(current().name).toBe(HOUSE_SAMPLE_NAME));
     expect(current().sample).toBe(true);
     expect(stored().order.length).toBe(2);
     await waitFor(() => expect(document.querySelector('.sample')?.textContent).toContain('Пример частного дома'));
     expect(document.querySelector('.stg')).not.toBeNull();
     expect(Array.from(document.querySelectorAll('.rows .zone-h b')).map(b => b.textContent)).toEqual(expect.arrayContaining(['Комнаты', 'Кухня', 'Ванная', 'Котельная', 'Гараж', 'Улица']));
-    click(openProjects(), 'Открыть пример частного дома');
+    const pj2 = openProjects();
+    click(pj2, 'Файл и примеры');
+    click(pj2, /Открыть пример частного дома/);
     await waitFor(() => expect(document.querySelector('.sample')?.textContent).toContain('Пример частного дома'));
     expect((await houses()).length).toBe(1);
     expect(stored().order.length).toBe(2);

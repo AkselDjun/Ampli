@@ -1,17 +1,17 @@
 import type { JSX } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import { MAX_PROJECTS, cfgErr } from '../core/limits';
 import { cfgN } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
 import { dfmt, fmt, fs, plural } from '../core/format';
 import { exportBackup } from './download';
-import { IconBook, IconChev, IconCopy, IconDownload, IconFolder, IconSearch, IconTrash, IconWire } from './Icons';
+import { IconBook, IconChev, IconDownload, IconFolder, IconWire } from './Icons';
 import { normProject, slug } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import type { ProjStart } from '../app/types';
-import { ArmButton, DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
+import { DoneFoot, Err, errAttrs, Sheet, TabPanel, Tabs, Tip } from './common';
 import { toastBad, toastOk } from './toast';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
@@ -20,7 +20,7 @@ import { ProblemBlock } from './ProblemBlock';
 import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
 import { libData, libEmpty, readLibFile } from '../store/libfile';
-import { Button, ButtonGroup, Field, IconButton } from './kit';
+import { Button, ButtonGroup, Field } from './kit';
 import { ChoiceField, SecTitle, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
@@ -29,7 +29,9 @@ import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { useNow } from './now';
-import { RECHECK_SOON_DAYS, dueProjects, recheckLabel, recheckState } from '../core/recheck';
+import type { StageAct } from '../core/stage';
+import { ProjectsHub } from './ProjectsHub';
+import type { HubActions } from './ProjectsHub';
 
 export function NetSheet({
   open, onClose, p, dispatch, onOld, oldLabel
@@ -116,24 +118,8 @@ export function NetSheet({
   );
 }
 
-const PJ_FIND_FROM = 6;
-
-function PjDelete({ onRun }: { onRun: () => void }) {
-  const [armed, setArmed] = useState(false);
-  const t = useRef<number | undefined>(undefined);
-  const ok = useRef<HTMLButtonElement>(null);
-  useEffect(() => () => window.clearTimeout(t.current), []);
-  useEffect(() => {
-    if (armed) ok.current?.focus();
-  }, [armed]);
-  if (armed) {
-    return <Button ref={ok} size="sm" variant="danger" className="pj-del" onClick={() => { window.clearTimeout(t.current); setArmed(false); onRun(); }}>Точно удалить?</Button>;
-  }
-  return <IconButton className="pj-act" label="Удалить" tip="Удалить проект" onClick={() => { setArmed(true); t.current = window.setTimeout(() => setArmed(false), 3000); }}><IconTrash /></IconButton>;
-}
-
 export function ProjectsSheet({
-  open, onClose, start = 'main', state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample
+  open, onClose, start = 'main', state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate
 }: {
   open: boolean;
   onClose: () => void;
@@ -146,11 +132,11 @@ export function ProjectsSheet({
   onSample: () => void;
   onHouseSample: () => void;
   onNew: () => void;
+  onAct: (a: StageAct) => void;
+  onEstimate: () => void;
 }) {
   const { lib, dispatch: libDispatch } = useLib();
   const [tab, setTab] = useState(open && start === 'share' ? 'share' : 'main');
-  const [find, setFind] = useState('');
-  const [onlyDue, setOnlyDue] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [last, setLast] = useState(lastBackup);
   const [wasOpen, setWasOpen] = useState(open);
@@ -161,7 +147,6 @@ export function ProjectsSheet({
   const [busy, setBusy] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    setFind('');
     if (open) {
       setTab(start === 'share' ? 'share' : 'main');
       setLast(lastBackup());
@@ -173,14 +158,14 @@ export function ProjectsSheet({
     }
   }
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
-  const exportFile = async () => {
+  const exportFile = async (x: Project = p) => {
     try {
-      const plain = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...p }, null, 2);
+      const plain = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
       const text = pass ? await seal(plain, pass, 'project') : plain;
       const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = u;
-      a.download = 'ampli-' + slug(p.name) + '.json';
+      a.download = 'ampli-' + slug(x.name) + '.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -277,80 +262,37 @@ export function ProjectsSheet({
     }
   };
   const n = state.list.length;
-  const q = find.trim().toLowerCase();
   const now = useNow();
-  const due = dueProjects(state.list, now);
-  const dueOn = onlyDue && due.length > 0;
-  const base = dueOn ? due : state.list;
-  const shown = q ? base.filter(x => [x.name, x.address, x.client].some(v => (v || '').toLowerCase().includes(q))) : base;
+  const go: HubActions = {
+    open: id => {
+      const was = id === state.cur;
+      dispatch({ t: 'openProject', id });
+      onClose();
+      if (!was) toastOk('Открыт проект: ' + (state.list.find(x => x.id === id)?.name || 'Без названия'));
+    },
+    act: a => onAct(a),
+    link: id => {
+      if (id !== state.cur) dispatch({ t: 'openProject', id });
+      onEstimate();
+    },
+    save: x => { void exportFile(x); },
+    tpl: x => { libDispatch({ t: 'addTpl', name: x.name || 'Мой шаблон', cfg: x.cfg, lines: x.lines, floor: x.floor, weak: x.weak }); note('Шаблон сохранён: ' + (x.name || 'Мой шаблон')); },
+    file: () => { setTab('share'); file.current?.click(); },
+    create: onNew,
+    houseSample: () => { onHouseSample(); onClose(); },
+    sample: () => { onSample(); onClose(); },
+    blank: () => { onBlank(); onClose(); },
+    lib: onLib
+  };
   return (
-    <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="panel" side="left" footer={tab === 'main' ? (
+    <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="page" name="projects" footer={tab === 'main' ? (
       <>
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
         <Button variant="primary" onClick={onNew}>+ Новый проект</Button>
       </>
     ) : <DoneFoot onDone={onClose} status="Пароль нигде не сохраняется" />} bar={<Tabs scope="pj" label="Разделы окна проектов" cur={tab} onChange={setTab} items={[{ id: 'main', label: 'Проекты' }, { id: 'share', label: 'Обмен и данные' }]} />} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой.">
       <TabPanel scope="pj" id="main" cur={tab}>
-      <div className="sec-row">
-        <h3 className="sec-t">Все проекты</h3>
-        <span className="muted">{n}</span>
-      </div>
-      {due.length > 0 && (
-        <div className="pj-due">
-          <button type="button" className={'chip' + (dueOn ? ' custom' : '')} aria-pressed={dueOn} onClick={() => setOnlyDue(!dueOn)}>Пора проверить · {due.length}</button>
-          {dueOn && <span className="muted">Проекты, где плановая проверка в ближайшие {RECHECK_SOON_DAYS} дней или уже прошла</span>}
-        </div>
-      )}
-      {n > PJ_FIND_FROM && (
-        <div className="pj-find">
-          <IconSearch />
-          <input type="search" aria-label="Найти проект по названию, адресу или заказчику" placeholder="Название, адрес или заказчик" autoComplete="off" value={find} onChange={e => setFind(e.target.value)} />
-        </div>
-      )}
-      <div className="pj-list">
-        {shown.map(x => {
-          const cur = x.id === state.cur;
-          return (
-            <div className={'pj' + (cur ? ' cur' : '')} key={x.id}>
-              <button className="pj-open" type="button" aria-current={cur ? 'true' : undefined} onClick={() => { dispatch({ t: 'openProject', id: x.id }); onClose(); if (!cur) toastOk('Открыт проект: ' + (x.name || 'Без названия')); }}>
-                <span className="pj-name">{x.name || 'Без названия'}</span>
-                <span className="pj-sub">{cur ? 'Открыт · ' : ''}{x.lines.length} {plural(x.lines.length, ['группа', 'группы', 'групп'])} · {dfmt(x.updated)}</span>
-                {!x.sample && recheckState(x, now) !== 'none' && recheckState(x, now) !== 'later' && <span className={'pj-re' + (recheckState(x, now) === 'due' ? ' due' : '')}>{recheckLabel(x, now)}</span>}
-              </button>
-              <IconButton className="pj-act" label="Копировать" tip="Копировать проект" onClick={() => { dispatch({ t: 'dupProject', id: x.id }); note('Копия создана'); }}><IconCopy /></IconButton>
-              <PjDelete onRun={() => { dispatch({ t: 'delProject', id: x.id }); toastOk('Проект удалён: ' + (x.name || 'Без названия')); }} />
-            </div>
-          );
-        })}
-        {q && !shown.length && <p className="muted pj-none">Ничего не нашли. Проверьте написание или очистите поиск</p>}
-      </div>
-      <h3 className="sec-t">Открытый проект</h3>
-      <div className="meta-grid">
-        <Field id="mName" label="Название" wide><input id="mName" type="text" autoComplete="off" maxLength={80} value={p.name} onChange={e => dispatch({ t: 'meta', field: 'name', value: e.target.value })} /></Field>
-        <Field id="mAddr" label="Объект, адрес" wide><input id="mAddr" type="text" autoComplete="off" maxLength={120} value={p.address} onChange={e => dispatch({ t: 'meta', field: 'address', value: e.target.value })} /></Field>
-        <Field id="mClient" label="Заказчик"><input id="mClient" type="text" autoComplete="off" maxLength={80} value={p.client} onChange={e => dispatch({ t: 'meta', field: 'client', value: e.target.value })} /></Field>
-        <Field id="mAuthor" label="Исполнитель"><input id="mAuthor" type="text" autoComplete="off" maxLength={80} value={p.author} onChange={e => dispatch({ t: 'meta', field: 'author', value: e.target.value })} /></Field>
-      </div>
-      <details className="bd-help pj-more">
-        <summary>Шаблон и примеры<small>Сохранить как шаблон, открыть пример, начать с нуля</small></summary>
-        <div className="pj-more-b">
-          <div className="data-row">
-            <Button onClick={() => { libDispatch({ t: 'addTpl', name: p.name || 'Мой шаблон', cfg: p.cfg, lines: p.lines, floor: p.floor, weak: p.weak }); note('Шаблон сохранён: ' + (p.name || 'Мой шаблон')); }}>Сохранить как шаблон</Button>
-            <Tip label="Что такое шаблон">Группы и параметры этого проекта станут заготовкой для новых проектов. Шаблоны лежат в «Моих данных».</Tip>
-          </div>
-          <div className="data-row">
-            <Button onClick={() => { onHouseSample(); onClose(); }}>Открыть пример частного дома</Button>
-            <Tip label="Что в примере дома">Отдельный проект на этапе приёмки: три фазы, УЗО и дифавтоматы, реле приоритета, зарядка электромобиля, замеры, акты и согласованная смета. Текущий проект не меняется.</Tip>
-          </div>
-          <div className="pj-reset">
-            <span className="muted">Заменить группы и параметры сети этого проекта</span>
-            <div className="data-row">
-              <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={() => { onSample(); onClose(); }} />
-              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={() => { onBlank(); onClose(); }} />
-            </div>
-          </div>
-        </div>
-      </details>
+        <ProjectsHub list={state.list} cur={state.cur} now={now} dispatch={dispatch} go={go} />
       </TabPanel>
       <TabPanel scope="pj" id="share" cur={tab}>
       <SecTitle tipLabel="Как перенести проект" tip="Ссылка и QR-код открывают этот проект на другом телефоне или компьютере. Файл подходит для архива и отправки почтой. С паролем проект шифруется, забытый пароль восстановить нельзя.">Перенести на другое устройство</SecTitle>

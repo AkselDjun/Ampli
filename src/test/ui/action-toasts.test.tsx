@@ -16,7 +16,7 @@ describe('feedback for actions without a visible result', () => {
     fireEvent.click(within(dlg('Новый проект')).getByRole('radio', { name: /Пустой проект/ }));
     click(dlg('Новый проект'), 'Создать проект');
     fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Пример: двухкомнатная/ }));
+    fireEvent.click(within(dlg('Проекты')).getByRole('button', { name: /^Пример: двухкомнатная/ }));
     expect(toastText()).toBe('Открыт проект: Пример: двухкомнатная квартира');
   });
 
@@ -35,8 +35,9 @@ describe('feedback for actions without a visible result', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
     const pj = dlg('Проекты');
-    click(pj, /Обмен и данные/);
+    click(pj, /^Действия: /);
     click(pj, 'Сохранить как шаблон');
+    click(pj, /Обмен и данные/);
     click(pj, 'Открыть мои данные');
     const lib = dlg('Мои данные');
     click(lib, /\|Шаблоны и магазины/);

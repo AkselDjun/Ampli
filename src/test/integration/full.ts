@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, archived: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -71,6 +71,7 @@ function raw(): Project {
     },
     lines: lines.map((l, k) => ({ ...l, id: ids[k], apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
     stage: 2,
+    archived: 1765000000000,
     sent: { at: T + 1800_000, lines: [{ id: ids[0], name: lines[0].name, zone: lines[0].zone ?? '', pd: 1200, In: 16, curve: 'C', S: 2.5, len: 20 }], total: 4000 },
     checks: { 'Затяжка клемм': true, 'Маркировка групп': false },
     proto: { date: '2026-11-10', device: 'MPI-540, зав. № 123', by: 'Сидоров С. С.' },

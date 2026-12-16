@@ -209,6 +209,7 @@ export interface Project {
   extras?: Extra[];
   orders?: Order[];
   walk?: Walk;
+  archived?: number;
 }
 
 export interface Content {

@@ -140,6 +140,8 @@ const stamp = (v: unknown): number => {
   return Number.isFinite(n) && n > 0 && n < 8.64e15 ? n : Date.now();
 };
 
+export const normArchived = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : undefined);
+
 export function normProject(o: unknown, keep = false): Project | null {
   const x = obj(migrate(o));
   const cfg = x ? obj(x.cfg) : null;
@@ -191,7 +193,8 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normMarket(x.market) ? { market: normMarket(x.market) } : {}),
     ...(normExtras(x.extras) ? { extras: normExtras(x.extras) } : {}),
     ...(normOrders(x.orders) ? { orders: normOrders(x.orders) } : {}),
-    ...(normWalk(x.walk) ? { walk: normWalk(x.walk) } : {})
+    ...(normWalk(x.walk) ? { walk: normWalk(x.walk) } : {}),
+    ...(normArchived(x.archived) ? { archived: normArchived(x.archived) } : {})
   };
 }
 

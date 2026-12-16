@@ -27,16 +27,18 @@ afterEach(() => {
 
 describe('projects window', () => {
   it('shows the list of projects before the details of the current one', () => {
+    wide(true);
     boot([mkLine('Свет', 'light', 10, [['Люстра', 100, 1]])]);
     render(<App />);
     const d = openProjects();
-    const all = d.querySelector('.pj-list') as HTMLElement;
-    const meta = d.querySelector('.meta-grid') as HTMLElement;
+    const all = d.querySelector('.pjh-list') as HTMLElement;
+    const meta = d.querySelector('.pjh-side') as HTMLElement;
     expect(all.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('can undo starting from scratch and loading the sample', () => {
     boot([mkLine('Свет', 'light', 10, [['Люстра', 100, 1]]), mkLine('Розетки', 'socket', 10, [['Чайник', 2000, 1]])], 'Квартира Иванова');
+    wide(true);
     render(<App />);
     let d = openProjects();
     click(d, 'Начать с нуля');

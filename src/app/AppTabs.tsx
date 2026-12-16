@@ -7,7 +7,7 @@ import type { AppTabsProps } from './types';
 
 export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork, onReport }: AppTabsProps) {
   const hide = useScrollHide(page === APP_SHEET.REPORT || page === APP_SHEET.WORK || view === APP_VIEW.GROUPS || view === APP_VIEW.PANEL, 120, true);
-  const cur = page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.REPORT ? 'report' : view === APP_VIEW.PANEL ? 'panel' : 'groups';
+  const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.REPORT ? 'report' : view === APP_VIEW.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
   return (
     <nav className={'tabs' + (hide ? ' hide' : '')} aria-label="Разделы" data-tour="reports">
