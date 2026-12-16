@@ -3,8 +3,8 @@ import { deflateSync, strToU8 } from 'fflate';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { NewerSchema, SCHEMA, isNewer } from '../../core/migrate';
-import { sealBytes } from '../../core/crypto';
-import { LOCKED_VERSION, SHARE_VERSION, packEstimate, packProject, unlockProject, unpackEstimate, unpackProject } from '../../core/share';
+import { sealLink } from '../sealed';
+import { SHARE_VERSION, packEstimate, packProject, unlockProject, unpackEstimate, unpackProject } from '../../core/share';
 
 const b64 = (u: Uint8Array): string => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zip = (o: unknown): Uint8Array<ArrayBuffer> => new Uint8Array(deflateSync(strToU8(JSON.stringify(o))));
@@ -33,8 +33,8 @@ describe('projects from a newer version of Ampli', () => {
     expect(() => unpackEstimate(pack({ p: future, prices: {} }))).toThrow(NewerSchema);
   });
 
-  it('refuses a newer project behind a password link', async () => {
-    const link = LOCKED_VERSION + b64(await sealBytes(zip(future), 'пароль'));
+  it('refuses a newer project behind an old password link', async () => {
+    const link = await sealLink(zip(future), 'пароль');
     await expect(unlockProject(link, 'пароль')).rejects.toBeInstanceOf(NewerSchema);
   });
 });

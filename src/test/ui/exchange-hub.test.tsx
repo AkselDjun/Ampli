@@ -36,9 +36,7 @@ describe('exchange dashboard', () => {
     expect(bk.classList.contains('warn')).toBe(true);
     expect(d.querySelector('.xh-bk')?.textContent).toContain('Пора сохранить');
     expect(kpi(d, 'Проекты').textContent).toContain('2');
-    expect(kpi(d, 'Пароль для ссылок и файлов').textContent).toContain('Не задан');
-    fireEvent.change(d.querySelector('#filePass') as HTMLInputElement, { target: { value: 'тайна' } });
-    expect(kpi(d, 'Пароль для ссылок и файлов').textContent).toContain('Задан');
+    expect(d.querySelector('#filePass')).toBeNull();
   });
 
   it('sends another project as a file without opening it', async () => {

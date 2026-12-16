@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
-import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, isLockedLink, lockProject, lockedUrl, packProject, readShareHash, unlockProject, unpackProject } from '../../core/share';
+import { LOCKED_VERSION, SHARE_PREFIX, isLockedLink, packProject, readShareHash, unlockProject, unpackProject } from '../../core/share';
 import { WrongPassword } from '../../core/crypto';
+import { lockProject } from '../sealed';
 
 const project = () => ({ ...newProject({ ...sample(), sample: false }, 'Квартира Петрова'), client: 'Петров П. П.', address: 'Брест, ул. Гоголя, 7' });
 
-describe('project links protected with a password', () => {
-  it('round-trips the project and hides names and addresses', async () => {
+describe('old project links protected with a password', () => {
+  it('still opens with the password', async () => {
     const p = project();
     const data = await lockProject(p, 'щиток');
     expect(data.startsWith(LOCKED_VERSION)).toBe(true);
@@ -20,19 +21,9 @@ describe('project links protected with a password', () => {
     expect(back?.lines.length).toBe(p.lines.length);
   });
 
-  it('builds share and owner urls without the old hash', async () => {
-    const p = project();
-    const share = await lockedUrl(p, 'https://x.by/Ampli/#report', 'p');
-    const owner = await lockedUrl(p, 'https://x.by/Ampli/', 'p', true);
-    expect(share.startsWith('https://x.by/Ampli/' + SHARE_PREFIX + LOCKED_VERSION)).toBe(true);
-    expect(owner.startsWith('https://x.by/Ampli/' + OWNER_PREFIX + LOCKED_VERSION)).toBe(true);
-    expect(decodeURIComponent(share)).not.toContain('Брест');
-    expect(readShareHash(share.slice(share.indexOf('#')))).not.toBeNull();
-  });
-
-  it('stays only slightly longer than an open link', async () => {
-    const p = project();
-    expect((await lockProject(p, 'p')).length - packProject(p).length).toBeLessThan(80);
+  it('reads an old project link from the address', async () => {
+    const data = await lockProject(project(), 'p');
+    expect(readShareHash(SHARE_PREFIX + data)).not.toBeNull();
   });
 
   it('rejects a wrong password', async () => {

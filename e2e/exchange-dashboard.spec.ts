@@ -38,9 +38,8 @@ test('пульт данных сохраняет файл проекта и ре
   await expect(stats.getByRole('listitem').filter({ hasText: 'Резервная копия' })).toContainText('Сегодня');
   await expect(sheet.getByRole('region', { name: 'Резервная копия всех проектов' })).toContainText('Свежая');
 
-  await sheet.getByLabel('Пароль для ссылки и файлов').fill('тайна');
-  await expect(stats.getByRole('listitem').filter({ hasText: 'Пароль для ссылок и файлов' })).toContainText('Задан');
-  await expect(sheet.getByRole('button', { name: 'Скопировать ссылку на проект с паролем' })).toBeVisible();
+  await expect(sheet.locator('input[type="password"]')).toHaveCount(0);
+  await expect(stats.getByRole('listitem')).toHaveCount(3);
 });
 
 test('отправка другого проекта без его открытия', async ({ page }) => {
@@ -52,14 +51,15 @@ test('отправка другого проекта без его открыт�
   await expect(send.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
 });
 
-test('раскладка пульта: копия первой на телефоне, пароль справа на компьютере, без прокрутки вбок', async ({ page }, info) => {
+test('раскладка пульта: копия первой на телефоне, «Мои данные» справа на компьютере, без прокрутки вбок', async ({ page }, info) => {
   const sheet = await openExchange(page);
   const bk = await sheet.getByRole('region', { name: 'Резервная копия всех проектов' }).boundingBox();
   const send = await sheet.getByRole('region', { name: 'Отправить проект' }).boundingBox();
-  const pass = await sheet.getByRole('region', { name: 'Защита паролем' }).boundingBox();
+  const open = await sheet.getByRole('region', { name: 'Открыть файл' }).boundingBox();
+  const lib = await sheet.getByRole('button', { name: 'Открыть Мои данные' }).boundingBox();
   if (info.project.name === 'phone') {
     expect(bk!.y).toBeLessThan(send!.y);
-    expect(send!.y).toBeLessThan(pass!.y);
+    expect(send!.y).toBeLessThan(open!.y);
     for (const name of ['Скопировать ссылку на проект', 'QR-код', 'Отправить в Viber или Telegram', 'Сохранить в файл']) {
       const box = await sheet.getByRole('button', { name, exact: true }).locator('..').boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -70,7 +70,7 @@ test('раскладка пульта: копия первой на телефо
     }
   } else {
     expect(send!.y).toBeLessThan(bk!.y);
-    expect(pass!.x).toBeGreaterThan(send!.x + send!.width);
+    expect(lib!.x).toBeGreaterThan(send!.x + send!.width);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

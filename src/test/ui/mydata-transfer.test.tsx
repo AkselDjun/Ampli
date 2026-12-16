@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { LIB_KEY, emptyLib, libReducer } from '../../store/lib';
 import { libData, libFile } from '../../store/libfile';
-import { seal } from '../../store/seal';
+import { sealFile } from '../sealed';
 import { change, click, dlg, toastText } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -36,7 +36,7 @@ const pick = async (d: HTMLElement, text: string) => {
 };
 
 describe('moving My data with a file', () => {
-  it('saves My data to a file, encrypted when a password is set', async () => {
+  it('saves My data to an open file', async () => {
     localStorage.setItem(LIB_KEY, JSON.stringify(theirs()));
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     render(<App />);
@@ -44,14 +44,10 @@ describe('moving My data with a file', () => {
     expect(d.textContent).toContain('ИП Ковалёв Андрей Сергеевич, 1 цена');
     click(d, 'Сохранить «Мои данные»');
     await waitFor(() => expect(toastText()).toContain('Файл «Моих данных» подготовлен'), { timeout: 10000 });
-    change(d.querySelector('#mdMovePass') as HTMLElement, 'секрет');
-    click(d, 'Сохранить «Мои данные»');
-    await waitFor(() => expect(toastText()).toContain('с паролем'), { timeout: 10000 });
-    const [plain, locked] = await Promise.all(create.mock.calls.map(c => (c[0] as Blob).text()));
+    expect(d.querySelector('#mdMovePass')).toBeNull();
+    const plain = await (create.mock.calls[0][0] as Blob).text();
     expect(JSON.parse(plain)).toMatchObject({ app: 'ampli', kind: 'mydata', lib: { brand: { unp: '191234563' } } });
     expect(plain).not.toContain('usage');
-    expect(JSON.parse(locked)).toMatchObject({ kind: 'sealed', of: 'mydata' });
-    expect(locked).not.toContain('Ковалёв');
     create.mockRestore();
   });
 
@@ -69,10 +65,10 @@ describe('moving My data with a file', () => {
     expect(d.querySelector('.md-found')).toBeNull();
   });
 
-  it('asks for the password of a protected file', async () => {
+  it('asks for the password of an old protected file', async () => {
     render(<App />);
     const d = openMove();
-    await pick(d, await seal(libFile(theirs()).text, 'верный', 'mydata', 100000));
+    await pick(d, await sealFile(libFile(theirs()).text, 'верный', 'mydata', 100000));
     const input = d.querySelector('#mdUnlock') as HTMLInputElement;
     change(input, 'неверный');
     click(d, 'Открыть');

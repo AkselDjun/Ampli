@@ -377,10 +377,10 @@ describe('small window fixes', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
     const d = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(x => x.querySelector('h2')?.textContent === 'Проекты') as HTMLElement;
     const share = d.querySelector('#pj-tp-share') as HTMLElement;
-    expect(Array.from(share.querySelectorAll('h3')).map(h => h.textContent)).toEqual(['Отправить проект', 'Резервная копия всех проектов', 'Открыть файл', 'Защита паролем']);
+    expect(Array.from(share.querySelectorAll('h3')).map(h => h.textContent)).toEqual(['Отправить проект', 'Резервная копия всех проектов', 'Открыть файл']);
     expect(Array.from(share.querySelectorAll('details.pj-more summary')).map(s => s.firstChild?.textContent)).toEqual(['Сообщить о проблеме']);
     expect(share.querySelectorAll('.xh-h .tip [role="tooltip"]').length).toBe(1);
-    expect(share.querySelectorAll('.xh-kpi')).toHaveLength(4);
+    expect(share.querySelectorAll('.xh-kpi')).toHaveLength(3);
   });
   it('keeps one primary action on the documents tab of acceptance', () => {
     render(<App />);
