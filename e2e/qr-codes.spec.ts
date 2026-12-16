@@ -10,6 +10,18 @@ const done = async (page: Page) => {
   });
 };
 const sheet = (page: Page) => page.locator('.sheet:not([hidden])');
+const projectCard = async (page: Page) => {
+  const sheet = page.getByRole('dialog', { name: 'Проекты' });
+  await expect(sheet).toBeVisible();
+  const side = sheet.getByRole('complementary', { name: /^Карточка объекта/ });
+  if (await side.isVisible()) return side;
+  await sheet.getByRole('button', { name: /^Действия: / }).first().click();
+  await page.getByRole('menuitem', { name: /^Карточка объекта/ }).click();
+  const card = page.getByRole('dialog').filter({ has: page.getByRole('region', { name: 'Отправить проект' }) }).last();
+  await expect(card).toBeVisible();
+  return card;
+};
+
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`показывает QR-код ссылки на проект на белом фоне, тема ${scheme}`, async ({ page }) => {
@@ -17,13 +29,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await done(page);
     await page.goto('/');
     await expect(page.locator('.rows .row').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Настройки и обучение' }).click();
-    await page.getByRole('menuitem', { name: /^Обмен и резервные копии/ }).click();
-    await sheet(page).getByRole('tab', { name: 'Обмен и данные' }).click();
-    const btn = sheet(page).getByRole('button', { name: 'QR-код' });
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
+    await page.keyboard.press('Enter');
+    const card = await projectCard(page);
+    const btn = card.getByRole('button', { name: 'QR-код' });
     await btn.click();
     await expect(btn).toHaveAttribute('aria-pressed', 'true');
-    const qr = sheet(page).getByRole('img', { name: 'QR-код проекта' });
+    const qr = card.getByRole('img', { name: 'QR-код проекта' });
     await expect(qr).toBeVisible();
     expect((await qr.boundingBox())!.width).toBeGreaterThanOrEqual(160);
     const colors = await qr.evaluate(el => [getComputedStyle(el.querySelector('rect')!).fill, getComputedStyle(el.querySelector('path')!).fill]);

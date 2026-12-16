@@ -68,8 +68,8 @@ describe('back arrow between sheets', () => {
     expect(dlg('Сравнение вариантов').querySelector('.sheet-back')).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(document.querySelector('.crumb-a') as HTMLElement);
-    fireEvent.click(screen.getByRole('tab', { name: /Обмен|Перенос|Поделиться/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Открыть мои данные$/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Файл и примеры' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Мои данные/ }));
     expect(within(dlg('Мои данные')).getByRole('button', { name: 'Назад: Проекты' })).toBeTruthy();
   });
 });

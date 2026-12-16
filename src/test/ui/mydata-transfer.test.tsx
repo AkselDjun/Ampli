@@ -23,7 +23,7 @@ const theirs = () => {
 
 const openMove = () => {
   click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-  click(dlg('Проекты'), /Открыть мои данные/i);
+  click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
   const d = dlg('Мои данные');
   click(d, /\|Перенос и копия/);
   return d;
@@ -96,7 +96,6 @@ describe('moving My data with a file', () => {
     await settle();
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
-    click(d, 'Обмен и данные');
     const f = new File([JSON.stringify({ app: 'ampli', kind: 'backup', list: [a], mydata: libData(theirs()) })], 'b.json', { type: 'application/json' });
     fireEvent.change(d.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [f] } });
     await waitFor(() => expect(lib().brand.name).toBe('Ковалёв Андрей Сергеевич'), { timeout: 10000 });

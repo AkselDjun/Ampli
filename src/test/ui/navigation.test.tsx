@@ -74,17 +74,16 @@ describe('навигация в шапке', () => {
     await user.click(screen.getByRole('menuitem', { name: /^Все проекты/ }));
     expect(isOpen('Проекты')).toBe(true);
     expect(isOpen('Новый проект')).toBe(false);
-    expect(screen.getByRole('tab', { name: 'Проекты' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('searchbox', { name: /^Найти проект/ })).toBeTruthy();
   });
 
-  it('шестерёнка ведёт в мои данные и обмен', async () => {
+  it('шестерёнка ведёт в мои данные и к отчёту о проблеме', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(gear());
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map(x => x.querySelector('.dd-l')?.textContent)).toEqual(['Мои данные', 'Обмен и резервные копии', 'Обучение', 'Горячие клавиши']);
-    await user.click(screen.getByRole('menuitem', { name: /^Обмен и резервные копии/ }));
-    expect(isOpen('Проекты')).toBe(true);
-    expect(screen.getByRole('tab', { name: 'Обмен и данные' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map(x => x.querySelector('.dd-l')?.textContent)).toEqual(['Мои данные', 'Сообщить о проблеме', 'Обучение', 'Горячие клавиши']);
+    await user.click(screen.getByRole('menuitem', { name: /^Сообщить о проблеме/ }));
+    expect(await screen.findByRole('dialog', { name: 'Сообщить о проблеме' })).toBeTruthy();
     await user.keyboard('{Escape}');
     await user.click(gear());
     await user.click(screen.getByRole('menuitem', { name: /^Мои данные/ }));

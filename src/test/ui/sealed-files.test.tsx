@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { sealFile } from '../sealed';
 import { storedProjects } from '../stored';
-import { click, dlg, toastText } from './util';
+import { click, dlg, toastText, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -15,10 +15,9 @@ const seed = (...list: ReturnType<typeof project>[]) => localStorage.setItem(KEY
 const settle = (ms = 30) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
 const openShare = () => {
   click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-  const d = dlg('Проекты');
-  click(d, 'Обмен и данные');
-  return d;
+  return dlg('Проекты');
 };
+const ask = () => dlg('Открыть файл');
 const importFile = async (d: HTMLElement, text: string) => {
   const f = new File([text], 'b.json', { type: 'application/json' });
   fireEvent.change(d.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [f] } });
@@ -30,11 +29,12 @@ describe('old files protected with a password', () => {
   it('saves the backup and the project file open, without a password field', async () => {
     seed(project('Квартира'));
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    wide(true);
     render(<App />);
     await settle();
     const d = openShare();
-    expect(d.querySelector('input[type="password"]')).toBeNull();
-    click(d, 'Сохранить резервную копию');
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+    click(d, 'Сохранить копию');
     await waitFor(() => expect(toastText()).toContain('Резервная копия подготовлена'), { timeout: 10000 });
     click(d, 'Сохранить в файл');
     await waitFor(() => expect(toastText()).toContain('Файл сохранён'), { timeout: 10000 });
@@ -56,16 +56,16 @@ describe('old files protected with a password', () => {
     const d = openShare();
     const file = await sealFile(JSON.stringify({ app: 'ampli', kind: 'backup', list: [a, b] }), 'верный', 'backup', 100000);
     await importFile(d, file);
-    const input = d.querySelector('#unlockPass') as HTMLInputElement;
+    const input = document.querySelector('#unlockPass') as HTMLInputElement;
     expect(input).toBeTruthy();
     type(input, 'неверный');
-    click(d, 'Открыть');
-    await waitFor(() => expect(d.textContent).toContain('Пароль не подходит'), { timeout: 10000 });
+    click(ask(), 'Открыть');
+    await waitFor(() => expect(ask().textContent).toContain('Пароль не подходит'), { timeout: 10000 });
     expect(input.getAttribute('aria-invalid')).toBe('true');
     type(input, 'верный');
-    click(d, 'Открыть');
+    click(ask(), 'Открыть');
     await waitFor(() => expect(toastText()).toContain('Восстановлено проектов: 1'), { timeout: 10000 });
-    expect(d.querySelector('#unlockPass')).toBeNull();
+    expect(document.querySelector('#unlockPass')).toBeNull();
     await settle();
     expect((await storedProjects()).map(x => x.id)).toContain(b.id);
   });
@@ -77,8 +77,8 @@ describe('old files protected with a password', () => {
     await settle();
     const d = openShare();
     await importFile(d, await sealFile(JSON.stringify(project('Дача')), 'p', 'project', 100000));
-    click(d, 'Отмена');
-    expect(d.querySelector('#unlockPass')).toBeNull();
+    click(ask(), 'Отмена');
+    expect(document.querySelector('#unlockPass')).toBeNull();
     expect((await storedProjects()).length).toBe(1);
   });
 
@@ -89,8 +89,8 @@ describe('old files protected with a password', () => {
     const d = openShare();
     const o = JSON.parse(await sealFile('x', 'p', 'project', 100000)) as Record<string, unknown>;
     await importFile(d, JSON.stringify({ ...o, v: 9 }));
-    type(d.querySelector('#unlockPass') as HTMLInputElement, 'p');
-    click(d, 'Открыть');
+    type(document.querySelector('#unlockPass') as HTMLInputElement, 'p');
+    click(ask(), 'Открыть');
     await waitFor(() => expect(toastText()).toContain('Файл повреждён'), { timeout: 10000 });
   });
 });

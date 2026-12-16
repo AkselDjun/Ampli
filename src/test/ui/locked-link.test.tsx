@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, SHARE_VERSION } from '../../core/share';
 import { lockProject } from '../sealed';
 import { KEY } from '../../store/storage';
-import { click, dlg, isOpen, toastText } from './util';
+import { click, dlg, isOpen, toastText, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -74,11 +74,11 @@ describe('old project links protected with a password', () => {
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     const write = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    wide(true);
     render(<App />);
     await settle();
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     const d = dlg('Проекты');
-    click(d, 'Обмен и данные');
     expect(d.querySelector('input[type="password"]')).toBeNull();
     expect(d.textContent).not.toContain('Пароль');
     click(d, 'Скопировать ссылку на проект');

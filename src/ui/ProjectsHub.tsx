@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Project } from '../core/types';
@@ -8,15 +8,18 @@ import { STAGES, stageNext, stageOf } from '../core/stage';
 import { cfgN } from '../core/calc';
 import { netLine } from '../core/netline';
 import { fmt, plural } from '../core/format';
+import { slug } from '../core/project';
+import { backupWhen, dataStats } from '../core/exchange';
 import { initials, whenLabel } from '../core/recent';
 import { TIER_TITLE } from '../core/deal';
 import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFilter, matchQuery, projCtx, projMoney, projNext, projSummary, sortProjects } from '../core/projlist';
 import type { ProjFilter, ProjSort } from '../core/projlist';
-import { ArmButton, Sheet } from './common';
+import { ArmButton, Sheet, Tip } from './common';
+import { ShareBlock } from './ShareBlock';
 import { Button, Field } from './kit';
 import { MenuButton } from './MenuButton';
 import type { MenuGroup } from './MenuButton';
-import { IconClose, IconCopy, IconDown, IconDownload, IconFolder, IconGrid, IconSearch, IconShare, IconSort, IconTrash } from './Icons';
+import { IconClose, IconCopy, IconDown, IconDownload, IconBook, IconFolder, IconGrid, IconSearch, IconShare, IconSort, IconTrash, IconUpload } from './Icons';
 import { BP, useMedia } from './media';
 import '../styles/projects.css';
 
@@ -38,6 +41,8 @@ export interface HubActions {
   save: (p: Project) => void;
   tpl: (p: Project) => void;
   file: () => void;
+  drop: (f: File) => void;
+  backup: () => void;
   create: () => void;
   houseSample: () => void;
   sample: () => void;
@@ -154,9 +159,15 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
             </dl>
           )}
         </section>
+        <section className="pjh-send" aria-labelledby={'pjh-send-' + p.id}>
+          <div className="pjh-data-h">
+            <h4 id={'pjh-send-' + p.id}>Отправить проект</h4>
+            <Tip label="Что увидит получатель">Проект целиком лежит в ссылке, без сервера. Получатель добавит себе копию. Фото, заметки, этап и подписи не передаются. Файл подходит для архива и почты. Заказчику отправьте ссылку для заказчика: в ней смета, этапы и оплата.</Tip>
+          </div>
+          <ShareBlock key={p.id} p={p} file={{ name: 'ampli-' + slug(p.name) + '.json', save: () => go.save(p) }} />
+        </section>
         <div className="pjh-acts">
           <Button size="sm" variant="tonal" onClick={() => go.link(p.id)}><IconShare />Ссылка для заказчика</Button>
-          <Button size="sm" onClick={() => go.save(p)}><IconDownload />Файлом</Button>
           <Button size="sm" onClick={() => dispatch({ t: 'dupProject', id: p.id })}><IconCopy />Копия</Button>
           <Button size="sm" onClick={() => dispatch({ t: 'archiveProject', id: p.id, on: !arch })}><IconFolder />{arch ? 'Из архива' : 'В архив'}</Button>
           <Button size="sm" variant="quiet" onClick={() => onDel(p)}><IconTrash />Удалить</Button>
@@ -181,8 +192,26 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
   );
 }
 
-export function ProjectsHub({ list, cur, now, dispatch, go }: { list: Project[]; cur: string; now: number; dispatch: (a: Action) => void; go: HubActions }) {
+function BackupKpi({ list, last, now, onBackup }: { list: Project[]; last: number; now: number; onBackup: () => void }) {
+  const s = dataStats(list, last, now);
+  if (!s.projects) return null;
+  const when = backupWhen(s.days);
+  const word = (n: number) => plural(n, ['проект', 'проекта', 'проектов']);
+  return (
+    <div className={'pjh-kpi pjh-bk' + (s.due ? ' warn' : '')}>
+      <span className="lbl">Резервная копия</span>
+      {s.days === null ? <b className="pjh-kpi-t">Не сохранялась</b> : s.days < 2 ? <b className="pjh-kpi-t">{when[0].toUpperCase() + when.slice(1)}</b> : <b>{s.days}<small> {plural(s.days, ['день', 'дня', 'дней'])} назад</small></b>}
+      <span className="pjh-kpi-s">{s.days === null ? 'все проекты, фото и «Мои данные» в файл' : s.changed ? 'изменено ' + s.changed + ' ' + word(s.changed) : 'изменений нет'}</span>
+      <Button size="sm" variant={s.due ? 'tonal' : 'default'} onClick={onBackup}><IconDownload />Сохранить копию</Button>
+    </div>
+  );
+}
+
+const hasFiles = (e: DragEvent): boolean => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+
+export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Project[]; cur: string; now: number; last: number; dispatch: (a: Action) => void; go: HubActions }) {
   const desk = useMedia(BP.desktop);
+  const [over, setOver] = useState(false);
   const [filter, setFilter] = useState<ProjFilter>('all');
   const [sort, setSort] = useState<ProjSort>('recent');
   const [q, setQ] = useState('');
@@ -202,13 +231,25 @@ export function ProjectsHub({ list, cur, now, dispatch, go }: { list: Project[];
   const moreMenu: MenuGroup[] = [{
     id: 'more',
     items: [
-      { id: 'file', label: 'Открыть файл проекта', hint: 'JSON или резервная копия', icon: <IconFolder />, run: go.file },
+      { id: 'file', label: 'Открыть файл', hint: desk ? 'Или перетащите его в окно' : 'Проект или резервная копия .json', icon: <IconFolder />, run: go.file },
+      { id: 'backup', label: 'Сохранить резервную копию', hint: 'Все проекты, фото и «Мои данные»', icon: <IconDownload />, run: go.backup },
       { id: 'house', label: 'Открыть пример частного дома', hint: 'Отдельный проект на этапе приёмки', run: go.houseSample },
-      { id: 'tpl', label: 'Шаблоны в «Моих данных»', icon: <IconGrid />, run: go.lib }
+      { id: 'lib', label: 'Мои данные', hint: 'Реквизиты, шаблоны и цены', icon: <IconBook />, run: go.lib }
     ]
   }];
   return (
-    <div className={'pjh' + (desk ? ' desk' : '')}>
+    <div
+      className={'pjh' + (desk ? ' desk' : '')}
+      onDragOver={e => { if (!hasFiles(e)) return; e.preventDefault(); setOver(true); }}
+      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
+      onDrop={e => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        setOver(false);
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) go.drop(f);
+      }}
+    >
       <div className="pjh-main">
         <div className="pjh-top">
           <h3 className="pjh-title">Все проекты <span className="muted">{counts.all}</span></h3>
@@ -224,6 +265,7 @@ export function ProjectsHub({ list, cur, now, dispatch, go }: { list: Project[];
           <div className="pjh-kpi"><span className="lbl">Ждут ответа заказчика</span><b>{sum.waiting.n ? money(sum.waiting.total) : '—'}{sum.waiting.n > 0 && <small> BYN</small>}</b><span className="pjh-kpi-s">{sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'}</span></div>
           <div className="pjh-kpi"><span className="lbl">Согласовано, не сдано</span><b>{sum.agreed.n ? money(sum.agreed.total) : '—'}{sum.agreed.n > 0 && <small> BYN</small>}</b><span className="pjh-kpi-s">{sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'}</span></div>
           <div className={'pjh-kpi' + (sum.due.n ? ' warn' : '')}><span className="lbl">Пора проверить</span><b>{sum.due.n}<small> {plural(sum.due.n, ['объект', 'объекта', 'объектов'])}</small></b><span className="pjh-kpi-s">{sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'}</span></div>
+          <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
         </div>
         <div className="pjh-chips" role="group" aria-label="Показать проекты">
           {chips.map(x => (
@@ -263,6 +305,7 @@ export function ProjectsHub({ list, cur, now, dispatch, go }: { list: Project[];
           </ul>
         )}
       </div>
+      {over && <div className="pjh-drop" aria-hidden="true"><span><IconUpload />Отпустите, чтобы открыть<small>Проект или резервная копия .json, до 32 МБ</small></span></div>}
       {desk && selP && <aside className="pjh-side" aria-label={'Карточка объекта: ' + (selP.name || 'Без названия')}><Card key={selP.id} p={selP} cur={selP.id === cur} now={now} go={go} dispatch={dispatch} onDel={onDel} /></aside>}
       {createPortal(
         <>

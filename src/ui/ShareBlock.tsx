@@ -121,24 +121,24 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
   if (file) {
     const d = (x: string) => uid + x;
     return (
-      <div className="share xh-share">
-        <div className="xh-acts">
-          <div className="xh-act">
+      <div className="share st-share">
+        <div className="st-acts">
+          <div className="st-act">
             <IconLink />
             <button type="button" aria-describedby={d('l')} onClick={() => { void copy(); }}>Скопировать ссылку<span className="vh"> на проект</span></button>
             <span id={d('l')}>Откроется в браузере, фото не передаются</span>
           </div>
-          <div className="xh-act">
+          <div className="st-act">
             <IconQr />
             <button type="button" aria-pressed={qr !== null} aria-describedby={d('q')} onClick={toggleQr}>QR-код</button>
             <span id={d('q')}>Для телефона рядом с вами</span>
           </div>
-          <div className="xh-act">
+          <div className="st-act">
             <IconSend />
             <button type="button" aria-expanded={send !== null} aria-describedby={d('s')} onClick={toggle}><span className="vh">Отправить в </span>Viber или Telegram</button>
             <span id={d('s')}>Ссылка с текстом сообщения</span>
           </div>
-          <div className="xh-act">
+          <div className="st-act">
             <IconDownload />
             <button type="button" aria-describedby={d('f')} onClick={file.save}>Сохранить в файл</button>
             <span id={d('f')}>{file.name}</span>

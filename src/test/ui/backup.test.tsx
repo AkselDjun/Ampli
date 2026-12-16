@@ -19,9 +19,7 @@ const seed = (...list: ReturnType<typeof project>[]) => localStorage.setItem(KEY
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 30)); });
 const openShare = () => {
   click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
-  const d = dlg('Проекты');
-  click(d, 'Обмен и данные');
-  return d;
+  return dlg('Проекты');
 };
 const importFile = async (d: HTMLElement, text: string) => {
   const f = new File([text], 'b.json', { type: 'application/json' });
@@ -38,11 +36,12 @@ describe('backup of all projects', () => {
     render(<App />);
     await settle();
     const d = openShare();
-    expect(d.textContent).toContain('Копия ещё не сохранялась');
-    click(d, 'Сохранить резервную копию');
+    const bk = () => d.querySelector('.pjh-bk') as HTMLElement;
+    expect(bk().textContent).toContain('Не сохранялась');
+    click(d, 'Сохранить копию');
     await waitFor(() => expect(toastText()).toContain('Резервная копия подготовлена'));
     expect(Number(localStorage.getItem(BACKUP_AT))).toBeGreaterThan(0);
-    expect(d.textContent).toContain('Последняя копия');
+    await waitFor(() => expect(bk().textContent).toContain('Сегодня'));
     const data = JSON.parse(await (create.mock.calls[0][0] as Blob).text());
     expect(data.kind).toBe('backup');
     expect(data.list.map((x: { id: string }) => x.id)).toEqual([a.id]);
@@ -54,7 +53,7 @@ describe('backup of all projects', () => {
     const create = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => { throw new Error('x'); });
     render(<App />);
     await settle();
-    click(openShare(), 'Сохранить резервную копию');
+    click(openShare(), 'Сохранить копию');
     await waitFor(() => expect(toastText()).toContain('Не удалось сохранить'));
     expect(localStorage.getItem(BACKUP_AT)).toBeNull();
     create.mockRestore();

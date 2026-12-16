@@ -2,7 +2,7 @@ import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import type { Project } from '../core/types';
 import { STAGES, stageOf } from '../core/stage';
-import { IconBook, IconCap, IconCart, IconCompare, IconFolder, IconGrid, IconHeat, IconKeys, IconLan, IconMeter, IconNet, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
+import { IconBook, IconBug, IconCap, IconCart, IconCompare, IconGrid, IconHeat, IconKeys, IconLan, IconMeter, IconNet, IconPlan, IconPlus, IconSpark, IconRooms, IconWire } from '../ui/Icons';
 import type { MenuGroup } from '../ui/MenuButton';
 import type { NavActions } from './types';
 import { FRESH_HINT } from './useTour';
@@ -69,7 +69,7 @@ export const settingsMenu = (go: NavActions): MenuGroup[] => [
     id: 'data',
     items: [
       { id: 'lib', label: 'Мои данные', hint: 'Реквизиты, цены, шаблоны, тема', icon: <IconBook />, run: go.library },
-      { id: 'share', label: 'Обмен и резервные копии', hint: 'Файлы, ссылки, отчёт о проблеме', icon: <IconFolder />, run: go.share }
+      { id: 'problem', label: 'Сообщить о проблеме', hint: 'Отчёт без проектов и контактов', icon: <IconBug />, run: go.problem }
     ]
   },
   {

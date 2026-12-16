@@ -372,15 +372,16 @@ describe('keyboard', () => {
 });
 
 describe('small window fixes', () => {
-  it('splits the exchange tab into dashboard cards', () => {
+  it('keeps sending in the object card and the backup in the summary', () => {
+    wide(true);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
     const d = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(x => x.querySelector('h2')?.textContent === 'Проекты') as HTMLElement;
-    const share = d.querySelector('#pj-tp-share') as HTMLElement;
-    expect(Array.from(share.querySelectorAll('h3')).map(h => h.textContent)).toEqual(['Отправить проект', 'Резервная копия всех проектов', 'Открыть файл']);
-    expect(Array.from(share.querySelectorAll('details.pj-more summary')).map(s => s.firstChild?.textContent)).toEqual(['Сообщить о проблеме']);
-    expect(share.querySelectorAll('.xh-h .tip [role="tooltip"]').length).toBe(1);
-    expect(share.querySelectorAll('.xh-kpi')).toHaveLength(3);
+    const card = d.querySelector('.pjh-side') as HTMLElement;
+    expect(Array.from(card.querySelectorAll('h4')).map(h => h.textContent)).toEqual(['Данные объекта', 'Отправить проект']);
+    expect(card.querySelectorAll('.pjh-send .tip [role="tooltip"]').length).toBe(1);
+    expect(card.querySelectorAll('.st-act')).toHaveLength(4);
+    expect(Array.from(d.querySelectorAll('.pjh-kpi .lbl')).map(x => x.textContent)).toEqual(['В работе', 'Ждут ответа заказчика', 'Согласовано, не сдано', 'Пора проверить']);
   });
   it('keeps one primary action on the documents tab of acceptance', () => {
     render(<App />);

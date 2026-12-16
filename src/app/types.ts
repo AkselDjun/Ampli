@@ -50,7 +50,7 @@ export interface NavActions {
   newProject: () => void;
   projects: () => void;
   network: () => void;
-  share: () => void;
+  problem: () => void;
   library: () => void;
   tour: () => void;
   whatsNew?: () => void;
@@ -92,4 +92,3 @@ export interface AppTabsProps {
   onReport: () => void;
 }
 
-export type ProjStart = 'main' | 'share';
