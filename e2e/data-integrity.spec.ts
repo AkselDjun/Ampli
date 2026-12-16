@@ -16,7 +16,7 @@ const openProjects = async (page: Page) => {
 
 const quiet = () => {
   localStorage.setItem('ampli-onboarding-v1', 'done');
-  localStorage.setItem('ampli-onboarding-fresh', '4');
+  localStorage.setItem('ampli-onboarding-fresh', '5');
 };
 
 test.beforeEach(async ({ page }) => {

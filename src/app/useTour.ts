@@ -19,6 +19,7 @@ export const sectionOf = (sheet: SheetId, tab: string | undefined): SectionHint 
   if (sheet === APP_SHEET.LIBRARY) return 'library';
   if (sheet === APP_SHEET.WORK && tab === 'walk') return 'walk';
   if (sheet === APP_SHEET.REPORT && tab === 'estimate') return 'estimate';
+  if (sheet === APP_SHEET.REPORT && tab === 'steps') return 'steps';
   return null;
 };
 

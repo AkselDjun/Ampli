@@ -104,8 +104,11 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     chapter: TOUR_CHAPTER.HANDOVER,
     scene: TOUR_SCENE.REPORT,
     icon: 'report',
-    title: 'Схема, сборка и смета',
-    text: 'Однолинейная схема, лист сборки с монтажной схемой, спецификация и смета собираются сами. Распечатайте их или сохраните в PDF для заказчика.',
+    title: 'Схема, сборка по шагам и смета',
+    text: 'Схема, лист сборки, спецификация и смета собираются сами. «Шаги сборки» ведут по щитку по порядку и подсвечивают новое, печать даёт лист на шаг.',
+    tip: 'Листайте шаги пальцем по схеме или стрелками на клавиатуре.',
+    fresh: true,
+    hint: 'steps',
     targets: ['[data-tour-view="report"] .tabbar', '[data-tour-view="report"]']
   },
   {
