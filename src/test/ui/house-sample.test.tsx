@@ -29,7 +29,7 @@ describe('пример частного дома', () => {
     expect(current().sample).toBe(true);
     expect(stored().order.length).toBe(2);
     await waitFor(() => expect(document.querySelector('.sample')?.textContent).toContain('Пример частного дома'));
-    expect(document.querySelector('.stg')).not.toBeNull();
+    await waitFor(() => expect(document.querySelector('.cp-steps [aria-current="step"]')?.textContent).toBe('Приёмка'));
     expect(Array.from(document.querySelectorAll('.rows .zone-h b')).map(b => b.textContent)).toEqual(expect.arrayContaining(['Комнаты', 'Кухня', 'Ванная', 'Котельная', 'Гараж', 'Улица']));
     const pj2 = openProjects();
     click(pj2, 'Файл и примеры');

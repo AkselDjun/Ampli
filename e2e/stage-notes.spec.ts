@@ -49,7 +49,7 @@ test('keeps the stage bar inside a 320 px phone with finger-size buttons', async
   test.skip(!isMobile, 'phone layout');
   await page.setViewportSize({ width: 320, height: 640 });
   await ownProject(page);
-  for (const b of await page.locator('.stg button').all()) {
+  for (const b of await page.locator('.hc button').all()) {
     const box = await b.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);

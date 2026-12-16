@@ -15,8 +15,8 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ChecksBox, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
-import { EditorSkeleton, SideSkeleton } from './Skeleton';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, Summary, PanelSel, SumBox, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import { TIER_TITLE } from '../core/deal';
 import type { Project } from '../core/types';
@@ -68,6 +68,7 @@ export function App() {
   const da = useDeferredValue(a);
   const [hot, setHot] = useState<string | null>(null);
   const [keys, setKeys] = useState(false);
+  const [todo, setTodo] = useState(false);
   const checkOpen = (() => { const pr = progress(dp.checks); return pr.total - pr.done; })();
   const oldLabel = oldStarted(p.old) ? oldVerdict(p.old, a).label : '';
   const dOldLabel = oldStarted(dp.old) ? oldVerdict(dp.old, da).label : '';
@@ -284,6 +285,8 @@ export function App() {
       toastOk('Открыт пример частного дома');
     });
   });
+  const openTodo = useStable(() => setTodo(true));
+  const closeTodo = useCallback(() => setTodo(false), []);
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? setSheet(APP_SHEET.NETWORK) : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
   const closePalette = useCallback(() => setPal(false), []);
   const tour = useTour({
@@ -329,6 +332,8 @@ export function App() {
     setView(v);
     window.scrollTo(0, 0);
   };
+
+  const strip = wide && view === APP_VIEW.GROUPS && p.lines.length > 0;
 
   if (shared) {
     return (
@@ -385,7 +390,8 @@ export function App() {
           onReport={() => setSheet(APP_SHEET.REPORT)}
         />
 
-        <main className="workspace">
+        <main className={'workspace' + (strip ? ' has-cp' : '')}>
+          {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onNew={openNew} onBlank={onBlank} /></Suspense>}
           <GroupList
             key={pk}
             p={dp}
@@ -398,7 +404,6 @@ export function App() {
             onFix={fixLine}
             onRenumber={renumber}
             onPanel={() => tab(APP_VIEW.PANEL)}
-            onCheckFix={onCheckFix}
             onStage={onStage}
             onStageAct={onStageAct}
             onOpenProj={openProj}
@@ -415,6 +420,7 @@ export function App() {
             onBlank={onBlank}
             onSample={onSample}
             onHouseSample={onHouseSample}
+            onTodo={openTodo}
           />
           <div className="main-col">
             {beside || view === APP_VIEW.EDITOR ? (
@@ -446,8 +452,7 @@ export function App() {
               ) : wide && (
                 <Suspense fallback={<SideSkeleton />}>
                   <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onMore={() => tab(APP_VIEW.PANEL)} />
-                  <SumBox key={'sb-' + pk} a={da} onNet={openNet} />
-                  <ChecksBox key={'cb-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />
+                  <TodoBox key={'td-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />
                   <Summary key={'s-side-' + pk} a={da} onBalance={balance} />
                 </Suspense>
               )}
@@ -468,6 +473,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.REPORT}><ReportSheet key={pk} open={sheet === APP_SHEET.REPORT} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} tab={tabOf(APP_SHEET.REPORT)} onTab={onRepTab} /></Hold>
+        <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={pal} eager><Palette open={pal} onClose={closePalette} cmds={cmds} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />

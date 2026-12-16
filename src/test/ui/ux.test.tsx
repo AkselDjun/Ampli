@@ -33,8 +33,8 @@ describe('actionable checks', () => {
     wide(true);
     boot(Array.from({ length: 3 }, (_, i) => mkLine('П' + i, 'power', 5, [['Плита', 6000, 1]])));
     render(<App />);
-    await screen.findByRole('heading', { name: 'Проверки' });
-    click(document.querySelector('.ov-chk') as HTMLElement, 'Включить 3 фазы');
+    await screen.findByRole('heading', { name: 'Что сделать' });
+    click(document.querySelector('.todo') as HTMLElement, 'Включить 3 фазы');
     expect(stored().list[0].cfg.supply).toBe(3);
   });
 
@@ -65,8 +65,8 @@ describe('actionable checks', () => {
     const ls = [mkLine('Свет', 'light', 5, [['Лампа', 100, 1]]), mkLine('Перегруз', 'power', 10, [['Первый', 10000, 1], ['Второй', 10000, 1]])];
     boot(ls);
     render(<App />);
-    await screen.findByRole('heading', { name: 'Проверки' });
-    click(document.querySelector('.ov-chk') as HTMLElement, 'Группа 02 · Перегруз');
+    await screen.findByRole('heading', { name: 'Что сделать' });
+    click(document.querySelector('.todo') as HTMLElement, '02 · Перегруз');
     expect(stored().list[0].lines.length).toBe(2);
     expect((ed().querySelector('.ed-name') as HTMLInputElement).value).toBe('Перегруз');
   });

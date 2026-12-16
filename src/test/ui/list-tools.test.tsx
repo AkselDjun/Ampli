@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
 import { sampleProject } from '../../core/project';
+import { wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -35,7 +36,19 @@ describe('отбор, порядок и выбор групп', () => {
     expect(names()).toHaveLength(all);
   });
 
-  it('без замечаний чипов нет', () => {
+  it('у примера без замечаний остаётся только чип загрузки выше 90 %', async () => {
+    wide(true);
+    const p = sampleProject();
+    localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
+    const user = userEvent.setup();
+    render(<App />);
+    const chips = within(bar()).getByRole('group', { name: 'Показать только' });
+    expect(within(chips).getAllByRole('button').map(b => b.textContent)).toEqual(['Загрузка выше 90 %2']);
+    await user.click(within(chips).getByRole('button'));
+    expect(Array.from(document.querySelectorAll('.rows .row-name')).map(x => x.textContent)).toEqual(['Варочная панель', 'Духовой шкаф']);
+  });
+
+  it('на телефоне чипа загрузки нет: перегруженные автоматы видны в «Что сделать»', () => {
     const p = sampleProject();
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
