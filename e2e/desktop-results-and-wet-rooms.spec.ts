@@ -43,6 +43,18 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }])
   });
 }
 
+for (const size of [{ width: 1100, height: 760 }, { width: 1440, height: 900 }, { width: 820, height: 1180 }]) {
+  test(`страница ${size.width}×${size.height} не длиннее экрана: прокручиваются только колонки`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'колонки с прокруткой только на планшете и компьютере');
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /^Группа \d+/ }).nth(8)).toBeVisible();
+    for (let i = 0; i < 12; i++) await page.keyboard.press('KeyJ');
+    const extra = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
+    expect(extra).toBeLessThanOrEqual(1);
+  });
+}
+
 test('группа в ванной получает совет об УЗО 10 мА по ТКП 339-2022 п. 4.3.18.5 и СН 4.04.01-2019 п. 16.3.13', async ({ page }) => {
   await page.goto('/');
   await addPowerGroup(page);
