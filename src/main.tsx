@@ -5,7 +5,7 @@ import printCss from './styles/print.css?url';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
 import { Boundary } from './ui/Boundary';
-import { LockGate } from './ui/LockGate';
+import { OldLockGate } from './ui/OldLockGate';
 import { initPwa, retirePwa } from './ui/pwa';
 import { PWA_ENABLED } from './core/flags';
 import { initTheme } from './ui/theme';
@@ -26,9 +26,9 @@ const start = (): void => {
   createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
       <Boundary>
-        <LockGate>
+        <OldLockGate>
           <App />
-        </LockGate>
+        </OldLockGate>
       </Boundary>
     </StrictMode>
   );

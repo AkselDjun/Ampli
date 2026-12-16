@@ -16,8 +16,6 @@ import { toastBad, toastOk } from './toast';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
 import { ShareBlock } from './ShareBlock';
-import { LockSettings } from './LockSettings';
-import { lockEnabled } from '../store/vault';
 import { ProblemBlock } from './ProblemBlock';
 import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
@@ -417,10 +415,6 @@ export function ProjectsSheet({
         }); }}>Сохранить резервную копию</Button>
       </div>
       <h3 className="sec-t">Ещё</h3>
-      <details className="bd-help pj-more">
-        <summary>Замок на устройстве<small>{lockEnabled() ? 'Включён' : 'Пароль при запуске, проекты и фото зашифрованы'}</small></summary>
-        <div className="pj-more-b"><LockSettings list={state.list} cur={state.cur} /></div>
-      </details>
       <details className="bd-help pj-more">
         <summary>Сообщить о проблеме<small>Отчёт для разработчика без проектов и контактов</small></summary>
         <div className="pj-more-b"><ProblemBlock bare /></div>

@@ -31,7 +31,6 @@ import { libFile, libSummary, readLibFile } from '../store/libfile';
 import { WrongPassword, isSealed, seal, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { MAX_IMPORT_BYTES } from '../store/backup';
-import { lockEnabled } from '../store/vault';
 import { download } from './download';
 import '../styles/mydata.css';
 
@@ -200,9 +199,6 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
             </div>
           </div>
         )}
-      </Card>
-      <Card title="Защита на устройстве">
-        <p className="md-pad">{lockEnabled() ? '«Мои данные» хранятся зашифрованными вместе с проектами: замок на устройстве включён.' : 'Включите «Замок на устройстве» в «Проектах → Обмен и данные», и «Мои данные» будут храниться зашифрованными вместе с проектами.'}</p>
       </Card>
     </>
   );
@@ -530,7 +526,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
     if (id === 'defs') return { text: defsSummary(lib.defs) };
     if (id === 'prices') return { text: nPrices + ' ' + plural(nPrices, ['цена', 'цены', 'цен']) + ', работ ' + Object.keys(lib.labor).length };
     if (id === 'tpl') return { text: lib.templates.length + ' ' + plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов']) + ', ' + lib.shops.length + ' ' + plural(lib.shops.length, ['магазин', 'магазина', 'магазинов']) };
-    if (id === 'move') return { text: lockEnabled() ? 'файл профиля, под замком' : 'файл профиля' };
+    if (id === 'move') return { text: 'файл профиля' };
     return { text: THEME_LABEL[theme] + ', версия ' + APP_VERSION };
   };
   const go = (id: Sec, field?: string) => {

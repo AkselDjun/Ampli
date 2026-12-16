@@ -8,7 +8,6 @@ export interface ProblemEnv {
   lang: string;
   screen: string;
   online: boolean;
-  lock: boolean;
   storage: string;
 }
 
@@ -32,7 +31,6 @@ export function problemReport(log: readonly ErrEntry[], env: ProblemEnv, now: nu
     'Язык: ' + env.lang,
     'Экран: ' + env.screen,
     'Сеть: ' + (env.online ? 'есть' : 'нет'),
-    'Замок на устройстве: ' + (env.lock ? 'включён' : 'выключен'),
     'Хранилище: ' + env.storage,
   ];
   const text = clip(scrub(note.trim()), NOTE_MAX);

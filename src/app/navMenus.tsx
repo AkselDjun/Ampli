@@ -69,7 +69,7 @@ export const settingsMenu = (go: NavActions): MenuGroup[] => [
     id: 'data',
     items: [
       { id: 'lib', label: 'Мои данные', hint: 'Реквизиты, цены, шаблоны, тема', icon: <IconBook />, run: go.library },
-      { id: 'share', label: 'Обмен и резервные копии', hint: 'Файлы, пароль, замок, отчёт о проблеме', icon: <IconFolder />, run: go.share }
+      { id: 'share', label: 'Обмен и резервные копии', hint: 'Файлы, пароль, отчёт о проблеме', icon: <IconFolder />, run: go.share }
     ]
   },
   {

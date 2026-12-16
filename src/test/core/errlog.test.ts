@@ -127,7 +127,7 @@ describe('parseLog', () => {
 });
 
 describe('problemReport', () => {
-  const env = { app: '0.3.1', norms: 'ТКП 339-2022', agent: 'Mozilla/5.0 Test', lang: 'ru-BY', screen: '412×915, ×2.6', online: true, lock: false, storage: 'сохраняется постоянно' };
+  const env = { app: '0.3.1', norms: 'ТКП 339-2022', agent: 'Mozilla/5.0 Test', lang: 'ru-BY', screen: '412×915, ×2.6', online: true, storage: 'сохраняется постоянно' };
   it('describes the device and every error without project data', () => {
     const log = [entry({ msg: 'TypeError: x is undefined', stack: 'at calcAll (index.js:1:2)', n: 3, where: 'Отчёт' })];
     const text = problemReport(log, env, Date.UTC(2026, 10, 25, 12, 0), '');
