@@ -10,7 +10,7 @@
   --bar:60px;--tabs:49px;--tap:44px;
 
   --field-h:40px;--field-h-s:34px;--field-px:var(--s-3);--field-r:var(--r-s);--field-fs:var(--t-base);--field-bw:1px;--check-s:20px;--check-bw:1.5px;--check-edge:var(--line-strong);--check-mark-w:10px;--check-mark-h:6px;--check-mark-bw:2px;
-  --gutter:16px;--gap:16px;--pad:16px;
+  --gutter:16px;--gap:16px;--pad:16px;--page-max:1440px;
 
   --dur-press:.09s;--dur-fast:.15s;--dur:.2s;--press:.97;
   --ease-out:cubic-bezier(.2,.8,.2,1);
@@ -177,6 +177,7 @@
 @media (--tablet),(--touch){:root{--field-h:44px;--field-h-s:40px}}
 @media (--tablet),(pointer:coarse){:root{--field-fs:16px}}
 @media (--wide-xl){:root{--gap:24px}}
+@media (--wide-3xl){:root{--page-max:1560px}}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#151A21;

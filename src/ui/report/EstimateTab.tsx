@@ -107,7 +107,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
       {have.length > 0 && <p className="have-note">Уже стоит у заказчика и в смету не входит: {have.join(', ')}.</p>}
       <div className={'est-opt' + (pick ? ' pick' : '')}>
       <div className="sec-row">
-        <h3 className="sec-t">Спецификация · {est.rows.length}</h3>
+        <h3 className="sec-t">Спецификация <span className="sec-n">{est.rows.length}</span></h3>
         <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору клиента: ' + marked : 'Отметить позиции по выбору клиента'}</Button>
       </div>
       <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>} foot={(

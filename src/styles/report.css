@@ -19,7 +19,6 @@
 .rep-filter{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}
 .rep-filter .chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
 .rep-filter .chip b{font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.rep-filter .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .rep-filter .chip[aria-pressed="true"] b{color:inherit}
 .rep-why{display:grid;gap:var(--s-3)}
 .rep-why-s{padding:var(--s-3) var(--s-4);align-self:start;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
@@ -114,7 +113,9 @@
 .ty-power{fill:var(--ty-power);color:var(--ty-power)}
 .gt-head{display:grid;gap:var(--s-2)}
 .gt-head .sec-t{margin:0}
-.gt-rooms{margin:0;justify-self:start;max-width:100%}
+.gt-rooms{justify-self:start;max-width:100%}
+.gt-rooms .chip b{font-family:var(--font-num);font-weight:500;color:var(--ink-2)}
+.gt-rooms .chip[aria-pressed="true"] b{color:inherit}
 .gt-i{display:inline-grid;justify-items:end;gap:var(--s-1)}
 .gt-bar{display:block;width:48px;height:4px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
 .gt-bar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
