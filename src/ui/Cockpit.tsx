@@ -13,10 +13,11 @@ import { allocState } from './Totals';
 import { FIX_LABEL } from './Checks';
 import { IconChev, IconInfo, IconPanel, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
 import { ArmButton, Sheet } from './common';
-import { Button } from './kit';
+import { Button, Kpi, KpiCell, KpiStrip } from './kit';
 import { StageBar } from './StageBar';
 import { whenLabel } from '../core/recent';
 import { useNow } from './now';
+import '../styles/kpis.css';
 
 const KIND_IC: Record<TodoKind, JSX.Element> = { bad: <IconStBad />, warn: <IconStWarn />, tip: <IconInfo /> };
 const KIND_NAME: Record<TodoKind, string> = { bad: 'Нарушение', warn: 'Замечание', tip: 'Совет' };
@@ -120,11 +121,11 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onN
   const three = a.c.supply === 3;
   const house = p.cfg.obj === 'house';
   return (
-    <section className="cp" aria-label="Сводка проекта" data-tour="summary">
-      <div className="cp-c cp-stage">
+    <KpiStrip label="Сводка проекта" className="cp" data-tour="summary">
+      <KpiCell className="cp-stage">
         {showsStage(p) ? (
           <>
-            <span className="cp-k" id="cp-stage-k">Этап проекта</span>
+            <span className="ks-k" id="cp-stage-k">Этап проекта</span>
             <ol className="cp-steps" aria-labelledby="cp-stage-k" data-stage={n}>
               {STAGES.map((x, i) => (
                 <li key={x.name} className={i < n ? 'done' : (i === n ? 'cur' : undefined)} aria-current={i === n ? 'step' : undefined}>
@@ -139,7 +140,7 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onN
           </>
         ) : (
           <>
-            <span className="cp-k">Пример</span>
+            <span className="ks-k">Пример</span>
             <p className="cp-sample">{house ? 'Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её' : 'Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её'}</p>
             <div className="cp-next">
               {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой проект</Button>}
@@ -147,33 +148,13 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onN
             </div>
           </>
         )}
-      </div>
-      <button type="button" className="cp-c cp-pow" onClick={onNet}>
-        <span className="cp-k">Мощность</span>
-        <span className="cp-row">
-          <Ring pct={s.pct} k={st.k} />
-          <span className="cp-v">
-            <span className="cp-big mono">{fmt(a.P / 1000, 1)}<small>из {kw(a.c.alloc)}{NB}кВт</small></span>
-            <span className={'cp-s' + (s.spare < 0 ? ' bad' : '')}>{a.P <= 0 ? 'Нет нагрузки' : s.spare < 0 ? 'больше выделенной на ' + kw(-s.spare) + NB + 'кВт' : 'запас ' + kw(s.spare) + NB + 'кВт'}</span>
-          </span>
-        </span>
+      </KpiCell>
+      <Kpi label="Мощность" className="cp-pow" onClick={onNet} lead={<Ring pct={s.pct} k={st.k} />} value={fmt(a.P / 1000, 1)} unit={'из ' + kw(a.c.alloc) + NB + 'кВт'} sub={a.P <= 0 ? 'Нет нагрузки' : s.spare < 0 ? <em>больше выделенной на {kw(-s.spare) + NB}кВт</em> : 'запас ' + kw(s.spare) + NB + 'кВт'}>
         <span className="vh">. Изменить выделенную мощность</span>
-      </button>
-      <div className="cp-c">
-        <span className="cp-k">{three ? 'Ток самой загруженной фазы' : 'Ток ввода'}</span>
-        <span className="cp-big mono">{fmt(a.Itot, 1)}<small>А</small></span>
-        <span className="cp-s">вводной <b className={'mono' + (!a.inIn && a.P > 0 ? ' bad' : '')}>{inOf(a)}</b> · {three ? '3 фазы' : '1 фаза'}</span>
-        <span className="track" aria-hidden="true"><i className={s.inPct > 90 ? 'warn' : ''} style={{ transform: 'scaleX(' + Math.min(100, s.inPct) / 100 + ')' }} /></span>
-      </div>
-      <div className="cp-c">
-        <span className="cp-k">Проверки по нормам</span>
-        <span className={'cp-big mono' + (s.bad ? ' bad' : '')}>
-          <span className={'st ' + (s.bad ? 'bad' : 'ok')} aria-hidden="true">{s.bad ? <IconStBad /> : <IconStOk />}</span>
-          {s.bad}<small>{plural(s.bad, ['нарушение', 'нарушения', 'нарушений'])}</small>
-        </span>
-        <span className="cp-s">{[s.warn ? count(s.warn, ['замечание', 'замечания', 'замечаний']) : '', s.tips ? count(s.tips, ['совет', 'совета', 'советов']) : '', 'ТКП 339-2022'].filter(Boolean).join(' · ')}</span>
-      </div>
-    </section>
+      </Kpi>
+      <Kpi label={three ? 'Ток самой загруженной фазы' : 'Ток ввода'} value={fmt(a.Itot, 1)} unit="А" sub={<>вводной <b className={!a.inIn && a.P > 0 ? 'bad' : undefined}>{inOf(a)}</b> · {three ? '3 фазы' : '1 фаза'}</>} meter={<span className="track" aria-hidden="true"><i className={s.inPct > 90 ? 'warn' : ''} style={{ transform: 'scaleX(' + Math.min(100, s.inPct) / 100 + ')' }} /></span>} />
+      <Kpi label="Проверки по нормам" tone={s.bad ? 'bad' : undefined} value={<><span className={'st ' + (s.bad ? 'bad' : 'ok')} aria-hidden="true">{s.bad ? <IconStBad /> : <IconStOk />}</span>{s.bad}</>} unit={plural(s.bad, ['нарушение', 'нарушения', 'нарушений'])} sub={[s.warn ? count(s.warn, ['замечание', 'замечания', 'замечаний']) : '', s.tips ? count(s.tips, ['совет', 'совета', 'советов']) : '', 'ТКП 339-2022'].filter(Boolean).join(' · ')} />
+    </KpiStrip>
   );
 });
 

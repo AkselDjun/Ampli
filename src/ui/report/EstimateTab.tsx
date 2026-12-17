@@ -25,6 +25,7 @@ import { RepLayout } from './RepLayout';
 import { ChangesCard } from './ChangesCard';
 import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
+import '../../styles/kpis.css';
 
 export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onPrint?: (m: PrintMode) => void }) {
   const { lib, dispatch: libDispatch } = useLib();

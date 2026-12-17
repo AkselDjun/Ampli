@@ -101,11 +101,15 @@ export function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
   );
 }
 
-export function KpiStrip({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  return <section className={cx('ks', className)} aria-label={label}>{children}</section>;
+export function KpiStrip({ label, className, children, ...rest }: { label: string; className?: string; children: ReactNode } & Omit<ComponentProps<'section'>, 'aria-label' | 'className' | 'children'>) {
+  return <section className={cx('ks', className)} aria-label={label} {...rest}>{children}</section>;
 }
 
-export function Kpi({ label, value, unit, sub, tone, text, meter, action, className }: {
+export function KpiCell({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx('ks-c', className)}>{children}</div>;
+}
+
+export function Kpi({ label, value, unit, sub, tone, text, meter, action, lead, onClick, className, children }: {
   label: ReactNode;
   value: ReactNode;
   unit?: ReactNode;
@@ -114,15 +118,26 @@ export function Kpi({ label, value, unit, sub, tone, text, meter, action, classN
   text?: boolean;
   meter?: ReactNode;
   action?: ReactNode;
+  lead?: ReactNode;
+  onClick?: () => void;
   className?: string;
+  children?: ReactNode;
 }) {
-  return (
-    <div className={cx('ks-c', tone && tone !== 'none' && tone, className)}>
-      <span className="ks-k">{label}</span>
-      <span className={cx('ks-v', text && 'ks-t')}>{value}{unit !== undefined && <small>{unit}</small>}</span>
+  const body = (
+    <>
+      <span className={cx('ks-v', text && 'ks-t')}>{value}{unit !== undefined && <>{' '}<small>{unit}</small></>}</span>
       {sub && <span className="ks-s">{sub}</span>}
+    </>
+  );
+  const inner = (
+    <>
+      <span className="ks-k">{label}</span>
+      {lead ? <span className="ks-row">{lead}<span className="ks-col">{body}</span></span> : body}
       {meter}
       {action && <span className="ks-a">{action}</span>}
-    </div>
+      {children}
+    </>
   );
+  const cls = cx('ks-c', tone && tone !== 'none' && tone, className);
+  return onClick ? <button type="button" className={cls} onClick={onClick}>{inner}</button> : <div className={cls}>{inner}</div>;
 }

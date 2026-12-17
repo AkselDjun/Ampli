@@ -29,7 +29,7 @@ test('список проектов со сводкой, поиском, арх�
   const list = sheet.getByRole('list', { name: 'Проекты' });
   const sample = 'Пример: двухкомнатная квартира';
   const copy = sample + ' (копия)';
-  await expect(sheet.getByRole('group', { name: 'Сводка по объектам' })).toContainText('В работе');
+  await expect(sheet.getByRole('region', { name: 'Сводка по объектам' })).toContainText('В работе');
   await expect(list.getByRole('listitem')).toHaveCount(1);
 
   await rowMenu(page, sample, 'Копировать проект');

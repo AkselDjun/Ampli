@@ -1,22 +1,8 @@
 @import './media.css';
 
-.cp{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--sh-1);overflow:hidden}
-.cp-c{display:flex;flex-direction:column;gap:var(--s-1-5);min-width:0;padding:var(--s-3) var(--s-4);border:0;border-left:1px solid var(--line-soft);background:none;color:inherit;font:inherit;text-align:left}
-.cp-c:first-child{border-left:0}
-button.cp-c{cursor:pointer}
-@media (--mouse){button.cp-c:hover{background:var(--hover)}}
-button.cp-c:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
-.cp-k{font-size:var(--t-xs);font-weight:500;color:var(--ink-2)}
-.cp-big{display:flex;align-items:center;gap:var(--s-1);font-size:var(--t-2xl);font-weight:600;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
-.cp-big small{margin-left:var(--s-0-5);font-family:var(--font-body);font-size:var(--t-sm);font-weight:400;color:var(--ink-2);letter-spacing:0}
-.cp-big .st svg{width:20px;height:20px}
-.cp-big.bad{color:var(--bad)}
-.cp-s{font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cp-s b{color:var(--ink);font-weight:600}
-.cp-s b.bad,.cp-s.bad{color:var(--bad)}
-.cp-c>.track{margin-top:auto;height:4px}
-.cp-row{display:flex;align-items:center;gap:var(--s-3);min-width:0}
-.cp-v{display:flex;flex-direction:column;gap:var(--s-0-5);min-width:0}
+.ks.cp{grid-column:1/-1;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}
+.cp .ks-c{gap:var(--s-1-5)}
+.cp .ks-c>.track{margin-top:auto}
 .cp-ring{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px}
 .cp-ring svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5}
 .cp-ring-t{stroke:var(--line-soft)}
@@ -38,9 +24,9 @@ button.cp-c:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
 .cp-next .btn{flex:none}
 .cp-sample{margin:0;font-size:var(--t-sm);color:var(--ink-2);line-height:1.4}
 @media (--desktop) and (max-width:1299px){
-  .cp{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
-  .cp-c{padding:var(--s-3)}
-  .cp-big{font-size:var(--t-l)}
+  .ks.cp{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
+  .cp .ks-c{padding:var(--s-3)}
+  .cp .ks-v{font-size:var(--t-l)}
   .cp-ring{width:44px;height:44px}
   .cp-next{flex-wrap:wrap;gap:var(--s-2)}
 }

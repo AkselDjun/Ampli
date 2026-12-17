@@ -10,6 +10,7 @@ import { SignPad } from './SignPad';
 import { Tip } from './common';
 import { toastOk } from './toast';
 import '../styles/client.css';
+import '../styles/kpis.css';
 
 function NoteInput({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);

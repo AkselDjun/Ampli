@@ -38,7 +38,7 @@ const cardOf = async (page: Page, sheet: Locator, name: string) => {
   return card;
 };
 
-const summary = (sheet: Locator) => sheet.getByRole('group', { name: 'Сводка по объектам' });
+const summary = (sheet: Locator) => sheet.getByRole('region', { name: 'Сводка по объектам' });
 
 test('резервная копия видна в сводке проектов и сохраняется оттуда и из меню', async ({ page }) => {
   const sheet = await openProjects(page);

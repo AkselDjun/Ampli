@@ -27,6 +27,7 @@ import { GroupsTab } from './report/GroupsTab';
 import { SchemeTab } from './report/SchemeTab';
 import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
+import '../styles/kpis.css';
 
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk';
 
