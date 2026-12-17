@@ -13,7 +13,7 @@ import type { EstimateShare } from '../../core/links';
 import type { Project } from '../../core/types';
 import { KEY } from '../../store/storage';
 import { LIB_KEY } from '../../store/lib';
-import { click, dlg, isOpen, openMeas, toastText, wide } from './util';
+import { click, dlg, isOpen, openMeas, toastText, wide, openProjects } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -160,7 +160,7 @@ describe('projects due for a check', () => {
     localStorage.setItem(KEY, JSON.stringify({ cur: fresh.id, list: [fresh, due] }));
     wide(true);
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     const d = dlg('Проекты');
     expect(d.querySelectorAll('.pjh-open').length).toBe(2);
     expect(d.querySelector('.pjh-next-t.warn')?.textContent).toContain('Пора проверить, срок 01.02.2023');

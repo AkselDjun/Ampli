@@ -23,7 +23,7 @@ test.describe('планшет 820 × 1180 с сенсорным экраном',
     test.skip(isMobile, 'планшет');
     await ready(page);
     const targets = [
-      page.getByRole('button', { name: 'Настройки и обучение' }),
+      page.getByRole('button', { name: /^Объект и инструменты/ }),
       page.getByRole('button', { name: /^Мои данные/ }),
       page.getByRole('button', { name: /^Порядок групп/ }),
       page.getByRole('button', { name: 'Добавить группу', exact: true })

@@ -7,15 +7,14 @@ import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { readErrors, recordError } from '../../store/errlog';
 import { ERR_KEY } from '../../core/errlog';
-import { click, dlg, toastText } from './util';
+import { click, dlg, toastText, drawerGo } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
 const project = () => ({ ...newProject({ ...sample(), sample: false }, 'Квартира Петрова'), client: 'Петров П. П.', address: 'Гродно, ул. Советская, 5' });
 const settle = (ms = 30) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
 const openShare = async () => {
-  click(document.querySelector('.appbar') as HTMLElement, /^Настройки и обучение/);
-  click(document.body, /\|Сообщить о проблеме/);
+  drawerGo('Сообщить о проблеме');
   await settle();
   return dlg('Сообщить о проблеме');
 };

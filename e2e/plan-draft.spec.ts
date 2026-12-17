@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { openDrawer } from './drawer';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
 
@@ -22,8 +23,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`новый проект по планировке, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: способ выбирается сразу, адрес сохраняется, мокрые зоны отдельно (ТКП 339-2022)`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
-    await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
-    await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+    await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
     const np = page.getByRole('dialog', { name: 'Новый проект' });
     await quiet(page);
     await expect(np.getByRole('radio', { name: /По планировке/ })).toBeChecked();
@@ -63,8 +63,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 test('новый проект вручную: квартира по шаблону без окна планировки, пустой проект предлагает фото первым', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
-  await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+  await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
   let np = page.getByRole('dialog', { name: 'Новый проект' });
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /3-комнатная/ }).check();
@@ -73,8 +72,7 @@ test('новый проект вручную: квартира по шаблон
   await expect(page.getByRole('dialog', { name: 'Черновик по планировке' })).toBeHidden();
   await expect(page.getByText('Создан проект: 3-комнатная квартира')).toBeVisible();
 
-  await page.getByRole('button', { name: /3-комнатная квартира/ }).first().click();
-  await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+  await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
   np = page.getByRole('dialog', { name: 'Новый проект' });
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /Пустой проект/ }).check();
@@ -110,8 +108,7 @@ test('фото планировки с подписями: помещения с
   const foreign: string[] = [];
   page.on('request', r => { if (!r.url().startsWith('http://localhost') && !/^(data|blob):/.test(r.url())) foreign.push(r.url()); });
   await page.goto('/');
-  await page.getByRole('button', { name: /Пример: двухкомнатная/ }).first().click();
-  await page.getByRole('menuitem', { name: /Новый проект/ }).click();
+  await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
   await quiet(page);
   await page.getByRole('dialog', { name: 'Новый проект' }).getByRole('button', { name: 'Создать и добавить фото' }).click();
 

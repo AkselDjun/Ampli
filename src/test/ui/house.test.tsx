@@ -4,14 +4,14 @@ import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
-import { byLabel, change, dlg, wide } from './util';
+import { byLabel, change, dlg, wide, openNetwork } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
 
 const ed = () => document.querySelector('.col-edit') as HTMLElement;
 const net = () => {
-  fireEvent.click(document.querySelector('.net-chip') as HTMLElement);
+  openNetwork();
   return dlg('Параметры сети');
 };
 

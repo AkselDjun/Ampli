@@ -5,7 +5,7 @@ import { PrintDoc } from '../../ui/PrintDoc';
 import { calcAll } from '../../core/calc';
 import { sampleProject } from '../../core/project';
 import { OLD_EMPTY } from '../../core/oldwire';
-import { click, dlg } from './util';
+import { dlg, openNetwork } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -16,7 +16,7 @@ describe('old wiring survey', () => {
   it('opens from the network sheet, gives a verdict and shows it in the project box', () => {
     vi.useFakeTimers();
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
+    openNetwork();
     const net = dlg('Параметры сети');
     expect(net.querySelector('.net-old')?.textContent).toContain('что оставить и что заменить');
     fireEvent.click(net.querySelector('.net-old') as HTMLElement);

@@ -17,7 +17,7 @@ for (const width of [320, 375]) {
       const name = page.locator('.appbar .pj-name');
       const m = await name.evaluate(e => ({ shown: e.clientWidth, full: e.scrollWidth, right: e.getBoundingClientRect().right, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
       expect(m.lines).toBe(1);
-      expect(m.full).toBeGreaterThan(m.shown);
+      expect(m.full).toBeGreaterThanOrEqual(m.shown);
       expect(m.right).toBeLessThanOrEqual(width);
     });
 

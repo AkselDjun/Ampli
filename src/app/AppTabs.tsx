@@ -1,11 +1,9 @@
-import { IconCart, IconCheck, IconDown, IconList, IconPanel, IconTools } from '../ui/Icons';
-import { MenuButton } from '../ui/MenuButton';
-import { navMenus } from './navLoad';
+import { IconCart, IconCheck, IconList, IconMenu, IconPanel } from '../ui/Icons';
 import { useScrollHide } from '../ui/useScrollHide';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppTabsProps } from './types';
 
-export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork, onEstimate }: AppTabsProps) {
+export function AppTabs({ calc, drawer, fresh, onDrawer, view, page, open, onGroups, onPanel, onWork, onEstimate }: AppTabsProps) {
   const hide = useScrollHide(page === APP_SHEET.ESTIMATE || page === APP_SHEET.WORK || page === APP_SHEET.PANEL || view === APP_VIEW.GROUPS, 120, true);
   const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
@@ -14,7 +12,7 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
       <button className="tab" type="button" onClick={onGroups} aria-current={at('groups')}>
         <IconList />
         <span>Группы</span>
-        {calc.rows.length > 0 && <em className={'cnt' + (calc.issues > 0 ? ' bad' : '')}><span className="vh">: </span>{calc.rows.length}</em>}
+        {calc.issues > 0 && <em className="tab-dot" data-tip="Есть нарушения"><span className="vh">, есть нарушения</span></em>}
       </button>
       <button className="tab" type="button" data-tour="panel" onClick={onPanel} aria-current={at('panel')}>
         <IconPanel />
@@ -27,20 +25,13 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
       <button className="tab" type="button" data-tour="work" onClick={onWork} aria-current={at('work')}>
         <IconCheck />
         <span>Приёмка</span>
-        {open > 0 && <em className="cnt"><span className="vh">, не отмечено: </span>{open}</em>}
+        {open > 0 && <span className="vh">, не отмечено: {open}</span>}
       </button>
-      <MenuButton
-        className="tab tab-tools"
-        box="tab-tl"
-        label="Инструменты"
-        tip="Комнаты, сравнение, тёплый пол, закупка"
-        trigger={<><IconTools /><span className="tl-l">Инструменты</span><span className="tl-s" aria-hidden="true">Ещё</span><IconDown className="dd" /></>}
-        menuClass="tl-menu"
-        groups={() => navMenus.get()?.toolsMenu(nav) ?? null}
-        load={navMenus.load}
-        up
-        end
-      />
+      <button className="tab tab-more" type="button" aria-expanded={drawer} aria-haspopup="dialog" aria-label={'Ещё: объект и инструменты' + (fresh ? ', есть новое' : '')} onClick={onDrawer}>
+        <IconMenu />
+        {fresh && <span className="ab-dot" aria-hidden="true" />}
+        <span aria-hidden="true">Ещё</span>
+      </button>
     </nav>
   );
 }

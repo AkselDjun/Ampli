@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { openDrawer } from './drawer';
 
 const SAMPLE = 'Пример: двухкомнатная квартира';
 
@@ -110,10 +111,9 @@ test('сводка и карточка без обрезанных подпис�
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test('сообщить о проблеме можно из шестерёнки', async ({ page }) => {
+test('сообщить о проблеме можно из боковой панели', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /^Настройки и обучение/ }).click();
-  await page.getByRole('menuitem', { name: /^Сообщить о проблеме/ }).click();
+  await (await openDrawer(page)).getByRole('button', { name: 'Сообщить о проблеме' }).click();
   const d = page.getByRole('dialog', { name: 'Сообщить о проблеме' });
   await expect(d.getByRole('button', { name: 'Скачать отчёт' })).toBeVisible();
 });

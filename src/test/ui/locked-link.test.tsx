@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, SHARE_VERSION } from '../../core/share';
 import { lockProject } from '../sealed';
 import { KEY } from '../../store/storage';
-import { click, dlg, isOpen, toastText, wide } from './util';
+import { click, dlg, isOpen, toastText, wide, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -77,7 +77,7 @@ describe('old project links protected with a password', () => {
     wide(true);
     render(<App />);
     await settle();
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     const d = dlg('Проекты');
     expect(d.querySelector('input[type="password"]')).toBeNull();
     expect(d.textContent).not.toContain('Пароль');

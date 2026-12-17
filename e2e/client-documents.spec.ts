@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { closeDrawer, stagePill } from './drawer';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -16,7 +17,8 @@ const ownProject = async (page: Page) => {
   await len.press('Tab');
   const back = page.locator('.ab-back');
   if (await back.isVisible()) await back.click();
-  await expect(page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' })).toBeVisible();
+  await expect(await stagePill(page, 'Расчёт')).toBeVisible();
+  await closeDrawer(page);
 };
 
 const openDocs = async (page: Page) => {
@@ -79,7 +81,8 @@ test('согласование клиента по ссылке записыва
   await expect(d).toContainText('вариант «Надёжный»');
   await d.getByRole('button', { name: 'Записать в проект' }).click();
   await expect(page.getByRole('dialog', { name: 'Смета' }).getByRole('heading', { name: 'Согласовано клиентом' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Этап: Смета отправлена. Сменить этап' })).toBeAttached();
+  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Группы' }).click();
+  await expect(await stagePill(page, 'Смета отправлена')).toBeVisible();
 });
 
 test('калькуляторы помещаются в экран 320 px без прокрутки вбок', async ({ page, isMobile }) => {

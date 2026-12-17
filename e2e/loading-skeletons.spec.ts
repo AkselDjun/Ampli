@@ -57,23 +57,3 @@ test('без анимации заглушки стоят неподвижно',
   open();
   await expect(page.getByText('Ток ввода', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
-
-test('у проекта с этапом чип сети в шапке не сдвигается, пока грузится этап', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'на телефоне этап стоит над списком групп');
-  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
-  await page.goto('/');
-  await page.getByRole('button', { name: /Розетки: гостиная/ }).first().click();
-  const len = page.locator('#editor input[inputmode="decimal"]').first();
-  await len.fill('30');
-  await len.press('Tab');
-  await expect(page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' })).toBeVisible();
-  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
-  const open = await holdLazy(page);
-  await page.reload();
-  const chip = page.getByRole('button', { name: /^Параметры сети:/ });
-  await expect(chip).toBeVisible();
-  const before = await chip.boundingBox();
-  open();
-  await expect(page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' })).toBeVisible();
-  expect(Math.abs((await chip.boundingBox())!.x - before!.x)).toBeLessThan(1);
-});

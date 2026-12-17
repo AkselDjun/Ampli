@@ -227,7 +227,7 @@ export function TabPanel({ scope, id, cur, lazy = false, children }: { scope: st
 
 const STACK: object[] = [];
 
-export type SheetKind = 'dialog' | 'panel' | 'screen' | 'page';
+export type SheetKind = 'dialog' | 'panel' | 'screen' | 'page' | 'drawer';
 
 export function DoneFoot({ onDone, status = 'Изменения сохраняются сразу' }: { onDone: () => void; status?: ReactNode }) {
   return (
@@ -367,7 +367,7 @@ export function Sheet({
   return (
     <div className={'sheet' + (leaving ? ' out' : '') + (live ? ' live' : '')} data-kind={kind} data-name={name} data-side={kind === 'panel' ? side : undefined} hidden={!open} inert={leaving || undefined} onClick={e => !live && e.target === e.currentTarget && onClose()}>
       <div ref={panelRef} className={'sheet-panel' + (compact ? ' compact' : '') + (bar && kind === 'screen' ? '' : ' fit')} role="dialog" aria-modal={live ? undefined : true} aria-labelledby={id} data-tour-view={tourId} onKeyDown={trap}>
-        <div className="sheet-head" {...drag}>
+        <div className="sheet-head" {...(kind === 'drawer' ? {} : drag)}>
           {nav.back && <button className="sheet-back" type="button" onClick={() => { BACK.on = true; nav.back?.(); }} aria-label={'Назад: ' + nav.to} data-tip={'Назад: ' + nav.to}><IconBack /></button>}
           <div className="sheet-tw">
             <h2 id={id} ref={headRef} tabIndex={-1}>{title}</h2>

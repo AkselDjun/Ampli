@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, wide } from './util';
+import { dlg, wide, openNetwork } from './util';
 
 const open = (name: string): HTMLElement => {
   const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes(name));
@@ -79,7 +79,7 @@ describe('group editor order', () => {
   it('places the phase next to the line length on a three-phase supply', () => {
     wide(true);
     render(<App />);
-    fireEvent.click(Array.from(document.querySelectorAll<HTMLElement>('.appbar button')).find(x => x.textContent?.includes('Параметры сети')) as HTMLElement);
+    openNetwork();
     fireEvent.click(document.querySelector('input[name="sup"][value="3"]') as HTMLElement);
     fireEvent.click(dlg('Параметры сети').querySelector('.sheet-close') as HTMLElement);
     const ed = open('Варочная');

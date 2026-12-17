@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { stored } from '../stored';
 import { LIB_KEY } from '../../store/lib';
-import { click, dlg, isOpen, wide, toastText } from './util';
+import { click, dlg, isOpen, wide, toastText, openProjects, openNetwork } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -85,7 +85,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Инструменты']);
+    expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Ещё']);
     await user.click(within(nav).getByRole('button', { name: /Щиток/ }));
     expect(within(nav).getByRole('button', { name: /Щиток/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('tab', { name: 'Состав' })).toHaveAttribute('aria-selected', 'true');
@@ -129,12 +129,12 @@ describe('App', () => {
     render(<App />);
     const bar = document.querySelector('.ab-main') as HTMLElement;
     const nav = document.querySelector('nav.tabs') as HTMLElement;
-    click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
+    openNetwork();
     expect(isOpen('Параметры сети')).toBe(true);
     void bar;
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(isOpen('Параметры сети')).toBe(false);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     expect(isOpen('Проекты')).toBe(true);
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     expect(isOpen('Мои данные')).toBe(true);
@@ -150,7 +150,7 @@ describe('App', () => {
     click(nav, /Смета/);
     expect(isOpen('Смета')).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
-    click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
+    openNetwork();
     expect(isOpen('Параметры сети')).toBe(true);
   });
 
@@ -188,7 +188,7 @@ describe('App', () => {
 
   it('switching project resets the view', () => {
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     const d = dlg('Проекты');
     click(d, '+ Новый проект');
     const np = dlg('Новый проект');
@@ -202,7 +202,7 @@ describe('App', () => {
   it('creates a project with the defaults from My data', () => {
     localStorage.setItem(LIB_KEY, JSON.stringify({ defs: { prot: 'rcbo', grpCable: 'nym', method: 'open' } }));
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     click(dlg('Проекты'), '+ Новый проект');
     const np = dlg('Новый проект');
     fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
@@ -216,7 +216,7 @@ describe('App', () => {
   it('balance button on three phases', () => {
     wide(true);
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
+    openNetwork();
     fireEvent.click(dlg('Параметры сети').querySelector('input[name="sup"][value="3"]') as HTMLElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     const fold = document.querySelector('.c-phase .fold-h') as HTMLElement;

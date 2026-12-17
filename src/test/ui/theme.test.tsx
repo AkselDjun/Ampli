@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { THEME_KEY, initTheme, readTheme, setTheme } from '../../ui/theme';
-import { click, dlg } from './util';
+import { click, dlg, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -59,7 +59,7 @@ describe('theme', () => {
 
   it('switches the theme from my data and from quick actions', () => {
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     const d = dlg('Мои данные');
     click(d, /\|Тема и версия/);

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { STAGES } from '../core/stage';
 
 type W = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -94,8 +93,4 @@ export function HomeSkeleton({ tall }: { tall: boolean }) {
 
 export function CockpitSkeleton() {
   return <div className="sk sk-cp" aria-hidden="true" />;
-}
-
-export function StageSkeleton({ n }: { n: number }) {
-  return <span className="stg-w sk-stg-w" aria-hidden="true"><span className="sk sk-pill">{STAGES[n]?.name ?? ''}</span></span>;
 }

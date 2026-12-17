@@ -13,7 +13,7 @@ const open = async (page: Page, hash = '') => {
 test.describe('phone 320 × 640', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  test('keeps acceptance tab names whole and the tools tab readable', async ({ page, isMobile }) => {
+  test('keeps acceptance tab names whole and the more tab readable', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout');
     await open(page, '#work');
     const tabs = page.getByRole('tablist', { name: 'Разделы приёмки' }).getByRole('tab');
@@ -22,7 +22,7 @@ test.describe('phone 320 × 640', () => {
       const box = (await t.boundingBox())!;
       expect(box.height).toBeLessThanOrEqual(48);
     }
-    const tools = page.locator('nav[aria-label="Разделы"] .tab-tools');
+    const tools = page.locator('nav[aria-label="Разделы"] .tab-more');
     const fits = await tools.evaluate(el => [...el.querySelectorAll('span')].filter(s => s.offsetWidth > 0).every(s => s.scrollWidth <= s.clientWidth));
     expect(fits).toBe(true);
   });

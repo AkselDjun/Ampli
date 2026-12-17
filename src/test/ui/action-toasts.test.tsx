@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { click, dlg, toastText } from './util';
+import { click, dlg, toastText, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -10,12 +10,12 @@ const nav = (): HTMLElement => screen.getByRole('navigation', { name: 'Разд�
 describe('feedback for actions without a visible result', () => {
   it('names the project that was opened from the list', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
+    openProjects();
     click(dlg('Проекты'), /Новый проект/);
     fireEvent.click(within(dlg('Новый проект')).getByRole('radio', { name: /Вручную/ }));
     fireEvent.click(within(dlg('Новый проект')).getByRole('radio', { name: /Пустой проект/ }));
     click(dlg('Новый проект'), 'Создать проект');
-    fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
+    openProjects();
     fireEvent.click(within(dlg('Проекты')).getByRole('button', { name: /^Пример: двухкомнатная/ }));
     expect(toastText()).toBe('Открыт проект: Пример: двухкомнатная квартира');
   });
@@ -33,7 +33,7 @@ describe('feedback for actions without a visible result', () => {
 
   it('confirms deleting a saved template', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /^Проекты$/ }));
+    openProjects();
     const pj = dlg('Проекты');
     click(pj, /^Действия: /);
     click(pj, 'Сохранить как шаблон');

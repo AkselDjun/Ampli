@@ -29,6 +29,8 @@ const start = async (user: ReturnType<typeof userEvent.setup>) => {
   expect(title()).toBe(ONBOARDING_STEPS[0].title);
 };
 
+const panel = () => screen.getByRole('dialog', { name: 'Объект и инструменты' });
+
 describe('first-run onboarding in the app', () => {
   it('greets a new user with the plan of the tour', async () => {
     firstRun();
@@ -144,9 +146,9 @@ describe('first-run onboarding in the app', () => {
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
     expect(localStorage.getItem(ONBOARDING_STEP_KEY)).toBe('2');
 
-    const help = screen.getByRole('button', { name: 'Настройки и обучение' });
+    const help = screen.getByRole('button', { name: 'Объект и инструменты' });
     await user.click(help);
-    await user.click(screen.getByRole('menuitem', { name: /^Обучение/ }));
+    await user.click(within(panel()).getByRole('button', { name: 'Обучение' }));
     await screen.findByRole('dialog', { name: 'С возвращением в обучение' });
     const back = screen.getByRole('dialog', { name: 'С возвращением в обучение' });
     expect(within(back).getByRole('button', { name: 'Продолжить с шага 3' })).toHaveFocus();
@@ -156,7 +158,7 @@ describe('first-run onboarding in the app', () => {
     expect(help).toHaveFocus();
 
     await user.click(help);
-    await user.click(screen.getByRole('menuitem', { name: /^Обучение/ }));
+    await user.click(within(panel()).getByRole('button', { name: 'Обучение' }));
     await user.click(await screen.findByRole('button', { name: 'Сначала' }));
     expect(title()).toBe(ONBOARDING_STEPS[0].title);
   });
@@ -173,7 +175,7 @@ describe('first-run onboarding in the app', () => {
     expect(buttons[0]).toHaveFocus();
     await user.tab({ shift: true });
     expect(last).toHaveFocus();
-    act(() => screen.getByRole('button', { name: 'Настройки и обучение' }).focus());
+    act(() => screen.getByRole('button', { name: 'Объект и инструменты' }).focus());
     expect(last).toHaveFocus();
   });
 
@@ -305,9 +307,9 @@ describe('onboarding component', () => {
 describe('what is new for those who already know Ampli', () => {
   const FRESH = ONBOARDING_STEPS.filter(s => s.fresh);
   const openFresh = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByRole('button', { name: 'Настройки и обучение, есть новое' }));
-    const item = screen.getByRole('menuitem', { name: /^Что нового/ });
-    expect(item).toHaveTextContent(/обход.*«Мои данные».*ориентировочные цены.*изменения после сметы.*кривая C/);
+    await user.click(screen.getByRole('button', { name: 'Объект и инструменты, есть новое' }));
+    const item = within(panel()).getByRole('button', { name: 'Что нового' });
+    expect(item.getAttribute('data-tip')).toMatch(/обход.*«Мои данные».*ориентировочные цены.*изменения после сметы.*кривая C/);
     await user.click(item);
   };
   const veteran = () => {
@@ -342,8 +344,8 @@ describe('what is new for those who already know Ampli', () => {
     expect(localStorage.getItem(ONBOARDING_STEP_KEY)).toBe('4');
     expect(document.querySelector('.pj-name')).toHaveTextContent('Пример: двухкомнатная квартира');
 
-    await user.click(screen.getByRole('button', { name: 'Настройки и обучение' }));
-    await user.click(screen.getByRole('menuitem', { name: /^Обучение/ }));
+    await user.click(screen.getByRole('button', { name: 'Объект и инструменты' }));
+    await user.click(within(panel()).getByRole('button', { name: 'Обучение' }));
     const back = await screen.findByRole('dialog', { name: 'С возвращением в обучение' });
     expect(within(back).getByRole('button', { name: 'Продолжить с шага 5' })).toBeInTheDocument();
   });
@@ -364,18 +366,19 @@ describe('what is new for those who already know Ampli', () => {
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
   });
 
-  it('marks the gear with a dot until the new features are opened', async () => {
+  it('marks the panel button with a dot until the new features are opened', async () => {
     veteran();
     const user = userEvent.setup();
     const { unmount } = render(<App />);
-    expect(screen.getByRole('button', { name: 'Настройки и обучение, есть новое' }).querySelector('.ab-dot')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Объект и инструменты, есть новое' }).querySelector('.ab-dot')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Ещё: объект и инструменты, есть новое' }).querySelector('.ab-dot')).not.toBeNull();
     await openFresh(user);
     fireEvent.keyDown(tour(), { key: 'Escape' });
-    expect(screen.getByRole('button', { name: 'Настройки и обучение' }).querySelector('.ab-dot')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Объект и инструменты' }).querySelector('.ab-dot')).toBeNull();
     unmount();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Настройки и обучение' }));
-    expect(screen.queryByRole('menuitem', { name: /^Что нового/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Объект и инструменты' }));
+    expect(within(panel()).queryByRole('button', { name: 'Что нового' })).toBeNull();
   });
 
   it('stays quiet for new users, after the offer and for shared links', () => {
@@ -428,7 +431,7 @@ describe('welcome and finish texts', () => {
     const done = screen.getByRole('dialog', { name: 'Готово, основное вы знаете' });
     expect(done).toHaveTextContent('у поля объяснит, откуда значение');
     expect(done.querySelector('.tour-kb')).toHaveTextContent('Ctrl');
-    expect(done).toHaveTextContent('в шапке, затем «Обучение»');
+    expect(done).toHaveTextContent('в шапке или «Ещё» на телефоне, затем «Обучение»');
     expect(done).not.toHaveTextContent('?');
   });
 

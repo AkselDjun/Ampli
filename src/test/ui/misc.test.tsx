@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { render, fireEvent, act, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { LIB_KEY } from '../../store/lib';
-import { byLabel, change, click, dlg, isOpen, openMeas, wide, toastText } from './util';
+import { byLabel, change, click, dlg, isOpen, openMeas, wide, toastText, openProjects, openCompare } from './util';
 import { fitSize, scaleLogo, LOGO_MAX_H, LOGO_MAX_W } from '../../ui/logo';
 import { Brand, IconBack } from '../../ui/Icons';
 import { stored } from '../stored';
@@ -73,8 +73,7 @@ describe('WorkSheet', () => {
 describe('CompareSheet', () => {
   it('toggles exclusions and add-ons and resets', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Инструменты' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Сравнение вариантов/ }));
+    await openCompare();
     const d = dlg('Сравнение вариантов');
     const reset = Array.from(d.querySelectorAll('button')).find(b => b.textContent === 'Сбросить') as HTMLButtonElement;
     expect(reset.disabled).toBe(true);
@@ -150,7 +149,7 @@ describe('RoomsSheet', () => {
 
 describe('LibSheet', () => {
   const openLib = () => {
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     return dlg('Мои данные');
   };
@@ -190,7 +189,7 @@ describe('LibSheet', () => {
   it('manages templates and prices', () => {
     wide(true);
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     const pj = dlg('Проекты');
     click(pj, /^Действия: /);
     click(pj, 'Сохранить как шаблон');
@@ -209,7 +208,7 @@ describe('LibSheet', () => {
     click(nav(), /Смета/);
     change(dlg('Смета').querySelector('.price-in') as HTMLElement, '5');
     fireEvent.keyDown(document, { key: 'Escape' });
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     click(pj, 'Файл и примеры'); click(pj, /\|Мои данные/);
     click(d, /\|Цены и наценки/);
     expect(d.textContent).toContain('1 позиция');
@@ -290,7 +289,7 @@ describe('LibSheet', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,BBBB');
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     const d = dlg('Мои данные');
     click(d, /\|Подпись, печать, логотип/);

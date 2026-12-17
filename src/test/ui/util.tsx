@@ -63,9 +63,8 @@ export const rowNo = (n: number): HTMLElement => {
 };
 
 export const openCompare = async () => {
-  const { screen } = await import('@testing-library/react');
-  fireEvent.click(screen.getByRole('button', { name: 'Инструменты' }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Сравнение вариантов/ }));
+  drawerGo('Сравнить');
+  await Promise.resolve();
 };
 
 export const openMeas = () => {
@@ -74,3 +73,20 @@ export const openMeas = () => {
   const tab = Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).find(t => /^Замеры/.test(t.textContent ?? '')) as HTMLElement;
   fireEvent.click(tab);
 };
+
+export const drawer = (): HTMLElement => {
+  const d = document.querySelector<HTMLElement>('.sheet[data-name="drawer"]:not([hidden]) .sheet-panel');
+  if (!d) throw new Error('no drawer');
+  return d;
+};
+
+export const openDrawer = (): HTMLElement => {
+  fireEvent.click(document.querySelector('.pj-btn') as HTMLElement);
+  return drawer();
+};
+
+export const drawerGo = (text: string | RegExp) => click(openDrawer(), text);
+
+export const openProjects = () => drawerGo('Все проекты');
+
+export const openNetwork = () => drawerGo('Изменить параметры сети');

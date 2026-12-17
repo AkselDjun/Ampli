@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
-import { isOpen, wide } from './util';
+import { isOpen, wide, drawerGo } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -53,11 +53,9 @@ describe('горячие клавиши', () => {
     expect(screen.queryByText('Выбрать несколько групп')).toBeNull();
   });
 
-  it('справка открывается из шестерёнки', async () => {
-    const user = userEvent.setup();
+  it('справка открывается из боковой панели', () => {
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Настройки и обучение' }));
-    await user.click(screen.getByRole('menuitem', { name: /^Горячие клавиши/ }));
+    drawerGo('Горячие клавиши');
     expect(isOpen('Горячие клавиши')).toBe(true);
   });
 });
