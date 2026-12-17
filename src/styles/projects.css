@@ -1,12 +1,9 @@
 @import './media.css';
-.sheet[data-name=projects] .sheet-body{max-width:1440px}
-.sheet[data-name=projects] .sheet-foot{max-width:calc(1440px - 2 * var(--gutter))}
 .pjh{position:relative;display:grid;gap:var(--s-5);align-items:start}
 .pjh.desk{grid-template-columns:minmax(0,1fr) 360px}
 .pjh-main{display:grid;gap:var(--s-3);min-width:0}
 .pjh-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
 .pjh-title{margin:0 var(--s-2) 0 0;font-size:var(--t-l);font-weight:650}
-.pjh-title .muted{font-family:var(--font-num);font-size:var(--t-base);font-weight:400}
 .pjh-find{position:relative;display:flex;align-items:center;flex:1 1 240px;min-width:0}
 .pjh-find svg{position:absolute;left:var(--s-3);width:18px;height:18px;color:var(--ink-2);pointer-events:none}
 .pjh-find input{width:100%;padding-left:var(--s-10)}
@@ -31,7 +28,6 @@
 .pjh-chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
 .pjh-chip>i{width:8px;height:8px;border-radius:var(--r-round)}
 .pjh-c{font-family:var(--font-num);font-size:var(--t-xs);color:var(--ink-2)}
-.pjh-chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
 .pjh-chip[aria-pressed=true] .pjh-c{color:inherit}
 .pjh-chip.due{border-color:var(--warn-mark);color:var(--warn)}
 .pjh-pill.st0{background:var(--surface-2);color:var(--ink-2)}
@@ -82,7 +78,7 @@
 .pjh.desk .pjh-row>*{grid-area:auto}
 .pjh.desk .pjh-row.sel{background:var(--accent-soft)}
 .pjh.desk .pjh-c-next{display:none}
-.pjh.desk .pjh-head{display:grid;grid-template-columns:minmax(0,2fr) 168px 112px 72px 40px;column-gap:var(--s-3);align-items:center;min-height:40px;padding:0 var(--s-2) 0 calc(var(--s-4) + 40px + var(--s-3));border-bottom:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);font-size:var(--t-xs)}
+.pjh.desk .pjh-head{display:grid;grid-template-columns:minmax(0,2fr) 168px 112px 72px 40px;column-gap:var(--s-3);align-items:center;min-height:40px;padding:0 var(--s-2) 0 calc(var(--s-4) + 40px + var(--s-3));border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:var(--t-xs)}
 .pjh.desk .pjh-head .r{text-align:right}
 .pjh.desk .pjh-when{display:block}
 .pjh.desk .pjh-mb{align-self:center}

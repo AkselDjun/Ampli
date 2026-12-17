@@ -155,12 +155,12 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
       </>
     )}>
       <div className="gt-head">
-        <h3 className="sec-t">Группы линий · {rows.length}{room ? ' из ' + a.rows.length : ''}</h3>
+        <h3 className="sec-t">Группы линий <span className="sec-n">{rows.length}{room ? ' из ' + a.rows.length : ''}</span></h3>
         {zones.size > 1 && (
-          <div className="ch-tabs gt-rooms" role="group" aria-label="Помещение">
-            <button type="button" className="ch-tab" aria-pressed={!room} onClick={() => setRoom(null)}>Все <b>{a.rows.length}</b></button>
+          <div className="chips gt-rooms" role="group" aria-label="Помещение">
+            <button type="button" className="chip" aria-pressed={!room} onClick={() => setRoom(null)}>Все <b>{a.rows.length}</b></button>
             {[...zones.entries()].map(([k, [t, n]]) => (
-              <button key={k} type="button" className="ch-tab" aria-pressed={room === k} onClick={() => setRoom(room === k ? null : k)}>{t} <b>{n}</b></button>
+              <button key={k} type="button" className="chip" aria-pressed={room === k} onClick={() => setRoom(room === k ? null : k)}>{t} <b>{n}</b></button>
             ))}
           </div>
         )}
