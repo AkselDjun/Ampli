@@ -63,7 +63,7 @@ describe('сводка проекта на компьютере', () => {
     expect(onAct).toHaveBeenCalledWith(expect.objectContaining({ sheet: 'estimate' }));
     fireEvent.click(within(box).getByRole('button', { name: /Изменить выделенную мощность/ }));
     expect(onNet).toHaveBeenCalled();
-    expect(box.textContent).toContain('0нарушений');
+    expect(box.textContent).toContain('0 нарушений');
   });
 
   it('у примера вместо этапа предлагает создать свой проект', () => {
@@ -79,7 +79,7 @@ describe('сводка проекта на компьютере', () => {
     const p = proj();
     const a = calcAll([mkLine('Плита', 'power', 5, [['x', 9000, 1]])], { ...defaultCfg(), alloc: 5 });
     render(<ProjectStrip p={p} a={a} onAct={vi.fn()} onNet={vi.fn()} onBlank={vi.fn()} />);
-    expect(document.querySelector('.cp-s.bad')?.textContent).toMatch(/^больше выделенной на /);
+    expect(document.querySelector('.cp .ks-s em')?.textContent).toMatch(/^больше выделенной на /);
   });
 });
 

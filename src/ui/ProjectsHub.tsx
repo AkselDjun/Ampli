@@ -16,12 +16,13 @@ import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFi
 import type { ProjFilter, ProjSort } from '../core/projlist';
 import { ArmButton, Sheet, Tip } from './common';
 import { ShareBlock } from './ShareBlock';
-import { Button, Field } from './kit';
+import { Button, Field, Kpi, KpiStrip } from './kit';
 import { MenuButton } from './MenuButton';
 import type { MenuGroup } from './MenuButton';
 import { IconClose, IconCopy, IconDown, IconDownload, IconBook, IconFolder, IconGrid, IconSearch, IconShare, IconSort, IconTrash, IconUpload } from './Icons';
 import { BP, useMedia } from './media';
 import '../styles/projects.css';
+import '../styles/kpis.css';
 
 const SHORT = ['Расчёт', 'Смета', 'Монтаж', 'Приёмка', 'Сдан'];
 const STAGE_FILTERS: ProjFilter[] = ['s0', 's1', 's2', 's3', 's4'];
@@ -198,12 +199,7 @@ function BackupKpi({ list, last, now, onBackup }: { list: Project[]; last: numbe
   const when = backupWhen(s.days);
   const word = (n: number) => plural(n, ['проект', 'проекта', 'проектов']);
   return (
-    <div className={'pjh-kpi pjh-bk' + (s.due ? ' warn' : '')}>
-      <span className="lbl">Резервная копия</span>
-      {s.days === null ? <b className="pjh-kpi-t">Не сохранялась</b> : s.days < 2 ? <b className="pjh-kpi-t">{when[0].toUpperCase() + when.slice(1)}</b> : <b>{s.days}<small> {plural(s.days, ['день', 'дня', 'дней'])} назад</small></b>}
-      <span className="pjh-kpi-s">{s.days === null ? 'все проекты, фото и «Мои данные» в файл' : s.changed ? 'изменено ' + s.changed + ' ' + word(s.changed) : 'изменений нет'}</span>
-      <Button size="sm" variant={s.due ? 'tonal' : 'default'} onClick={onBackup}><IconDownload />Сохранить копию</Button>
-    </div>
+    <Kpi className="pjh-kpi pjh-bk" tone={s.due ? 'warn' : undefined} label="Резервная копия" text={s.days === null || s.days < 2} value={s.days === null ? 'Не сохранялась' : s.days < 2 ? when[0].toUpperCase() + when.slice(1) : s.days} unit={s.days !== null && s.days >= 2 ? plural(s.days, ['день', 'дня', 'дней']) + ' назад' : undefined} sub={s.days === null ? 'все проекты, фото и «Мои данные» в файл' : s.changed ? 'изменено ' + s.changed + ' ' + word(s.changed) : 'изменений нет'} action={<Button size="sm" variant={s.due ? 'tonal' : 'default'} onClick={onBackup}><IconDownload />Сохранить копию</Button>} />
   );
 }
 
@@ -260,13 +256,13 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
           <MenuButton className="btn pjh-sort" label={'Порядок: ' + SORT_LABEL[sort]} trigger={<><IconSort /><span className="pjh-sort-l">{SORT_LABEL[sort]}</span><IconDown className="dd" /></>} groups={sortMenu} end />
           <MenuButton className="btn pjh-more-b" label="Файл и примеры" trigger={<><IconFolder /><span className="pjh-sort-l">Файл и примеры</span><IconDown className="dd" /></>} groups={moreMenu} end />
         </div>
-        <div className="pjh-kpis" role="group" aria-label="Сводка по объектам">
-          <div className="pjh-kpi"><span className="lbl">В работе</span><b>{sum.work}<small> {plural(sum.work, ['объект', 'объекта', 'объектов'])}</small></b><span className="pjh-kpi-s">{stageWords || 'Нет объектов в работе'}</span></div>
-          <div className="pjh-kpi"><span className="lbl">Ждут ответа заказчика</span><b>{sum.waiting.n ? money(sum.waiting.total) : '—'}{sum.waiting.n > 0 && <small> BYN</small>}</b><span className="pjh-kpi-s">{sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'}</span></div>
-          <div className="pjh-kpi"><span className="lbl">Согласовано, не сдано</span><b>{sum.agreed.n ? money(sum.agreed.total) : '—'}{sum.agreed.n > 0 && <small> BYN</small>}</b><span className="pjh-kpi-s">{sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'}</span></div>
-          <div className={'pjh-kpi' + (sum.due.n ? ' warn' : '')}><span className="lbl">Пора проверить</span><b>{sum.due.n}<small> {plural(sum.due.n, ['объект', 'объекта', 'объектов'])}</small></b><span className="pjh-kpi-s">{sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'}</span></div>
+        <KpiStrip label="Сводка по объектам" className="pjh-kpis">
+          <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
+          <Kpi className="pjh-kpi" label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
+          <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'} />
+          <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
           <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
-        </div>
+        </KpiStrip>
         <div className="pjh-chips" role="group" aria-label="Показать проекты">
           {chips.map(x => (
             <button key={x} type="button" className={'chip pjh-chip' + (STAGE_FILTERS.includes(x) ? ' st' + x.slice(1) : '') + (x === 'due' ? ' due' : '')} aria-pressed={x === f} onClick={() => setFilter(x)}>

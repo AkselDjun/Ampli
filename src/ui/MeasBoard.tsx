@@ -15,6 +15,7 @@ import { Button, Kpi, KpiStrip, Meter } from './kit';
 import { DevFace } from './DevFace';
 import { autoIcu } from '../core/devset';
 import '../styles/panel-live.css';
+import '../styles/kpis.css';
 
 const FIELDS: { f: MeasField; label: string; unit: string; step: number }[] = [
   { f: 'zs', label: 'Петля фаза-нуль', unit: 'Ом', step: 0.01 },

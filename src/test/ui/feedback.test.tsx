@@ -261,7 +261,7 @@ describe('panel mode as a real board', () => {
     expect(devs[0].querySelector('.pmb-strip')?.textContent).toContain('01');
     expect(d.querySelector('.pmb-dev.k-in')?.textContent).toContain('Ввод');
     expect(d.querySelectorAll('.pmb-free').length).toBeGreaterThan(0);
-    expect(d.querySelector('.pmb-top .ks-v')?.textContent).toBe('1из 3 групп');
+    expect(d.querySelector('.pmb-top .ks-v')?.textContent).toBe('1 из 3 групп');
     expect(d.querySelector('.pm .no')?.textContent).toBe('02');
     expect(d.querySelector('.pm-prot')?.textContent).toContain('Комнаты');
     const lbl = (name: string) => byLabel(d, name).closest('label')?.querySelector('.lbl')?.textContent;
@@ -327,7 +327,7 @@ describe('compact estimate and measurements', () => {
     expect(rowsEl[0].querySelector('small')?.textContent).toMatch(/^петля 0,20 Ом, ток КЗ [\d\s]+ А из нужных \d+ А · изоляция 50,00 МОм · утечка 1,0 \/ 10,0 мА$/);
     expect(rowsEl[1].querySelector('small')?.textContent).toBe('Розетки');
     expect(document.querySelector('.proto-d summary')?.textContent).toBe('Данные протокола: Иванов');
-    expect(document.querySelector('.pmb-top .ks-v')?.textContent).toBe('1из 3 групп');
+    expect(document.querySelector('.pmb-top .ks-v')?.textContent).toBe('1 из 3 групп');
     expect(document.querySelector('.pmb-top .meter')?.getAttribute('aria-label')).toBe('Измерено 1 из 3');
     expect(document.querySelector('.pmb-top .ks-s')?.textContent).toBe('Осталось 2');
     expect(Array.from(document.querySelectorAll('.pmb-top .ks-c:not(:first-child) .ks-v')).map(b => b.textContent)).toEqual(['1', '0', '2']);
@@ -380,7 +380,7 @@ describe('small window fixes', () => {
     expect(Array.from(card.querySelectorAll('h4')).map(h => h.textContent)).toEqual(['Данные объекта', 'Отправить проект']);
     expect(card.querySelectorAll('.pjh-send .tip [role="tooltip"]').length).toBe(1);
     expect(card.querySelectorAll('.st-act')).toHaveLength(4);
-    expect(Array.from(d.querySelectorAll('.pjh-kpi .lbl')).map(x => x.textContent)).toEqual(['В работе', 'Ждут ответа заказчика', 'Согласовано, не сдано', 'Пора проверить']);
+    expect(Array.from(d.querySelectorAll('.pjh-kpi .ks-k')).map(x => x.textContent)).toEqual(['В работе', 'Ждут ответа заказчика', 'Согласовано, не сдано', 'Пора проверить']);
   });
   it('keeps one primary action on the documents tab of acceptance', () => {
     render(<App />);
