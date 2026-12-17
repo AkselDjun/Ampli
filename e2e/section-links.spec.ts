@@ -15,7 +15,7 @@ test('opens a section from its link, follows its tabs and closes with the back b
   await done(page);
   await page.goto('/#work/check');
   await expect(title(page)).toHaveText('Приёмка');
-  await expect(page.getByRole('tab', { name: /^Чек-лист/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Проверки' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: 'Схема А3' }).click();
   await expect.poll(() => hash(page)).toBe('#work/scheme');
   await page.goBack();

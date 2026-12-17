@@ -5,6 +5,8 @@
 .lib-list{display:grid;gap:var(--s-1-5)}
 .lib-r{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .lib-n{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.wk-mode{display:flex;margin-bottom:var(--s-4)}
+.wk-mode .seg{width:min(100%,360px)}
 .wk-grid{display:grid;gap:var(--s-4);align-items:start}
 .wk-prog{display:grid;gap:var(--s-2-5);padding:var(--s-4);color:var(--ink)}
 .wk-prog-h,.wk-sec-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}

@@ -195,13 +195,13 @@ test('explains a new section once when it is opened for the first time', async (
   await expect(hint).toBeVisible();
   await expect(hint).toContainText('до штукатурки');
   await expect(hint.getByRole('button')).toHaveCount(1);
-  await sheet.getByRole('tab', { name: /^Чек-лист/ }).click();
+  await sheet.getByRole('radio', { name: /^Чек-лист/ }).check();
   await expect(hint).toHaveCount(0);
-  await sheet.getByRole('tab', { name: /^Обход/ }).click();
-  await expect(sheet.locator('#wk-tp-walk .wk-grid')).toBeVisible();
+  await sheet.getByRole('radio', { name: /^Обход/ }).check();
+  await expect(sheet.locator('#wk-tp-check .wk-grid')).toBeVisible();
   await expect(hint).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Приёмка' }).locator('#wk-tp-walk .wk-grid')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Приёмка' }).locator('#wk-tp-check .wk-grid')).toBeVisible();
   await expect(page.locator('.sheet-hint')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect(errs).toEqual([]);

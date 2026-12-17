@@ -57,7 +57,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
       await page.goto('/#work/walk');
       const d = page.getByRole('dialog', { name: 'Приёмка' });
-      await expect(d.getByRole('tab', { name: /Обход/ })).toHaveAttribute('aria-selected', 'true');
+      await expect(d.getByRole('radio', { name: /Обход/ })).toBeChecked();
       const first = d.getByRole('group', { name: /^Решение:/ }).first();
       await first.getByRole('button', { name: 'На месте' }).click();
       await expect(first.getByRole('button', { name: 'На месте' })).toHaveAttribute('aria-pressed', 'true');
