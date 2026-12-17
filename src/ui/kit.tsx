@@ -100,3 +100,29 @@ export function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
     </dl>
   );
 }
+
+export function KpiStrip({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return <section className={cx('ks', className)} aria-label={label}>{children}</section>;
+}
+
+export function Kpi({ label, value, unit, sub, tone, text, meter, action, className }: {
+  label: ReactNode;
+  value: ReactNode;
+  unit?: ReactNode;
+  sub?: ReactNode;
+  tone?: Tone;
+  text?: boolean;
+  meter?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx('ks-c', tone && tone !== 'none' && tone, className)}>
+      <span className="ks-k">{label}</span>
+      <span className={cx('ks-v', text && 'ks-t')}>{value}{unit !== undefined && <small>{unit}</small>}</span>
+      {sub && <span className="ks-s">{sub}</span>}
+      {meter}
+      {action && <span className="ks-a">{action}</span>}
+    </div>
+  );
+}

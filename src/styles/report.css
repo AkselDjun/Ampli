@@ -1,10 +1,36 @@
 @import './media.css';
+.ks-page{display:grid;gap:var(--pad);min-width:0}
+.ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--sh-1);overflow:hidden}
+.ks-c{display:flex;flex-direction:column;gap:var(--s-1);min-width:0;padding:var(--s-3) var(--s-4);border-left:1px solid var(--line-soft)}
+.ks-c:first-child{border-left:0}
+.ks-k{display:flex;align-items:center;gap:var(--s-1-5);font-size:var(--t-xs);font-weight:500;color:var(--ink-2)}
+.ks-v{display:flex;align-items:baseline;gap:var(--s-1);min-width:0;font-family:var(--font-num);font-size:var(--t-2xl);font-weight:600;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
+.ks-v small{font-family:var(--font-body);font-size:var(--t-sm);font-weight:400;color:var(--ink-2);letter-spacing:0}
+.ks-v.ks-t{display:block;font-family:var(--font-body);font-size:var(--t-base);line-height:1.35;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+.ks-c.bad .ks-v{color:var(--bad)}
+.ks-c.ok .ks-v{color:var(--ok)}
+.ks-s{font-size:var(--t-xs);line-height:1.4;color:var(--ink-2)}
+.ks-s b{font-family:var(--font-num);font-weight:600;color:var(--ink)}
+.ks-s em{font-style:normal;color:var(--bad)}
+.ks-c>.meter{height:4px;margin-top:var(--s-1)}
+.ks-a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:auto;padding-top:var(--s-1-5)}
+.ks-k i{flex:none;width:10px;height:10px;border-radius:var(--r-2xs)}
+.ks-k .ks-m{background:var(--accent)}
+.ks-k .ks-w{background:var(--ty-socket)}
+.ks-c>.stack{margin-top:var(--s-1)}
+@media (--narrow){
+  .ks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ks-c{padding:var(--s-3)}
+  .ks-c:nth-child(odd){border-left:0}
+  .ks-c:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .ks-v{font-size:var(--t-l)}
+}
+@media (--narrow) and (max-height:640px){.mb .pmb-top{display:none}}
 .rep-grid{display:flex;flex-direction:column;gap:var(--pad)}
 .rep-side{display:contents}
 .rep-main{order:1}
 .rep-more,.rep-after{order:2}
 .rep-main,.rep-more{display:grid;gap:var(--pad);min-width:0}
-.est-sum .tot{margin:0;padding:0;border:0}
 .rep-facts{display:grid;gap:0;margin:0}
 .rep-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:var(--s-1-5) 0;border-bottom:1px solid var(--line)}
 .rep-facts>div:last-child{border-bottom:0}
@@ -33,7 +59,7 @@
   .rep-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
   .rep-side{display:grid;gap:var(--pad);grid-column:2;grid-row:1;align-self:stretch;align-content:start}
   .rep-main{grid-column:1;grid-row:1}
-  .est-sum,.rep-card{position:sticky;top:0;z-index:var(--z-local-2)}
+  .rep-card{position:sticky;top:0;z-index:var(--z-local-2)}
   .rep-why{grid-template-columns:1fr 1fr}
 }
 .rep-sum .kvs{display:grid;grid-template-columns:1fr 1fr}
@@ -141,9 +167,6 @@
 .st-k{display:inline-block;width:8px;height:8px;border-radius:var(--r-2xs)}
 .est-m{fill:var(--accent)}
 .est-w{fill:var(--ty-socket)}
-.est-split .tot dt::before{content:"";display:inline-block;width:8px;height:8px;margin-right:var(--s-1-5);border-radius:var(--r-2xs);background:var(--accent)}
-.est-split .tot>div:nth-child(2) dt::before{background:var(--ty-socket)}
-.est-split .tot>.tot-all dt::before{display:none}
 @media (pointer:fine) and (--desktop){
   .spec-t .opt-m{margin-top:var(--s-0-5)}
   .spec-t .opt-chip{min-height:24px}

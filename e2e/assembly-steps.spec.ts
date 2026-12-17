@@ -11,7 +11,7 @@ const title = (page: Page) => panel(page).getByRole('heading', { level: 3 });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '5');
+    localStorage.setItem('ampli-onboarding-fresh', '6');
     for (const c of ['calc', 'build', 'docs']) localStorage.setItem('ampli-chapter-hint-' + c, '1');
     localStorage.setItem('ampli-section-hint-steps', '1');
     const w = window as unknown as { printed: number };

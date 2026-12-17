@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Calc } from '../core/types';
-import { fmt, groupNo, screenNo } from '../core/format';
+import { fmt, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { railCells, useFitCols } from './railfit';
 import { VERDICT, protocolRows } from '../core/protocol';
@@ -11,7 +11,7 @@ import type { Action, MeasField } from '../store/reducer';
 import { Err, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { fieldErr } from '../core/limits';
-import { Button, Meter, Pill } from './kit';
+import { Button, Kpi, KpiStrip, Meter } from './kit';
 import { DevFace } from './DevFace';
 import { autoIcu } from '../core/devset';
 import '../styles/panel-live.css';
@@ -101,18 +101,12 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
       {rows.length === 0 && <p className="muted">Добавьте группы с приборами, они появятся здесь.</p>}
       {rows.length > 0 && (
         <>
-          <div className="box wk-prog pmb-top">
-            <div className="wk-prog-h pmb-sum">
-              <p className="wk-big"><b>{done}</b> из {rows.length} групп измерено</p>
-              <Pill tone={tone}>{bad ? 'Не соответствуют: ' + bad : (done === rows.length ? 'Все измерены' : 'Осталось ' + (rows.length - done))}</Pill>
-            </div>
-            <Meter done={done} total={rows.length} tone={tone} label={'Измерено ' + done + ' из ' + rows.length} />
-            <p className="pmb-leg">
-              <span><i className="v-ok" />соответствует <b>{ok}</b></span>
-              <span><i className="v-bad" />нет <b>{bad}</b></span>
-              <span><i className="v-none" />не измерено <b>{rows.length - done}</b></span>
-            </p>
-          </div>
+          <KpiStrip label="Итог замеров" className="pmb-top">
+            <Kpi label="Измерено" value={done} unit={'из ' + rows.length + ' ' + plural(rows.length, ['группы', 'групп', 'групп'])} tone={tone === 'ok' ? 'ok' : undefined} sub={bad ? <em>Не соответствуют: {bad}</em> : (done === rows.length ? 'Все группы измерены' : 'Осталось ' + (rows.length - done))} meter={<Meter done={done} total={rows.length} tone={tone} label={'Измерено ' + done + ' из ' + rows.length} />} />
+            <Kpi label={<><i className="pmb-sw v-ok" aria-hidden="true" />Соответствуют</>} value={ok} sub="рычажок зелёный" />
+            <Kpi label={<><i className="pmb-sw v-bad" aria-hidden="true" />Не соответствуют</>} value={bad} tone={bad ? 'bad' : undefined} sub={bad ? 'рычажок красный, проверьте группы' : 'нарушений по замерам нет'} />
+            <Kpi label={<><i className="pmb-sw v-none" aria-hidden="true" />Не измерено</>} value={rows.length - done} sub={rows.length - done ? 'рычажок серый' : 'все группы с замерами'} />
+          </KpiStrip>
           <div className="pmb-box">
             <div className="pmb-rail" ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }}>
               {a.devs.map((d, i) => {

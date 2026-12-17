@@ -92,8 +92,6 @@ input.chg-unit{width:56px}
 .chg-o-t{display:grid;gap:var(--s-0-5);min-width:0;font-size:var(--t-sm)}
 .chg-o-t small{font-size:var(--t-xs);color:var(--ink-2)}
 .chg-o-a{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
-.walk-ck{margin:var(--s-1) calc(var(--s-4) * -1) 0;border-top:1px solid var(--line-soft)}
-.walk-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
 .walk-list,.walk-adds{display:grid;margin:0;padding:0;list-style:none}
 .walk-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-3);min-height:var(--tap);padding:var(--s-2) var(--s-3-5)}
 .walk-list li+li,.walk-adds li+li{border-top:1px solid var(--line-soft)}

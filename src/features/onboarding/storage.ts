@@ -1,7 +1,7 @@
 export const ONBOARDING_KEY = 'ampli-onboarding-v1';
 export const ONBOARDING_STEP_KEY = 'ampli-onboarding-step';
 export const ONBOARDING_FRESH_KEY = 'ampli-onboarding-fresh';
-export const ONBOARDING_REVISION = '5';
+export const ONBOARDING_REVISION = '6';
 
 const read = (key: string): string | null => {
   try {

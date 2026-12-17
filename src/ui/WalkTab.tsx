@@ -4,7 +4,7 @@ import type { Action } from '../store/reducer';
 import type { PrintMode } from './WorkSheet';
 import { NO_ZONE, WALK_ADD_MAX, WALK_CHECKS, walkExtras, walkPoints, walkStats } from '../core/walk';
 import { plural } from '../core/format';
-import { Button, IconButton, Meter, Pill, SumCard } from './kit';
+import { Button, IconButton, Kpi, KpiStrip, Meter } from './kit';
 import { IconPrint, IconTrash } from './Icons';
 import { SignPad } from './SignPad';
 import { Tip } from './common';
@@ -25,6 +25,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
   const zones = [...new Set(items.map(i => i.zone))];
   const toFix = st.move + st.adds;
   const all = st.total > 0 && st.done === st.total;
+  const pre = WALK_CHECKS.filter(c => w?.checks?.[c.key]).length;
   const addPoint = () => {
     const t = add.trim();
     if (!t) return;
@@ -38,27 +39,18 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
   };
   if (!items.length) return <p className="muted wk-walk-empty">Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</p>;
   return (
-    <div className="wk-grid">
-      <SumCard tag="aside" title="Черновой обход" pill={<Pill tone={all ? 'ok' : 'none'}>{all ? 'Все точки проверены' : 'Осталось ' + (st.total - st.done)}</Pill>}>
-        <p className="wk-big"><b>{st.done}</b> из {st.total}</p>
-        <Meter done={st.done} total={st.total} tone={all ? 'ok' : undefined} label={'Проверено точек ' + st.done + ' из ' + st.total} />
-        <p className="wk-next">{toFix ? <>Перенести: <b>{st.move}</b>, добавить: <b>{st.adds}</b></> : 'Пройдите помещения с заказчиком до штукатурки и отметьте каждую точку.'}</p>
-        <ul className="ck walk-ck" aria-label="Перед штукатуркой">
-          {WALK_CHECKS.map(c => (
-            <li key={c.key} className={w?.checks?.[c.key] ? 'on' : undefined}>
-              <label>
-                <input type="checkbox" checked={!!w?.checks?.[c.key]} onChange={e => dispatch({ t: 'walkCheck', key: c.key, on: e.target.checked })} />
-                <span className="ck-t"><b>{c.label}</b><small>{c.hint}</small></span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        <div className="walk-acts">
-          <Button size="sm" variant="tonal" disabled={!toFix} onClick={toExtras}>Перенести в доп. работы{toFix ? ' · ' + toFix : ''}</Button>
-          <Button size="sm" variant={w?.signs?.client ? 'quiet' : 'tonal'} onClick={() => setPad(true)}>{w?.signs?.client ? 'Подписать заново' : 'Подпись заказчика'}</Button>
-          <IconButton label="Печать акта обхода" tip="Печать акта" onClick={() => onPrint('walk')}><IconPrint /></IconButton>
-        </div>
-      </SumCard>
+    <div className="ks-page">
+      <KpiStrip label="Итог обхода">
+        <Kpi label="Проверено точек" value={st.done} unit={'из ' + st.total} tone={all ? 'ok' : undefined} sub={all ? 'Все точки проверены' : 'Осталось ' + (st.total - st.done)} meter={<Meter done={st.done} total={st.total} tone={all ? 'ok' : undefined} label={'Проверено точек ' + st.done + ' из ' + st.total} />} />
+        <Kpi label="Перенести и добавить" value={toFix} unit={plural(toFix, ['точка', 'точки', 'точек'])} sub={<>перенести <b>{st.move}</b>, добавить <b>{st.adds}</b></>} action={<Button size="sm" variant="tonal" disabled={!toFix} onClick={toExtras}>Перенести в доп. работы{toFix ? ' · ' + toFix : ''}</Button>} />
+        <Kpi label="Перед штукатуркой" value={pre} unit={'из ' + WALK_CHECKS.length} tone={pre === WALK_CHECKS.length ? 'ok' : undefined} sub={pre === WALK_CHECKS.length ? 'можно штукатурить' : 'отметьте проверки ниже'} />
+        <Kpi label="Акт обхода" text value={w?.signs?.client ? 'Подписан заказчиком' : 'Без подписи'} sub="печать с подписью заказчика" action={(
+          <>
+            <Button size="sm" variant={w?.signs?.client ? 'quiet' : 'tonal'} onClick={() => setPad(true)}>{w?.signs?.client ? 'Подписать заново' : 'Подпись заказчика'}</Button>
+            <IconButton label="Печать акта обхода" tip="Печать акта" onClick={() => onPrint('walk')}><IconPrint /></IconButton>
+          </>
+        )} />
+      </KpiStrip>
       <div className="wk-ck">
         {zones.map(z => {
           const list = items.filter(i => i.zone === z);
@@ -87,6 +79,22 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
             </section>
           );
         })}
+        <section className="box wk-sec" aria-labelledby="walk-pre-h">
+          <div className="wk-sec-h">
+            <h3 id="walk-pre-h">Перед штукатуркой</h3>
+            <span className={'pill ' + (pre === WALK_CHECKS.length ? 'ok' : 'none')}>{pre}/{WALK_CHECKS.length}</span>
+          </div>
+          <ul className="ck" aria-label="Перед штукатуркой">
+            {WALK_CHECKS.map(c => (
+              <li key={c.key} className={w?.checks?.[c.key] ? 'on' : undefined}>
+                <label>
+                  <input type="checkbox" checked={!!w?.checks?.[c.key]} onChange={e => dispatch({ t: 'walkCheck', key: c.key, on: e.target.checked })} />
+                  <span className="ck-t"><b>{c.label}</b><small>{c.hint}</small></span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
         <section className="box wk-sec" aria-labelledby="walk-add-h">
           <div className="wk-sec-h">
             <h3 id="walk-add-h">Добавить точки<Tip label="О новых точках">Точки, которых нет в проекте: розетка у дивана, ещё один светильник. Их можно перенести в доп. работы, а в проект добавить приборами в группах.</Tip></h3>

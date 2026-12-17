@@ -14,7 +14,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.HOME,
     icon: 'summary',
     title: 'Главное всегда на виду',
-    text: 'Сводка показывает этап и следующий шаг, мощность, ток ввода и проверки. «Что сделать» собирает нарушения и советы по важности.',
+    text: 'Сводка показывает этап и следующий шаг, мощность, ток ввода и проверки. Такая же полоса итога стоит сверху в «Смете», «Проверках» и «Замерах».',
     tip: 'Нажмите на мощность, чтобы открыть параметры сети.',
     touch: { tip: 'Нажмите на итоги, чтобы открыть параметры сети.' },
     targets: ['[data-tour="summary"]']
@@ -73,8 +73,8 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     tip: 'Фото стен с трассами в карточке группы станут картой проводки.',
     fresh: true,
     hint: 'walk',
-    targets: ['[data-tour-view="work"] .wk-grid > .wk-prog', '[data-tour-view="work"] .wk-grid', '[data-tour-view="work"]'],
-    compactTargets: ['[data-tour-view="work"] .walk-list > li:first-child', '[data-tour-view="work"] .wk-grid > .wk-prog']
+    targets: ['[data-tour-view="work"] .ks-page > .ks', '[data-tour-view="work"] .ks-page', '[data-tour-view="work"]'],
+    compactTargets: ['[data-tour-view="work"] .walk-list > li:first-child', '[data-tour-view="work"] .ks-page > .ks']
   },
   {
     id: 'panel',
@@ -95,7 +95,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.WORK,
     icon: 'work',
     title: 'Приёмка и документы',
-    text: 'Обход, чек-лист и документы. Даты работ в актах ставятся сами по этапу проекта, а перед печатью Ampli покажет, что не заполнено.',
+    text: '«Проверки» держат обход и чек-лист, «Документы» печатают комплект. Даты работ в актах ставятся сами по этапу, а перед печатью Ampli покажет, что не заполнено.',
     tip: 'В «Документах» подписи на экране, наклейки и повторная проверка.',
     fresh: true,
     targets: ['[data-tour-view="work"] .tabbar', '[data-tour-view="work"]']

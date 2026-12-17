@@ -112,7 +112,7 @@ describe('first-run onboarding in the app', () => {
     const hello = await screen.findByRole('dialog', { name: WELCOME });
     await user.click(within(hello).getByRole('button', { name: /^Начать с раздела Монтаж/ }));
     expect(title()).toBe(ONBOARDING_STEPS.find(s => s.chapter === 'build')?.title);
-    await waitFor(() => expect(document.querySelector('[data-tour-view="work"] .wk-grid')).toBeVisible());
+    await waitFor(() => expect(document.querySelector('[data-tour-view="work"] .ks-page')).toBeVisible());
     await user.click(within(tour()).getByRole('button', { name: 'Назад' }));
     expect(title()).toBe(ONBOARDING_STEPS.find(s => s.id === 'rooms')?.title);
   });
