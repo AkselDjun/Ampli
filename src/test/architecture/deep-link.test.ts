@@ -6,8 +6,16 @@ describe('section links', () => {
   it('reads the report, acceptance and shopping sections with an optional tab', () => {
     expect(readSheetHash('#report')).toEqual({ sheet: APP_SHEET.REPORT });
     expect(readSheetHash('#report/estimate')).toEqual({ sheet: APP_SHEET.REPORT, tab: 'estimate' });
-    expect(readSheetHash('#work/meas')).toEqual({ sheet: APP_SHEET.WORK, tab: 'meas' });
+    expect(readSheetHash('#work/check')).toEqual({ sheet: APP_SHEET.WORK, tab: 'check' });
+    expect(readSheetHash('#panel/steps')).toEqual({ sheet: APP_SHEET.PANEL, tab: 'steps' });
     expect(readSheetHash('#shop')).toEqual({ sheet: APP_SHEET.SHOP });
+  });
+
+  it('leads old links of the assembly and measurements to the board section', () => {
+    expect(readSheetHash('#report/assembly')).toEqual({ sheet: APP_SHEET.PANEL, tab: 'assembly' });
+    expect(readSheetHash('#report/steps')).toEqual({ sheet: APP_SHEET.PANEL, tab: 'steps' });
+    expect(readSheetHash('#work/meas')).toEqual({ sheet: APP_SHEET.PANEL, tab: 'meas' });
+    expect(sheetHash(APP_SHEET.PANEL, 'meas')).toBe('#panel/meas');
   });
 
   it('drops unknown tabs and ignores project links and other hashes', () => {

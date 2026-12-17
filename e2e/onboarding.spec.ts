@@ -4,7 +4,7 @@ import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
 
 const TOTAL = ONBOARDING_STEPS.length;
 const FRESH = ONBOARDING_STEPS.filter(s => s.fresh);
-const VIEW: Record<string, string> = { estimate: 'report', panel: 'work', walk: 'work' };
+const VIEW: Record<string, string> = { estimate: 'report', walk: 'work' };
 const card = (page: Page) => page.locator('.tour [role="dialog"]');
 const heading = (page: Page) => card(page).locator('h2');
 
@@ -195,7 +195,7 @@ test('explains a new section once when it is opened for the first time', async (
   await expect(hint).toBeVisible();
   await expect(hint).toContainText('до штукатурки');
   await expect(hint.getByRole('button')).toHaveCount(1);
-  await sheet.getByRole('tab', { name: /^Замеры/ }).click();
+  await sheet.getByRole('tab', { name: /^Чек-лист/ }).click();
   await expect(hint).toHaveCount(0);
   await sheet.getByRole('tab', { name: /^Обход/ }).click();
   await expect(sheet.locator('#wk-tp-walk .wk-grid')).toBeVisible();

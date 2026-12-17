@@ -70,15 +70,15 @@ const Kv = ({ n }: { n: number }) => (
   </>
 );
 
-export function SideSkeleton({ panel = false }: { panel?: boolean }) {
+export function SideSkeleton() {
   return (
     <div className="sk-side" aria-hidden="true">
-      <Box kind={panel ? 'panel-full' : 'panel'} h={panel ? 6 : 1} w={2}>
+      <Box kind="panel" h={1} w={2}>
         <i className="sk sk-rail" />
         <i className="sk sk-rail" />
       </Box>
       <Box kind="sum" h={2} w={2}><Kv n={5} /></Box>
-      {!panel && <Box kind="chk" h={3} w={2}><Kv n={5} /></Box>}
+      <Box kind="chk" h={3} w={2}><Kv n={5} /></Box>
     </div>
   );
 }

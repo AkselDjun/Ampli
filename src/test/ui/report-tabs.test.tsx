@@ -33,7 +33,11 @@ describe('report tabs', () => {
   });
 
   it('summarizes the board and lists sections of the assembly sheet', () => {
-    const d = open('Сборка');
+    wide(true);
+    render(<App />);
+    fireEvent.click(within(document.querySelector('nav.tabs') as HTMLElement).getByRole('button', { name: /Щиток/ }));
+    fireEvent.click(within(dlg('Щиток')).getByRole('tab', { name: 'Сборка' }));
+    const d = dlg('Щиток');
     const nav = within(d).getByRole('navigation', { name: 'Разделы листа сборки' });
     expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(expect.arrayContaining(['Монтажная схема', 'Шины N и PE', 'Подключение групп']));
     expect(within(d).getByText('Состав щитка')).toBeTruthy();

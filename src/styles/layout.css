@@ -12,8 +12,6 @@
   .workspace{height:calc(100vh - var(--bar) - var(--tabs) - env(safe-area-inset-top,0px));height:calc(100dvh - var(--bar) - var(--tabs) - env(safe-area-inset-top,0px));display:grid;gap:var(--s-4);padding-block:var(--s-4) 0;grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}
   .col-list,.main-col,.col-edit,.col-res{position:relative;overflow-y:auto;min-height:0;scrollbar-width:thin;padding-bottom:var(--s-6);grid-auto-rows:max-content}
   .col-res{display:none}
-  #app[data-view="panel"] .col-list,#app[data-view="panel"] .col-edit{display:none}
-  #app[data-view="panel"] .col-res{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(280px,400px);align-items:start;gap:var(--s-4)}
 }
 @media (--desktop){
   .workspace{grid-template-columns:minmax(0,1fr) minmax(360px,420px)}
@@ -22,7 +20,6 @@
   .main-col>.col{overflow:visible;padding-bottom:0}
   .main-col>.col+.col{margin-top:var(--s-3)}
   #app[data-view="groups"] .col-res{display:grid}
-  #app[data-view="panel"] .main-col{grid-column:1/-1}
 }
 @media (--wide-l){
   .workspace{grid-template-columns:minmax(0,1fr) minmax(360px,420px) minmax(280px,340px)}
@@ -31,10 +28,7 @@
   .main-col>.col+.col{margin-top:0}
 }
 @media (--wide-xl){.workspace{grid-template-columns:minmax(0,1fr) 440px 360px}}
-@media (--wide-2xl){
-  .workspace{grid-template-columns:minmax(0,1fr) 480px minmax(400px,.6fr)}
-  #app[data-view="panel"] .col-res{grid-template-columns:minmax(0,1fr) minmax(320px,440px)}
-}
+@media (--wide-2xl){.workspace{grid-template-columns:minmax(0,1fr) 480px minmax(400px,.6fr)}}
 @media (--wide-3xl){
   .workspace{grid-template-columns:minmax(0,1040px) minmax(480px,600px) minmax(0,1fr)}
   #app[data-view="groups"] .col-res{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
@@ -46,7 +40,6 @@
   .col-list,.col-edit,.col-res{display:none}
   #app[data-view="groups"] .col-list{display:grid}
   #app[data-view="edit"] .col-edit{display:grid;padding:var(--s-3) max(var(--s-4),env(safe-area-inset-right,0px)) var(--s-6) max(var(--s-4),env(safe-area-inset-left,0px));animation:screen-in var(--dur-screen) var(--ease-screen)}
-  #app[data-view="panel"] .col-res{display:grid;padding:var(--s-3) var(--s-4)}
   #app[data-view="edit"] .workspace{padding-bottom:calc(var(--s-6) + env(safe-area-inset-bottom,0px));overflow-x:clip}
 }
 @keyframes screen-in{from{transform:translateX(24%);opacity:.4}to{transform:none;opacity:1}}

@@ -49,7 +49,7 @@ test('щиток на широком экране: состав щитка ст�
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
-  const res = page.getByRole('complementary', { name: 'Итоги расчёта' });
+  const res = page.getByRole('dialog', { name: 'Щиток' });
   const rail = await box(res.getByRole('button', { name: /Открыть группу/ }).first());
   const list = await box(res.getByRole('list', { name: 'Состав щитка' }));
   expect(list.x).toBeGreaterThan(rail.x + rail.width);
@@ -62,7 +62,7 @@ test('щиток на 1440 px: состав щитка остаётся под �
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
-  const res = page.getByRole('complementary', { name: 'Итоги расчёта' });
+  const res = page.getByRole('dialog', { name: 'Щиток' });
   const rail = await box(res.getByRole('button', { name: /Открыть группу/ }).first());
   const list = await box(res.getByRole('list', { name: 'Состав щитка' }));
   expect(list.y).toBeGreaterThan(rail.y + rail.height);

@@ -2,7 +2,7 @@ import { plural } from './format';
 
 export interface StageAct {
   label: string;
-  sheet: 'report' | 'work';
+  sheet: 'report' | 'work' | 'panel';
   tab: string;
 }
 
@@ -24,13 +24,13 @@ export const STAGES: readonly Stage[] = [
     name: 'Смета отправлена',
     sub: 'Ждём ответа заказчика',
     next: 'Когда заказчик согласует смету, распечатайте лист сборки и начинайте монтаж',
-    act: { label: 'Лист сборки', sheet: 'report', tab: 'assembly' }
+    act: { label: 'Лист сборки', sheet: 'panel', tab: 'assembly' }
   },
   {
     name: 'Монтаж',
     sub: 'Сборка щитка и прокладка',
     next: 'Пройдите чек-лист и внесите замеры по каждой группе',
-    act: { label: 'Открыть замеры', sheet: 'work', tab: 'meas' }
+    act: { label: 'Открыть замеры', sheet: 'panel', tab: 'meas' }
   },
   {
     name: 'Приёмка',

@@ -109,8 +109,8 @@ test('прибор с поверкой и гарантия из «Моих да�
   await np.getByRole('radio', { name: /Пустой проект/ }).check();
   await np.getByLabel('Название').fill('Квартира Ковалёва');
   await np.getByRole('button', { name: 'Создать проект' }).click();
-  await page.goto('/#work/meas');
-  const work = page.getByRole('dialog', { name: 'Приёмка' });
+  await page.goto('/#panel/meas');
+  const work = page.getByRole('dialog', { name: 'Щиток' });
   await work.getByText(/^Данные протокола/).click();
   await expect(work.getByLabel('Прибор, номер, поверка')).toHaveValue('MI 3125 BT, № 23170412, поверка до 14.03.2099');
   await expect(work.getByLabel('Измерения выполнил')).toHaveValue('Ковалёв А. С.');

@@ -29,6 +29,7 @@ const SHEET_VIEW: Record<string, string> = {
   [APP_SHEET.NETWORK]: 'network',
   [APP_SHEET.ROOMS]: 'rooms',
   [APP_SHEET.WORK]: 'work',
+  [APP_SHEET.PANEL]: 'panel',
   [APP_SHEET.REPORT]: 'report',
   [APP_SHEET.PROJECTS]: 'projects'
 };
@@ -202,7 +203,7 @@ describe('what is new in the tour', () => {
   });
 
   it('marks the sections whose first-visit hint the tour already covers', () => {
-    expect(ALL.filter(s => s.hint).map(s => [s.id, s.hint])).toEqual([['walk', 'walk'], ['report', 'steps'], ['tiers', 'estimate'], ['me', 'library']]);
+    expect(ALL.filter(s => s.hint).map(s => [s.id, s.hint])).toEqual([['walk', 'walk'], ['panel', 'steps'], ['tiers', 'estimate'], ['me', 'library']]);
   });
 
   it('keeps the new steps in the chapters where the features live', () => {

@@ -3,8 +3,7 @@ import type { StageAct } from '../core/stage';
 
 export const APP_VIEW = {
   GROUPS: 'groups',
-  EDITOR: 'edit',
-  PANEL: 'panel'
+  EDITOR: 'edit'
 } as const;
 
 export type AppView = typeof APP_VIEW[keyof typeof APP_VIEW];
@@ -13,6 +12,7 @@ export const APP_SHEET = {
   NETWORK: 'net',
   PROJECTS: 'proj',
   REPORT: 'rep',
+  PANEL: 'panel',
   WORK: 'work',
   LIBRARY: 'lib',
   COMPARE: 'cmp',

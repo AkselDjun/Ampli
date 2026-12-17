@@ -7,8 +7,6 @@ import { Sheet, TabPanel, Tabs } from '../common';
 import { Button } from '../kit';
 import { Empty } from '../fields';
 import { toast, toastOk } from '../toast';
-import { AssemblyView } from '../AssemblyView';
-import { BuildStepsView } from '../BuildSteps';
 import type { PrintMode } from '../WorkSheet';
 import { REPORT_TABS, reportTab } from './tabs';
 import type { ReportTabId } from './tabs';
@@ -65,8 +63,6 @@ export function ReportSheet({
     if (id === 'groups') return <GroupsTab a={a} empty={empty} />;
     if (empty && reportTab(id).empty) return null;
     if (id === 'scheme') return <SchemeTab p={p} a={a} />;
-    if (id === 'assembly') return <AssemblyView a={a} />;
-    if (id === 'steps') return <BuildStepsView a={a} />;
     if (id === 'estimate') return <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} onPrint={onPrint} />;
     return <NotesTab p={p} />;
   };

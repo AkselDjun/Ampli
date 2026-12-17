@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Отчёт и спецификация' });
-const panel = (page: Page) => sheet(page).getByRole('tabpanel', { name: 'Шаги сборки' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Щиток' });
+const panel = (page: Page) => sheet(page).getByRole('tabpanel', { name: 'Сборка' });
 const stage = (page: Page) => panel(page).getByRole('region', { name: /Схема шага/ });
 const counter = (page: Page) => panel(page).getByText(/^Шаг \d+ из \d+$/);
 const title = (page: Page) => panel(page).getByRole('heading', { level: 3 });
@@ -32,7 +32,7 @@ const swipe = async (el: Locator, dx: number) => {
 };
 
 test('шаги сборки идут от корпуса к кабелям групп и листаются кнопками, стрелками и пальцем', async ({ page }) => {
-  await page.goto('/#report/steps');
+  await page.goto('/#panel/steps');
   await expect(counter(page)).toHaveText(/^Шаг 1 из \d+$/);
   await expect(title(page)).toHaveText('Корпус и DIN-рейки');
   await expect(sheet(page).getByRole('button', { name: 'Назад' })).toBeDisabled();
@@ -56,7 +56,7 @@ test('шаги сборки идут от корпуса к кабелям гр�
 });
 
 test('шаг группы называет сечение, автомат и шины N и PE и подсвечивает новое', async ({ page }) => {
-  await page.goto('/#report/steps');
+  await page.goto('/#panel/steps');
   const jump = panel(page).getByLabel('Перейти к шагу');
   const option = jump.getByRole('option', { name: /^\d+\. Г1 · / });
   await jump.selectOption(await option.getAttribute('value') ?? '');
@@ -73,7 +73,7 @@ test('шаг группы называет сечение, автомат и ш�
 });
 
 test('шаги печатаются по листу на шаг', async ({ page }) => {
-  await page.goto('/#report/steps');
+  await page.goto('/#panel/steps');
   const n = await total(page);
   await sheet(page).getByRole('button', { name: 'Печать шагов' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
@@ -85,9 +85,9 @@ test('шаги печатаются по листу на шаг', async ({ page 
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`вкладка «Шаги сборки» доступна, тема ${scheme}`, async ({ page }) => {
+  test(`сборка по шагам доступна, тема ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/#report/steps');
+    await page.goto('/#panel/steps');
     await expect(counter(page)).toBeVisible();
     await sheet(page).getByRole('button', { name: 'Следующий шаг' }).click();
     const res = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();

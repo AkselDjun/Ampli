@@ -44,11 +44,11 @@ describe('Sheet props', () => {
 describe('MeasBoard', () => {
   it('opens from the header and updates verdicts while typing', () => {
     render(<App />);
-    expect(isOpen('Приёмка')).toBe(false);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Приёмка/ }));
-    fireEvent.click(within(dlg('Приёмка')).getByRole('tab', { name: /^Замеры/, hidden: true }));
-    expect(isOpen('Приёмка')).toBe(true);
-    const d = dlg('Приёмка');
+    expect(isOpen('Щиток')).toBe(false);
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Щиток/ }));
+    fireEvent.click(within(dlg('Щиток')).getByRole('tab', { name: /^Замеры/, hidden: true }));
+    expect(isOpen('Щиток')).toBe(true);
+    const d = dlg('Щиток');
     expect(within(d).getByRole('tab', { name: /^Замеры/, hidden: true })).toHaveAttribute('aria-selected', 'true');
     expect(d.querySelectorAll('button.pmb-dev').length).toBeGreaterThan(3);
     const first = d.querySelector('.pm') as HTMLElement;
@@ -68,7 +68,7 @@ describe('MeasBoard', () => {
     expect(first.querySelector('.pill')?.textContent).toBe('Не соответствует');
     expect(stored().list[0].lines[0].meas.ins).toBe('0.1');
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(isOpen('Приёмка')).toBe(false);
+    expect(isOpen('Щиток')).toBe(false);
   });
   it('shows the empty state and skips unmatched rows', () => {
     const a = calcAll([], defaultCfg());
@@ -416,11 +416,11 @@ describe('Owner passport', () => {
 });
 
 describe('RCD trip time measurement', () => {
-  it('is entered in panel mode and shows in the acceptance list', () => {
+  it('is entered on the board and shows in the measurement list', () => {
     render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Приёмка/ }));
-    fireEvent.click(within(dlg('Приёмка')).getByRole('tab', { name: /^Замеры/, hidden: true }));
-    const d = dlg('Приёмка');
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Щиток/ }));
+    fireEvent.click(within(dlg('Щиток')).getByRole('tab', { name: /^Замеры/, hidden: true }));
+    const d = dlg('Щиток');
     const first = d.querySelector('.pm') as HTMLElement;
     change(byLabel(d, '01: Отключение УЗО, мс'), '28');
     expect(first.querySelector('.pill')?.textContent).toBe('Соответствует');
@@ -429,8 +429,8 @@ describe('RCD trip time measurement', () => {
     expect(first.querySelector('.pill')?.textContent).toBe('Не соответствует');
     expect(stored().list[0].lines[0].meas.rcd).toBe('700');
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(screen.getAllByRole('button', { name: /Приёмка/ })[0]);
-    const w = dlg('Приёмка');
+    fireEvent.click(screen.getAllByRole('button', { name: /Щиток/ })[0]);
+    const w = dlg('Щиток');
     fireEvent.click(within(w).getByRole('tab', { name: /^Замеры/, hidden: true }));
     const row = w.querySelector('.ms-r') as HTMLElement;
     expect(row.querySelector('small')?.textContent).toBe('УЗО 700 / 300 мс');

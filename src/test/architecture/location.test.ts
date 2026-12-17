@@ -41,7 +41,7 @@ describe('one place for the page address', () => {
     expect(add.mock.calls.filter(c => c[0] === 'hashchange')).toHaveLength(1);
     setHash('#work/meas');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
-    expect(a).toHaveBeenCalledWith({ sheet: APP_SHEET.WORK, tab: 'meas' });
+    expect(a).toHaveBeenCalledWith({ sheet: APP_SHEET.PANEL, tab: 'meas' });
     expect(b).toHaveBeenCalledTimes(1);
     offA();
     expect(remove.mock.calls.filter(c => c[0] === 'hashchange')).toHaveLength(0);

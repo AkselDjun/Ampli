@@ -7,7 +7,7 @@ import { PrintDoc } from '../../ui/PrintDoc';
 import { PassportBody } from '../../ui/Passport';
 import { MeasBoard } from '../../ui/MeasBoard';
 import { allocState } from '../../ui/Totals';
-import { WorkSheet } from '../../ui/WorkSheet';
+import { PanelSheet } from '../../ui/PanelSheet';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
@@ -320,7 +320,7 @@ describe('compact estimate and measurements', () => {
     const ls = lines();
     ls[0].meas = { zs: '0.2', ins: '50', leak: '1' };
     const p = { ...proj(ls), proto: { date: '', by: 'Иванов', device: '' } };
-    render(<WorkSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} onPrint={vi.fn()} />);
+    render(<PanelSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} onPrint={vi.fn()} sel={null} hot={null} onHot={vi.fn()} onPick={vi.fn()} onOpenGroup={vi.fn()} onMove={vi.fn()} onZone={vi.fn()} onNet={vi.fn()} onBalance={vi.fn()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Замеры 1/3' }));
     const rowsEl = document.querySelectorAll('.ms-r');
     expect(rowsEl.length).toBe(3);

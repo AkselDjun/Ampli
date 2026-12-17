@@ -15,9 +15,10 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, Summary, PanelSel, SumBox, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
+import type { MeasFocus } from './PanelSheet';
 import { TIER_TITLE } from '../core/deal';
 import type { Project } from '../core/types';
 import { Hold, useStable } from './hold';
@@ -146,6 +147,13 @@ export function App() {
   const closeSheet = useCallback(() => setSheet(null), [setSheet]);
   const onRepTab = useCallback((t: string) => setTab(APP_SHEET.REPORT, t), [setTab]);
   const onWorkTab = useCallback((t: string) => setTab(APP_SHEET.WORK, t), [setTab]);
+  const onPanelTab = useCallback((t: string) => setTab(APP_SHEET.PANEL, t), [setTab]);
+  const [measFocus, setMeasFocus] = useState<MeasFocus | undefined>(undefined);
+  const openMeas = useStable((f?: MeasFocus['id']) => {
+    if (f) setMeasFocus(m => ({ id: f, n: (m?.n ?? 0) + 1 }));
+    openSheet(APP_SHEET.PANEL, 'meas');
+  });
+  const openPanel = useStable(() => setSheet(APP_SHEET.PANEL));
   const goEdit = () => {
     if (mediaMatches(BP.desktop)) return;
     scrollPos.current = window.scrollY;
@@ -164,6 +172,8 @@ export function App() {
     toast('Добавлена группа: ' + (t === 'general' ? GEN_NAME : TYPES[t].label) + (room ? ' · ' + room : ''));
   });
   const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
+  const selectLine = useStable((id: string) => dispatch({ t: 'select', id }));
+  const openGroup = useStable((id: string) => { setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
   const onHotkey = useStable((e: KeyboardEvent) => {
     const el = e.target;
     if (el instanceof HTMLElement && (el.isContentEditable || el.closest('input, textarea, select, [role="menu"]'))) return;
@@ -224,7 +234,7 @@ export function App() {
     stageSeen.current = { id: p.id, n };
     if (seen.id === p.id && seen.n === WORK_STAGE && n === ACCEPT_STAGE) toastOk('Первый замер внесён: этап «' + STAGES[n].name + '», окончание работ в актах ' + ruDate(actsOf(p.acts).end));
   }, [p]);
-  const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'report' ? APP_SHEET.REPORT : APP_SHEET.WORK, x.tab));
+  const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'report' ? APP_SHEET.REPORT : x.sheet === 'panel' ? APP_SHEET.PANEL : APP_SHEET.WORK, x.tab));
   const fixLine = useStable((id: string, act: FixAct) => {
     if (act.k === 'wet') {
       dispatch({ t: 'lineWet', id, wet: true });
@@ -381,10 +391,10 @@ export function App() {
           nav={nav}
           calc={da}
           view={view}
-          page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.REPORT || sheet === APP_SHEET.PROJECTS ? sheet : null}
+          page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.REPORT || sheet === APP_SHEET.PROJECTS || sheet === APP_SHEET.PANEL ? sheet : null}
           open={checkOpen}
           onGroups={() => { setSheet(null); tab(APP_VIEW.GROUPS); }}
-          onPanel={() => { setSheet(null); tab(APP_VIEW.PANEL); }}
+          onPanel={openPanel}
           onWork={() => setSheet(APP_SHEET.WORK)}
           onReport={() => setSheet(APP_SHEET.REPORT)}
         />
@@ -402,7 +412,7 @@ export function App() {
             onDelete={deleteLine}
             onFix={fixLine}
             onRenumber={renumber}
-            onPanel={() => tab(APP_VIEW.PANEL)}
+            onPanel={openPanel}
             onStage={onStage}
             onStageAct={onStageAct}
             onOpenProj={openProj}
@@ -439,18 +449,9 @@ export function App() {
             </Suspense>
             ) : <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы" />}
             <aside className="col col-res" aria-label="Итоги расчёта">
-              {view === APP_VIEW.PANEL ? (
-                <Suspense fallback={<SideSkeleton panel />}>
-                  <PanelPane key={pk} a={da} sel={state.sel} hot={hot} onHot={setHot} onPick={pick} onMove={moveLine} onZone={moveZone} />
-                  <div className="pp-side">
-                    <PanelSel key={pk} a={da} sel={state.sel} onOpen={id => { dispatch({ t: 'select', id }); tab(APP_VIEW.GROUPS); }} />
-                    <SumBox key={'sb-panel-' + pk} a={da} onNet={openNet} />
-                    <Summary key={'s-panel-' + pk} a={da} solo onBalance={balance} />
-                  </div>
-                </Suspense>
-              ) : wide && (
+              {wide && (
                 <Suspense fallback={<SideSkeleton />}>
-                  <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onMore={() => tab(APP_VIEW.PANEL)} />
+                  <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onMore={openPanel} />
                   <TodoBox key={'td-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />
                   <Summary key={'s-side-' + pk} a={da} onBalance={balance} />
                 </Suspense>
@@ -472,12 +473,13 @@ export function App() {
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.REPORT}><ReportSheet key={pk} open={sheet === APP_SHEET.REPORT} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} tab={tabOf(APP_SHEET.REPORT)} onTab={onRepTab} /></Hold>
+        <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={pal} eager><Palette open={pal} onClose={closePalette} cmds={cmds} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />
         <HoverTips />
-        <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} /></Hold>
+        <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>
         {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}

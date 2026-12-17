@@ -9,7 +9,7 @@ const done = async (page: Page) => {
   });
 };
 const hash = (page: Page) => page.evaluate(() => window.location.hash);
-const title = (page: Page) => page.locator('.sheet:not([hidden]) h2');
+const title = (page: Page) => page.locator('.sheet:not([hidden]) .sheet-head h2');
 
 test('opens a section from its link, follows its tabs and closes with the back button', async ({ page }) => {
   await done(page);
@@ -60,13 +60,26 @@ test.describe('landscape phone 740 × 360', () => {
 
 test('switches from one open section to another when the address changes in the same tab', async ({ page }) => {
   await done(page);
-  await page.goto('/#work/meas');
+  await page.goto('/#work/check');
   await expect(title(page)).toHaveText('Приёмка');
   await page.evaluate(() => { window.location.hash = '#report/scheme'; });
   await expect(title(page)).toHaveText('Отчёт и спецификация');
   await expect(page.getByRole('tab', { name: 'Схема' })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => hash(page)).toBe('#report/scheme');
-  await page.evaluate(() => { window.location.hash = '#report/assembly'; });
+  await page.evaluate(() => { window.location.hash = '#panel/assembly'; });
+  await expect(title(page)).toHaveText('Щиток');
   await expect(page.getByRole('tab', { name: 'Сборка' })).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => hash(page)).toBe('#report/assembly');
+  await expect.poll(() => hash(page)).toBe('#panel/assembly');
+});
+
+test('old links to the assembly and measurements open the board section', async ({ page }) => {
+  await done(page);
+  await page.goto('/#report/steps');
+  await expect(title(page)).toHaveText('Щиток');
+  await expect(page.getByRole('radio', { name: 'По шагам' })).toBeChecked();
+  await expect.poll(() => hash(page)).toBe('#panel/steps');
+  await page.goto('/#work/meas');
+  await expect(title(page)).toHaveText('Щиток');
+  await expect(page.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => hash(page)).toBe('#panel/meas');
 });

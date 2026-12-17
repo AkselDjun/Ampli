@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, isOpen, openCompare, openMeas, wide } from './util';
+import { dlg, isOpen, openCompare, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -46,19 +46,21 @@ describe('back arrow between sheets', () => {
     expect(dlg('Параметры сети').querySelector('.sheet-back')).toBeNull();
   });
 
-  it('keeps measurements inside the acceptance sheet without a second window', () => {
+  it('keeps measurements inside the board section without a second window', () => {
     render(<App />);
-    fireEvent.click(nav().getByRole('button', { name: /Приёмка/ }));
-    fireEvent.click(screen.getByRole('tab', { name: /^Замеры/ }));
-    expect(dlg('Приёмка').querySelector('.pmb-box')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Ввести на щитке' })).toBeNull();
-    fireEvent.click(within(dlg('Приёмка')).getByRole('button', { name: 'Закрыть' }));
-    expect(isOpen('Приёмка')).toBe(false);
     fireEvent.click(nav().getByRole('button', { name: /Щиток/ }));
-    openMeas();
-    expect(isOpen('Приёмка')).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: /^Замеры/ }));
+    expect(dlg('Щиток').querySelector('.pmb-box')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ввести на щитке' })).toBeNull();
+    fireEvent.click(within(dlg('Щиток')).getByRole('button', { name: 'Закрыть' }));
+    expect(isOpen('Щиток')).toBe(false);
+    fireEvent.click(nav().getByRole('button', { name: /Приёмка/ }));
+    expect(within(dlg('Приёмка')).queryByRole('tab', { name: /^Замеры/ })).toBeNull();
+    fireEvent.click(within(dlg('Приёмка')).getByRole('button', { name: /Ввести замеры|К замерам/ }));
+    expect(isOpen('Щиток')).toBe(true);
+    expect(isOpen('Приёмка')).toBe(false);
     expect(screen.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true');
-    expect(dlg('Приёмка').querySelector('.sheet-back')).toBeNull();
+    expect(dlg('Щиток').querySelector('.sheet-back')).toBeNull();
   });
 
   it('opens compare from totals and chains projects to my data', async () => {
