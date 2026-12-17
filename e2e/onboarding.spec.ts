@@ -186,7 +186,7 @@ test('explains a new section once when it is opened for the first time', async (
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '5');
+    localStorage.setItem('ampli-onboarding-fresh', '6');
     localStorage.setItem('ampli-chapter-hint-build', 'shown');
   });
   await page.goto('/#work/walk');
@@ -198,10 +198,10 @@ test('explains a new section once when it is opened for the first time', async (
   await sheet.getByRole('radio', { name: /^Чек-лист/ }).check();
   await expect(hint).toHaveCount(0);
   await sheet.getByRole('radio', { name: /^Обход/ }).check();
-  await expect(sheet.locator('#wk-tp-check .wk-grid')).toBeVisible();
+  await expect(sheet.locator('#wk-tp-check .ks-page')).toBeVisible();
   await expect(hint).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Приёмка' }).locator('#wk-tp-check .wk-grid')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Приёмка' }).locator('#wk-tp-check .ks-page')).toBeVisible();
   await expect(page.locator('.sheet-hint')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect(errs).toEqual([]);

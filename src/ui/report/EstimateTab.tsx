@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
-import { fmt } from '../../core/format';
+import { fmt, plural } from '../../core/format';
 import { fieldErr } from '../../core/limits';
 import { buildSpec, estimate, haveList } from '../../core/spec';
 import { dropSet } from '../../core/deal';
@@ -15,8 +15,8 @@ import { useLib } from '../../store/LibContext';
 import { download } from '../download';
 import { IconDownload } from '../Icons';
 import { Err, Tip, errAttrs } from '../common';
-import { Button, ButtonGroup, DataTable, Meter, MoneyInput, Pill, SumCard } from '../kit';
-import { LaborTable, OptMark, Totals, totals } from '../Labor';
+import { Button, ButtonGroup, DataTable, Kpi, KpiStrip, Meter, MoneyInput, Pill, SumCard } from '../kit';
+import { LaborTable, OptMark, totals } from '../Labor';
 import '../../styles/client.css';
 import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
@@ -53,20 +53,25 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
     toastOk(kind === 'xlsx' ? 'Файл Excel сохранён' : 'Файл CSV сохранён');
   };
   return (
+    <div className="ks-page">
+      {est.rows.length > 0 && (
+        <KpiStrip label="Итог сметы" className="est-ks">
+          <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? 'по спецификации' : 'цены не заданы')} />
+          <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
+          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit="BYN" sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? 'материалы и работы' : 'цены не заданы')} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
+          <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
+            <>
+              <ButtonGroup label="Скачать смету">
+                <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
+                <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
+              </ButtonGroup>
+              <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
+            </>
+          )} />
+        </KpiStrip>
+      )}
     <RepLayout side={(
       <>
-        <SumCard title="Итог сметы" className={'est-sum' + (split ? ' est-split' : '')} pill={n > 0 && <Pill tone={all && !(book.on && refM) ? 'ok' : 'none'}>{book.on && refM > 0 ? 'Ориентировочно: ' + refM + ' поз.' : (all ? 'Все цены заданы' : 'Цены: ' + priced + ' из ' + n)}</Pill>}>
-          {priced > 0 && <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} />}
-          {split && <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} />}
-          <Totals {...sum} />
-          <div className="copy-row">
-            <ButtonGroup label="Скачать смету">
-              <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
-              <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
-            </ButtonGroup>
-            <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
-          </div>
-        </SumCard>
         {deal && (
           <SumCard title="Согласовано клиентом" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
             <p className="deal-sum">{fmt(deal.total, 2)} BYN · {dfmt(deal.at)}</p>
@@ -133,5 +138,6 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
       </div>
       <ChangesCard p={p} a={a} dispatch={dispatch} book={book} onPrint={onPrint} />
     </RepLayout>
+    </div>
   );
 }

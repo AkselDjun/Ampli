@@ -11,7 +11,7 @@ import { oldStarted } from '../core/oldwire';
 import { tracedCount, wallPhotos } from '../core/traces';
 import { IconPrint } from './Icons';
 import { usePack } from './pack';
-import { Button, Field, IconButton, Meter, Pill, SumCard } from './kit';
+import { Button, Field, IconButton, Kpi, KpiStrip, Meter } from './kit';
 import { SecTitle } from './fields';
 import { useLib } from '../store/LibContext';
 import { docsGaps } from '../core/ready';
@@ -29,6 +29,8 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk';
+
+const SHORT: Record<string, string> = { panel: 'Щиток', circuits: 'Изоляция', rcd: 'УЗО', handover: 'Сдача' };
 
 export function WorkSheet({
   open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta, onMeas
@@ -147,26 +149,13 @@ export function WorkSheet({
       {checkTab === 'walk' ? (
         <WalkTab p={p} dispatch={dispatch} onPrint={m => onPrint(m)} />
       ) : (
-      <div className="wk-grid">
-      <SumCard tag="aside" title="Готовность к сдаче" pill={<Pill tone={allDone ? 'ok' : 'none'}>{allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)}</Pill>}>
-        <p className="wk-big"><b>{pr.done}</b> из {pr.total}</p>
-        <Meter done={pr.done} total={pr.total} tone={allDone ? 'ok' : undefined} label={'Выполнено ' + pr.done + ' из ' + pr.total} />
-        <p className="wk-next">{next ? <>Дальше: <b>{next.title}</b></> : 'Можно печатать акт сдачи-приёмки.'}</p>
-        <ul className="wk-secs" aria-label="Разделы чек-листа">
-          {groups.map(g => (
-            <li key={g.id} className={g.done === g.items.length ? 'on' : undefined}>
-              <span>{g.title}</span>
-              <b>{g.done}/{g.items.length}</b>
-            </li>
-          ))}
-        </ul>
-        {rows.length > 0 && (
-          <div className="wk-meas">
-            <span>Замеры групп <b>{done}/{rows.length}</b>{failed ? <>, <em>не соответствуют: {failed}</em></> : null}</span>
-            <Button size="sm" variant="tonal" onClick={() => onMeas?.()}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
-          </div>
-        )}
-      </SumCard>
+      <div className="ks-page">
+      <KpiStrip label="Итог чек-листа">
+        <Kpi label="Готовность к сдаче" value={pr.done} unit={'из ' + pr.total} tone={allDone ? 'ok' : undefined} sub={allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)} meter={<Meter done={pr.done} total={pr.total} tone={allDone ? 'ok' : undefined} label={'Выполнено ' + pr.done + ' из ' + pr.total} />} />
+        <Kpi label="Дальше" text value={next ? next.title : 'Можно печатать акт сдачи-приёмки'} sub={next ? 'первый неотмеченный пункт' : 'все пункты отмечены'} className="wk-next" />
+        <Kpi label="Замеры групп" value={done} unit={'из ' + rows.length} tone={failed ? 'bad' : undefined} sub={failed ? <em>не соответствуют: {failed}</em> : (rows.length ? (done === rows.length ? 'все группы измерены' : 'вносятся на щитке') : 'нет групп с приборами')} action={rows.length > 0 && <Button size="sm" variant="tonal" onClick={() => onMeas?.()}>{done ? 'К замерам' : 'Ввести замеры'}</Button>} />
+        <Kpi label="Разделы" value={groups.filter(g => g.done === g.items.length).length} unit={'из ' + groups.length + ' закрыто'} sub={<span className="wk-secs">{groups.map((g, i) => <span key={g.id} className={g.done === g.items.length ? 'on' : undefined}>{i ? ' · ' : ''}{SHORT[g.id] ?? g.title} <b>{g.done}/{g.items.length}</b></span>)}</span>} />
+      </KpiStrip>
       <div className="wk-ck">
         {groups.map(g => (
           <section key={g.id} className="box wk-sec" aria-labelledby={'wk-g-' + g.id}>

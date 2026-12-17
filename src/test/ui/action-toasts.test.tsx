@@ -28,7 +28,7 @@ describe('feedback for actions without a visible result', () => {
     expect(tips.length).toBe(d.querySelectorAll('.ck input').length);
     expect(tips[0].textContent).toContain('Подписаны автоматы');
     fireEvent.click(d.querySelectorAll<HTMLInputElement>('.ck input')[0]);
-    expect(d.querySelector('.wk-prog .meter')?.getAttribute('aria-label')).toBe('Выполнено 1 из ' + tips.length);
+    expect(d.querySelector('.ks .meter')?.getAttribute('aria-label')).toBe('Выполнено 1 из ' + tips.length);
   });
 
   it('confirms deleting a saved template', () => {

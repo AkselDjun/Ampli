@@ -63,7 +63,7 @@ describe('calculation, scheme and estimate sections', () => {
     render(<App />);
     expect(nav().getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Инструменты']);
     fireEvent.click(nav().getByRole('button', { name: /Смета/ }));
-    expect(within(dlg('Смета')).getByText('Итог сметы')).toBeTruthy();
+    expect(within(dlg('Смета')).getByRole('region', { name: 'Итог сметы' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: /Отчёт/ })).toBeNull();
   });
 

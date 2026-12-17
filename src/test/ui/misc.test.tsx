@@ -24,7 +24,7 @@ describe('WorkSheet', () => {
     fireEvent.click(boxes[0]);
     fireEvent.click(boxes[1]);
     expect(stored().list[0].checks).toBeTruthy();
-    expect(d.querySelector('.wk-prog .meter')?.getAttribute('aria-label')).toContain('2 из');
+    expect(d.querySelector('.ks .meter')?.getAttribute('aria-label')).toContain('2 из');
     expect(d.querySelectorAll('.wk-sec').length).toBe(4);
     expect(d.querySelector('.wk-next')?.textContent).toContain('Распределение по фазам');
     fireEvent.click(boxes[1]);

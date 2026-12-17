@@ -43,7 +43,7 @@ describe('Labour estimate in the report', () => {
     render(<App />);
     const d = openEstimate();
     expect(d.textContent).toContain('Работы');
-    expect(d.querySelector('.tot-all dd')?.textContent).toBe('цены не заданы');
+    expect(d.querySelector('.est-ks .ks-c:nth-child(3) .ks-s')?.textContent).toBe('цены не заданы');
     const qty = byLabel(d, 'Количество: Установка выключателя');
     expect(qty.placeholder).toBe('0');
     change(qty, '5');
@@ -53,7 +53,7 @@ describe('Labour estimate in the report', () => {
     const row = byLabel(d, 'Цена: Установка выключателя').closest('tr') as HTMLElement;
     expect(row.querySelector('td.lb-sum')?.textContent).toBe('50,00');
     change(byLabel(d, 'Цена: Шина N (нулевая)'), '7');
-    expect(d.querySelector('.tot-all dd')?.textContent).toBe('78,00 BYN');
+    expect(d.querySelector('.est-ks .ks-c:nth-child(3) .ks-v')?.textContent).toBe('78,00BYN');
     change(qty, '');
     expect(stored().list[0].work).toEqual({});
   });

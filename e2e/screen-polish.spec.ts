@@ -40,7 +40,7 @@ test.describe('phone 320 × 640', () => {
   test('does not cover the estimate with sticky totals on a short phone', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout');
     await open(page, '#estimate');
-    const tot = page.locator('[data-tour-view="estimate"] .tot');
+    const tot = page.locator('[data-tour-view="estimate"] .est-ks');
     await expect(tot).toBeVisible();
     expect(await tot.evaluate(el => getComputedStyle(el).position)).toBe('static');
   });
@@ -61,16 +61,18 @@ test.describe('landscape phone 740 × 360', () => {
 test.describe('wide desktop 1920 × 1080', () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
 
-  test('shows the whole project name and keeps the estimate total beside the content', async ({ page, isMobile }) => {
+  test('shows the whole project name and puts the estimate total above the content', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop layout');
     await open(page, '#estimate');
     const name = page.locator('.pj-name');
     expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     const view = page.locator('[data-tour-view="estimate"]');
     const body = (await view.locator('.rep-main').boundingBox())!;
-    const tot = view.locator('.est-sum .tot');
+    const tot = view.locator('.est-ks');
     await expect(tot).toBeInViewport();
-    expect((await tot.boundingBox())!.x).toBeGreaterThan(body.x + body.width);
-    await expect(view.locator('.tot-none')).toHaveCSS('font-family', /Ampli Sans/);
+    const box = (await tot.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(body.y);
+    expect(box.width).toBeGreaterThan(body.width);
+    await expect(tot.locator('.ks-k').first()).toHaveCSS('font-family', /Ampli Sans/);
   });
 });
