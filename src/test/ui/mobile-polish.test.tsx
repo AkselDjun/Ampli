@@ -179,14 +179,15 @@ describe('first-visit hints of new sections', () => {
     markChapterHint(TOUR_CHAPTER.BUILD);
     const { unmount } = render(<App />);
     open(/Приёмка/);
-    fireEvent.click(await screen.findByRole('tab', { name: /^Обход/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /^Обход/ }));
     await waitFor(() => expect(hint()).not.toBeNull());
     expect(hint()?.textContent).toBe(SECTION_HINTS.walk);
     expect(within(hint() as HTMLElement).getAllByRole('button')).toHaveLength(1);
     expect(sectionHintPending('walk')).toBe(false);
     fireEvent.click(screen.getByRole('tab', { name: 'Документы' }));
     await waitFor(() => expect(hint()).toBeNull());
-    fireEvent.click(screen.getByRole('tab', { name: /^Обход/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Проверки' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Обход/ }));
     await new Promise(r => setTimeout(r, 10));
     expect(hint()).toBeNull();
     unmount();

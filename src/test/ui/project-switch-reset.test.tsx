@@ -67,7 +67,7 @@ describe('смена проекта сбрасывает состояние ин
     switchTo('Второй объект');
 
     openSection(/^Приёмка/);
-    expect(await screen.findByRole('tab', { name: /^Чек-лист/, selected: true })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Проверки', selected: true })).toBeInTheDocument();
   });
 
   it('из шапки смена проекта закрывает открытый раздел', async () => {

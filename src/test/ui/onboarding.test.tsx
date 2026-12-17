@@ -74,7 +74,7 @@ describe('first-run onboarding in the app', () => {
       expect(tour().querySelector('[aria-live="polite"]')).toHaveTextContent('Шаг ' + (i + 1) + ' из ' + TOTAL + ': ' + s.title);
       if (s.scene === TOUR_SCENE.EDITOR) expect(screen.getByLabelText('Редактор группы')).toBeInTheDocument();
       else if (s.scene !== TOUR_SCENE.HOME) await waitFor(() => expect(document.querySelector(`[data-tour-view="${VIEW[s.scene] ?? s.scene}"]`)).toBeVisible());
-      if (s.scene === TOUR_SCENE.WALK) await waitFor(() => expect(screen.getByRole('tab', { name: /^Обход/ })).toHaveAttribute('aria-selected', 'true'));
+      if (s.scene === TOUR_SCENE.WALK) await waitFor(() => expect(screen.getByRole('radio', { name: /^Обход/ })).toBeChecked());
       if (s.scene === TOUR_SCENE.PANEL) await waitFor(() => expect(screen.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true'));
       if (s.scene === TOUR_SCENE.REPORT) await waitFor(() => expect(screen.getByRole('tab', { name: 'Схема А3' })).toHaveAttribute('aria-selected', 'true'));
       if (s.tip) expect(tour()).toHaveTextContent(s.tip);

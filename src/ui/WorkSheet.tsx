@@ -4,7 +4,7 @@ import { plural } from '../core/format';
 import { checkGroups, nextCheck, progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
 import type { Action } from '../store/reducer';
-import { Sheet, TabPanel, Tabs } from './common';
+import { Seg, Sheet, TabPanel, Tabs } from './common';
 import { ShareBlock } from './ShareBlock';
 import { actsOf, actsSummary } from '../core/acts';
 import { oldStarted } from '../core/oldwire';
@@ -49,6 +49,8 @@ export function WorkSheet({
   const [actsOpen, setActsOpen] = useState(false);
   const [ownTab, setOwnTab] = useState(tabIn ?? 'check');
   const tab = tabIn ?? ownTab;
+  const bar = tab === 'walk' ? 'check' : tab;
+  const checkTab = tab === 'walk' ? 'walk' : 'check';
   const setTab = (t: string) => {
     setOwnTab(t);
     onTab?.(t);
@@ -137,11 +139,14 @@ export function WorkSheet({
           ? <Button variant="primary" disabled={!chosen.length || empty} onClick={() => onPrint(chosen)}>Печать комплекта{chosen.length ? ' · ' + chosen.length : ''}</Button>
           : <Button variant="primary" onClick={() => setTab('docs')}>К документам</Button>}
       </>
-    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'walk', label: walk.done ? 'Обход ' + walk.done + '/' + walk.total : 'Обход' }, { id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'docs', label: 'Документы' }, { id: 'scheme', label: 'Схема А3' }, { id: 'calc', label: 'Расчёт', ...(bad ? { dot: 'есть нарушения' } : {}) }]} />} tip="«Обход» и «Чек-лист» ведут объект до сдачи, «Документы» печатают комплект, «Схема А3» и «Расчёт» показывают лист по ГОСТ, таблицу групп и основания расчёта. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол.">
-      <TabPanel scope="wk" id="walk" cur={tab} lazy>
+    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={bar} onChange={setTab} items={[{ id: 'check', label: 'Проверки' }, { id: 'docs', label: 'Документы' }, { id: 'scheme', label: 'Схема А3' }, { id: 'calc', label: 'Расчёт', ...(bad ? { dot: 'есть нарушения' } : {}) }]} />} tip="«Проверки» ведут объект до сдачи: черновой обход до штукатурки и чек-лист приёмки, «Документы» печатают комплект, «Схема А3» и «Расчёт» показывают лист по ГОСТ, таблицу групп и основания расчёта. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол.">
+      <TabPanel scope="wk" id="check" cur={bar}>
+      <div className="wk-mode">
+        <Seg name="wk-mode" label="Вид проверки" value={checkTab} items={[['walk', walk.total ? 'Обход ' + walk.done + '/' + walk.total : 'Обход'], ['check', 'Чек-лист ' + pr.done + '/' + pr.total]]} onChange={setTab} />
+      </div>
+      {checkTab === 'walk' ? (
         <WalkTab p={p} dispatch={dispatch} onPrint={m => onPrint(m)} />
-      </TabPanel>
-      <TabPanel scope="wk" id="check" cur={tab}>
+      ) : (
       <div className="wk-grid">
       <SumCard tag="aside" title="Готовность к сдаче" pill={<Pill tone={allDone ? 'ok' : 'none'}>{allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)}</Pill>}>
         <p className="wk-big"><b>{pr.done}</b> из {pr.total}</p>
@@ -188,8 +193,9 @@ export function WorkSheet({
         <p className="wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
       </div>
       </div>
+      )}
       </TabPanel>
-      <TabPanel scope="wk" id="docs" cur={tab}>
+      <TabPanel scope="wk" id="docs" cur={bar}>
       {!empty && <KitCheck gaps={gaps} onGo={goGap} />}
       <SecTitle tipLabel="Как напечатать комплект" tip="Отметьте документы и напечатайте их одним файлом. Значок принтера печатает один документ.">Комплект для сдачи</SecTitle>
       <ul className="pack" aria-label="Документы комплекта">
@@ -218,10 +224,10 @@ export function WorkSheet({
       <SecTitle tipLabel="Что в паспорте" tip="Что на каком автомате, сколько можно включать и что делать, если выбило. Отправьте ссылкой или распечатайте с QR-кодом для дверцы щитка.">Паспорт для владельца</SecTitle>
       <ShareBlock p={p} owner />
       </TabPanel>
-      <TabPanel scope="wk" id="scheme" cur={tab} lazy>
+      <TabPanel scope="wk" id="scheme" cur={bar} lazy>
         {noCalc ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.</Empty> : <SchemeTab p={p} a={a} />}
       </TabPanel>
-      <TabPanel scope="wk" id="calc" cur={tab} lazy>
+      <TabPanel scope="wk" id="calc" cur={bar} lazy>
         {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label="Текст отчёта" />}
         {noCalc && <Empty className="rep-empty">В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица групп и основания расчёта.</Empty>}
         <GroupsTab a={a} empty={noCalc} />

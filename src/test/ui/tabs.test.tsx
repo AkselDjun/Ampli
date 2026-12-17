@@ -58,7 +58,7 @@ describe('sheets use tabs and one panel at a time', () => {
   };
   const cases: [string, string, string[]][] = [
     ['Щиток', 'Щиток', ['Состав', 'Сборка', 'Замеры 0/14']],
-    ['Приёмка', 'Приёмка', ['Обход', 'Чек-лист 0/10', 'Документы', 'Схема А3', 'Расчёт']]
+    ['Приёмка', 'Приёмка', ['Проверки', 'Документы', 'Схема А3', 'Расчёт']]
   ];
   cases.forEach(([opener, title, labels]) => {
     it(title + ' has tabs and shows only one panel', () => {
@@ -92,6 +92,19 @@ describe('sheets use tabs and one panel at a time', () => {
     expect(w.querySelector('#wk-tp-calc .assum')).toBeTruthy();
     fireEvent.click(within(w).getByRole('tab', { name: 'Схема А3' }));
     expect(w.querySelector('#wk-tp-scheme svg')).toBeTruthy();
+  });
+  it('acceptance checks hold the walk-through and the checklist behind one switch', () => {
+    seed();
+    render(<App />);
+    click(nav(), /Приёмка/);
+    const d = dlg('Приёмка');
+    expect(within(d).getByRole('tab', { name: 'Проверки' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(d).getByRole('radio', { name: /^Чек-лист/ })).toBeChecked();
+    expect(within(d).getByText('Готовность к сдаче')).toBeTruthy();
+    fireEvent.click(within(d).getByRole('radio', { name: /^Обход/ }));
+    expect(window.location.hash).toBe('#work/walk');
+    expect(within(d).getByRole('tab', { name: 'Проверки' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(d).queryByText('Готовность к сдаче')).toBeNull();
   });
   it('projects are one page without tabs, Мои данные is one page without tabs', () => {
     seed();
