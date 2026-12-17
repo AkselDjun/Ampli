@@ -15,7 +15,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, ReportSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -134,18 +134,17 @@ export function App() {
     dispatch({ t: 'deal', deal: { tier: ap.tier, drop: ap.drop, total: ap.total, at: ap.at } });
     toastOk('Смета согласована: вариант «' + TIER_TITLE[ap.tier] + '»');
     loc.dropApproval();
-    openSheet(APP_SHEET.REPORT, 'estimate');
+    setSheet(APP_SHEET.ESTIMATE);
   };
   const applyOrderReply = (pr: Project, r: OrderReply) => {
     if (pr.id !== state.cur) dispatch({ t: 'openProject', id: pr.id });
     dispatch({ t: 'orderOk', n: r.n, at: r.at });
     toastOk('Изменения № ' + r.n + ' согласованы заказчиком');
     loc.dropApproval();
-    openSheet(APP_SHEET.REPORT, 'estimate');
+    setSheet(APP_SHEET.ESTIMATE);
   };
 
   const closeSheet = useCallback(() => setSheet(null), [setSheet]);
-  const onRepTab = useCallback((t: string) => setTab(APP_SHEET.REPORT, t), [setTab]);
   const onWorkTab = useCallback((t: string) => setTab(APP_SHEET.WORK, t), [setTab]);
   const onPanelTab = useCallback((t: string) => setTab(APP_SHEET.PANEL, t), [setTab]);
   const [measFocus, setMeasFocus] = useState<MeasFocus | undefined>(undefined);
@@ -234,7 +233,7 @@ export function App() {
     stageSeen.current = { id: p.id, n };
     if (seen.id === p.id && seen.n === WORK_STAGE && n === ACCEPT_STAGE) toastOk('Первый замер внесён: этап «' + STAGES[n].name + '», окончание работ в актах ' + ruDate(actsOf(p.acts).end));
   }, [p]);
-  const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'report' ? APP_SHEET.REPORT : x.sheet === 'panel' ? APP_SHEET.PANEL : APP_SHEET.WORK, x.tab));
+  const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'estimate' ? APP_SHEET.ESTIMATE : x.sheet === 'panel' ? APP_SHEET.PANEL : APP_SHEET.WORK, x.tab));
   const fixLine = useStable((id: string, act: FixAct) => {
     if (act.k === 'wet') {
       dispatch({ t: 'lineWet', id, wet: true });
@@ -391,12 +390,12 @@ export function App() {
           nav={nav}
           calc={da}
           view={view}
-          page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.REPORT || sheet === APP_SHEET.PROJECTS || sheet === APP_SHEET.PANEL ? sheet : null}
+          page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.ESTIMATE || sheet === APP_SHEET.PROJECTS || sheet === APP_SHEET.PANEL ? sheet : null}
           open={checkOpen}
           onGroups={() => { setSheet(null); tab(APP_VIEW.GROUPS); }}
           onPanel={openPanel}
           onWork={() => setSheet(APP_SHEET.WORK)}
-          onReport={() => setSheet(APP_SHEET.REPORT)}
+          onEstimate={() => setSheet(APP_SHEET.ESTIMATE)}
         />
 
         <main className={'workspace' + (strip ? ' has-cp' : '')}>
@@ -466,13 +465,13 @@ export function App() {
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
-        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => openSheet(APP_SHEET.REPORT, 'estimate')} /></Hold>
+        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} /></Hold>
         <Hold open={sheet === APP_SHEET.NEW_PROJECT}><NewProjectSheet open={sheet === APP_SHEET.NEW_PROJECT} onClose={closeSheet} count={state.list.length} dispatch={dispatch} onPlan={newToPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.REPORT}><ReportSheet key={pk} open={sheet === APP_SHEET.REPORT} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} tab={tabOf(APP_SHEET.REPORT)} onTab={onRepTab} /></Hold>
+        <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={pal} eager><Palette open={pal} onClose={closePalette} cmds={cmds} /></Hold>

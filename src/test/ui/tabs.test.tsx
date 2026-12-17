@@ -57,9 +57,8 @@ describe('sheets use tabs and one panel at a time', () => {
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
   };
   const cases: [string, string, string[]][] = [
-    ['Отчёт', 'Отчёт и спецификация', ['Группы', 'Схема', 'Смета', 'Основания']],
     ['Щиток', 'Щиток', ['Состав', 'Сборка', 'Замеры 0/14']],
-    ['Приёмка', 'Приёмка', ['Обход', 'Чек-лист 0/10', 'Документы']]
+    ['Приёмка', 'Приёмка', ['Обход', 'Чек-лист 0/10', 'Документы', 'Схема А3', 'Расчёт']]
   ];
   cases.forEach(([opener, title, labels]) => {
     it(title + ' has tabs and shows only one panel', () => {
@@ -78,19 +77,21 @@ describe('sheets use tabs and one panel at a time', () => {
       });
     });
   });
-  it('report: estimate and notes hold the spec table and the assumptions', () => {
+  it('estimate holds the spec table, acceptance holds the assumptions and the scheme', () => {
     seed();
     render(<App />);
-    click(nav(), /Отчёт/);
-    const d = dlg('Отчёт и спецификация');
-    fireEvent.click(within(d).getByRole('tab', { name: 'Смета' }));
+    click(nav(), /Смета/);
+    const d = dlg('Смета');
+    expect(within(d).queryAllByRole('tab')).toEqual([]);
     expect(within(d).getByRole('button', { name: /Excel/ })).toBeTruthy();
     expect(within(d).getByRole('button', { name: 'Где купить' })).toBeTruthy();
-    expect(d.querySelector('#rep-tp-estimate .spec-t tfoot')).toBeTruthy();
-    fireEvent.click(within(d).getByRole('tab', { name: 'Основания' }));
-    expect(d.querySelector('#rep-tp-notes .assum')).toBeTruthy();
-    fireEvent.click(within(d).getByRole('tab', { name: 'Схема' }));
-    expect(d.querySelector('#rep-tp-scheme svg')).toBeTruthy();
+    expect(d.querySelector('.spec-t tfoot')).toBeTruthy();
+    click(nav(), /Приёмка/);
+    const w = dlg('Приёмка');
+    fireEvent.click(within(w).getByRole('tab', { name: 'Расчёт' }));
+    expect(w.querySelector('#wk-tp-calc .assum')).toBeTruthy();
+    fireEvent.click(within(w).getByRole('tab', { name: 'Схема А3' }));
+    expect(w.querySelector('#wk-tp-scheme svg')).toBeTruthy();
   });
   it('projects are one page without tabs, Мои данные is one page without tabs', () => {
     seed();
@@ -107,9 +108,8 @@ describe('sheets use tabs and one panel at a time', () => {
   it('where to buy switches to the list after a price list is loaded', () => {
     seed();
     render(<App />);
-    click(nav(), /Отчёт/);
-    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Смета' }));
-    click(dlg('Отчёт и спецификация'), 'Где купить');
+    click(nav(), /Смета/);
+    click(dlg('Смета'), 'Где купить');
     const d = dlg('Где купить');
     fireEvent.click(within(d).getByRole('tab', { name: 'Прайсы' }));
     expect(visible(d)).toEqual(['shop-tp-lists']);

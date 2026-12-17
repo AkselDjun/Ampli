@@ -3,18 +3,22 @@ import type { AppSheet, SheetId } from './types';
 
 const SLUG: Partial<Record<AppSheet, string>> = {
   [APP_SHEET.PANEL]: 'panel',
-  [APP_SHEET.REPORT]: 'report',
+  [APP_SHEET.ESTIMATE]: 'estimate',
   [APP_SHEET.WORK]: 'work',
   [APP_SHEET.SHOP]: 'shop'
 };
 
 const TABS: Partial<Record<AppSheet, readonly string[]>> = {
   [APP_SHEET.PANEL]: ['board', 'assembly', 'steps', 'meas'],
-  [APP_SHEET.REPORT]: ['groups', 'scheme', 'estimate', 'notes'],
-  [APP_SHEET.WORK]: ['check', 'docs', 'walk']
+  [APP_SHEET.WORK]: ['check', 'docs', 'walk', 'scheme', 'calc']
 };
 
 const MOVED: Readonly<Record<string, SheetLink>> = {
+  report: { sheet: APP_SHEET.ESTIMATE },
+  'report/estimate': { sheet: APP_SHEET.ESTIMATE },
+  'report/groups': { sheet: APP_SHEET.WORK, tab: 'calc' },
+  'report/notes': { sheet: APP_SHEET.WORK, tab: 'calc' },
+  'report/scheme': { sheet: APP_SHEET.WORK, tab: 'scheme' },
   'report/assembly': { sheet: APP_SHEET.PANEL, tab: 'assembly' },
   'report/steps': { sheet: APP_SHEET.PANEL, tab: 'steps' },
   'work/meas': { sheet: APP_SHEET.PANEL, tab: 'meas' }
@@ -28,7 +32,7 @@ export interface SheetLink {
 export function readSheetHash(hash: string): SheetLink | null {
   const m = /^#([a-z]+)(?:\/([a-z]+))?$/.exec(hash);
   if (!m) return null;
-  const moved = m[2] ? MOVED[m[1] + '/' + m[2]] : undefined;
+  const moved = MOVED[m[2] ? m[1] + '/' + m[2] : m[1]] ?? (m[1] === 'report' ? MOVED.report : undefined);
   if (moved) return moved;
   const sheet = (Object.keys(SLUG) as AppSheet[]).find(k => SLUG[k] === m[1]);
   if (!sheet) return null;

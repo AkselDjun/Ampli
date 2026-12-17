@@ -74,15 +74,18 @@ test('edits a group and recalculates the breaker', async ({ page }) => {
   await noSideScroll(page);
 });
 
-test('opens the report with every tab and prints it', async ({ page }) => {
+test('opens the estimate and every acceptance tab and prints the report', async ({ page }) => {
   const errs = errors(page);
   await page.goto('/');
+  await page.locator('nav.tabs').getByRole('button', { name: 'Смета' }).click();
+  await expect(page.getByRole('dialog', { name: 'Смета' })).toBeVisible();
+  await noSideScroll(page);
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Отчёт и спецификация');
+  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Расчёт групп и основания');
   await page.keyboard.press('Enter');
-  const sheet = page.getByRole('dialog', { name: 'Отчёт и спецификация' });
+  const sheet = page.getByRole('dialog', { name: 'Приёмка' });
   await expect(sheet).toBeVisible();
-  for (const t of ['Группы', 'Схема', 'Смета', 'Основания']) {
+  for (const t of ['Расчёт', 'Схема А3', 'Документы']) {
     await sheet.getByRole('tab', { name: t }).click();
     await expect(sheet.getByRole('tab', { name: t })).toHaveAttribute('aria-selected', 'true');
     await noSideScroll(page);
@@ -130,7 +133,7 @@ test.describe('chapter hint on a 320 px phone', () => {
   test('keeps the message readable and the actions in reach inside the sheet', async ({ page }) => {
     await page.goto('/');
     await expect(rows(page).first()).toBeVisible();
-    await page.locator('nav.tabs').getByRole('button', { name: 'Отчёт' }).click();
+    await page.locator('nav.tabs').getByRole('button', { name: 'Смета' }).click();
     const hint = page.locator('.sheet:not([hidden]) .sheet-hint');
     await expect(hint).toBeVisible();
     const text = (await hint.locator('span').first().boundingBox())!;

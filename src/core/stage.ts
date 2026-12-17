@@ -2,8 +2,8 @@ import { plural } from './format';
 
 export interface StageAct {
   label: string;
-  sheet: 'report' | 'work' | 'panel';
-  tab: string;
+  sheet: 'estimate' | 'work' | 'panel';
+  tab?: string;
 }
 
 export interface Stage {
@@ -18,7 +18,7 @@ export const STAGES: readonly Stage[] = [
     name: 'Расчёт',
     sub: 'Группы, щиток, проверки',
     next: 'Отправьте смету заказчику',
-    act: { label: 'Открыть смету', sheet: 'report', tab: 'estimate' }
+    act: { label: 'Открыть смету', sheet: 'estimate' }
   },
   {
     name: 'Смета отправлена',

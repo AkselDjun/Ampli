@@ -13,7 +13,7 @@ import { shareUrl } from '../../core/share';
 import { toastText } from './util';
 
 const TOTAL = ONBOARDING_STEPS.length;
-const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.ESTIMATE]: 'report', [TOUR_SCENE.WALK]: 'work' };
+const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.REPORT]: 'work', [TOUR_SCENE.WALK]: 'work' };
 const WELCOME = 'Добро пожаловать в Ampli';
 const tour = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.tour [role="dialog"]');
@@ -76,8 +76,7 @@ describe('first-run onboarding in the app', () => {
       else if (s.scene !== TOUR_SCENE.HOME) await waitFor(() => expect(document.querySelector(`[data-tour-view="${VIEW[s.scene] ?? s.scene}"]`)).toBeVisible());
       if (s.scene === TOUR_SCENE.WALK) await waitFor(() => expect(screen.getByRole('tab', { name: /^Обход/ })).toHaveAttribute('aria-selected', 'true'));
       if (s.scene === TOUR_SCENE.PANEL) await waitFor(() => expect(screen.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true'));
-      if (s.scene === TOUR_SCENE.ESTIMATE) await waitFor(() => expect(screen.getByRole('tab', { name: 'Смета' })).toHaveAttribute('aria-selected', 'true'));
-      if (s.scene === TOUR_SCENE.REPORT) await waitFor(() => expect(screen.getByRole('tab', { name: 'Группы' })).toHaveAttribute('aria-selected', 'true'));
+      if (s.scene === TOUR_SCENE.REPORT) await waitFor(() => expect(screen.getByRole('tab', { name: 'Схема А3' })).toHaveAttribute('aria-selected', 'true'));
       if (s.tip) expect(tour()).toHaveTextContent(s.tip);
       expect(within(tour()).getByRole('button', { name: i === TOTAL - 1 ? 'Завершить' : 'Далее' })).toHaveFocus();
       await user.click(within(tour()).getByRole('button', { name: i === TOTAL - 1 ? 'Завершить' : 'Далее' }));

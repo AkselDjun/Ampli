@@ -8,7 +8,7 @@ const open = async (page: Page, theme = 'light') => {
     localStorage.setItem('ampli-theme', t);
     for (const c of ['calc', 'build', 'docs', 'report', 'work']) localStorage.setItem('ampli-chapter-hint-' + c, '1');
   }, theme);
-  await page.goto('/#report/groups');
+  await page.goto('/#work/calc');
   await expect(page.locator('.rep-kpi')).toBeVisible();
 };
 

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('ampli-onboarding-fresh', '9');
     for (const c of ['calc', 'build', 'docs']) localStorage.setItem('ampli-chapter-hint-' + c, '1');
   });
-  await page.goto('/#report/estimate');
+  await page.goto('/#estimate');
 });
 
 test('кнопки «по выбору клиента» появляются в смете только по одной кнопке над спецификацией', async ({ page }) => {

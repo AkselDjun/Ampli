@@ -78,7 +78,7 @@ test('согласование клиента по ссылке записыва
   const d = page.getByRole('dialog', { name: 'Заказчик согласовал смету' });
   await expect(d).toContainText('вариант «Надёжный»');
   await d.getByRole('button', { name: 'Записать в проект' }).click();
-  await expect(page.getByRole('dialog', { name: 'Отчёт и спецификация' }).getByRole('heading', { name: 'Согласовано клиентом' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Смета' }).getByRole('heading', { name: 'Согласовано клиентом' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Этап: Смета отправлена. Сменить этап' })).toBeAttached();
 });
 

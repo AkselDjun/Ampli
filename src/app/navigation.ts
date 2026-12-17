@@ -6,7 +6,7 @@ import type { TourScene } from '../features/onboarding/model';
 export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
   [APP_SHEET.NETWORK]: 'Параметры сети',
   [APP_SHEET.PROJECTS]: 'Проекты',
-  [APP_SHEET.REPORT]: 'Отчёт и спецификация',
+  [APP_SHEET.ESTIMATE]: 'Смета',
   [APP_SHEET.PANEL]: 'Щиток',
   [APP_SHEET.WORK]: 'Приёмка',
   [APP_SHEET.LIBRARY]: 'Мои данные',
@@ -27,8 +27,8 @@ const TOUR_SHEET: Partial<Record<TourScene, AppSheet>> = {
   [TOUR_SCENE.WALK]: APP_SHEET.WORK,
   [TOUR_SCENE.PANEL]: APP_SHEET.PANEL,
   [TOUR_SCENE.WORK]: APP_SHEET.WORK,
-  [TOUR_SCENE.REPORT]: APP_SHEET.REPORT,
-  [TOUR_SCENE.ESTIMATE]: APP_SHEET.REPORT,
+  [TOUR_SCENE.REPORT]: APP_SHEET.WORK,
+  [TOUR_SCENE.ESTIMATE]: APP_SHEET.ESTIMATE,
   [TOUR_SCENE.PROJECTS]: APP_SHEET.PROJECTS
 };
 

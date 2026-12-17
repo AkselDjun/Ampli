@@ -34,10 +34,13 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page)).toEqual([]);
     });
 
-    test('report tabs', async ({ page }) => {
-      await palette(page, 'Отчёт и спецификация');
-      const sheet = page.getByRole('dialog', { name: 'Отчёт и спецификация' });
-      for (const t of ['Группы', 'Схема', 'Смета']) {
+    test('estimate and acceptance calculation tabs', async ({ page }) => {
+      await palette(page, 'Смета: работы и материалы');
+      await expect(page.getByRole('dialog', { name: 'Смета' })).toBeVisible();
+      expect(await scan(page), 'Смета').toEqual([]);
+      await palette(page, 'Расчёт групп и основания');
+      const sheet = page.getByRole('dialog', { name: 'Приёмка' });
+      for (const t of ['Расчёт', 'Схема А3']) {
         await sheet.getByRole('tab', { name: t }).click();
         expect(await scan(page), t).toEqual([]);
       }

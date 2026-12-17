@@ -63,8 +63,9 @@ describe('empty project', () => {
     boot([]);
     render(<App />);
     expect(document.body.textContent).not.toContain('Приборов на 0 мод.');
-    fireEvent.click(screen.getAllByRole('button', { name: /^Отчёт/ })[0]);
-    const d = dlg('Отчёт и спецификация');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Приёмка/ })[0]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Расчёт' }));
+    const d = dlg('Приёмка');
     expect(d.querySelector('.rep-empty')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Печать / PDF' })).toBeDisabled();
   });

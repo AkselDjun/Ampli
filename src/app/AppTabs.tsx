@@ -1,13 +1,13 @@
-import { IconCheck, IconDoc, IconDown, IconList, IconPanel, IconTools } from '../ui/Icons';
+import { IconCart, IconCheck, IconDown, IconList, IconPanel, IconTools } from '../ui/Icons';
 import { MenuButton } from '../ui/MenuButton';
 import { navMenus } from './navLoad';
 import { useScrollHide } from '../ui/useScrollHide';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppTabsProps } from './types';
 
-export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork, onReport }: AppTabsProps) {
-  const hide = useScrollHide(page === APP_SHEET.REPORT || page === APP_SHEET.WORK || page === APP_SHEET.PANEL || view === APP_VIEW.GROUPS, 120, true);
-  const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.REPORT ? 'report' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
+export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork, onEstimate }: AppTabsProps) {
+  const hide = useScrollHide(page === APP_SHEET.ESTIMATE || page === APP_SHEET.WORK || page === APP_SHEET.PANEL || view === APP_VIEW.GROUPS, 120, true);
+  const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
   return (
     <nav className={'tabs' + (hide ? ' hide' : '')} aria-label="Разделы" data-tour="reports">
@@ -20,14 +20,14 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
         <IconPanel />
         <span>Щиток</span>
       </button>
+      <button className="tab" type="button" data-tour="estimate" onClick={onEstimate} aria-current={at('estimate')}>
+        <IconCart />
+        <span>Смета</span>
+      </button>
       <button className="tab" type="button" data-tour="work" onClick={onWork} aria-current={at('work')}>
         <IconCheck />
         <span>Приёмка</span>
         {open > 0 && <em className="cnt"><span className="vh">, не отмечено: </span>{open}</em>}
-      </button>
-      <button className="tab" type="button" data-tour="report" onClick={onReport} aria-current={at('report')}>
-        <IconDoc />
-        <span>Отчёт</span>
       </button>
       <MenuButton
         className="tab tab-tools"

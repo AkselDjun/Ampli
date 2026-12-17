@@ -72,8 +72,8 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page)).toEqual([]);
       await d.getByRole('button', { name: 'Перенести в доп. работы · 2' }).click();
       await expect(page.getByText(/В изменения к смете добавлено: 2 работы/)).toBeVisible();
-      await page.goto('/#report/estimate');
-      const r = page.getByRole('dialog', { name: /Отчёт/ });
+      await page.goto('/#estimate');
+      const r = page.getByRole('dialog', { name: 'Смета' });
       await expect(r.getByRole('textbox', { name: 'Работа 2', exact: true })).toHaveValue(/^Дополнительная точка: Розетка у дивана/);
     });
 
@@ -81,8 +81,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await ownProject(page);
       await page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' }).click();
       await page.getByRole('menuitem', { name: /^Смета отправлена/ }).click();
-      await page.goto('/#report/estimate');
-      const r = page.getByRole('dialog', { name: /Отчёт/ });
+      await page.goto('/#estimate');
+      const r = page.getByRole('dialog', { name: 'Смета' });
       const card = r.getByRole('region', { name: 'Изменения после сметы' });
       await card.getByRole('button', { name: '+ Работа' }).click();
       await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');

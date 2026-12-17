@@ -1,60 +1,87 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { ReportSheet } from '../../ui/report/ReportSheet';
-import { REPORT_TABS } from '../../ui/report/tabs';
+import { WorkSheet } from '../../ui/WorkSheet';
+import { EstimateSheet } from '../../ui/EstimateSheet';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { defaultCfg } from '../../core/templates';
 import { dlg, wide } from './util';
 
-const open = (tab: string) => {
+const nav = () => within(document.querySelector('nav.tabs') as HTMLElement);
+
+const openWork = (tab: string) => {
   wide(true);
   render(<App />);
-  fireEvent.click(screen.getAllByRole('button', { name: /Отчёт/ })[0]);
-  fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: tab }));
-  return dlg('Отчёт и спецификация');
+  fireEvent.click(nav().getByRole('button', { name: /Приёмка/ }));
+  fireEvent.click(within(dlg('Приёмка')).getByRole('tab', { name: tab }));
+  return dlg('Приёмка');
 };
 
-describe('report tabs', () => {
-  it('filters assumptions by basis', () => {
-    const d = open('Основания');
+const blank = () => {
+  const p = newProject({ sample: false, cfg: defaultCfg(), lines: [] }, 'Т');
+  return { p, a: calcAll(p.lines, p.cfg) };
+};
+
+describe('calculation, scheme and estimate sections', () => {
+  it('filters assumptions by basis in the calculation tab of acceptance', () => {
+    const d = openWork('Расчёт');
     const table = within(d).getByRole('region', { name: 'Допущения и источники' });
     const all = table.querySelectorAll('tbody tr').length;
     const chip = within(d).getByRole('button', { name: /^Норма \d+$/ });
+    const chips = chip.parentElement as HTMLElement;
     const n = Number(chip.textContent?.replace(/\D/g, ''));
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     const rows = within(d).getByRole('region', { name: 'Допущения и источники' }).querySelectorAll('tbody tr');
     expect(rows.length).toBe(n);
     expect(rows.length).toBeLessThan(all);
-    fireEvent.click(within(d).getByRole('button', { name: /^Все \d+$/ }));
+    fireEvent.click(within(chips).getByRole('button', { name: /^Все \d+$/ }));
     expect(within(d).getByRole('region', { name: 'Допущения и источники' }).querySelectorAll('tbody tr').length).toBe(all);
   });
 
   it('summarizes the board and lists sections of the assembly sheet', () => {
     wide(true);
     render(<App />);
-    fireEvent.click(within(document.querySelector('nav.tabs') as HTMLElement).getByRole('button', { name: /Щиток/ }));
+    fireEvent.click(nav().getByRole('button', { name: /Щиток/ }));
     fireEvent.click(within(dlg('Щиток')).getByRole('tab', { name: 'Сборка' }));
     const d = dlg('Щиток');
-    const nav = within(d).getByRole('navigation', { name: 'Разделы листа сборки' });
-    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(expect.arrayContaining(['Монтажная схема', 'Шины N и PE', 'Подключение групп']));
+    const sections = within(d).getByRole('navigation', { name: 'Разделы листа сборки' });
+    expect(within(sections).getAllByRole('button').map(b => b.textContent)).toEqual(expect.arrayContaining(['Монтажная схема', 'Шины N и PE', 'Подключение групп']));
     expect(within(d).getByText('Состав щитка')).toBeTruthy();
   });
 
-  it('shows the A3 sheet only on request', () => {
-    const d = open('Схема');
+  it('shows the A3 sheet only on request in the scheme tab of acceptance', () => {
+    const d = openWork('Схема А3');
     expect(d.querySelectorAll('svg.a3')).toHaveLength(0);
     fireEvent.click(within(d).getByRole('button', { name: 'Показать лист А3' }));
     expect(d.querySelectorAll('svg.a3').length).toBeGreaterThan(0);
   });
 
-  it.each(REPORT_TABS.map(t => [t.id, t]))('explains the %s tab of an empty project and blocks printing', (_id, t) => {
-    const p = newProject({ sample: false, cfg: defaultCfg(), lines: [] }, 'Т');
-    const r = render(<ReportSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} tab={t.id} onPrint={() => undefined} onShop={() => undefined} />);
-    if (t.empty) expect(r.getByText(t.empty)).toBeTruthy();
-    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать ' + t.print.doc)).toBeTruthy();
-    expect((r.getByRole('button', { name: t.print.label }) as HTMLButtonElement).disabled).toBe(true);
+  it('opens the estimate as its own section from the bottom tabs', () => {
+    wide(true);
+    render(<App />);
+    expect(nav().getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Инструменты']);
+    fireEvent.click(nav().getByRole('button', { name: /Смета/ }));
+    expect(within(dlg('Смета')).getByText('Итог сметы')).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: /Отчёт/ })).toBeNull();
+  });
+
+  it.each([
+    ['scheme', 'Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.', 'лист А3', 'Печать А3 по ГОСТ'],
+    ['calc', 'В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица групп и основания расчёта.', 'отчёт', 'Печать / PDF']
+  ])('explains the %s tab of an empty project and blocks printing', (tab, text, doc, label) => {
+    const { p, a } = blank();
+    const r = render(<WorkSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} tab={tab} onPrint={() => undefined} />);
+    expect(r.getByText(text)).toBeTruthy();
+    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать ' + doc)).toBeTruthy();
+    expect((r.getByRole('button', { name: label }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('blocks printing of an empty estimate', () => {
+    const { p, a } = blank();
+    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} />);
+    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать смету')).toBeTruthy();
+    expect((r.getByRole('button', { name: 'Печать / PDF' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -30,7 +30,7 @@ const SHEET_VIEW: Record<string, string> = {
   [APP_SHEET.ROOMS]: 'rooms',
   [APP_SHEET.WORK]: 'work',
   [APP_SHEET.PANEL]: 'panel',
-  [APP_SHEET.REPORT]: 'report',
+  [APP_SHEET.ESTIMATE]: 'estimate',
   [APP_SHEET.PROJECTS]: 'projects'
 };
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;

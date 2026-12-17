@@ -11,7 +11,7 @@ export type AppView = typeof APP_VIEW[keyof typeof APP_VIEW];
 export const APP_SHEET = {
   NETWORK: 'net',
   PROJECTS: 'proj',
-  REPORT: 'rep',
+  ESTIMATE: 'est',
   PANEL: 'panel',
   WORK: 'work',
   LIBRARY: 'lib',
@@ -89,6 +89,6 @@ export interface AppTabsProps {
   onGroups: () => void;
   onPanel: () => void;
   onWork: () => void;
-  onReport: () => void;
+  onEstimate: () => void;
 }
 

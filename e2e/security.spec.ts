@@ -51,7 +51,7 @@ test('runs the main flows without policy violations', async ({ page }) => {
   await page.locator('.rows .row').first().click();
   await expect(page.locator('#editor .ed')).toBeVisible();
   await page.keyboard.press('Escape');
-  for (const s of ['Отчёт и спецификация', 'Замеры на щитке', 'Мои данные', 'Параметры сети', 'Тёплый пол', 'Слаботочка: интернет, ТВ, камеры']) {
+  for (const s of ['Смета: работы и материалы', 'Расчёт групп и основания', 'Замеры на щитке', 'Мои данные', 'Параметры сети', 'Тёплый пол', 'Слаботочка: интернет, ТВ, камеры']) {
     await palette(page, s);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(300);

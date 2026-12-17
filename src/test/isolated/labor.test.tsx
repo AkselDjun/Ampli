@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, within } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { EstimateView, approveText } from '../../ui/EstimateView';
 import { LIB_KEY } from '../../store/lib';
@@ -14,9 +14,8 @@ vi.mock('../../ui/download', () => ({ download: vi.fn() }));
 const lib = () => JSON.parse(localStorage.getItem(LIB_KEY) as string);
 const nav = () => document.querySelector('nav.tabs') as HTMLElement;
 const openEstimate = () => {
-  click(nav(), /Отчёт/);
-  const d = dlg('Отчёт и спецификация');
-  fireEvent.click(within(d).getByRole('tab', { name: 'Смета', hidden: true }));
+  click(nav(), /Смета/);
+  const d = dlg('Смета');
   return d;
 };
 const share = (o: Partial<EstimateShare> = {}): EstimateShare => ({
@@ -82,7 +81,6 @@ describe('Labour estimate in the report', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     render(<App />);
     const d = openEstimate();
-    fireEvent.click(within(d).getByRole('tab', { name: 'Группы' }));
     click(d, /Печать/);
     const doc = document.querySelector('.printdoc') as HTMLElement;
     expect(doc.textContent).toContain('Установка розетки');

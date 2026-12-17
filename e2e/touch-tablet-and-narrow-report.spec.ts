@@ -35,9 +35,9 @@ test.describe('планшет 820 × 1180 с сенсорным экраном',
     }
   });
 
-  test('вкладки графика нагрузки в «Отчёте» не меньше 44 px', async ({ page, isMobile }) => {
+  test('вкладки графика нагрузки во вкладке «Расчёт» не меньше 44 px', async ({ page, isMobile }) => {
     test.skip(isMobile, 'планшет');
-    await ready(page, '#report/groups');
+    await ready(page, '#work/calc');
     const tab = page.getByRole('group', { name: 'Что показать' }).getByRole('button', { name: 'Потеря U' });
     expect((await size(tab)).h).toBeGreaterThanOrEqual(44);
   });
@@ -46,9 +46,9 @@ test.describe('планшет 820 × 1180 с сенсорным экраном',
 test.describe('телефон 320 × 640', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  test('итоги расчёта в «Отчёте» помещаются в карточку, а кнопки подвала в одну строку', async ({ page, isMobile }) => {
+  test('итоги расчёта во вкладке «Расчёт» помещаются в карточку, а кнопки подвала в одну строку', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'телефон');
-    await ready(page, '#report/groups');
+    await ready(page, '#work/calc');
     const card = page.getByRole('region', { name: 'Итоги расчёта' });
     await expect(card).toBeVisible();
     const box = (await card.boundingBox())!;
