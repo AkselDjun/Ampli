@@ -5,7 +5,7 @@ import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { BACKUP_AT, DAY } from '../../store/backup';
 import { KEY } from '../../store/storage';
-import { btn, click, dlg, toastText, wide } from './util';
+import { btn, click, dlg, toastText, wide, openProjects as goProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -16,7 +16,7 @@ const project = (name: string, age = 0) => {
 const seed = (...list: ReturnType<typeof project>[]) => localStorage.setItem(KEY, JSON.stringify({ cur: list[0].id, list }));
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 30)); });
 const openProjects = () => {
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  goProjects();
   return dlg('Проекты');
 };
 const files = (list: File[]) => ({ dataTransfer: { types: ['Files'], files: list } });

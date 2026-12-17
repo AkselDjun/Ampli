@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Calc, Line, Project } from '../core/types';
 import type { StageAct } from '../core/stage';
 
@@ -66,23 +67,37 @@ export interface NavActions {
 }
 
 export interface AppHeaderProps {
-  p: Project;
-  onStage: (n: number) => void;
-  onStageAct: (a: StageAct) => void;
-  list: readonly Project[];
-  cur: string;
+  name: string;
   nav: NavActions;
   selected: Line | null;
   selectedIndex: number;
   saveStatus: SaveStatus;
   calc: Calc;
+  drawer: boolean;
+  tabs: ReactNode;
   onBack: () => void;
-  onNetwork: () => void;
+  onDrawer: () => void;
+}
+
+export interface ObjectDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  p: Project;
+  calc: Calc;
+  list: readonly Project[];
+  cur: string;
+  nav: NavActions;
+  onStage: (n: number) => void;
+  onStageAct: (a: StageAct) => void;
+  onLink: () => void;
+  onFile: () => void;
 }
 
 export interface AppTabsProps {
-  nav: NavActions;
   calc: Calc;
+  drawer: boolean;
+  fresh: boolean;
+  onDrawer: () => void;
   view: AppView;
   page: SheetId;
   open: number;

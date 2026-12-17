@@ -5,7 +5,7 @@ import { App } from '../../ui/App';
 import { Sheet, TabPanel, Tabs } from '../../ui/common';
 import { KEY } from '../../store/storage';
 import { sampleProject } from '../../core/project';
-import { click, dlg } from './util';
+import { click, dlg, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -109,7 +109,7 @@ describe('sheets use tabs and one panel at a time', () => {
   it('projects are one page without tabs, Мои данные is one page without tabs', () => {
     seed();
     render(<App />);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     const d = dlg('Проекты');
     expect(within(d).queryAllByRole('tab')).toEqual([]);
     click(d, 'Файл и примеры'); click(d, /\|Мои данные/);

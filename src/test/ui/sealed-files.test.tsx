@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { sealFile } from '../sealed';
 import { storedProjects } from '../stored';
-import { click, dlg, toastText, wide } from './util';
+import { click, dlg, toastText, wide, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -14,7 +14,7 @@ const project = (name: string) => ({ ...newProject({ ...sample(), sample: false 
 const seed = (...list: ReturnType<typeof project>[]) => localStorage.setItem(KEY, JSON.stringify({ cur: list[0].id, list }));
 const settle = (ms = 30) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
 const openShare = () => {
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  openProjects();
   return dlg('Проекты');
 };
 const ask = () => dlg('Открыть файл');

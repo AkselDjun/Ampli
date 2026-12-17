@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
 import { sampleProject } from '../../core/project';
-import { dlg, isOpen, wide } from './util';
+import { dlg, isOpen, wide, drawer, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -25,7 +25,7 @@ const seed = () => {
 const bar = () => screen.getByRole('toolbar', { name: 'Отбор и порядок групп' });
 
 const switchTo = (name: string) => {
-  fireEvent.click(screen.getAllByRole('button', { name: /Проекты/ })[0]);
+  openProjects();
   const d = dlg('Проекты');
   const open = Array.from(d.querySelectorAll<HTMLElement>('.pjh-open')).find(x => x.textContent?.includes(name));
   if (!open) throw new Error('no project ' + name);
@@ -78,7 +78,7 @@ describe('смена проекта сбрасывает состояние ин
     openSection(/^Смета/);
     expect(isOpen('Смета')).toBe(true);
     await user.click(screen.getByRole('button', { name: /^Проект: Первый объект/ }));
-    await user.click(await screen.findByRole('menuitem', { name: /Второй объект/ }));
+    await user.click(within(drawer()).getByRole('button', { name: /Второй объект/ }));
     expect(isOpen('Смета')).toBe(false);
   });
 });

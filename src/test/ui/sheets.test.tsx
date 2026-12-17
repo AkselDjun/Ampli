@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, act, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { LIB_KEY } from '../../store/lib';
-import { btn, byLabel, change, click, dlg, isOpen, wide, toastText } from './util';
+import { btn, byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, openNetwork } from './util';
 import { stored } from '../stored';
 import { markChapterHint } from '../../features/onboarding/storage';
 import { TOUR_CHAPTER } from '../../features/onboarding/model';
@@ -11,9 +11,9 @@ vi.setConfig({ testTimeout: 60000 });
 
 const list = () => document.querySelector('.col-list') as HTMLElement;
 const open = (title: string) => {
-  if (title === 'Проекты') click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  if (title === 'Проекты') openProjects();
   else if (title === 'Параметры сети') {
-    click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
+    openNetwork();
   } else if (title === 'Комнаты') {
     click(list(), 'Добавить группу');
     click(list(), 'Из комнат');

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { closeDrawer, setStage, stagePill } from './drawer';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -16,7 +17,8 @@ const ownProject = async (page: Page) => {
   await len.press('Tab');
   const back = page.locator('.ab-back');
   if (await back.isVisible()) await back.click();
-  await expect(page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' })).toBeVisible();
+  await expect(await stagePill(page, 'Расчёт')).toBeVisible();
+  await closeDrawer(page);
 };
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -24,8 +26,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
     test('stage bar, notes and shortcuts pass axe', async ({ page, isMobile }) => {
       await ownProject(page);
-      await page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' }).click();
-      await page.getByRole('menuitem', { name: /^Смета отправлена/ }).click();
+      await setStage(page, 'Расчёт', /^Смета отправлена/);
       await page.locator('.rows .row').nth(2).click();
       await page.getByRole('button', { name: /^Заметки/ }).click();
       await page.getByRole('textbox', { name: 'Новая заметка' }).fill('Проверить коробку');

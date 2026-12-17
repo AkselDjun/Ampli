@@ -7,7 +7,7 @@ import { KEY } from '../../store/storage';
 import { LIB_KEY, emptyLib, libReducer } from '../../store/lib';
 import { libData, libFile } from '../../store/libfile';
 import { sealFile } from '../sealed';
-import { change, click, dlg, toastText } from './util';
+import { change, click, dlg, toastText, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -22,7 +22,7 @@ const theirs = () => {
 };
 
 const openMove = () => {
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  openProjects();
   click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
   const d = dlg('Мои данные');
   click(d, /\|Перенос и копия/);
@@ -94,7 +94,7 @@ describe('moving My data with a file', () => {
     localStorage.setItem(KEY, JSON.stringify({ cur: a.id, list: [a] }));
     render(<App />);
     await settle();
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     const d = dlg('Проекты');
     const f = new File([JSON.stringify({ app: 'ampli', kind: 'backup', list: [a], mydata: libData(theirs()) })], 'b.json', { type: 'application/json' });
     fireEvent.change(d.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [f] } });

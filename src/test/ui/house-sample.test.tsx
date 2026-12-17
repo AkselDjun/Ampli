@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { HOUSE_SAMPLE_NAME, newProject } from '../../core/project';
 import { blank } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Project } from '../../core/types';
-import { click, dlg, wide } from './util';
+import { click, dlg, wide, openProjects as goProjects } from './util';
 import { stored, storedProjects } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
 
 const openProjects = () => {
-  fireEvent.click(screen.getAllByRole('button', { name: /Проекты/ })[0]);
+  goProjects();
   return dlg('Проекты');
 };
 

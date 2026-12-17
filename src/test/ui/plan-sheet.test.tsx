@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { btn, change, click, dlg, isOpen, toastText } from './util';
+import { btn, change, click, dlg, isOpen, toastText, openProjects } from './util';
 import { stored } from '../stored';
 import type { Line, Room } from '../../core/types';
 
@@ -12,7 +12,7 @@ const byLabel = (d: HTMLElement, l: string): HTMLElement => within(d).getByLabel
 const pick = (d: HTMLElement, name: string | RegExp) => fireEvent.click(within(d).getByRole('radio', { name }));
 
 const openNew = (): HTMLElement => {
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  openProjects();
   click(dlg('Проекты'), '+ Новый проект');
   return dlg('Новый проект');
 };

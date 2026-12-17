@@ -6,19 +6,19 @@ import { change, dlg, isOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
-const switcher = () => screen.getByRole('button', { name: /^Проект: .*Сменить проект или параметры сети$/ });
-const gear = () => screen.getByRole('button', { name: 'Настройки и обучение' });
-const tools = () => within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Инструменты' });
+const switcher = () => screen.getByRole('button', { name: /^Проект: .*Объект и инструменты$/ });
+const burger = () => screen.getByRole('button', { name: /^Объект и инструменты/ });
+const panel = () => screen.getByRole('dialog', { name: 'Объект и инструменты' });
 
 const addProject = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(switcher());
-  await user.click(screen.getByRole('menuitem', { name: /^Новый проект/ }));
+  await user.click(within(panel()).getByRole('button', { name: /^Новый проект/ }));
   await user.click(screen.getByRole('radio', { name: /^Вручную/ }));
   await user.click(screen.getByRole('radio', { name: /^Пустой проект/ }));
   await user.click(screen.getByRole('button', { name: 'Создать проект' }));
 };
 
-describe('навигация в шапке', () => {
+describe('навигация в шапке и боковой панели', () => {
   it('открывает «Мои данные» аватаром исполнителя, который подсказывает о пустых реквизитах', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -34,116 +34,110 @@ describe('навигация в шапке', () => {
     expect(done.querySelector('.me-dot')).toBeNull();
   });
 
-  it('открывает параметры сети из переключателя проекта', async () => {
+  it('открывает параметры сети из боковой панели', async () => {
     const user = userEvent.setup();
     render(<App />);
     expect(switcher()).toHaveTextContent(/1 фаза/);
     await user.click(switcher());
-    await user.click(screen.getByRole('menuitem', { name: /^Параметры сети/ }));
+    expect(switcher()).toHaveAttribute('aria-expanded', 'true');
+    expect(within(panel()).getByText('Квартира · 1 фаза · 12 кВт')).toBeTruthy();
+    await user.click(within(panel()).getByRole('button', { name: 'Изменить параметры сети' }));
+    expect(screen.queryByRole('dialog', { name: 'Объект и инструменты' })).toBeNull();
     expect(isOpen('Параметры сети')).toBe(true);
   });
 
-  it('переключатель показывает текущий проект и меняет его', async () => {
+  it('показывает другие проекты и меняет текущий', async () => {
     const user = userEvent.setup();
     render(<App />);
     expect(switcher()).toHaveTextContent('Пример: двухкомнатная квартира');
     await addProject(user);
     expect(switcher()).toHaveTextContent('Проект 2');
     await user.click(switcher());
-    const menu = screen.getByRole('menu', { name: /^Проект:/ });
-    const items = within(menu).getAllByRole('menuitem');
-    expect(items[0]).toHaveTextContent('Проект 2');
-    expect(items[0]).toHaveAttribute('aria-current', 'true');
-    expect(items[1]).toHaveTextContent(/Пример: двухкомнатная квартира14 групп · сегодня/);
+    const list = within(panel()).getByRole('heading', { name: 'Другие проекты' }).closest('section') as HTMLElement;
+    const items = within(list).getAllByRole('button');
+    expect(items.map(x => x.textContent)).toEqual(['Все проекты', expect.stringMatching(/^ПДПример: двухкомнатная квартира14 групп · сегодня/), 'Новый проектПо планировке или вручную']);
     await user.click(items[1]);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Объект и инструменты' })).toBeNull();
     expect(switcher()).toHaveTextContent('Пример: двухкомнатная квартира');
-    expect(switcher()).toHaveFocus();
   });
 
   it('«Новый проект» открывает окно создания с выбором способа, «Все проекты» список', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(switcher());
-    await user.click(screen.getByRole('menuitem', { name: /^Новый проект/ }));
+    await user.click(burger());
+    await user.click(within(panel()).getByRole('button', { name: /^Новый проект/ }));
     expect(isOpen('Новый проект')).toBe(true);
     expect(screen.getByRole('radio', { name: /^По планировке/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /^Вручную/ })).not.toBeChecked();
     await user.keyboard('{Escape}');
-    await user.click(switcher());
-    await user.click(screen.getByRole('menuitem', { name: /^Все проекты/ }));
+    await user.click(burger());
+    await user.click(within(panel()).getByRole('button', { name: 'Все проекты' }));
     expect(isOpen('Проекты')).toBe(true);
     expect(isOpen('Новый проект')).toBe(false);
     expect(screen.getByRole('searchbox', { name: /^Найти проект/ })).toBeTruthy();
   });
 
-  it('шестерёнка ведёт в мои данные и к отчёту о проблеме', async () => {
+  it('держит в подвале панели обучение, клавиши и отчёт о проблеме', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(gear());
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map(x => x.querySelector('.dd-l')?.textContent)).toEqual(['Мои данные', 'Сообщить о проблеме', 'Обучение', 'Горячие клавиши']);
-    await user.click(screen.getByRole('menuitem', { name: /^Сообщить о проблеме/ }));
+    await user.click(burger());
+    const foot = within(panel()).getByRole('navigation', { name: 'Справка' });
+    expect(within(foot).getAllByRole('button').map(x => x.textContent)).toEqual(['Обучение', 'Горячие клавиши', 'Сообщить о проблеме']);
+    await user.click(within(foot).getByRole('button', { name: 'Сообщить о проблеме' }));
     expect(await screen.findByRole('dialog', { name: 'Сообщить о проблеме' })).toBeTruthy();
-    await user.keyboard('{Escape}');
-    await user.click(gear());
-    await user.click(screen.getByRole('menuitem', { name: /^Мои данные/ }));
-    expect(isOpen('Мои данные')).toBe(true);
   });
 
-  it('«Инструменты» открывают окна по группам', async () => {
+  it('открывает инструменты из боковой панели', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(tools());
-    const menu = screen.getByRole('menu', { name: 'Инструменты' });
-    expect(within(menu).getAllByRole('group').map(g => g.getAttribute('aria-label'))).toEqual(['Собрать', 'Сравнить', 'Посчитать', 'Закупка']);
-    const cases: [RegExp, string][] = [
-      [/^Комнаты/, 'Комнаты'],
-      [/^Старая проводка/, 'Старая проводка'],
-      [/^Сравнение вариантов/, 'Сравнение вариантов'],
-      [/^Тёплый пол/, 'Тёплый пол'],
-      [/^Слаботочка/, 'Слаботочка'],
-      [/^Где купить/, 'Где купить']
+    await user.click(burger());
+    const tools = within(panel()).getByRole('heading', { name: 'Инструменты' }).closest('section') as HTMLElement;
+    expect(within(tools).getAllByRole('button').map(x => x.textContent)).toEqual(['По планировке', 'Комнаты', 'Старая проводка', 'Тёплый пол', 'Слаботочка', 'Прикинуть цену', 'Калькуляторы↗', 'Сравнить', 'Где купить']);
+    const cases: [string, string][] = [
+      ['Комнаты', 'Комнаты'],
+      ['Старая проводка', 'Старая проводка'],
+      ['Сравнить', 'Сравнение вариантов'],
+      ['Тёплый пол', 'Тёплый пол'],
+      ['Слаботочка', 'Слаботочка'],
+      ['Где купить', 'Где купить']
     ];
     for (const [item, title] of cases) {
-      if (!screen.queryByRole('menu')) await user.click(tools());
-      await user.click(screen.getByRole('menuitem', { name: item }));
+      await user.click(burger());
+      await user.click(within(panel()).getByRole('button', { name: item }));
       expect(isOpen(title)).toBe(true);
       await user.keyboard('{Escape}');
       expect(isOpen(title)).toBe(false);
     }
   });
 
-  it('меню работает с клавиатуры', async () => {
+  it('открывает калькуляторы в новой вкладке', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const user = userEvent.setup();
     render(<App />);
-    gear().focus();
-    await user.keyboard('{ArrowDown}');
-    const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
-    expect(items[0]).toHaveFocus();
-    await user.keyboard('{ArrowUp}');
-    expect(items[items.length - 1]).toHaveFocus();
+    await user.click(burger());
+    await user.click(within(panel()).getByRole('button', { name: /^Калькуляторы/ }));
+    expect(open).toHaveBeenCalledWith('./calc/', '_blank', 'noopener');
+    open.mockRestore();
+  });
+
+  it('закрывается крестиком и Esc и возвращает фокус кнопке', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(burger());
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(gear()).toHaveFocus();
-    expect(gear()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('dialog', { name: 'Объект и инструменты' })).toBeNull();
+    expect(burger()).toHaveFocus();
+    expect(burger()).toHaveAttribute('aria-expanded', 'false');
+    await user.click(burger());
+    await user.click(within(panel()).getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByRole('dialog', { name: 'Объект и инструменты' })).toBeNull();
   });
 
-  it('щелчок мимо меню закрывает его', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(tools());
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-    await user.click(document.querySelector('.col-list h2') as HTMLElement);
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('на телефоне инструменты в пятой вкладке', async () => {
+  it('на телефоне открывается пятой вкладкой «Ещё»', async () => {
     const user = userEvent.setup();
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    await user.click(within(nav).getByRole('button', { name: 'Инструменты' }));
-    expect(within(nav).getAllByRole('group').map(g => g.getAttribute('aria-label'))).toEqual(['Собрать', 'Сравнить', 'Посчитать', 'Закупка']);
-    await user.click(within(nav).getByRole('menuitem', { name: /^Комнаты/ }));
+    await user.click(within(nav).getByRole('button', { name: 'Ещё: объект и инструменты' }));
+    await user.click(within(panel()).getByRole('button', { name: 'Комнаты' }));
     expect(isOpen('Комнаты')).toBe(true);
   });
 });

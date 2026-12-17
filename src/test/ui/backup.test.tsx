@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { BACKUP_AT, BACKUP_SNOOZE, DAY } from '../../store/backup';
 import { KEY } from '../../store/storage';
 import { storedProjects } from '../stored';
-import { click, dlg, toastText } from './util';
+import { click, dlg, toastText, openProjects } from './util';
 import { currentToast } from '../../ui/toast';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -18,7 +18,7 @@ const project = (name: string, age = 0) => {
 const seed = (...list: ReturnType<typeof project>[]) => localStorage.setItem(KEY, JSON.stringify({ cur: list[0].id, list }));
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 30)); });
 const openShare = () => {
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  openProjects();
   return dlg('Проекты');
 };
 const importFile = async (d: HTMLElement, text: string) => {

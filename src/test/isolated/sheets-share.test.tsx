@@ -11,7 +11,7 @@ import { defaultCfg, mkLine } from '../../core/templates';
 import { newProject, sampleProject } from '../../core/project';
 import { packProject, SHARE_PREFIX } from '../../core/share';
 import type { Project } from '../../core/types';
-import { byLabel, change, click, dlg, isOpen, wide, toastText } from '../ui/util';
+import { byLabel, change, click, dlg, isOpen, wide, toastText, openProjects } from '../ui/util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -159,7 +159,7 @@ describe('incoming project flow', () => {
 describe('ShareBlock', () => {
   const openProj = () => {
     wide(true);
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     return dlg('Проекты');
   };
   const clip = (impl: () => Promise<void>) => {

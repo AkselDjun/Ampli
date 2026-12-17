@@ -8,11 +8,12 @@ import { BOX_NAME, IN_CABLE } from '../core/norms';
 import { fmt, fs, plural } from '../core/format';
 import { exportBackup } from './download';
 import { IconChev, IconDownload, IconWire } from './Icons';
-import { normProject, slug } from '../core/project';
+import { normProject } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import { DoneFoot, Err, errAttrs, Sheet, Tip } from './common';
 import { toastBad, toastOk } from './toast';
+import { saveProjectFile } from './projectFile';
 import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
 import { PowerFitBlock } from './PowerFit';
@@ -22,7 +23,6 @@ import { Button, Field } from './kit';
 import { ChoiceField, StepField } from './fields';
 
 type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
-import { APP_VERSION, normsEdition } from '../core/version';
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
@@ -151,23 +151,7 @@ export function ProjectsSheet({
     }
   }
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
-  const exportFile = (x: Project = p) => {
-    try {
-      const text = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
-      const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = u;
-      a.download = 'ampli-' + slug(x.name) + '.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(u), 2000);
-      note('Файл сохранён');
-    } catch (e) {
-      void e;
-      note('Не удалось сохранить файл на этом устройстве', true);
-    }
-  };
+  const exportFile = (x: Project = p) => saveProjectFile(x);
   const importText = async (text: string) => {
     if (new Blob([text]).size > MAX_IMPORT_BYTES) {
       note('Файл больше 32 МБ. Импорт отменён', true);

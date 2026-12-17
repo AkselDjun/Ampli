@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { readPlanPhoto } from '../../ui/planOcr';
-import { btn, click, dlg, toastText } from '../ui/util';
+import { btn, click, dlg, toastText, openProjects } from '../ui/util';
 import { stored } from '../stored';
 import type { Room } from '../../core/types';
 
@@ -17,7 +17,7 @@ const count = (d: HTMLElement, l: string): string => (within(d).getByLabelText(l
 const openPlan = (): HTMLElement => {
   Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:plan'), revokeObjectURL: vi.fn() });
   render(<App />);
-  click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+  openProjects();
   const pr = dlg('Проекты');
   click(pr, '+ Новый проект');
   click(dlg('Новый проект'), 'Создать и добавить фото');

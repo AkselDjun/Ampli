@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, isOpen, openCompare, wide } from './util';
+import { dlg, isOpen, openCompare, wide, openNetwork, openProjects } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -34,7 +34,7 @@ describe('back arrow between sheets', () => {
   it('goes back from a nested sheet and has no arrow on the first one', () => {
     wide(true);
     render(<App />);
-    fireEvent.click(document.querySelector('.net-chip') as HTMLElement);
+    openNetwork();
     expect(dlg('Параметры сети').querySelector('.sheet-back')).toBeNull();
     fireEvent.click(dlg('Параметры сети').querySelector('.net-old') as HTMLElement);
     expect(isOpen('Старая проводка')).toBe(true);
@@ -69,7 +69,7 @@ describe('back arrow between sheets', () => {
     expect(isOpen('Сравнение вариантов')).toBe(true);
     expect(dlg('Сравнение вариантов').querySelector('.sheet-back')).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(document.querySelector('.crumb-a') as HTMLElement);
+    openProjects();
     fireEvent.click(screen.getByRole('button', { name: 'Файл и примеры' }));
     fireEvent.click(screen.getByRole('menuitem', { name: /^Мои данные/ }));
     expect(within(dlg('Мои данные')).getByRole('button', { name: 'Назад: Проекты' })).toBeTruthy();

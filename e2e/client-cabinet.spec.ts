@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { setStage } from './drawer';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -16,8 +17,7 @@ const ownProjectWithOrder = async (page: Page) => {
   await len.press('Tab');
   const back = page.locator('.ab-back');
   if (await back.isVisible()) await back.click();
-  await page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' }).click();
-  await page.getByRole('menuitem', { name: /^Смета отправлена/ }).click();
+  await setStage(page, 'Расчёт', /^Смета отправлена/);
   await page.goto('/#estimate');
   const r = page.getByRole('dialog', { name: 'Смета' });
   const card = r.getByRole('region', { name: 'Изменения после сметы' });

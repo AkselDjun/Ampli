@@ -6,7 +6,7 @@ import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Line } from '../../core/types';
 import { currentToast } from '../../ui/toast';
-import { click, dlg, openCompare, openMeas, toastText, wide } from './util';
+import { click, dlg, openCompare, openMeas, toastText, wide, openProjects as goProjects } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -17,7 +17,7 @@ const boot = (ls: Line[], name = 'Тест') => {
 };
 
 const openProjects = () => {
-  fireEvent.click(screen.getAllByRole('button', { name: /Проекты/ })[0]);
+  goProjects();
   return dlg('Проекты');
 };
 

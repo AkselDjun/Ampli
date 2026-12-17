@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { btn, byLabel, change, click, wide } from './util';
+import { btn, byLabel, change, click, wide, openNetwork } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -63,7 +63,7 @@ describe('Editor', () => {
     expect(radio('w', 'wet').checked).toBe(true);
     fireEvent.click(radio('w', 'dry'));
     expect(ed().textContent).not.toContain('Фаза');
-    click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
+    openNetwork();
     fireEvent.click(document.querySelector('input[name="sup"][value="3"]') as HTMLElement);
     expect(ed().textContent).toContain('Фаза');
     fireEvent.click(radio('p', '3'));

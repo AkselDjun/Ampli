@@ -10,7 +10,7 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Cfg, Line, Project } from '../../core/types';
-import { dlg, wide } from './util';
+import { dlg, wide, openNetwork } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -25,7 +25,7 @@ describe('panel protection switches', () => {
   it('turns the relay and the surge protector on from the network sheet', () => {
     wide(true);
     render(<App />);
-    fireEvent.click(document.querySelector('.net-chip') as HTMLElement);
+    openNetwork();
     const d = dlg('Параметры сети');
     fireEvent.click(within(d).getByLabelText(/Реле контроля напряжения/));
     fireEvent.click(within(d).getByLabelText(/УЗИП тип 2/));

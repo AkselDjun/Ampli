@@ -15,7 +15,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -39,6 +39,8 @@ import { APP_SHEET, APP_VIEW } from '../app/types';
 import type { AppSheet, AppView, NavActions } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
 import { AppTabs } from '../app/AppTabs';
+
+import { saveProjectFile } from './projectFile';
 import { readLocation } from '../app/location';
 import { useAppLocation } from '../app/useAppLocation';
 import { useProjectPersistence } from '../app/useProjectPersistence';
@@ -70,6 +72,9 @@ export function App() {
   const [keys, setKeys] = useState(false);
   const [problem, setProblem] = useState(false);
   const [todo, setTodo] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const openDrawer = useCallback(() => setDrawer(true), []);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   const checkOpen = (() => { const pr = progress(dp.checks); return pr.total - pr.done; })();
   const oldLabel = oldStarted(p.old) ? oldVerdict(p.old, a).label : '';
   const dOldLabel = oldStarted(dp.old) ? oldVerdict(dp.old, da).label : '';
@@ -373,29 +378,30 @@ export function App() {
           <a href="#editor" className="skip-ed">К карточке группы</a>
         </nav>
         <AppHeader
-          p={dp}
-          list={state.list}
-          cur={state.cur}
+          name={state.list.find(x => x.id === state.cur)?.name ?? ''}
           nav={nav}
           selected={selected}
           selectedIndex={idx}
           saveStatus={saveStatus}
           calc={da}
+          drawer={drawer}
           onBack={goBack}
-          onNetwork={openNet}
-          onStage={onStage}
-          onStageAct={onStageAct}
-        />
-        <AppTabs
-          nav={nav}
-          calc={da}
-          view={view}
-          page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.ESTIMATE || sheet === APP_SHEET.PROJECTS || sheet === APP_SHEET.PANEL ? sheet : null}
-          open={checkOpen}
-          onGroups={() => { setSheet(null); tab(APP_VIEW.GROUPS); }}
-          onPanel={openPanel}
-          onWork={() => setSheet(APP_SHEET.WORK)}
-          onEstimate={() => setSheet(APP_SHEET.ESTIMATE)}
+          onDrawer={openDrawer}
+          tabs={
+            <AppTabs
+              calc={da}
+              drawer={drawer}
+              fresh={!!nav.whatsNew}
+              onDrawer={openDrawer}
+              view={view}
+              page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.ESTIMATE || sheet === APP_SHEET.PROJECTS || sheet === APP_SHEET.PANEL ? sheet : null}
+              open={checkOpen}
+              onGroups={() => { setSheet(null); tab(APP_VIEW.GROUPS); }}
+              onPanel={openPanel}
+              onWork={() => setSheet(APP_SHEET.WORK)}
+              onEstimate={() => setSheet(APP_SHEET.ESTIMATE)}
+            />
+          }
         />
 
         <main className={'workspace' + (strip ? ' has-cp' : '')}>
@@ -480,6 +486,7 @@ export function App() {
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>
+        <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onFile={() => saveProjectFile(p)} /></Hold>
         {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />

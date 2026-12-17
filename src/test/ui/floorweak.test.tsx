@@ -7,7 +7,7 @@ import { newProject, sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { newFloorRoom } from '../../core/floor';
 import { KEY } from '../../store/storage';
-import { byLabel, change, click, dlg, toastText, wide } from './util';
+import { byLabel, change, click, dlg, toastText, wide, openNetwork } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -162,7 +162,7 @@ describe('arc fault devices in the interface', () => {
   it('turns on from the network sheet and shows on the board, list and report', () => {
     wide(true);
     render(<App />);
-    fireEvent.click(document.querySelector('.net-chip') as HTMLElement);
+    openNetwork();
     const d = dlg('Параметры сети');
     fireEvent.click(d.querySelector('input[name="afdd"][value="sock"]') as HTMLInputElement);
     expect(stored().list[0].cfg.afdd).toBe('sock');
@@ -170,7 +170,7 @@ describe('arc fault devices in the interface', () => {
     const arcs = document.querySelectorAll('.rail .dev.arc');
     expect(arcs.length).toBeGreaterThan(0);
     expect(arcs[0].querySelector('.f-arct')?.textContent).toBe('ДП');
-    fireEvent.click(document.querySelector('.net-chip') as HTMLElement);
+    openNetwork();
     fireEvent.click(dlg('Параметры сети').querySelector('input[name="afdd"][value="all"]') as HTMLInputElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(stored().list[0].cfg.afdd).toBe('all');

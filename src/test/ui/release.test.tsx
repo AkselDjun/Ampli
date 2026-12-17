@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { CHANGELOG_URL, SEEN_KEY, WHATS_NEW, updateNote, updatedFrom } from '../../ui/release';
 import { APP_VERSION } from '../../core/version';
-import { click, dlg, toastText } from './util';
+import { click, dlg, toastText, openProjects } from './util';
 import { currentToast } from '../../ui/toast';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -38,7 +38,7 @@ describe('release notice', () => {
     render(<App />);
     expect(toastText()).toContain(updateNote(APP_VERSION));
     expect(currentToast()?.label).toBe('Что нового');
-    click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
+    openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     expect(dlg('Мои данные').textContent).toContain('версия ' + APP_VERSION);
     click(dlg('Мои данные'), /\|Тема и версия/);

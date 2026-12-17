@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
+import { openDrawer } from './drawer';
 
 const TOTAL = ONBOARDING_STEPS.length;
 const FRESH = ONBOARDING_STEPS.filter(s => s.fresh);
@@ -139,8 +140,7 @@ test('works from the keyboard and resumes where the user stopped', async ({ page
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
   await expect(page.locator('.tour')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Настройки и обучение' }).click();
-  await page.getByRole('menuitem', { name: /^Обучение/ }).click();
+  await (await openDrawer(page)).getByRole('button', { name: 'Обучение' }).click();
   await expect(card(page)).toHaveAccessibleName('С возвращением в обучение');
   await expect(card(page).getByRole('button', { name: 'Продолжить с шага 2' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -155,10 +155,9 @@ test('shows returning users only what is new', async ({ page }) => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
   });
   await page.goto('/');
-  await expect(page.locator('.ab-dot')).toBeVisible();
+  await expect(page.locator('.ab-dot').filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator('.toast')).toHaveCount(0);
-  await page.getByRole('button', { name: /Настройки и обучение/ }).click();
-  await page.getByRole('menuitem', { name: /^Что нового/ }).click();
+  await (await openDrawer(page)).getByRole('button', { name: 'Что нового' }).click();
   const vp = page.viewportSize();
   if (!vp) throw new Error('no viewport');
   for (let i = 0; i < FRESH.length; i++) {
