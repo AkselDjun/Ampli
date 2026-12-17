@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { deflateSync, strToU8, zipSync } from 'fflate';
 import { App } from '../../ui/App';
 import { SCHEMA } from '../../core/migrate';
@@ -25,9 +25,8 @@ describe('links and files that the app must not open', () => {
 
   it('refuses a price table with a far column instead of filling memory', async () => {
     render(<App />);
-    click(document.querySelector('nav.tabs') as HTMLElement, /Отчёт/);
-    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Смета' }));
-    click(dlg('Отчёт и спецификация'), 'Где купить');
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    click(dlg('Смета'), 'Где купить');
     const d = dlg('Где купить');
     const sheet = '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="ZZZZZZ1" t="inlineStr"><is><t>Кабель</t></is></c></row></sheetData></worksheet>';
     const buf = zipSync({ 'xl/worksheets/sheet1.xml': strToU8(sheet) });

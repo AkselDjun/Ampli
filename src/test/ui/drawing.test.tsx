@@ -81,11 +81,11 @@ describe('A3 drawing', () => {
     expect(document.querySelector('.printdoc.a3doc svg.a3')).not.toBeNull();
   });
 
-  it('prints from the scheme tab of the report', () => {
+  it('prints from the scheme tab of acceptance', () => {
     vi.useFakeTimers();
     render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Схема' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Приёмка/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Схема А3' }));
     fireEvent.click(screen.getByRole('button', { name: 'Показать лист А3' }));
     expect(screen.getByText('Лист А3 со штампом')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Печать А3 по ГОСТ' }));

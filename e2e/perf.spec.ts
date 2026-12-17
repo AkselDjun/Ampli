@@ -96,8 +96,8 @@ test('opens the report of a 140-group project within budget', async ({ page }, i
   await open(page, oneBig);
   await page.waitForTimeout(2500);
   await reset(page);
-  await page.locator('nav.tabs').getByRole('button', { name: 'Отчёт' }).click();
-  await expect(page.getByRole('dialog', { name: 'Отчёт и спецификация' })).toBeVisible();
+  await page.locator('nav.tabs').getByRole('button', { name: 'Смета' }).click();
+  await expect(page.getByRole('dialog', { name: 'Смета' })).toBeVisible();
   await page.waitForTimeout(500);
   const p = await probe(page);
   const click = Math.max(0, ...p.events.filter(([n]) => /click|pointer/.test(n)).map(([, d]) => d));

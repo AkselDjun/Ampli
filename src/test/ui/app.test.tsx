@@ -85,7 +85,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Приёмка', 'Отчёт', 'Инструменты']);
+    expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Инструменты']);
     await user.click(within(nav).getByRole('button', { name: /Щиток/ }));
     expect(within(nav).getByRole('button', { name: /Щиток/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('tab', { name: 'Состав' })).toHaveAttribute('aria-selected', 'true');
@@ -147,8 +147,8 @@ describe('App', () => {
     click(nav, /Приёмка/);
     expect(isOpen('Приёмка')).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
-    click(nav, /Отчёт/);
-    expect(isOpen('Отчёт и спецификация')).toBe(true);
+    click(nav, /Смета/);
+    expect(isOpen('Смета')).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
     click(document.querySelector('.appbar') as HTMLElement, 'Параметры сети');
     expect(isOpen('Параметры сети')).toBe(true);
@@ -159,7 +159,7 @@ describe('App', () => {
     document.title = 'orig';
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    fireEvent.click(within(nav).getByRole('button', { name: /Отчёт/ }));
+    fireEvent.click(within(nav).getByRole('button', { name: /Смета/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Печать / PDF' }));
     expect(document.title).toContain('Ampli');
     act(() => { vi.advanceTimersByTime(60); });
@@ -181,7 +181,7 @@ describe('App', () => {
     vi.useFakeTimers();
     (window.print as ReturnType<typeof vi.fn>).mockImplementation(() => { throw new Error('x'); });
     render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Смета/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Печать / PDF' }));
     expect(() => act(() => { vi.advanceTimersByTime(60); })).not.toThrow();
   });

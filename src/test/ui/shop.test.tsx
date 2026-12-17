@@ -17,9 +17,8 @@ const csv = (text: string, name = 'opt.csv') => {
   return f;
 };
 const openShop = () => {
-  click(nav(), /Отчёт/);
-  fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Смета' }));
-  click(dlg('Отчёт и спецификация'), 'Где купить');
+  click(nav(), /Смета/);
+  click(dlg('Смета'), 'Где купить');
   return dlg('Где купить');
 };
 const upload = async (d: HTMLElement, f: File) => {
@@ -142,13 +141,11 @@ describe('Where to buy', () => {
     fireEvent.change(d.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [] } });
   });
 
-  it('is closed by default and the button lives in the report', () => {
+  it('is closed by default and the button lives in the estimate', () => {
     wide(false);
     render(<App />);
     expect(isOpen('Где купить')).toBe(false);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
-    expect(within(dlg('Отчёт и спецификация')).queryByRole('button', { name: 'Где купить', hidden: true })).toBeNull();
-    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Смета' }));
-    expect(within(dlg('Отчёт и спецификация')).getByRole('button', { name: 'Где купить' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Смета/ }));
+    expect(within(dlg('Смета')).getByRole('button', { name: 'Где купить' })).toBeTruthy();
   });
 });

@@ -14,9 +14,8 @@ describe('estimate without prices', () => {
     const p = sampleProject();
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
-    click(document.querySelector('nav.tabs') as HTMLElement, /Отчёт/);
-    const rep = dlg('Отчёт и спецификация');
-    fireEvent.click(within(rep).getByRole('tab', { name: 'Смета' }));
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    const rep = dlg('Смета');
     const hint = () => rep.querySelector('.est-hint');
     expect(hint()?.textContent).toContain('Цены пока не заданы');
     const price = rep.querySelector('input.price-in') as HTMLInputElement;
@@ -31,9 +30,8 @@ describe('estimate without prices', () => {
     const p = { ...sampleProject(), address: 'аг. Ратомка, ул. Садовая, 3' };
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
-    click(document.querySelector('nav.tabs') as HTMLElement, /Отчёт/);
-    const rep = dlg('Отчёт и спецификация');
-    fireEvent.click(within(rep).getByRole('tab', { name: 'Смета' }));
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    const rep = dlg('Смета');
     const price = rep.querySelector('input.price-in') as HTMLInputElement;
     fireEvent.change(price, { target: { value: '99' } });
     const where = within(rep).getByRole('combobox', { name: /Объект/ }) as HTMLSelectElement;

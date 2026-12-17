@@ -33,7 +33,7 @@ const switchTo = (name: string) => {
   if (isOpen('Проекты')) fireEvent.click(within(d.querySelector('.pjh-side') as HTMLElement).getByRole('button', { name: 'Открыть проект' }));
 };
 
-const openReport = () => fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /^Отчёт/ }));
+const openSection = (name: RegExp) => fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name }));
 
 const tabOf = (label: string) => {
   const t = screen.getByRole('tablist', { name: label });
@@ -56,19 +56,18 @@ describe('смена проекта сбрасывает состояние ин
     expect(within(bar()).getByRole('button', { name: 'Порядок групп: по номеру' })).toBeInTheDocument();
   });
 
-  it('вкладки отчёта и приёмки открываются с первой', async () => {
+  it('вкладки приёмки открываются с первой', async () => {
     wide(true);
     seed();
     render(<App />);
-    openReport();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Смета' }));
-    expect(tabOf('Разделы отчёта')).toBe('Смета');
+    openSection(/^Приёмка/);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Документы' }));
+    expect(tabOf('Разделы приёмки')).toBe('Документы');
 
     switchTo('Второй объект');
 
-    openReport();
-    expect(await screen.findByRole('tab', { name: 'Группы', selected: true })).toBeInTheDocument();
-    expect(tabOf('Разделы отчёта')).toBe('Группы');
+    openSection(/^Приёмка/);
+    expect(await screen.findByRole('tab', { name: /^Чек-лист/, selected: true })).toBeInTheDocument();
   });
 
   it('из шапки смена проекта закрывает открытый раздел', async () => {
@@ -76,10 +75,10 @@ describe('смена проекта сбрасывает состояние ин
     seed();
     const user = userEvent.setup();
     render(<App />);
-    openReport();
-    await screen.findByRole('tab', { name: 'Смета' });
+    openSection(/^Смета/);
+    expect(isOpen('Смета')).toBe(true);
     await user.click(screen.getByRole('button', { name: /^Проект: Первый объект/ }));
     await user.click(await screen.findByRole('menuitem', { name: /Второй объект/ }));
-    expect(screen.queryByRole('tablist', { name: 'Разделы отчёта' })).toBeNull();
+    expect(isOpen('Смета')).toBe(false);
   });
 });

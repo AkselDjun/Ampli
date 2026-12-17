@@ -72,9 +72,8 @@ describe('floor heating sheet', () => {
     const p = { ...newProject({ sample: false, cfg: defaultCfg(), lines: [mkLine('Розетки', 'socket', 5, [['Чайник', 2000, 1]])] }, 'Т'), floor: [{ ...newFloorRoom('kitchen'), area: 4 }] };
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
-    click(document.querySelector('nav.tabs') as HTMLElement, /Отчёт/);
-    const rep = dlg('Отчёт и спецификация');
-    fireEvent.click(within(rep).getByRole('tab', { name: 'Смета', hidden: true }));
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    const rep = dlg('Смета');
     expect(byLabel(rep, 'Количество: Монтаж тёплого пола с терморегулятором').placeholder).toBe('4');
   });
 });
@@ -115,18 +114,16 @@ describe('weak current sheet', () => {
     expect(rows()).toHaveLength(2);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(within(box()).getByRole('button', { name: /^Слаботочка ?: Интернет 2, ТВ 1, 50 м кабеля$/ })).toBeTruthy();
-    click(document.querySelector('nav.tabs') as HTMLElement, /Отчёт/);
-    const rep = dlg('Отчёт и спецификация');
-    fireEvent.click(within(rep).getByRole('tab', { name: 'Смета', hidden: true }));
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    const rep = dlg('Смета');
     expect(byLabel(rep, 'Количество: Установка слаботочной розетки').placeholder).toBe('3');
     expect(byLabel(rep, 'Количество: Прокладка слаботочного кабеля').placeholder).toBe('45');
   });
 
   it('hides weak current works when there are no points', () => {
     render(<App />);
-    click(document.querySelector('nav.tabs') as HTMLElement, /Отчёт/);
-    const rep = dlg('Отчёт и спецификация');
-    fireEvent.click(within(rep).getByRole('tab', { name: 'Смета', hidden: true }));
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    const rep = dlg('Смета');
     expect(rep.querySelector('[aria-label="Количество: Установка слаботочной розетки"]')).toBeNull();
     act(() => undefined);
   });

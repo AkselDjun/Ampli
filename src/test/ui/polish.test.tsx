@@ -167,12 +167,12 @@ describe('A3 drawing with many groups', () => {
     expect(r2.container.querySelectorAll('svg.a3')).toHaveLength(1);
   });
 
-  it('opens the drawing preview in the report', () => {
+  it('opens the drawing preview in acceptance', () => {
     wide(true);
     render(<App />);
-    fireEvent.click(screen.getAllByRole('button', { name: /Отчёт/ })[0]);
-    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Схема' }));
-    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('button', { name: 'Показать лист А3' }));
-    expect(dlg('Отчёт и спецификация').querySelectorAll('svg.a3').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole('button', { name: /Приёмка/ })[0]);
+    fireEvent.click(within(dlg('Приёмка')).getByRole('tab', { name: 'Схема А3' }));
+    fireEvent.click(within(dlg('Приёмка')).getByRole('button', { name: 'Показать лист А3' }));
+    expect(dlg('Приёмка').querySelectorAll('svg.a3').length).toBeGreaterThan(0);
   });
 });

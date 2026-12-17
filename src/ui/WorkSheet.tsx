@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import { plural } from '../core/format';
 import { checkGroups, nextCheck, progress } from '../core/checklist';
@@ -19,6 +19,14 @@ import type { Gap } from '../core/ready';
 import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
 import { WalkTab } from './WalkTab';
 import { walkPoints, walkStats } from '../core/walk';
+import { reportText } from '../core/report';
+import { usePriceBook } from './priceBook';
+import { toast, toastOk } from './toast';
+import { Empty } from './fields';
+import { GroupsTab } from './report/GroupsTab';
+import { SchemeTab } from './report/SchemeTab';
+import { NotesTab } from './report/NotesTab';
+import '../styles/report.css';
 
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk';
 
@@ -60,6 +68,29 @@ export function WorkSheet({
   const walls = wallPhotos(p.photos).length;
   const traced = tracedCount(p.photos);
   const walk = walkStats(p.walk, walkPoints(p.lines));
+  const book = usePriceBook(p, a);
+  const [fallback, setFallback] = useState<string | null>(null);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const noCalc = !a.rows.some(x => x.r.In);
+  const bad = a.rows.some(x => !x.r.empty && x.r.status === 'bad');
+  useEffect(() => {
+    if (fallback !== null && ta.current) {
+      ta.current.focus();
+      ta.current.select();
+    }
+  }, [fallback]);
+  const copy = async () => {
+    const txt = reportText(p, a, book.prices);
+    try {
+      await navigator.clipboard.writeText(txt);
+      setFallback(null);
+      toastOk('Отчёт скопирован');
+    } catch (e) {
+      void e;
+      setFallback(txt);
+      toast('Текст выделен, скопируйте его вручную');
+    }
+  };
   const docs: { m: PrintMode; name: string; hint: string; one: string }[] = [
     { m: 'report', name: 'Отчёт и спецификация', hint: 'расчёт групп, схема, материалы и смета', one: 'Печать отчёта' },
     { m: 'a3', name: 'Схема щитка А3', hint: 'однолинейная по ГОСТ 21.613 со штампом', one: 'Печать схемы А3' },
@@ -88,14 +119,25 @@ export function WorkSheet({
     } else focusSoon('wk-signs');
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={(
+    <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={tab === 'scheme' ? (
+      <>
+        <span className="foot-st">{noCalc ? 'Добавьте группу с приборами, чтобы напечатать лист А3' : 'Лист А3 по ГОСТ 21.613'}</span>
+        <Button variant="primary" disabled={noCalc} onClick={() => onPrint('a3')}>Печать А3 по ГОСТ</Button>
+      </>
+    ) : tab === 'calc' ? (
+      <>
+        {noCalc && <span className="foot-st">Добавьте группу с приборами, чтобы напечатать отчёт</span>}
+        <Button disabled={noCalc} onClick={copy}>Скопировать отчёт</Button>
+        <Button variant="primary" disabled={noCalc} onClick={() => onPrint('report')}>Печать / PDF</Button>
+      </>
+    ) : (
       <>
         <span className="foot-st">Чек-лист <b>{pr.done}/{pr.total}</b>{rows.length ? <>, замеры <b>{done}/{rows.length}</b></> : null}</span>
         {tab === 'docs'
           ? <Button variant="primary" disabled={!chosen.length || empty} onClick={() => onPrint(chosen)}>Печать комплекта{chosen.length ? ' · ' + chosen.length : ''}</Button>
           : <Button variant="primary" onClick={() => setTab('docs')}>К документам</Button>}
       </>
-    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'walk', label: walk.done ? 'Обход ' + walk.done + '/' + walk.total : 'Обход' }, { id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'docs', label: 'Документы' }]} />} tip="«Обход» и «Чек-лист» ведут объект до сдачи, «Документы» печатают комплект. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол.">
+    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'walk', label: walk.done ? 'Обход ' + walk.done + '/' + walk.total : 'Обход' }, { id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'docs', label: 'Документы' }, { id: 'scheme', label: 'Схема А3' }, { id: 'calc', label: 'Расчёт', ...(bad ? { dot: 'есть нарушения' } : {}) }]} />} tip="«Обход» и «Чек-лист» ведут объект до сдачи, «Документы» печатают комплект, «Схема А3» и «Расчёт» показывают лист по ГОСТ, таблицу групп и основания расчёта. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол.">
       <TabPanel scope="wk" id="walk" cur={tab} lazy>
         <WalkTab p={p} dispatch={dispatch} onPrint={m => onPrint(m)} />
       </TabPanel>
@@ -175,6 +217,15 @@ export function WorkSheet({
       {!empty && <TapeBox p={p} a={a} />}
       <SecTitle tipLabel="Что в паспорте" tip="Что на каком автомате, сколько можно включать и что делать, если выбило. Отправьте ссылкой или распечатайте с QR-кодом для дверцы щитка.">Паспорт для владельца</SecTitle>
       <ShareBlock p={p} owner />
+      </TabPanel>
+      <TabPanel scope="wk" id="scheme" cur={tab} lazy>
+        {noCalc ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.</Empty> : <SchemeTab p={p} a={a} />}
+      </TabPanel>
+      <TabPanel scope="wk" id="calc" cur={tab} lazy>
+        {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label="Текст отчёта" />}
+        {noCalc && <Empty className="rep-empty">В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица групп и основания расчёта.</Empty>}
+        <GroupsTab a={a} empty={noCalc} />
+        <NotesTab p={p} />
       </TabPanel>
     </Sheet>
   );

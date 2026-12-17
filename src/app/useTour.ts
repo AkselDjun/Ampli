@@ -18,14 +18,13 @@ export const FRESH_HINT = 'Черновой обход, «Мои данные»,
 export const sectionOf = (sheet: SheetId, tab: string | undefined): SectionHint | null => {
   if (sheet === APP_SHEET.LIBRARY) return 'library';
   if (sheet === APP_SHEET.WORK && tab === 'walk') return 'walk';
-  if (sheet === APP_SHEET.REPORT && tab === 'estimate') return 'estimate';
+  if (sheet === APP_SHEET.ESTIMATE) return 'estimate';
   if (sheet === APP_SHEET.PANEL && tab === 'steps') return 'steps';
   return null;
 };
 
 const SCENE_TAB: Partial<Record<TourScene, string>> = {
-  [TOUR_SCENE.REPORT]: 'groups',
-  [TOUR_SCENE.ESTIMATE]: 'estimate',
+  [TOUR_SCENE.REPORT]: 'scheme',
   [TOUR_SCENE.PANEL]: 'meas',
   [TOUR_SCENE.WALK]: 'walk',
   [TOUR_SCENE.WORK]: 'check'
@@ -88,7 +87,7 @@ export function useTour(d: TourDeps): TourApi {
   const section = sectionOf(sheet, tab);
   useEffect(() => {
     if (tourOpen || onboardingPending()) return;
-    const ch = sheet === APP_SHEET.WORK ? TOUR_CHAPTER.BUILD : (sheet === APP_SHEET.REPORT ? TOUR_CHAPTER.HANDOVER : null);
+    const ch = sheet === APP_SHEET.WORK ? TOUR_CHAPTER.BUILD : (sheet === APP_SHEET.ESTIMATE ? TOUR_CHAPTER.HANDOVER : null);
     const chapterFirst = !!ch && chapterHintPending(ch);
     if (!chapterFirst && (!section || !sectionHintPending(section))) return;
     const t = window.setTimeout(() => {
@@ -104,12 +103,17 @@ export function useTour(d: TourDeps): TourApi {
   }, [sheet, section, tourOpen]);
 
   const [hintTab, setHintTab] = useState<string | undefined>(undefined);
+  const chSheet = hintCh === TOUR_CHAPTER.BUILD ? APP_SHEET.WORK : hintCh === TOUR_CHAPTER.HANDOVER ? APP_SHEET.ESTIMATE : null;
+  if (hintCh !== null && sheet !== chSheet) {
+    setHintCh(null);
+    setHintTab(undefined);
+  }
   if (hintCh !== null && hintTab === undefined && tab !== undefined) setHintTab(tab);
   if (hintCh !== null && hintTab !== undefined && tab !== undefined && tab !== hintTab) {
     setHintCh(null);
     setHintTab(undefined);
   }
-  const chOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.REPORT));
+  const chOn = hintCh !== null && ((hintCh === TOUR_CHAPTER.BUILD && sheet === APP_SHEET.WORK) || (hintCh === TOUR_CHAPTER.HANDOVER && sheet === APP_SHEET.ESTIMATE));
   if (hintSec !== null && hintSec !== section) setHintSec(null);
   const secOn = !chOn && hintSec !== null && hintSec === section;
   const sheetNav = useMemo(() => {

@@ -147,11 +147,11 @@ describe('chapter hints', () => {
     expect(document.querySelector('.tour [role="dialog"] h2')?.textContent).toBe(ONBOARDING_STEPS[chapterStart(ONBOARDING_STEPS, TOUR_CHAPTER.HANDOVER)].title);
   });
 
-  it('offers the documents tour once on the first visit to the report', async () => {
+  it('offers the documents tour once on the first visit to the estimate', async () => {
     localStorage.removeItem('ampli-chapter-hint-handover');
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    fireEvent.click(within(nav).getByRole('button', { name: /Отчёт/ }));
+    fireEvent.click(within(nav).getByRole('button', { name: /Смета/ }));
     await waitFor(() => expect(document.querySelector('.sheet:not([hidden]) .sheet-hint')).not.toBeNull());
     const hint = document.querySelector('.sheet:not([hidden]) .sheet-hint') as HTMLElement;
     expect(hint.textContent).toContain('Покажем схему, смету и реквизиты');
@@ -163,7 +163,7 @@ describe('chapter hints', () => {
   it('stays quiet when the hint was already shown', async () => {
     markChapterHint(TOUR_CHAPTER.HANDOVER);
     const { unmount } = render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Смета/ }));
     await new Promise(r => setTimeout(r, 10));
     expect(document.querySelector('.sheet-hint')).toBeNull();
     unmount();
@@ -194,9 +194,10 @@ describe('first-visit hints of new sections', () => {
 
   it('keeps the chapter offer first and tells about changes on the next visit to the estimate', async () => {
     const { unmount } = render(<App />);
-    open(/Отчёт/);
+    open(/Смета/);
     await waitFor(() => expect(hint()?.textContent).toContain('Покажем'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Смета' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    open(/Смета/);
     await waitFor(() => expect(hint()?.textContent).toBe(SECTION_HINTS.estimate));
     fireEvent.click(within(hint() as HTMLElement).getByRole('button', { name: 'Скрыть подсказку' }));
     expect(hint()).toBeNull();

@@ -11,15 +11,16 @@ describe('one place for the page address', () => {
     expect(parseLocation('#p=abc')).toEqual({ link: { kind: 'project', data: 'abc' } });
     expect(parseLocation('#o=abc')).toEqual({ link: { kind: 'owner', data: 'abc' } });
     expect(parseLocation('#e=abc')).toEqual({ link: { kind: 'estimate', data: 'abc' } });
-    expect(parseLocation('#report/estimate')).toEqual({ sheet: APP_SHEET.REPORT, tab: 'estimate' });
+    expect(parseLocation('#estimate')).toEqual({ sheet: APP_SHEET.ESTIMATE });
+    expect(parseLocation('#report/estimate')).toEqual({ sheet: APP_SHEET.ESTIMATE });
     expect(parseLocation('#shop')).toEqual({ sheet: APP_SHEET.SHOP });
     for (const h of ['', '#', '#p=', '#net', '#report/x/y']) expect(parseLocation(h)).toEqual({});
   });
 
   it('writes a section without touching a project link', () => {
     setHash('#p=abc');
-    writeSheetLocation(APP_SHEET.REPORT, 'scheme');
-    expect(readLocation()).toEqual({ sheet: APP_SHEET.REPORT, tab: 'scheme' });
+    writeSheetLocation(APP_SHEET.WORK, 'scheme');
+    expect(readLocation()).toEqual({ sheet: APP_SHEET.WORK, tab: 'scheme' });
     writeSheetLocation(null);
     expect(window.location.hash).toBe('');
     setHash('#p=abc');

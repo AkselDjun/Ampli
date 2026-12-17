@@ -38,9 +38,8 @@ afterEach(() => {
 describe('ReportSheet downloads', () => {
   it('saves Excel and CSV files', () => {
     render(<App />);
-    click(nav(), /Отчёт/);
-    const d = dlg('Отчёт и спецификация');
-    fireEvent.click(within(d).getByRole('tab', { name: 'Смета' }));
+    click(nav(), /Смета/);
+    const d = dlg('Смета');
     click(d, /Excel/);
     expect(download).toHaveBeenCalledTimes(1);
     const x = vi.mocked(download).mock.calls[0];

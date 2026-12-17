@@ -18,7 +18,7 @@ const open = (title: string) => {
     click(list(), 'Добавить группу');
     click(list(), 'Из комнат');
   }
-  else click(document.querySelector('nav.tabs') as HTMLElement, title === 'Приёмка' ? /Приёмка/ : /Отчёт/);
+  else click(document.querySelector('nav.tabs') as HTMLElement, title === 'Приёмка' ? /Приёмка/ : /Смета/);
   return dlg(title);
 };
 
@@ -319,25 +319,31 @@ describe('ProjectsSheet', () => {
   });
 });
 
-describe('ReportSheet', () => {
+const openCalc = () => {
+  const d = open('Приёмка');
+  fireEvent.click(within(d).getByRole('tab', { name: 'Расчёт' }));
+  return d;
+};
+
+describe('estimate and calculation', () => {
   it('renders groups, spec, schematic; edits prices; copies report', async () => {
     const write = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     wide(true);
     render(<App />);
-    const d = open('Отчёт и спецификация');
-    expect(d.querySelectorAll('tbody tr').length).toBeGreaterThan(5);
-    expect(d.querySelector('svg.schem')).toBeNull();
-    fireEvent.click(within(d).getByRole('tab', { name: 'Схема' }));
-    expect(d.querySelector('svg.schem')).toBeTruthy();
-    expect(d.querySelectorAll('#rep-tp-groups tbody tr')).toHaveLength(0);
-    fireEvent.click(within(d).getByRole('tab', { name: 'Смета' }));
-    const price = d.querySelector('.price-in') as HTMLInputElement;
+    const e = open('Смета');
+    const price = e.querySelector('.price-in') as HTMLInputElement;
     change(price, '12.5');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).prices).toBeTruthy();
-    expect(d.textContent).toContain('в итог материалов они не вошли');
+    expect(e.textContent).toContain('в итог материалов они не вошли');
     change(price, '');
-    fireEvent.click(within(d).getByRole('tab', { name: 'Группы' }));
+    const d = openCalc();
+    expect(d.querySelectorAll('#wk-tp-calc tbody tr').length).toBeGreaterThan(5);
+    expect(d.querySelector('svg.schem')).toBeNull();
+    fireEvent.click(within(d).getByRole('tab', { name: 'Схема А3' }));
+    expect(d.querySelector('svg.schem')).toBeTruthy();
+    expect(d.querySelectorAll('#wk-tp-calc tbody tr')).toHaveLength(0);
+    fireEvent.click(within(d).getByRole('tab', { name: 'Расчёт' }));
     click(d, 'Скопировать отчёт');
     await act(async () => { await Promise.resolve(); });
     expect(write).toHaveBeenCalled();
@@ -349,7 +355,7 @@ describe('ReportSheet', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('x')) }, configurable: true });
     markChapterHint(TOUR_CHAPTER.HANDOVER);
     render(<App />);
-    const d = open('Отчёт и спецификация');
+    const d = openCalc();
     click(d, 'Скопировать отчёт');
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(d.querySelector('textarea')).toBeTruthy();
@@ -367,14 +373,14 @@ describe('ReportSheet', () => {
     d = open('Параметры сети');
     fireEvent.click(d.querySelector('input[name="sup"][value="3"]') as HTMLElement);
     fireEvent.keyDown(document, { key: 'Escape' });
-    d = open('Отчёт и спецификация');
+    d = openCalc();
     expect(d.textContent).toContain('нет приборов');
     expect(d.textContent).toContain('Фаза');
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[0]);
     fireEvent.click(btn(document.querySelector('.col-edit') as HTMLElement, '+ Свой прибор'));
     change(byLabel(document.querySelector('.col-edit') as HTMLElement, 'Мощность, Вт'), '90000');
-    d = open('Отчёт и спецификация');
+    d = openCalc();
     expect(d.textContent).toContain('—');
   });
 });

@@ -60,7 +60,7 @@ describe('сводка проекта на компьютере', () => {
     expect(within(box).getByRole('list', { name: 'Этап проекта' }).querySelector('[aria-current="step"]')?.textContent).toBe('Расчёт');
     expect(box.textContent).toContain('Нарушений нет: отправьте смету заказчику');
     fireEvent.click(within(box).getByRole('button', { name: 'Открыть смету' }));
-    expect(onAct).toHaveBeenCalledWith(expect.objectContaining({ tab: 'estimate' }));
+    expect(onAct).toHaveBeenCalledWith(expect.objectContaining({ sheet: 'estimate' }));
     fireEvent.click(within(box).getByRole('button', { name: /Изменить выделенную мощность/ }));
     expect(onNet).toHaveBeenCalled();
     expect(box.textContent).toContain('0нарушений');

@@ -18,8 +18,8 @@ const ownProjectWithOrder = async (page: Page) => {
   if (await back.isVisible()) await back.click();
   await page.getByRole('button', { name: 'Этап: Расчёт. Сменить этап' }).click();
   await page.getByRole('menuitem', { name: /^Смета отправлена/ }).click();
-  await page.goto('/#report/estimate');
-  const r = page.getByRole('dialog', { name: /Отчёт/ });
+  await page.goto('/#estimate');
+  const r = page.getByRole('dialog', { name: 'Смета' });
   const card = r.getByRole('region', { name: 'Изменения после сметы' });
   await card.getByRole('button', { name: '+ Работа' }).click();
   await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');
@@ -81,7 +81,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page)).toEqual([]);
       await d.getByRole('button', { name: 'Записать в проект' }).click();
       await expect(page.getByText('Изменения № 1 согласованы заказчиком')).toBeVisible();
-      const card = page.getByRole('dialog', { name: /Отчёт/ }).getByRole('region', { name: 'Изменения после сметы' });
+      const card = page.getByRole('dialog', { name: 'Смета' }).getByRole('region', { name: 'Изменения после сметы' });
       await expect(card.getByRole('list', { name: 'Записанные изменения' })).toContainText('заказчик согласовал по ссылке');
     });
   });

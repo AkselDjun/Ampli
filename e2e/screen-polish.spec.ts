@@ -13,10 +13,10 @@ const open = async (page: Page, hash = '') => {
 test.describe('phone 320 × 640', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  test('keeps report tab names whole and the tools tab readable', async ({ page, isMobile }) => {
+  test('keeps acceptance tab names whole and the tools tab readable', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout');
-    await open(page, '#report');
-    const tabs = page.getByRole('tablist', { name: 'Разделы отчёта' }).getByRole('tab');
+    await open(page, '#work');
+    const tabs = page.getByRole('tablist', { name: 'Разделы приёмки' }).getByRole('tab');
     await expect(tabs.last()).toBeVisible();
     for (const t of await tabs.all()) {
       const box = (await t.boundingBox())!;
@@ -39,8 +39,8 @@ test.describe('phone 320 × 640', () => {
 
   test('does not cover the estimate with sticky totals on a short phone', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout');
-    await open(page, '#report/estimate');
-    const tot = page.locator('#rep-tp-estimate .tot');
+    await open(page, '#estimate');
+    const tot = page.locator('[data-tour-view="estimate"] .tot');
     await expect(tot).toBeVisible();
     expect(await tot.evaluate(el => getComputedStyle(el).position)).toBe('static');
   });
@@ -51,7 +51,7 @@ test.describe('landscape phone 740 × 360', () => {
 
   test('scrolls the page footer with the content so the section stays readable', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout');
-    await open(page, '#report/estimate');
+    await open(page, '#estimate');
     await expect(page.getByRole('button', { name: 'Excel' })).toBeInViewport();
     const foot = page.locator('.sheet[data-kind=page]:not([hidden]) .sheet-foot');
     await expect(foot).not.toBeInViewport();
@@ -61,17 +61,16 @@ test.describe('landscape phone 740 × 360', () => {
 test.describe('wide desktop 1920 × 1080', () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
 
-  test('shows the whole project name and lines the section tabs up with the content', async ({ page, isMobile }) => {
+  test('shows the whole project name and keeps the estimate total beside the content', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop layout');
-    await open(page, '#report/estimate');
+    await open(page, '#estimate');
     const name = page.locator('.pj-name');
     expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    const tab = (await page.getByRole('tablist', { name: 'Разделы отчёта' }).getByRole('tab').first().boundingBox())!;
-    const body = (await page.locator('#rep-tp-estimate .rep-main').boundingBox())!;
-    expect(Math.abs(tab.x + 10 - body.x)).toBeLessThanOrEqual(12);
-    const tot = page.locator('#rep-tp-estimate .est-sum .tot');
+    const view = page.locator('[data-tour-view="estimate"]');
+    const body = (await view.locator('.rep-main').boundingBox())!;
+    const tot = view.locator('.est-sum .tot');
     await expect(tot).toBeInViewport();
     expect((await tot.boundingBox())!.x).toBeGreaterThan(body.x + body.width);
-    await expect(page.locator('#rep-tp-estimate .tot-none')).toHaveCSS('font-family', /Ampli Sans/);
+    await expect(view.locator('.tot-none')).toHaveCSS('font-family', /Ampli Sans/);
   });
 });

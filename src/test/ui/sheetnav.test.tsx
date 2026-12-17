@@ -11,22 +11,22 @@ const nav = () => within(screen.getByRole('navigation', { name: 'Разделы'
 describe('sheet scroll', () => {
   it('opens at the top after being scrolled and closed', () => {
     render(<App />);
-    fireEvent.click(nav().getByRole('button', { name: /Отчёт/ }));
-    body('Отчёт и спецификация').scrollTop = 300;
+    fireEvent.click(nav().getByRole('button', { name: /Смета/ }));
+    body('Смета').scrollTop = 300;
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(nav().getByRole('button', { name: /Отчёт/ }));
-    expect(body('Отчёт и спецификация').scrollTop).toBe(0);
+    fireEvent.click(nav().getByRole('button', { name: /Смета/ }));
+    expect(body('Смета').scrollTop).toBe(0);
   });
 
   it('returns to the top when switching tabs', () => {
     render(<App />);
-    fireEvent.click(nav().getByRole('button', { name: /Отчёт/ }));
-    body('Отчёт и спецификация').scrollTop = 250;
-    fireEvent.click(screen.getByRole('tab', { name: 'Смета' }));
-    expect(body('Отчёт и спецификация').scrollTop).toBe(0);
-    body('Отчёт и спецификация').scrollTop = 250;
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Смета' }), { key: 'ArrowRight' });
-    expect(body('Отчёт и спецификация').scrollTop).toBe(0);
+    fireEvent.click(nav().getByRole('button', { name: /Приёмка/ }));
+    body('Приёмка').scrollTop = 250;
+    fireEvent.click(screen.getByRole('tab', { name: 'Документы' }));
+    expect(body('Приёмка').scrollTop).toBe(0);
+    body('Приёмка').scrollTop = 250;
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Документы' }), { key: 'ArrowRight' });
+    expect(body('Приёмка').scrollTop).toBe(0);
   });
 });
 

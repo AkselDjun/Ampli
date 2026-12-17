@@ -12,7 +12,7 @@ import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Line, Project } from '../../core/types';
-import { byLabel, change, click, wide, rowNo } from './util';
+import { byLabel, change, click, dlg, wide, rowNo } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -337,11 +337,10 @@ describe('compact estimate and measurements', () => {
   });
   it('gives price fields a placeholder and keeps the totals in the estimate tab', () => {
     render(<App />);
-    fireEvent.click(screen.getAllByRole('button', { name: /Отчёт/ })[0]);
-    fireEvent.click(screen.getByRole('tab', { name: 'Смета' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Смета/ }));
     const inp = document.querySelector('.spec-t .price-in') as HTMLInputElement;
     expect(inp.placeholder).toBe('');
-    expect(document.querySelector('#rep-tp-estimate .tot')).toBeTruthy();
+    expect(dlg('Смета').querySelector('.tot')).toBeTruthy();
   });
 });
 

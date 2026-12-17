@@ -13,11 +13,11 @@ const title = (page: Page) => page.locator('.sheet:not([hidden]) .sheet-head h2'
 
 test('opens a section from its link, follows its tabs and closes with the back button', async ({ page }) => {
   await done(page);
-  await page.goto('/#report/estimate');
-  await expect(title(page)).toHaveText('Отчёт и спецификация');
-  await expect(page.getByRole('tab', { name: 'Смета' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Схема' }).click();
-  await expect.poll(() => hash(page)).toBe('#report/scheme');
+  await page.goto('/#work/check');
+  await expect(title(page)).toHaveText('Приёмка');
+  await expect(page.getByRole('tab', { name: /^Чек-лист/ })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Схема А3' }).click();
+  await expect.poll(() => hash(page)).toBe('#work/scheme');
   await page.goBack();
   await expect(title(page)).toHaveCount(0);
   await expect.poll(() => hash(page)).toBe('');
@@ -62,10 +62,9 @@ test('switches from one open section to another when the address changes in the 
   await done(page);
   await page.goto('/#work/check');
   await expect(title(page)).toHaveText('Приёмка');
-  await page.evaluate(() => { window.location.hash = '#report/scheme'; });
-  await expect(title(page)).toHaveText('Отчёт и спецификация');
-  await expect(page.getByRole('tab', { name: 'Схема' })).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => hash(page)).toBe('#report/scheme');
+  await page.evaluate(() => { window.location.hash = '#estimate'; });
+  await expect(title(page)).toHaveText('Смета');
+  await expect.poll(() => hash(page)).toBe('#estimate');
   await page.evaluate(() => { window.location.hash = '#panel/assembly'; });
   await expect(title(page)).toHaveText('Щиток');
   await expect(page.getByRole('tab', { name: 'Сборка' })).toHaveAttribute('aria-selected', 'true');
@@ -82,4 +81,18 @@ test('old links to the assembly and measurements open the board section', async 
   await expect(title(page)).toHaveText('Щиток');
   await expect(page.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => hash(page)).toBe('#panel/meas');
+});
+
+test('old report links open the estimate and the acceptance tabs', async ({ page }) => {
+  await done(page);
+  await page.goto('/#report/estimate');
+  await expect(title(page)).toHaveText('Смета');
+  await expect.poll(() => hash(page)).toBe('#estimate');
+  await page.goto('/#report/scheme');
+  await expect(title(page)).toHaveText('Приёмка');
+  await expect(page.getByRole('tab', { name: 'Схема А3' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => hash(page)).toBe('#work/scheme');
+  await page.goto('/#report/groups');
+  await expect(page.getByRole('tab', { name: 'Расчёт' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => hash(page)).toBe('#work/calc');
 });

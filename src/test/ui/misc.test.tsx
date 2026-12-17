@@ -206,9 +206,8 @@ describe('LibSheet', () => {
     click(d, 'Точно?');
     expect(lib().templates.length).toBe(0);
     fireEvent.keyDown(document, { key: 'Escape' });
-    click(nav(), /Отчёт/);
-    fireEvent.click(within(dlg('Отчёт и спецификация')).getByRole('tab', { name: 'Смета' }));
-    change(dlg('Отчёт и спецификация').querySelector('.price-in') as HTMLElement, '5');
+    click(nav(), /Смета/);
+    change(dlg('Смета').querySelector('.price-in') as HTMLElement, '5');
     fireEvent.keyDown(document, { key: 'Escape' });
     click(document.querySelector('.appbar') as HTMLElement, 'Проекты');
     click(pj, 'Файл и примеры'); click(pj, /\|Мои данные/);

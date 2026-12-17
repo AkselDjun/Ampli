@@ -40,8 +40,9 @@ describe('data tables', () => {
   it('keeps the norm quiet in the group table and colours only problems', () => {
     seed();
     render(<App />);
-    click(nav(), /Отчёт/);
-    const d = dlg('Отчёт и спецификация');
+    click(nav(), /Приёмка/);
+    fireEvent.click(within(dlg('Приёмка')).getByRole('tab', { name: 'Расчёт' }));
+    const d = dlg('Приёмка');
     const t = within(d).getByRole('region', { name: 'Таблица групп' });
     expect(within(t).queryByRole('columnheader', { name: 'Статус' })).toBeNull();
     expect(t.querySelectorAll('.st-ok').length).toBe(0);
@@ -51,8 +52,9 @@ describe('data tables', () => {
   it('opens the group report with totals, rooms under names and one cable brand in the header', () => {
     seed();
     render(<App />);
-    click(nav(), /Отчёт/);
-    const d = dlg('Отчёт и спецификация');
+    click(nav(), /Приёмка/);
+    fireEvent.click(within(dlg('Приёмка')).getByRole('tab', { name: 'Расчёт' }));
+    const d = dlg('Приёмка');
     const sum = d.querySelector('.rep-kpi') as HTMLElement;
     expect(Array.from(sum.querySelectorAll('.kpi-k')).map(x => x.textContent)).toEqual(['Расчётная мощность', 'Ток ввода']);
     expect(Array.from(sum.querySelectorAll('dt')).map(x => x.textContent)).toEqual(['Установленная', 'Групп']);
@@ -67,9 +69,8 @@ describe('data tables', () => {
   it('puts the note under the item name and the materials total in the table foot', () => {
     seed();
     render(<App />);
-    click(nav(), /Отчёт/);
-    const d = dlg('Отчёт и спецификация');
-    fireEvent.click(within(d).getByRole('tab', { name: 'Смета' }));
+    click(nav(), /Смета/);
+    const d = dlg('Смета');
     const t = within(d).getByRole('region', { name: 'Спецификация' });
     expect(t.querySelectorAll('thead th').length).toBe(4);
     expect(t.querySelector('tbody .c-t .dt-note')).toBeTruthy();

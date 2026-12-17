@@ -105,11 +105,11 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     chapter: TOUR_CHAPTER.HANDOVER,
     scene: TOUR_SCENE.REPORT,
     icon: 'report',
-    title: 'Схема и смета',
-    text: 'Однолинейная схема, спецификация и смета собираются сами, а печать даёт лист А3 по ГОСТ 21.613.',
-    tip: 'Сборка щитка по шагам теперь во вкладке «Сборка» щитка.',
+    title: 'Схема А3 и расчёт',
+    text: 'Однолинейная схема собирается сама и печатается листом А3 по ГОСТ 21.613. Во вкладке «Расчёт» таблица групп и основания расчёта.',
+    tip: 'Смета теперь отдельный раздел внизу, рядом с «Приёмкой».',
     fresh: true,
-    targets: ['[data-tour-view="report"] .tabbar', '[data-tour-view="report"]']
+    targets: ['[data-tour-view="work"] .tabbar', '[data-tour-view="work"]']
   },
   {
     id: 'tiers',
@@ -121,7 +121,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     tip: 'Включите «Ориентировочные цены для пустых полей» в начале сметы.',
     fresh: true,
     hint: 'estimate',
-    targets: ['[data-tour-view="report"] .tier-set .tier-on', '[data-tour-view="report"]']
+    targets: ['[data-tour-view="estimate"] .tier-set .tier-on', '[data-tour-view="estimate"]']
   },
   {
     id: 'me',

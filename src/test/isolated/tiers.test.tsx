@@ -14,9 +14,8 @@ vi.mock('../../ui/download', () => ({ download: vi.fn() }));
 
 const nav = () => document.querySelector('nav.tabs') as HTMLElement;
 const openEstimate = () => {
-  click(nav(), /Отчёт/);
-  const d = dlg('Отчёт и спецификация');
-  fireEvent.click(within(d).getByRole('tab', { name: 'Смета', hidden: true }));
+  click(nav(), /Смета/);
+  const d = dlg('Смета');
   return d;
 };
 const setClip = (impl: () => Promise<void>) => {
