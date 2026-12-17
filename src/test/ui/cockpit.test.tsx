@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { HomeCard, ProjectStrip, TodoBox } from '../../ui/Cockpit';
+import { HomeCard, ProjectStrip, TodoBox, TodoSheet } from '../../ui/Cockpit';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine, sample } from '../../core/templates';
 import { newProject } from '../../core/project';
@@ -98,5 +98,35 @@ describe('сводка проекта на телефоне', () => {
     expect(onTodo).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Открыть замеры' }));
     expect(onAct).toHaveBeenCalledWith(expect.objectContaining({ tab: 'meas' }));
+  });
+});
+
+describe('«Что сделать» окном на телефоне', () => {
+  it('закрывает окно и применяет исправление', () => {
+    const onClose = vi.fn();
+    const onGroup = vi.fn();
+    const onFix = vi.fn();
+    const a = calcAll([mkLine('Плита', 'power', 5, [['x', 14000, 1]])], { ...defaultCfg(), alloc: 15 });
+    render(<TodoSheet open onClose={onClose} a={a} onGroup={onGroup} onFix={onFix} />);
+    expect(screen.getByText('Сначала нарушения, затем замечания и советы')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Включить 3 фазы' })[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onFix).toHaveBeenCalledWith('phase3');
+    expect(onGroup).not.toHaveBeenCalled();
+  });
+
+  it('открывает группу из списка', () => {
+    const onClose = vi.fn();
+    const onGroup = vi.fn();
+    render(<TodoSheet open onClose={onClose} a={over()} onGroup={onGroup} onFix={vi.fn()} />);
+    fireEvent.click(document.querySelector('button.td-t') as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onGroup).toHaveBeenCalled();
+  });
+
+  it('говорит, когда делать нечего', () => {
+    render(<TodoSheet open onClose={vi.fn()} a={calcAll([], defaultCfg())} onGroup={vi.fn()} onFix={vi.fn()} />);
+    expect(screen.getByText('Нарушений и советов нет.')).toBeInTheDocument();
+    expect(screen.queryByText('Сначала нарушения, затем замечания и советы')).toBeNull();
   });
 });
