@@ -13,7 +13,7 @@ import { shareUrl } from '../../core/share';
 import { toastText } from './util';
 
 const TOTAL = ONBOARDING_STEPS.length;
-const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.ESTIMATE]: 'report', [TOUR_SCENE.PANEL]: 'work', [TOUR_SCENE.WALK]: 'work' };
+const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.ESTIMATE]: 'report', [TOUR_SCENE.WALK]: 'work' };
 const WELCOME = 'Добро пожаловать в Ampli';
 const tour = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.tour [role="dialog"]');

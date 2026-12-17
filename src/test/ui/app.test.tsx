@@ -87,8 +87,11 @@ describe('App', () => {
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
     expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Приёмка', 'Отчёт', 'Инструменты']);
     await user.click(within(nav).getByRole('button', { name: /Щиток/ }));
-    expect(document.getElementById('app')).toHaveAttribute('data-view', 'panel');
+    expect(within(nav).getByRole('button', { name: /Щиток/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('tab', { name: 'Состав' })).toHaveAttribute('aria-selected', 'true');
+    expect(window.location.hash).toMatch(/^#panel/);
     await user.click(within(nav).getByRole('button', { name: /Группы/ }));
+    expect(within(nav).getByRole('button', { name: /Группы/ })).toHaveAttribute('aria-current', 'page');
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
   });
 

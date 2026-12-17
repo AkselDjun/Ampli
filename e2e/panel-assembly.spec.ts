@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Отчёт и спецификация' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Щиток' });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('лист сборки показывает ряды, гребёнки, шины и подключение групп примера', async ({ page }) => {
-  await page.goto('/#report/assembly');
+  await page.goto('/#panel/assembly');
   const panel = sheet(page).getByRole('tabpanel', { name: 'Сборка' });
   await expect(panel.getByRole('list', { name: 'Аппараты ряда 1' })).toBeVisible();
   await expect(panel.getByText(/Гребёнка 1P на \d+ аппарат/).first()).toBeVisible();
@@ -29,7 +29,7 @@ test('лист сборки показывает ряды, гребёнки, ш�
 });
 
 test('лист сборки печатается из подвала окна', async ({ page }) => {
-  await page.goto('/#report/assembly');
+  await page.goto('/#panel/assembly');
   await sheet(page).getByRole('button', { name: 'Печать листа сборки' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
   await page.emulateMedia({ media: 'print' });
@@ -39,7 +39,7 @@ test('лист сборки печатается из подвала окна', 
 for (const scheme of ['light', 'dark'] as const) {
   test(`вкладка «Сборка» доступна, тема ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/#report/assembly');
+    await page.goto('/#panel/assembly');
     await expect(sheet(page).getByRole('region', { name: 'Шины N и PE' })).toBeVisible();
     const res = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(res.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '))).toEqual([]);

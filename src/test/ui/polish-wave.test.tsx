@@ -97,7 +97,7 @@ describe('words and captions', () => {
     boot([mkLine('Свет', 'light', 10, [['Люстра', 100, 1]])]);
     render(<App />);
     openMeas();
-    const d = dlg('Приёмка');
+    const d = dlg('Щиток');
     const legend = d.querySelector('.pmb-top') as HTMLElement;
     const board = d.querySelector('.pmb-box') as HTMLElement;
     expect(legend.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

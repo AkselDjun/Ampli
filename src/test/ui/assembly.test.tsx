@@ -10,10 +10,10 @@ import { sample } from '../../core/templates';
 
 const proj = () => ({ ...newProject({ ...sample(), sample: false }, 'Квартира'), address: 'Минск, ул. Короля, 3' });
 
-describe('assembly tab of the report', () => {
+describe('assembly tab of the board', () => {
   it('shows rails, combs, buses, jumpers and group connections of the sample', () => {
     render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Щиток/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Сборка' }));
     const panel = screen.getByRole('tabpanel', { name: 'Сборка' });
     expect(within(panel).getByRole('list', { name: 'Аппараты ряда 1' })).toBeTruthy();
@@ -25,13 +25,13 @@ describe('assembly tab of the report', () => {
     const conn = within(panel).getByRole('region', { name: 'Подключение кабелей групп' });
     expect(within(conn).getAllByRole('row').length).toBeGreaterThan(5);
     expect(panel.textContent).toContain('Важно при сборке');
-    expect(window.location.hash).toBe('#report/assembly');
+    expect(window.location.hash).toBe('#panel/assembly');
   });
 
   it('prints the assembly sheet from the footer', () => {
     vi.useFakeTimers();
     render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Отчёт/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Щиток/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Сборка' }));
     fireEvent.click(screen.getByRole('button', { name: 'Печать листа сборки' }));
     const doc = document.querySelector('.printdoc') as HTMLElement;

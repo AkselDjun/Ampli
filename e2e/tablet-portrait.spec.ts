@@ -20,8 +20,9 @@ test('shows the group list and the group card side by side on a tablet in portra
   await expect(page.locator('.col-edit')).toBeVisible();
   await expect(page.locator('.tabs')).toBeVisible();
   await page.locator('.tabs button').nth(1).click();
-  await expect(page.locator('.col-res')).toBeVisible();
-  await expect(page.locator('.col-list')).toBeHidden();
+  const board = page.getByRole('dialog', { name: 'Щиток' });
+  await expect(board.getByRole('tab', { name: 'Состав' })).toHaveAttribute('aria-selected', 'true');
+  await expect(board.locator('.pane-panel')).toBeVisible();
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(1);
 });

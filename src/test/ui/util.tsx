@@ -70,7 +70,7 @@ export const openCompare = async () => {
 
 export const openMeas = () => {
   const nav = document.querySelector('nav.tabs') as HTMLElement;
-  fireEvent.click(Array.from(nav.querySelectorAll<HTMLElement>('button')).find(b => /Приёмка/.test(b.textContent ?? '')) as HTMLElement);
+  fireEvent.click(Array.from(nav.querySelectorAll<HTMLElement>('button')).find(b => /Щиток/.test(b.textContent ?? '')) as HTMLElement);
   const tab = Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).find(t => /^Замеры/.test(t.textContent ?? '')) as HTMLElement;
   fireEvent.click(tab);
 };

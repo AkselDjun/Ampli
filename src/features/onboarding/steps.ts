@@ -81,12 +81,13 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     chapter: TOUR_CHAPTER.BUILD,
     scene: TOUR_SCENE.PANEL,
     icon: 'panel',
-    title: 'Щиток как настоящий',
-    text: 'Аппараты стоят по рядам, как на DIN-рейке, на корпусе видна отключающая способность. Нажмите на автомат, чтобы записать замеры.',
+    title: 'Щиток: состав, сборка и замеры',
+    text: 'На корпусе аппарата видна отключающая способность. В «Сборке» монтажная схема и шаги, в «Замерах» нажмите на автомат и запишите результаты.',
     tip: 'Цвет рычажка: зелёный соответствует, красный нет, серый ещё не измерено.',
     fresh: true,
-    targets: ['[data-tour-view="work"] .pmb-dev.sel', '[data-tour-view="work"] .pmb-box', '[data-tour-view="work"]'],
-    compactTargets: ['[data-tour-view="work"] .pmb-dev.sel', '[data-tour-view="work"] .pmb-box']
+    hint: 'steps',
+    targets: ['[data-tour-view="panel"] .pmb-dev.sel', '[data-tour-view="panel"] .pmb-box', '[data-tour-view="panel"]'],
+    compactTargets: ['[data-tour-view="panel"] .pmb-dev.sel', '[data-tour-view="panel"] .pmb-box']
   },
   {
     id: 'work',
@@ -94,7 +95,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     scene: TOUR_SCENE.WORK,
     icon: 'work',
     title: 'Приёмка и документы',
-    text: 'Чек-лист, замеры и документы. Даты работ в актах ставятся сами по этапу проекта, а перед печатью Ampli покажет, что не заполнено.',
+    text: 'Обход, чек-лист и документы. Даты работ в актах ставятся сами по этапу проекта, а перед печатью Ampli покажет, что не заполнено.',
     tip: 'В «Документах» подписи на экране, наклейки и повторная проверка.',
     fresh: true,
     targets: ['[data-tour-view="work"] .tabbar', '[data-tour-view="work"]']
@@ -104,11 +105,10 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     chapter: TOUR_CHAPTER.HANDOVER,
     scene: TOUR_SCENE.REPORT,
     icon: 'report',
-    title: 'Схема, сборка по шагам и смета',
-    text: 'Схема, лист сборки, спецификация и смета собираются сами. «Шаги сборки» ведут по щитку по порядку и подсвечивают новое, печать даёт лист на шаг.',
-    tip: 'Листайте шаги пальцем по схеме или стрелками на клавиатуре.',
+    title: 'Схема и смета',
+    text: 'Однолинейная схема, спецификация и смета собираются сами, а печать даёт лист А3 по ГОСТ 21.613.',
+    tip: 'Сборка щитка по шагам теперь во вкладке «Сборка» щитка.',
     fresh: true,
-    hint: 'steps',
     targets: ['[data-tour-view="report"] .tabbar', '[data-tour-view="report"]']
   },
   {

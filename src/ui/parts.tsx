@@ -75,6 +75,7 @@ export const WeakSheet = part(() => import('./WeakSheet').then(m => m.WeakSheet)
 export const QuoteSheet = part(() => import('./QuoteSheet').then(m => m.QuoteSheet));
 export const OldSheet = part(() => import('./OldWiring').then(m => m.OldSheet));
 export const ShopSheet = part(() => import('./ShopSheet').then(m => m.ShopSheet));
+export const PanelSheet = part(() => import('./PanelSheet').then(m => m.PanelSheet));
 export const WorkSheet = part(() => import('./WorkSheet').then(m => m.WorkSheet));
 export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc));
 export const DrawingA3 = part(() => import('./DrawingA3').then(m => m.DrawingA3));

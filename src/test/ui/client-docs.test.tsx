@@ -13,7 +13,7 @@ import type { EstimateShare } from '../../core/links';
 import type { Project } from '../../core/types';
 import { KEY } from '../../store/storage';
 import { LIB_KEY } from '../../store/lib';
-import { click, dlg, isOpen, toastText, wide } from './util';
+import { click, dlg, isOpen, openMeas, toastText, wide } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -138,8 +138,8 @@ describe('documents tab', () => {
     fireEvent.click(within(signs).getByRole('button', { name: 'Моя подпись' }));
     expect(stored().list[0].signs?.master).toBe('data:image/png;base64,QUJD');
     expect(within(signs).queryByRole('button', { name: 'Моя подпись' })).toBeNull();
-    fireEvent.click(within(d).getByRole('tab', { name: /^Замеры/, hidden: true }));
-    const opts = Array.from(d.querySelectorAll('#pDevL option')).map(o => o.getAttribute('value'));
+    openMeas();
+    const opts = Array.from(dlg('Щиток').querySelectorAll('#pDevL option')).map(o => o.getAttribute('value'));
     expect(opts).toEqual(['MI 3125 BT, № 123, поверка до 01.01.2099']);
   });
 

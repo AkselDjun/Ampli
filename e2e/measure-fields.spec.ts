@@ -30,7 +30,7 @@ test('shows the norm in the label and keeps the field empty and editable', async
 
 test('поля замеров одного ряда стоят на одной линии, даже если подпись соседнего поля переносится', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
-  await page.goto('/#work/meas');
+  await page.goto('/#panel/meas');
   const form = page.locator('.pm').last();
   await expect(form).toBeVisible();
   await form.getByLabel(/Изоляция, МОм$/).fill('120');

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { Calc, Project } from '../core/types';
-import { plural, ymd } from '../core/format';
+import { plural } from '../core/format';
 import { checkGroups, nextCheck, progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
-import { MeasBoard } from './MeasBoard';
 import type { Action } from '../store/reducer';
 import { Sheet, TabPanel, Tabs } from './common';
 import { ShareBlock } from './ShareBlock';
@@ -16,7 +15,6 @@ import { Button, Field, IconButton, Meter, Pill, SumCard } from './kit';
 import { SecTitle } from './fields';
 import { useLib } from '../store/LibContext';
 import { docsGaps } from '../core/ready';
-import { toolLabel } from '../core/profile';
 import type { Gap } from '../core/ready';
 import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
 import { WalkTab } from './WalkTab';
@@ -25,7 +23,7 @@ import { walkPoints, walkStats } from '../core/walk';
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk';
 
 export function WorkSheet({
-  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta
+  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta, onMeas
 }: {
   open: boolean;
   onClose: () => void;
@@ -37,9 +35,9 @@ export function WorkSheet({
   onTab?: (tab: string) => void;
   onBrand?: () => void;
   onMeta?: () => void;
+  onMeas?: (focus?: 'pDate' | 'pDev') => void;
 }) {
   const { lib } = useLib();
-  const [protoOpen, setProtoOpen] = useState(false);
   const [actsOpen, setActsOpen] = useState(false);
   const [ownTab, setOwnTab] = useState(tabIn ?? 'check');
   const tab = tabIn ?? ownTab;
@@ -53,7 +51,6 @@ export function WorkSheet({
   const next = nextCheck(p.checks);
   const allDone = pr.total > 0 && pr.done === pr.total;
   const rows = protocolRows(a);
-  const proto = p.proto ?? { date: '', device: '', by: '' };
   const acts = actsOf(p.acts);
   const actSum = actsSummary(p.acts);
   const [pack, setPack] = usePack();
@@ -79,30 +76,26 @@ export function WorkSheet({
   ];
   const chosen = docs.map(d => d.m).filter(m => pack.includes(m) && (m !== 'wiring' || walls > 0));
   const gaps = empty ? [] : docsGaps(p, a, lib.brand, chosen);
-  const tools = [...new Set(lib.brand.tools.filter(t => t.name.trim()).map(toolLabel))];
   const focusSoon = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
   const goGap = (g: Gap) => {
     if (g.act === 'brand') onBrand?.();
     else if (g.act === 'meta') onMeta?.();
-    else if (g.act === 'meas') setTab('meas');
-    else if (g.act === 'proto') {
-      setProtoOpen(true);
-      setTab('meas');
-      focusSoon(g.id === 'pdate' ? 'pDate' : 'pDev');
-    } else if (g.act === 'acts') {
+    else if (g.act === 'meas') onMeas?.();
+    else if (g.act === 'proto') onMeas?.(g.id === 'pdate' ? 'pDate' : 'pDev');
+    else if (g.act === 'acts') {
       setActsOpen(true);
       focusSoon('aStart');
     } else focusSoon('wk-signs');
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={tab === 'meas' ? undefined : (
+    <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={(
       <>
         <span className="foot-st">Чек-лист <b>{pr.done}/{pr.total}</b>{rows.length ? <>, замеры <b>{done}/{rows.length}</b></> : null}</span>
         {tab === 'docs'
           ? <Button variant="primary" disabled={!chosen.length || empty} onClick={() => onPrint(chosen)}>Печать комплекта{chosen.length ? ' · ' + chosen.length : ''}</Button>
           : <Button variant="primary" onClick={() => setTab('docs')}>К документам</Button>}
       </>
-    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'walk', label: walk.done ? 'Обход ' + walk.done + '/' + walk.total : 'Обход' }, { id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }, { id: 'docs', label: 'Документы' }]} />} tip="Во вкладке «Замеры» щиток показан так же, как он собран: нажмите на автомат и введите замеры. Цвет рычажка: зелёный соответствует, красный не соответствует, серый ещё не измерено. Те же значения есть в карточке группы.">
+    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={tab} onChange={setTab} items={[{ id: 'walk', label: walk.done ? 'Обход ' + walk.done + '/' + walk.total : 'Обход' }, { id: 'check', label: 'Чек-лист ' + pr.done + '/' + pr.total }, { id: 'docs', label: 'Документы' }]} />} tip="«Обход» и «Чек-лист» ведут объект до сдачи, «Документы» печатают комплект. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол.">
       <TabPanel scope="wk" id="walk" cur={tab} lazy>
         <WalkTab p={p} dispatch={dispatch} onPrint={m => onPrint(m)} />
       </TabPanel>
@@ -123,7 +116,7 @@ export function WorkSheet({
         {rows.length > 0 && (
           <div className="wk-meas">
             <span>Замеры групп <b>{done}/{rows.length}</b>{failed ? <>, <em>не соответствуют: {failed}</em></> : null}</span>
-            <Button size="sm" variant="tonal" onClick={() => setTab('meas')}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
+            <Button size="sm" variant="tonal" onClick={() => onMeas?.()}>{done ? 'К замерам' : 'Ввести замеры'}</Button>
           </div>
         )}
       </SumCard>
@@ -153,18 +146,6 @@ export function WorkSheet({
         <p className="wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
       </div>
       </div>
-      </TabPanel>
-      <TabPanel scope="wk" id="meas" cur={tab}>
-      <MeasBoard open={open} a={a} dispatch={dispatch}>
-        <details className="bd-help proto-d" open={protoOpen} onToggle={e => setProtoOpen(e.currentTarget.open)}>
-          <summary>Данные протокола{proto.date || proto.by || proto.device ? ': ' + [proto.date ? ymd(proto.date) : '', proto.by, proto.device].filter(Boolean).join(', ') : ''}</summary>
-        <div className="meta-grid">
-          <Field id="pDate" label="Дата замеров"><input id="pDate" type="date" value={proto.date} onChange={e => dispatch({ t: 'proto', field: 'date', value: e.target.value })} /></Field>
-          <Field id="pBy" label="Измерения выполнил"><input id="pBy" type="text" maxLength={80} autoComplete="off" value={proto.by} onChange={e => dispatch({ t: 'proto', field: 'by', value: e.target.value })} /></Field>
-          <Field id="pDev" label="Прибор, номер, поверка" wide><input id="pDev" type="text" maxLength={120} autoComplete="off" list={tools.length ? 'pDevL' : undefined} value={proto.device} onChange={e => dispatch({ t: 'proto', field: 'device', value: e.target.value })} />{tools.length > 0 && <datalist id="pDevL">{tools.map(t => <option key={t} value={t} />)}</datalist>}</Field>
-        </div>
-        </details>
-      </MeasBoard>
       </TabPanel>
       <TabPanel scope="wk" id="docs" cur={tab}>
       {!empty && <KitCheck gaps={gaps} onGo={goGap} />}
