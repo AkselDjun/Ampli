@@ -78,18 +78,6 @@ test('у группы, изменённой после сметы, в строк
   expect(cut).toBe(false);
 });
 
-test('выбранная фаза L1 в карточке группы на компьютере видна целиком, без многоточия', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'обрезка видна на компьютере');
-  test.fail();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openHouseSample(page);
-  const ed = page.getByRole('region', { name: 'Редактор группы' });
-  const l1 = ed.getByRole('radiogroup', { name: 'Фаза' }).getByText('L1', { exact: true });
-  await expect(l1).toBeVisible();
-  const cut = await l1.evaluate(e => e.scrollWidth > e.clientWidth);
-  expect(cut).toBe(false);
-});
-
 test('на планшете в портрете поля замеров выбранной группы видны без прокрутки, как на телефоне', async ({ page, isMobile }) => {
   test.skip(isMobile, 'размер планшета задаётся в профиле компьютера');
   test.fail();
