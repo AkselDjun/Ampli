@@ -1,7 +1,7 @@
 import type { Calc, Device, LineType } from '../core/types';
 import { fmt, fs, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
-import { cableName, deviceKind, prioContactor, uzoTag, vrContactor } from '../core/protection';
+import { deviceKind, prioContactor, uzoTag, vrContactor } from '../core/protection';
 import { autoIcu, rcdTag } from '../core/devset';
 import { railRows, useFitCols } from './railfit';
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
@@ -556,33 +556,6 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
         </details>
       </>
       )}
-    </section>
-  );
-});
-
-export const PanelSel = memo(function PanelSel({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (id: string) => void }) {
-  const i = sel ? a.rows.findIndex(x => x.l.id === sel) : -1;
-  const x = i >= 0 ? a.rows[i] : null;
-  if (!x || x.r.empty) {
-    return <p className="box note pp-hint">Выберите аппарат на рейке. Цвет рычажка показывает статус группы: серый норма, оранжевый совет, красный нарушение.</p>;
-  }
-  const r = x.r;
-  const load = r.In ? r.I / r.In * 100 : 0;
-  return (
-    <section className="box pp-dev" aria-labelledby="pp-dev-h">
-      <div className="box-h">
-        <span className="no" data-t={x.l.type}>{groupNo(i)}</span>
-        <h2 id="pp-dev-h" className="grow">{x.l.name || 'Без названия'}</h2>
-      </div>
-      <dl className="kvs">
-        <div className="kv"><dt>Автомат</dt><dd className="mono">{r.In ? r.curve + r.In : '—'}</dd></div>
-        {r.S ? <div className="kv"><dt>Кабель</dt><dd className="mono">{cableName(r)}</dd></div> : null}
-        <div className="kv"><dt>Ток</dt><dd className="mono">{fmt(r.I, 1)} А</dd></div>
-        {r.In ? <div className="kv"><dt>Загрузка</dt><dd className={'mono' + (load > 90 ? ' warn' : '')}>{Math.round(load)} %</dd></div> : null}
-        {r.rcd && !r.rcbo && r.zone ? <div className="kv"><dt>УЗО</dt><dd>{r.zone}</dd></div> : null}
-        {x.l.phase && a.c.supply === 3 ? <div className="kv"><dt>Фаза</dt><dd className="mono">{x.l.phase}</dd></div> : null}
-      </dl>
-      <div className="pp-act"><Button size="sm" variant="tonal" onClick={() => onOpen(x.l.id)}>Открыть группу</Button></div>
     </section>
   );
 });

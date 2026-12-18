@@ -1,15 +1,10 @@
 @import './media.css';
 .pnl-board{display:grid;gap:var(--s-4);align-items:start}
-.pnl-board .pp-side{padding:var(--s-3) var(--s-3) 0;background:var(--subtle)}
-.pnl-board .pp-side>.pane-sum:empty{display:none}
-@media (--above-tablet){
-  .pnl-board .pp-side{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
-}
 @media (--wide-2xl){
   .pnl-board>.pane-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,.5fr);grid-template-rows:auto auto auto 1fr;align-items:start}
   .pnl-board>.pane-panel>.box-h{grid-column:1/-1}
   .pnl-board>.pane-panel>.pp-body{grid-column:1;grid-row:2}
-  .pnl-board>.pane-panel>.pp-side{grid-column:1;grid-row:3}
+  .pnl-board>.pane-panel>.pd{grid-column:1;grid-row:3}
   .pnl-board>.pane-panel>.legend{grid-column:1;grid-row:4;align-self:stretch;align-content:start}
   .pnl-board>.pane-panel>.bd-fold{grid-column:2;grid-row:2/5;align-self:stretch;padding:var(--s-1) var(--s-3) var(--s-3);border-left:1px solid var(--line-soft)}
   .pnl-board>.pane-panel .bd-list{margin-top:0;border-top:0}

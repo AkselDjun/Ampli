@@ -11,8 +11,8 @@ import { localDay } from '../core/acts';
 import { useNow } from './now';
 import { Button, Field } from './kit';
 import { Empty } from './fields';
-import { PanelPane, PanelSel, Summary } from './Side';
-import { SumBox } from './Overview';
+import { PanelPane } from './Side';
+import { PanelDash } from './PanelDash';
 import { BuildStepsView } from './BuildSteps';
 import { MeasBoard } from './MeasBoard';
 import type { PrintMode } from './WorkSheet';
@@ -82,13 +82,7 @@ export function PanelSheet({
     ) : undefined} bar={<Tabs scope="pnl" label="Разделы щитка" cur={bar} onChange={setTab} items={[{ id: 'board', label: 'Состав' }, { id: 'assembly', label: 'Сборка' }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }]} />} tip="«Состав» показывает щиток по рядам: нажмите на аппарат, чтобы увидеть его группы. В «Сборке» слева порядок сборки: «Весь щиток» показывает монтажную схему и таблицы, шаги ведут от корпуса до кабеля каждой группы. В «Замерах» нажмите на автомат и введите результаты: зелёный рычажок соответствует, красный нет, серый ещё не измерено.">
       <TabPanel scope="pnl" id="board" cur={bar}>
         <div className="pnl-board">
-          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={(
-            <div className="pp-side">
-              <PanelSel a={a} sel={sel} onOpen={onOpenGroup} />
-              <SumBox a={a} onNet={onNet} />
-              <Summary a={a} solo onBalance={onBalance} />
-            </div>
-          )} />
+          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onNet={onNet} onBalance={onBalance} />} />
         </div>
       </TabPanel>
       <TabPanel scope="pnl" id="assembly" cur={bar} lazy>

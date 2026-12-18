@@ -64,6 +64,8 @@
   --disp-lit:#7FE0B0;
   --disp-warn:#F2B24C;
   --disp-bad:#FF8A80;
+  --disp-line:rgba(255,255,255,.12);
+  --disp-hover:rgba(255,255,255,.06);
   --brk-d:#26323d;
   --brk-d-ink:#fff;
   --rcd-mark:#0B5CD5;

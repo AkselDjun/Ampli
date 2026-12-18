@@ -17,32 +17,44 @@ describe('overview boxes', () => {
   });
 });
 
-describe('selected device on the panel tab', () => {
+describe('panel display on the panel tab', () => {
   it('asks to pick a device until a group is selected', async () => {
-    const { PanelSel } = await import('../../ui/Side');
-    const a = calc(3500);
-    render(<PanelSel a={a} sel={null} onOpen={vi.fn()} />);
-    expect(document.querySelector('.pp-hint')?.textContent).toMatch(/^Выберите аппарат на рейке/);
+    const { PanelDash } = await import('../../ui/PanelDash');
+    render(<PanelDash a={calc(3500)} sel={null} onOpen={vi.fn()} onNet={vi.fn()} onBalance={vi.fn()} />);
+    expect(screen.getByRole('region', { name: 'Табло щитка' })).toBeInTheDocument();
+    expect(document.querySelector('.pd-hint')?.textContent).toMatch(/^Нажмите на автомат на рейке/);
+    expect(document.querySelector('.pd-f')).toBeNull();
   });
 
   it('shows the breaker, cable, load and phase of the selected group and opens it', async () => {
-    const { PanelSel } = await import('../../ui/Side');
+    const { PanelDash } = await import('../../ui/PanelDash');
     const ls = [mkLine('Плита', 'power', 5, [['x', 7000, 1]]), mkLine('', 'socket', 10, [['Чайник', 2000, 1]])];
     ls[0].phase = 'L2';
     const a = calcAll(ls, { ...defaultCfg(), supply: 3, alloc: 15 });
     const onOpen = vi.fn();
-    const { unmount } = render(<PanelSel a={a} sel={ls[0].id} onOpen={onOpen} />);
-    const box = document.querySelector('.pp-dev') as HTMLElement;
-    expect(box.querySelector('.no')?.textContent).toBe('01');
-    expect(box.querySelector('h2')?.textContent).toBe('Плита');
-    const kv = Array.from(box.querySelectorAll('.kv dt')).map(d => d.textContent);
-    expect(kv).toEqual(expect.arrayContaining(['Автомат', 'Кабель', 'Ток', 'Загрузка', 'Фаза']));
-    expect(box.querySelector('.kv dd.warn')).not.toBeNull();
+    const onBalance = vi.fn();
+    const { unmount } = render(<PanelDash a={a} sel={ls[0].id} onOpen={onOpen} onNet={vi.fn()} onBalance={onBalance} />);
+    const box = document.querySelector('.pd-g') as HTMLElement;
+    expect(box.querySelector('.pd-no')?.textContent).toBe('01');
+    expect(box.querySelector('.pd-name')?.textContent).toBe('Плита');
+    const kv = Array.from(box.querySelectorAll('dt')).map(d => d.textContent);
+    expect(kv).toEqual(expect.arrayContaining(['Автомат', 'Кабель', 'Ток', 'Потеря U', 'Фаза']));
+    expect(box.querySelector('.pd-dial.warn, .pd-dial.bad')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Открыть группу' }));
     expect(onOpen).toHaveBeenCalledWith(ls[0].id);
+    fireEvent.click(screen.getByRole('button', { name: 'Выровнять' }));
+    expect(onBalance).toHaveBeenCalledTimes(1);
     unmount();
-    render(<PanelSel a={a} sel={ls[1].id} onOpen={onOpen} />);
-    expect(document.querySelector('.pp-dev h2')?.textContent).toBe('Без названия');
-    expect(document.querySelector('.pp-dev .kv dd.warn')).toBeNull();
+    render(<PanelDash a={a} sel={ls[1].id} onOpen={onOpen} onNet={vi.fn()} onBalance={vi.fn()} />);
+    expect(document.querySelector('.pd-name')?.textContent).toBe('Без названия');
+    expect(document.querySelector('.pd-g .pd-dial.ok')).not.toBeNull();
+  });
+
+  it('opens the network settings from the power cell', async () => {
+    const { PanelDash } = await import('../../ui/PanelDash');
+    const onNet = vi.fn();
+    render(<PanelDash a={calc(3500)} sel={null} onOpen={vi.fn()} onNet={onNet} onBalance={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Изменить выделенную мощность/ }));
+    expect(onNet).toHaveBeenCalledTimes(1);
   });
 });
