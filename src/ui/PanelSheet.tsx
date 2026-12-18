@@ -5,7 +5,7 @@ import { ymd } from '../core/format';
 import { protocolRows } from '../core/protocol';
 import { toolLabel } from '../core/profile';
 import { useLib } from '../store/LibContext';
-import { Err, Seg, Sheet, TabPanel, Tabs, errAttrs } from './common';
+import { Err, Sheet, TabPanel, Tabs, errAttrs } from './common';
 import { DATE_MIN, protoDateErr } from '../core/limits';
 import { localDay } from '../core/acts';
 import { useNow } from './now';
@@ -13,7 +13,6 @@ import { Button, Field } from './kit';
 import { Empty } from './fields';
 import { PanelPane, PanelSel, Summary } from './Side';
 import { SumBox } from './Overview';
-import { AssemblyView } from './AssemblyView';
 import { BuildStepsView } from './BuildSteps';
 import { MeasBoard } from './MeasBoard';
 import type { PrintMode } from './WorkSheet';
@@ -24,11 +23,6 @@ export interface MeasFocus {
   id: 'pDate' | 'pDev';
   n: number;
 }
-
-const BUILD: Record<'assembly' | 'steps', { mode: PrintMode; label: string; note: string; doc: string }> = {
-  assembly: { mode: 'assembly', label: 'Печать листа сборки', note: 'Лист для сборки щитка на столе', doc: 'лист сборки' },
-  steps: { mode: 'steps', label: 'Печать шагов', note: 'Каждый шаг на своём листе', doc: 'шаги сборки' }
-};
 
 export function PanelSheet({
   open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onNet, onBalance, focus
@@ -77,16 +71,15 @@ export function PanelSheet({
   const dateErr = protoDateErr(proto.date, p.acts, today);
   const tools = [...new Set(lib.brand.tools.filter(t => t.name.trim()).map(toolLabel))];
   const empty = !a.rows.some(x => x.r.In);
-  const buildTab = tab === 'steps' ? 'steps' : 'assembly';
   const bar = tab === 'steps' ? 'assembly' : tab;
-  const pr = BUILD[buildTab];
   return (
     <Sheet open={open} onClose={onClose} title="Щиток" tourId="panel" kind="page" name="panel" sub={p.name || 'Без названия'} footer={bar === 'assembly' ? (
       <>
-        <span className="foot-st">{empty ? 'Добавьте группу с приборами, чтобы напечатать ' + pr.doc : pr.note}</span>
-        <Button key={pr.mode} variant="primary" disabled={empty} onClick={() => onPrint(pr.mode)}>{pr.label}</Button>
+        <span className="foot-st">{empty ? 'Добавьте группу с приборами, чтобы напечатать сборку' : 'Лист сборки целиком или каждый шаг на своём листе'}</span>
+        <Button disabled={empty} onClick={() => onPrint('steps')}>Печать шагов</Button>
+        <Button variant="primary" disabled={empty} onClick={() => onPrint('assembly')}>Печать листа</Button>
       </>
-    ) : undefined} bar={<Tabs scope="pnl" label="Разделы щитка" cur={bar} onChange={setTab} items={[{ id: 'board', label: 'Состав' }, { id: 'assembly', label: 'Сборка' }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }]} />} tip="«Состав» показывает щиток по рядам: нажмите на аппарат, чтобы увидеть его группы. «Сборка» даёт монтажную схему и порядок сборки по шагам. В «Замерах» нажмите на автомат и введите результаты: зелёный рычажок соответствует, красный нет, серый ещё не измерено.">
+    ) : undefined} bar={<Tabs scope="pnl" label="Разделы щитка" cur={bar} onChange={setTab} items={[{ id: 'board', label: 'Состав' }, { id: 'assembly', label: 'Сборка' }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }]} />} tip="«Состав» показывает щиток по рядам: нажмите на аппарат, чтобы увидеть его группы. В «Сборке» слева порядок сборки: «Весь щиток» показывает монтажную схему и таблицы, шаги ведут от корпуса до кабеля каждой группы. В «Замерах» нажмите на автомат и введите результаты: зелёный рычажок соответствует, красный нет, серый ещё не измерено.">
       <TabPanel scope="pnl" id="board" cur={bar}>
         <div className="pnl-board">
           <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} />
@@ -98,12 +91,9 @@ export function PanelSheet({
         </div>
       </TabPanel>
       <TabPanel scope="pnl" id="assembly" cur={bar} lazy>
-        <div className="pnl-mode">
-          <Seg name="pnl-build" label="Вид сборки" value={buildTab} items={[['assembly', 'Монтажная схема'], ['steps', 'По шагам']]} onChange={setTab} />
-        </div>
         {empty
-          ? <Empty className="rep-empty">{buildTab === 'steps' ? 'Добавьте группу с приборами, и здесь появится сборка щитка по шагам: от корпуса и аппаратов до кабеля каждой группы.' : 'Добавьте группу с приборами, и здесь появится порядок сборки щитка: монтажная схема, ряды, гребёнки, шины и подключение кабелей.'}</Empty>
-          : buildTab === 'steps' ? <BuildStepsView a={a} /> : <AssemblyView a={a} />}
+          ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится сборка щитка: монтажная схема и шаги от корпуса и аппаратов до кабеля каждой группы.</Empty>
+          : <BuildStepsView key={tab === 'steps' ? 'steps' : 'all'} a={a} start={tab === 'steps' ? 0 : -1} />}
       </TabPanel>
       <TabPanel scope="pnl" id="meas" cur={bar}>
         <MeasBoard open={open && bar === 'meas'} a={a} dispatch={dispatch}>

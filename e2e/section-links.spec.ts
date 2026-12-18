@@ -75,7 +75,7 @@ test('old links to the assembly and measurements open the board section', async 
   await done(page);
   await page.goto('/#report/steps');
   await expect(title(page)).toHaveText('Щиток');
-  await expect(page.getByRole('radio', { name: 'По шагам' })).toBeChecked();
+  await expect(page.getByRole('navigation', { name: 'Порядок сборки' }).locator('.bv-list [aria-current="step"]')).toContainText('Корпус и DIN-рейки');
   await expect.poll(() => hash(page)).toBe('#panel/steps');
   await page.goto('/#work/meas');
   await expect(title(page)).toHaveText('Щиток');

@@ -1,7 +1,5 @@
 @import './media.css';
 .pnl-board{display:grid;gap:var(--s-4);align-items:start}
-.pnl-mode{display:flex;margin-bottom:var(--s-4)}
-.pnl-mode .seg{width:min(100%,360px)}
 @media (--above-tablet){
   .pnl-board{grid-template-columns:minmax(0,1fr) minmax(280px,400px)}
   .pnl-board>.pp-side{position:sticky;top:var(--s-4)}

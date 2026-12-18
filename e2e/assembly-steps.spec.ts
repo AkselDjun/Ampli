@@ -4,9 +4,20 @@ import AxeBuilder from '@axe-core/playwright';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Щиток' });
 const panel = (page: Page) => sheet(page).getByRole('tabpanel', { name: 'Сборка' });
-const stage = (page: Page) => panel(page).getByRole('region', { name: /Схема шага/ });
+const stage = (page: Page) => panel(page).getByRole('region', { name: /^Схема щитка/ });
 const counter = (page: Page) => panel(page).getByText(/^Шаг \d+ из \d+$/);
-const title = (page: Page) => panel(page).getByRole('heading', { level: 3 });
+const title = (page: Page) => panel(page).locator('.bv-tt');
+const toc = (page: Page) => panel(page).getByRole('navigation', { name: 'Порядок сборки' });
+
+const pick = async (page: Page, name: RegExp) => {
+  await expect(toc(page)).toBeVisible();
+  const btn = toc(page).locator('.bv-toc-btn');
+  if (await btn.isVisible()) await btn.click();
+  const list = toc(page).locator('.bv-list');
+  const grp = list.getByRole('button', { name: /Кабели групп/ });
+  if (/Г\d+ · /.test(name.source) && await grp.getAttribute('aria-expanded') === 'false') await grp.click();
+  await list.getByRole('button', { name }).click();
+};
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -35,7 +46,9 @@ test('шаги сборки идут от корпуса к кабелям гр�
   await page.goto('/#panel/steps');
   await expect(counter(page)).toHaveText(/^Шаг 1 из \d+$/);
   await expect(title(page)).toHaveText('Корпус и DIN-рейки');
-  await expect(sheet(page).getByRole('button', { name: 'Назад' })).toBeDisabled();
+  await sheet(page).getByRole('button', { name: 'Назад' }).click();
+  await expect(title(page)).toHaveText('Весь щиток');
+  await sheet(page).getByRole('button', { name: 'Собрать по шагам' }).click();
   await sheet(page).getByRole('button', { name: 'Следующий шаг' }).click();
   await expect(title(page)).toHaveText('Вводной автомат');
   await expect(panel(page)).toContainText('Поставьте вводной автомат C');
@@ -50,26 +63,38 @@ test('шаги сборки идут от корпуса к кабелям гр�
   await expect(counter(page)).toHaveText(/^Шаг 2 из/);
   await page.keyboard.press('End');
   await expect(title(page)).toHaveText('Проверка перед включением');
-  await expect(sheet(page).getByRole('button', { name: 'К первому шагу' })).toBeVisible();
+  await expect(sheet(page).getByRole('button', { name: 'К обзору щитка' })).toBeVisible();
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(1);
 });
 
 test('шаг группы называет сечение, автомат и шины N и PE и подсвечивает новое', async ({ page }) => {
   await page.goto('/#panel/steps');
-  const jump = panel(page).getByLabel('Перейти к шагу');
-  const option = jump.getByRole('option', { name: /^\d+\. Г1 · / });
-  await jump.selectOption(await option.getAttribute('value') ?? '');
+  await pick(page, /Г1 · /);
   await expect(title(page)).toHaveText(/^Г1 · /);
   await expect(panel(page)).toContainText(/Провод \d+(,\d+)? мм², L на автомат [BCD]\d+ Г1, N на шину N · .+, PE на шину PE\./);
   await expect(panel(page).getByRole('listitem').filter({ hasText: 'PE жёлто-зелёный: шина PE' })).toBeVisible();
   const svg = stage(page).getByRole('img');
   await expect(svg).toHaveAccessibleName(/^Шаг \d+ из \d+: Г1 · /);
   const framed = await svg.getAttribute('viewBox');
-  const whole = panel(page).getByRole('button', { name: 'Весь щиток' });
+  const whole = panel(page).getByRole('button', { name: 'Показать целиком' });
   await whole.click();
   await expect(whole).toHaveAttribute('aria-pressed', 'true');
   await expect(svg).not.toHaveAttribute('viewBox', framed ?? '');
+});
+
+test('оглавление отмечает сделанные шаги, а «Весь щиток» возвращает к схеме и таблицам', async ({ page }) => {
+  await page.goto('/#panel/assembly');
+  await expect(title(page)).toHaveText('Весь щиток');
+  await expect(panel(page).locator('summary').filter({ hasText: 'Подключение групп' })).toBeVisible();
+  await pick(page, /Шины N и PE/);
+  await expect(title(page)).toHaveText('Шины N и PE');
+  await expect(panel(page).getByRole('region', { name: 'Шины N и PE', exact: true })).toContainText('Шина PE');
+  await expect(toc(page).locator('.bv-list').getByRole('button', { name: /сделано/, includeHidden: true })).toHaveCount(await counter(page).textContent().then(t => Number(t?.match(/Шаг (\d+)/)?.[1]) - 1));
+  await pick(page, /^Весь щиток$/);
+  await expect(title(page)).toHaveText('Весь щиток');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(1);
 });
 
 test('шаги печатаются по листу на шаг', async ({ page }) => {
