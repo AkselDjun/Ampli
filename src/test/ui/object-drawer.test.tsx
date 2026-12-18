@@ -15,13 +15,13 @@ const seed = (extra: object = {}) => {
   return p;
 };
 
-const panel = () => screen.getByRole('dialog', { name: 'Объект и инструменты' });
+const panel = () => screen.getByRole('dialog', { name: 'Проект' });
 const open = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: /^Объект и инструменты/ }));
+  await user.click(screen.getByRole('button', { name: /^Проект: /}));
   return within(panel());
 };
 
-describe('боковая панель «Объект и инструменты»', () => {
+describe('боковая панель проекта', () => {
   it('показывает адрес, заказчика, сеть и этап объекта со следующим шагом', async () => {
     seed();
     const user = userEvent.setup();
@@ -33,7 +33,7 @@ describe('боковая панель «Объект и инструменты»
     expect(d.getByText('этап 1 из 5')).toBeTruthy();
     expect(d.getByText('Нарушений нет: отправьте смету заказчику')).toBeTruthy();
     await user.click(d.getByRole('button', { name: 'Открыть смету' }));
-    expect(screen.queryByRole('dialog', { name: 'Объект и инструменты' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Проект' })).toBeNull();
     expect(isOpen('Смета')).toBe(true);
   });
 
@@ -48,7 +48,7 @@ describe('боковая панель «Объект и инструменты»
     expect(within(panel()).getByText('этап 3 из 5')).toBeTruthy();
     await user.click(within(panel()).getByRole('button', { name: 'Этап: Монтаж. Сменить этап' }));
     await user.click(screen.getByRole('menuitem', { name: /^Открыть замеры/ }));
-    expect(screen.queryByRole('dialog', { name: 'Объект и инструменты' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Проект' })).toBeNull();
     expect(isOpen('Щиток')).toBe(true);
   });
 

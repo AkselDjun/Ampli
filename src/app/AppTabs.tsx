@@ -1,12 +1,23 @@
-import { IconCart, IconCheck, IconList, IconMenu, IconPanel } from '../ui/Icons';
+import { IconCart, IconCheck, IconDown, IconList, IconPanel, IconTools } from '../ui/Icons';
+import { MenuButton } from '../ui/MenuButton';
+import type { MenuGroup } from '../ui/MenuButton';
 import { useScrollHide } from '../ui/useScrollHide';
+import { helpItems, toolItems } from './drawerItems';
+import type { DrawerItem } from './drawerItems';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppTabsProps } from './types';
 
-export function AppTabs({ calc, drawer, fresh, onDrawer, view, page, open, onGroups, onPanel, onWork, onEstimate }: AppTabsProps) {
+const item = (x: DrawerItem) => ({ id: x.id, label: x.label, hint: x.ext ? 'Откроются в новой вкладке' : x.id === 'fresh' ? x.hint : undefined, icon: x.icon, run: x.run });
+
+export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork, onEstimate }: AppTabsProps) {
   const hide = useScrollHide(page === APP_SHEET.ESTIMATE || page === APP_SHEET.WORK || page === APP_SHEET.PANEL || view === APP_VIEW.GROUPS, 120, true);
   const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
+  const fresh = !!nav.whatsNew;
+  const groups = (): MenuGroup[] => [
+    { id: 'tools', items: toolItems(nav).map(item) },
+    { id: 'help', items: helpItems(nav).map(item) }
+  ];
   return (
     <nav className={'tabs' + (hide ? ' hide' : '')} aria-label="Разделы" data-tour="reports">
       <button className="tab" type="button" onClick={onGroups} aria-current={at('groups')}>
@@ -27,11 +38,15 @@ export function AppTabs({ calc, drawer, fresh, onDrawer, view, page, open, onGro
         <span>Приёмка</span>
         {open > 0 && <span className="vh">, не отмечено: {open}</span>}
       </button>
-      <button className="tab tab-more" type="button" aria-expanded={drawer} aria-haspopup="dialog" aria-label={'Ещё: объект и инструменты' + (fresh ? ', есть новое' : '')} onClick={onDrawer}>
-        <IconMenu />
-        {fresh && <span className="ab-dot" aria-hidden="true" />}
-        <span aria-hidden="true">Ещё</span>
-      </button>
+      <MenuButton
+        className="tab tab-tools"
+        box="tab-tl"
+        label="Инструменты"
+        named
+        trigger={<><IconTools /><span className="tl-l">Инструменты</span><span className="tl-s">Ещё</span><IconDown className="tl-chev" />{fresh && <><span className="ab-dot" aria-hidden="true" /><span className="vh">, есть новое</span></>}</>}
+        menuClass="tl-menu"
+        groups={groups}
+      />
     </nav>
   );
 }

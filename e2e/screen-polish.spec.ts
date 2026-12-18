@@ -22,8 +22,8 @@ test.describe('phone 320 × 640', () => {
       const box = (await t.boundingBox())!;
       expect(box.height).toBeLessThanOrEqual(48);
     }
-    const tools = page.locator('nav[aria-label="Разделы"] .tab-more');
-    const fits = await tools.evaluate(el => [...el.querySelectorAll('span')].filter(s => s.offsetWidth > 0).every(s => s.scrollWidth <= s.clientWidth));
+    const tools = page.locator('nav[aria-label="Разделы"] .tab-tools');
+    const fits = await tools.evaluate(el => [...el.querySelectorAll<HTMLElement>('span:not(.vh):not(.ab-dot)')].filter(s => s.offsetWidth > 0).every(s => s.scrollWidth <= s.clientWidth));
     expect(fits).toBe(true);
   });
 

@@ -94,10 +94,8 @@ export interface ObjectDrawerProps {
 }
 
 export interface AppTabsProps {
+  nav: NavActions;
   calc: Calc;
-  drawer: boolean;
-  fresh: boolean;
-  onDrawer: () => void;
   view: AppView;
   page: SheetId;
   open: number;

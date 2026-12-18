@@ -63,7 +63,7 @@ export const rowNo = (n: number): HTMLElement => {
 };
 
 export const openCompare = async () => {
-  drawerGo('Сравнить');
+  toolsGo('Сравнить');
   await Promise.resolve();
 };
 
@@ -86,6 +86,15 @@ export const openDrawer = (): HTMLElement => {
 };
 
 export const drawerGo = (text: string | RegExp) => click(openDrawer(), text);
+
+export const openTools = (): HTMLElement => {
+  fireEvent.click(document.querySelector('.tab-tools') as HTMLElement);
+  const m = document.querySelector<HTMLElement>('.tl-menu');
+  if (!m) throw new Error('no tools menu');
+  return m;
+};
+
+export const toolsGo = (text: string | RegExp) => click(openTools(), text);
 
 export const openProjects = () => drawerGo('Все проекты');
 

@@ -389,10 +389,8 @@ export function App() {
           onDrawer={openDrawer}
           tabs={
             <AppTabs
+              nav={nav}
               calc={da}
-              drawer={drawer}
-              fresh={!!nav.whatsNew}
-              onDrawer={openDrawer}
               view={view}
               page={sheet === APP_SHEET.WORK || sheet === APP_SHEET.ESTIMATE || sheet === APP_SHEET.PROJECTS || sheet === APP_SHEET.PANEL ? sheet : null}
               open={checkOpen}

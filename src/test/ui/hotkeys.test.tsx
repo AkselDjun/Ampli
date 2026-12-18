@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
-import { isOpen, wide, drawerGo } from './util';
+import { isOpen, wide, toolsGo } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -55,7 +55,7 @@ describe('горячие клавиши', () => {
 
   it('справка открывается из боковой панели', () => {
     render(<App />);
-    drawerGo('Горячие клавиши');
+    toolsGo('Горячие клавиши');
     expect(isOpen('Горячие клавиши')).toBe(true);
   });
 });
