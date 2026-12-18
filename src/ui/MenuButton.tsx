@@ -19,8 +19,9 @@ export interface MenuGroup {
   items: MenuItem[];
 }
 
-export function MenuButton({ label, trigger, className, box, menuClass, groups, load, up, end, tour, tip }: {
+export function MenuButton({ label, named, trigger, className, box, menuClass, groups, load, up, end, tour, tip }: {
   label: string;
+  named?: boolean;
   trigger: ReactNode;
   className: string;
   box?: string;
@@ -68,7 +69,7 @@ export function MenuButton({ label, trigger, className, box, menuClass, groups, 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={label}
+        aria-label={named ? undefined : label}
         data-tour={tour}
         data-tip={open ? undefined : tip}
         onClick={() => setOpen(v => !v)}

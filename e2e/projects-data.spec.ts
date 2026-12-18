@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { openDrawer } from './drawer';
+import { toolsGo } from './drawer';
 
 const SAMPLE = 'Пример: двухкомнатная квартира';
 
@@ -113,7 +113,7 @@ test('сводка и карточка без обрезанных подпис�
 
 test('сообщить о проблеме можно из боковой панели', async ({ page }) => {
   await page.goto('/');
-  await (await openDrawer(page)).getByRole('button', { name: 'Сообщить о проблеме' }).click();
+  await toolsGo(page, 'Сообщить о проблеме');
   const d = page.getByRole('dialog', { name: 'Сообщить о проблеме' });
   await expect(d.getByRole('button', { name: 'Скачать отчёт' })).toBeVisible();
 });

@@ -3,7 +3,7 @@ import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as 
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { plural } from '../core/format';
-import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconMenu, IconNet, IconPanel, IconRooms, IconShare, IconSocket, IconUser } from './Icons';
+import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconNet, IconPanel, IconRooms, IconShare, IconSocket, IconTools, IconUser } from './Icons';
 import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
 import { useMedia } from './media';
 import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
@@ -322,9 +322,9 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
           <span className="tour-badge" aria-hidden="true"><IconDone /></span>
           <h2 id="tour-title">{fresh ? 'Теперь вы знаете всё новое' : 'Готово, основное вы знаете'}</h2>
-          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: ☰ в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Отчёт». ' : '') + 'Создайте свой объект по фото планировки или по шаблону. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
+          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: «Инструменты» в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Отчёт». ' : '') + 'Создайте свой объект по фото планировки или по шаблону. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
           <ul className="tour-hints">
-            <li><kbd className="tour-i"><IconMenu /></kbd><span>в шапке или «Ещё» на телефоне, затем «Обучение»: пройти его заново</span></li>
+            <li><kbd className="tour-i"><IconTools /></kbd><span>«Инструменты» в шапке или «Ещё» на телефоне, затем «Обучение»: пройти его заново</span></li>
             <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>
             {!coarse && <li className="tour-kb"><kbd>Ctrl</kbd><kbd>K</kbd><span>быстрый поиск любой команды</span></li>}
           </ul>

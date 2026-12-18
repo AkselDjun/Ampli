@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-import { openDrawer } from './drawer';
+import { toolsGo } from './drawer';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Сообщить о проблеме' });
 
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const openShare = async (page: Page) => {
-  await (await openDrawer(page)).getByRole('button', { name: 'Сообщить о проблеме' }).click();
+  await toolsGo(page, 'Сообщить о проблеме');
   await expect(sheet(page).getByRole('button', { name: 'Скачать отчёт' })).toBeVisible();
 };
 

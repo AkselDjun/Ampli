@@ -1,4 +1,4 @@
-import { Brand, IconBack, IconDown, IconMenu, IconTick, IconUser } from '../ui/Icons';
+import { Brand, IconBack, IconDown, IconTick, IconUser } from '../ui/Icons';
 import { useLib } from '../store/LibContext';
 import { execInitials, execTitle, profileBasicsMissing } from '../core/profile';
 import { Button } from '../ui/kit';
@@ -27,15 +27,11 @@ export function AppHeader({ name, nav, selected, selectedIndex, saveStatus, calc
           <Button variant="primary" size="sm" onClick={onBack}>Готово</Button>
         </div>
         <div className="ab-main">
-          <button type="button" className="ab-ib ab-menu" aria-label={'Объект и инструменты' + (nav.whatsNew ? ', есть новое' : '')} aria-expanded={drawer} aria-haspopup="dialog" data-tip="Объект и инструменты" onClick={onDrawer}>
-            <IconMenu />
-            {nav.whatsNew && <span className="ab-dot" aria-hidden="true" />}
-          </button>
           <span className="logo" aria-hidden="true"><Brand /></span>
           <h1 className="vh">Ampli</h1>
           <button type="button" className="pj-btn" aria-expanded={drawer} aria-haspopup="dialog" onClick={onDrawer}>
             <span className="pj-l"><span className="vh">Проект: </span><span className="pj-name">{title}</span><IconDown className="pj-chev" /></span>{' '}
-            <span className="pj-net">{net}<span className="vh">. Объект и инструменты</span></span>
+            <span className="pj-net">{net}<span className="vh">. Открыть проект</span></span>
           </button>
           <span className="ab-sep" aria-hidden="true" />
           {tabs}

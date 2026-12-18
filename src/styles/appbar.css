@@ -2,7 +2,6 @@
 .appbar .in{height:var(--bar);padding:0 max(var(--s-5),env(safe-area-inset-right,0px)) 0 max(var(--s-5),env(safe-area-inset-left,0px))}
 .ab-main{display:flex;align-items:center;gap:var(--s-3);height:100%;min-width:0}
 .ab-main>.grow{flex:1;min-width:0}
-.ab-menu{position:relative;margin-left:calc(-1 * var(--s-1-5))}
 .logo{flex:none;width:32px;height:32px;border-radius:var(--r-s);background:var(--ink);color:var(--surface);display:grid;place-items:center}
 .pj-btn{flex:0 1 auto;display:grid;align-content:center;justify-items:start;gap:0;min-width:0;max-width:360px;height:44px;padding:0 var(--s-2);margin-left:calc(-1 * var(--s-1));border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color var(--dur-fast)}
 .pj-btn[aria-expanded="true"]{background:var(--hover)}
@@ -48,12 +47,24 @@
 .tabs .tab[aria-current="page"]{color:var(--ink)}
 .tabs .tab[aria-current="page"]::after{transform:scaleX(1)}
 .tabs .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.tabs .tab-more{display:none}
+.tab-tl{align-self:stretch}
+.tabs .tab-tools{padding-right:var(--s-2)}
+.tabs .dd.open>.tab-tools{color:var(--ink);background:var(--hover)}
+.tab-tools .tl-s{display:none}
+.tab-tools .tl-chev{width:14px;height:14px;opacity:.6;transition:transform var(--dur-fast)}
+.dd.open .tl-chev{transform:rotate(180deg)}
+.tab-tools .ab-dot{top:calc(50% - 12px);left:calc(var(--s-2-5) + 10px);right:auto}
 .tab-dot{flex:none;width:7px;height:7px;border-radius:var(--r-round);background:var(--bad);font-style:normal}
 
+@media (--above-tablet){.tabs{flex:none}}
+@media (--above-tablet) and (--narrow){
+  .tabs .tab{padding-inline:var(--s-2)}
+  .tabs .tab>svg:first-child{display:none}
+  .tab-tools .ab-dot{left:auto;right:var(--s-0-5);top:calc(50% - 14px)}
+}
 @media (--tablet){
   .appbar .in{padding-inline:max(var(--s-4),env(safe-area-inset-left,0px)) max(var(--s-2),env(safe-area-inset-right,0px))}
-  .ab-menu,.logo,.ab-sep,.save-indicator:not(.bad){display:none}
+  .logo,.ab-sep,.save-indicator:not(.bad){display:none}
   .pj-btn{flex:1 1 auto;height:auto;min-height:var(--tap);max-width:none;padding:var(--s-0-5) var(--s-1-5);margin-left:calc(-1 * var(--s-1-5))}
   .pj-l{font-size:var(--t-l)}
   .ab-main{gap:var(--s-2)}
@@ -65,8 +76,10 @@
   .tabs .tab>svg:first-child{width:46px;height:28px;padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);transition:background-color var(--dur-fast)}
   @media (--mouse){.tabs .tab:hover{background:none}}
   .tabs .tab::after{display:none}
-  .tabs .tab-more{display:flex}
-  .tabs .tab-dot,.tab-more .ab-dot{position:absolute;top:var(--s-1);left:calc(50% + 10px);box-shadow:0 0 0 2px var(--surface)}
+  .tab-tl>.tab{width:100%}
+  .tab-tools .tl-l,.tab-tools .tl-chev{display:none}
+  .tab-tools .tl-s{display:inline}
+  .tabs .tab-dot,.tab-tools .ab-dot{position:absolute;top:var(--s-1);left:calc(50% + 10px);box-shadow:0 0 0 2px var(--surface)}
   .tabs .tab[aria-current="page"]{color:var(--accent)}
   .tabs .tab[aria-current="page"]>svg:first-child{background:var(--accent-soft)}
   .tabs .tab>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}

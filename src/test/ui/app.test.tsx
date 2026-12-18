@@ -85,7 +85,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Ещё']);
+    expect(within(nav).getAllByRole('button').map(b => b.querySelector('span')?.textContent)).toEqual(['Группы', 'Щиток', 'Смета', 'Приёмка', 'Инструменты']);
     await user.click(within(nav).getByRole('button', { name: /Щиток/ }));
     expect(within(nav).getByRole('button', { name: /Щиток/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('tab', { name: 'Состав' })).toHaveAttribute('aria-selected', 'true');

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { drawer, openDrawer } from './drawer';
+import { drawer, openDrawer, toolsButton, toolsGo } from './drawer';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -27,21 +27,26 @@ test('на компьютере шапка в одну строку: разде�
   expect(nav.y).toBeGreaterThanOrEqual(bar.y);
   expect(nav.y + nav.height).toBeLessThanOrEqual(bar.y + bar.height + 1);
   await expect(page.locator('.appbar').getByRole('searchbox')).toHaveCount(0);
-  await expect(tabs(page).getByRole('button', { name: /^Ещё/ })).toBeHidden();
-  await expect(page.getByRole('button', { name: /^Объект и инструменты/ })).toBeVisible();
+  await expect(toolsButton(page)).toContainText('Инструменты');
+  const tools = (await toolsButton(page).boundingBox())!;
+  expect(tools.y + tools.height).toBeLessThanOrEqual(bar.y + bar.height + 1);
 });
 
-test('на телефоне разделы внизу, панель открывает вкладка «Ещё» и название проекта', async ({ page, isMobile }) => {
+test('на телефоне разделы внизу, «Ещё» открывает инструменты шторкой, название проекта открывает панель', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'телефон');
   await start(page);
   const vp = page.viewportSize()!;
   const nav = (await tabs(page).boundingBox())!;
   expect(nav.y + nav.height).toBeGreaterThan(vp.height - 2);
-  await expect(page.getByRole('button', { name: /^Объект и инструменты/ })).toBeHidden();
-  await tabs(page).getByRole('button', { name: /^Ещё: объект и инструменты/ }).click();
-  await expect(drawer(page)).toBeVisible();
+  await expect(toolsButton(page)).toContainText('Ещё');
+  await toolsButton(page).click();
+  const menu = page.getByRole('menu', { name: /^Инструменты/ });
+  await expect(menu).toBeVisible();
+  const m = (await menu.boundingBox())!;
+  expect(m.x).toBeLessThanOrEqual(1);
+  expect(Math.round(m.y + m.height)).toBeGreaterThanOrEqual(vp.height - 1);
   await page.keyboard.press('Escape');
-  await expect(drawer(page)).toBeHidden();
+  await expect(menu).toBeHidden();
   await openDrawer(page);
   const box = (await drawer(page).boundingBox())!;
   expect(box.x).toBeLessThanOrEqual(1);
@@ -52,25 +57,29 @@ test('на телефоне разделы внизу, панель открыв
 test('панель закрывается щелчком мимо и возвращает фокус', async ({ page }) => {
   await start(page);
   const d = await openDrawer(page);
-  await expect(d.getByRole('heading', { name: 'Объект и инструменты' })).toBeFocused();
+  await expect(d.getByRole('heading', { name: 'Проект', exact: true })).toBeFocused();
   const vp = page.viewportSize()!;
   await page.mouse.click(vp.width - 5, vp.height / 2);
   await expect(drawer(page)).toBeHidden();
   await expect(page.locator('.pj-btn')).toBeFocused();
 });
 
-test('инструмент из панели открывает своё окно', async ({ page }) => {
+test('инструмент из меню «Инструменты» открывает своё окно', async ({ page }) => {
   await start(page);
-  await (await openDrawer(page)).getByRole('button', { name: 'Тёплый пол' }).click();
-  await expect(drawer(page)).toBeHidden();
+  await toolsGo(page, 'Тёплый пол');
+  await expect(page.getByRole('menu', { name: /^Инструменты/ })).toBeHidden();
   await expect(page.getByRole('dialog', { name: 'Тёплый пол' })).toBeVisible();
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`шапка и панель без нарушений доступности, тема ${scheme}`, async ({ page }) => {
+  test(`шапка, меню и панель без нарушений доступности, тема ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await start(page);
     expect(await scan(page), 'header').toEqual([]);
+    await toolsButton(page).click();
+    await expect(page.getByRole('menu', { name: /^Инструменты/ })).toBeVisible();
+    expect(await scan(page), 'tools').toEqual([]);
+    await page.keyboard.press('Escape');
     await openDrawer(page);
     expect(await scan(page), 'drawer').toEqual([]);
   });

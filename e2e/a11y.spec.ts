@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
-import { openDrawer } from './drawer';
+import { toolsGo } from './drawer';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -69,7 +69,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('guided onboarding from welcome to finish', async ({ page }) => {
       test.setTimeout(90000);
-      await (await openDrawer(page)).getByRole('button', { name: 'Обучение' }).click();
+      await toolsGo(page, 'Обучение');
       const tour = page.locator('.tour [role="dialog"]');
       await expect(tour).toHaveAccessibleName('Добро пожаловать в Ampli');
       expect(await scan(page), 'welcome').toEqual([]);

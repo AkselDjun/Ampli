@@ -7,7 +7,6 @@
   .sheet[data-kind=drawer] .sheet-head{padding-top:max(var(--s-3),env(safe-area-inset-top,0px))}
   .sheet[data-kind=drawer] .sheet-body{padding:0}
   .sheet[data-kind=drawer] .sheet-head::before{display:none}
-  .sheet[data-kind=drawer] .sheet-foot{display:block;padding:var(--s-2) var(--s-3) max(var(--s-3),env(safe-area-inset-bottom,0px));background:var(--surface)}
   .od{display:grid;gap:var(--s-5);padding:var(--s-4) var(--s-4) var(--s-5)}
   .od section{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2);min-width:0}
   .od-k{margin:0;font-size:var(--t-xs);font-weight:500;color:var(--ink-2)}
@@ -30,8 +29,7 @@
   .od-stage>.btn{justify-self:start}
   .od-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-2);margin-top:var(--s-1)}
   .od-acts>.btn{min-width:0;padding-inline:var(--s-2)}
-  .od-list,.od-tl{list-style:none;margin:0;padding:0}
-  .od-list{display:grid;gap:var(--s-0-5)}
+  .od-list{display:grid;gap:var(--s-0-5);list-style:none;margin:0;padding:0}
   .od-pr{display:flex;align-items:center;gap:var(--s-2-5);width:100%;min-height:var(--tap);padding:var(--s-1-5) var(--s-2);margin-inline:calc(-1 * var(--s-2));box-sizing:content-box;border:0;border-radius:var(--r-m);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color var(--dur-fast)}
   @media (--mouse){.od-pr:hover{background:var(--hover)}}
   .od-av{flex:none;width:34px;height:34px;border-radius:var(--r-round);display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:var(--t-xs);font-weight:600}
@@ -41,19 +39,7 @@
   .od-pt b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .od-pt small{font-size:var(--t-xs);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .od-chev{flex:none;width:16px;height:16px;color:var(--ink-2)}
-  .od-tl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-0-5) var(--s-1);margin-inline:calc(-1 * var(--s-2))}
-  .od-tool{display:flex;align-items:center;gap:var(--s-2);width:100%;height:36px;padding:0 var(--s-2);border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;font-size:var(--t-sm);font-weight:500;text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast)}
-  .od-tool>span:first-of-type{overflow:hidden;text-overflow:ellipsis}
-  .od-tool svg{flex:none;width:16px;height:16px;color:var(--ink-2)}
-  .od-ext{color:var(--ink-2)}
-  @media (--mouse){.od-tool:hover{background:var(--hover)}}
-  .od-ft{display:flex;flex-wrap:wrap;gap:var(--s-0-5) var(--s-1)}
-  .od-fb{position:relative;display:inline-flex;align-items:center;gap:var(--s-1-5);height:36px;padding:0 var(--s-2);border:0;border-radius:var(--r-s);background:none;color:var(--ink-2);font:inherit;font-size:var(--t-sm);cursor:pointer;transition:background-color var(--dur-fast),color var(--dur-fast)}
-  .od-fb svg{flex:none;width:16px;height:16px}
-  .od-fb.fresh{color:var(--accent)}
-  @media (--mouse){.od-fb:hover{background:var(--hover);color:var(--ink)}}
-  .od-pr:focus-visible,.od-tool:focus-visible,.od-fb:focus-visible,.od-a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  @media (--touch){.od-tool,.od-fb{height:var(--tap)}}
+  .od-pr:focus-visible,.od-a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media (--tablet){.od-acts{grid-template-columns:minmax(0,1fr)}}
   @media (prefers-reduced-motion:reduce){.sheet[data-kind=drawer] .sheet-panel,.sheet[data-kind=drawer].out .sheet-panel{animation:none}}
 }
