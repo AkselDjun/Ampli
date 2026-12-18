@@ -22,7 +22,7 @@
 .mb>.bd-help{margin:0}
 .mb>.pm:not(:last-child){margin-bottom:0}
 .mb-list[open] .ms-list{margin-top:var(--s-2)}
-.pm{border:1px solid var(--line);border-radius:var(--r-l);padding:var(--s-4);background:var(--surface);display:grid;gap:var(--s-3)}
+.pm{border:1px solid var(--line);border-radius:var(--r-l);padding:var(--s-4);background:var(--surface);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3)}
 .pm.bad{border-color:var(--bad)}
 .pm.ok{border-color:var(--ok)}
 .pm-head{display:flex;align-items:center;gap:var(--s-3)}
