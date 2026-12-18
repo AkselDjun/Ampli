@@ -229,9 +229,6 @@ button.bd-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .pp-sel .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-sel .mono{font-size:var(--t-xs);white-space:nowrap}
 .pane-panel .bd-fold{padding:0 var(--s-3-5) var(--s-2)}
-.pp-side{display:grid;gap:var(--s-3);align-content:start;min-width:0}
-.pp-hint{margin:0;padding:var(--s-3-5) var(--s-4);font-size:var(--t-sm);line-height:1.5}
-.pp-act{padding:var(--s-2-5) var(--s-3-5);border-top:1px solid var(--line-soft)}
 .pane-panel .box-h .note.grow{text-align:left}
 .kv dd.warn{color:var(--warn)}
 .pane-panel .box-h h2{flex:none}
