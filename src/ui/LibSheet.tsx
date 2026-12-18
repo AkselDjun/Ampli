@@ -7,7 +7,8 @@ import { localDay, ruDate } from '../core/acts';
 import { SignPad } from './SignPad';
 import { useLib } from '../store/LibContext';
 import type { LibAction } from '../store/lib';
-import { ArmButton, DoneFoot, Seg, Sheet } from './common';
+import { ArmButton, DoneFoot, Err, Seg, Sheet, errAttrs } from './common';
+import { DATE_MAX, DATE_MIN, bicErr, dateErr, emailErr, fieldErr, phoneErr } from '../core/limits';
 import { scaleLogo } from './logo';
 import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
@@ -200,6 +201,9 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
 function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) {
   const unpBad = b.unp.length === 9 && !unpValid(b.unp);
   const ibanBad = b.iban.length >= 28 && !ibanValid(b.iban);
+  const phoneE = phoneErr(b.phone);
+  const mailE = emailErr(b.email);
+  const bicE = bicErr(b.bic);
   return (
     <>
       <Card title="Кто выполняет работы">
@@ -214,8 +218,8 @@ function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
         {b.kind !== 'self' && <Row id="mdUnp" label="УНП" hint="9 знаков" err={unpBad ? 'УНП не проходит проверку: сверьте цифры со свидетельством' : undefined}><Text id="mdUnp" f="unp" b={b} dispatch={dispatch} mono ph="190000000" err={unpBad} hint /></Row>}
       </Card>
       <Card title="Контакты" sub="Клиент увидит их в ссылке на смету">
-        <Row id="mdPhone" label="Телефон"><Text id="mdPhone" f="phone" b={b} dispatch={dispatch} type="tel" auto="tel" ph="+375 29 000-00-00" /></Row>
-        <Row id="mdMail" label="Почта"><Text id="mdMail" f="email" b={b} dispatch={dispatch} type="email" auto="email" ph="name@mail.by" /></Row>
+        <Row id="mdPhone" label="Телефон"><Text id="mdPhone" f="phone" b={b} dispatch={dispatch} type="tel" auto="tel" ph="+375 29 000-00-00" err={!!phoneE} /><Err e={phoneE} id="mdPhoneE" /></Row>
+        <Row id="mdMail" label="Почта"><Text id="mdMail" f="email" b={b} dispatch={dispatch} type="email" auto="email" ph="name@mail.by" err={!!mailE} /><Err e={mailE} id="mdMailE" /></Row>
         <Row id="mdMsg" label="Сайт или мессенджер"><Text id="mdMsg" f="msg" b={b} dispatch={dispatch} ph="@telegram или сайт" /></Row>
         <Row id="mdAddr" label="Адрес"><Text id="mdAddr" f="address" b={b} dispatch={dispatch} auto="street-address" ph="г. Минск, ул. …" /></Row>
       </Card>
@@ -223,7 +227,7 @@ function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
         <Card title="Банковские реквизиты" sub="Для акта сдачи-приёмки, по желанию">
           <Row id="mdIban" label="Расчётный счёт" hint="IBAN, 28 знаков" err={ibanBad ? 'Счёт не проходит проверку: сверьте с договором банка' : undefined}><Text id="mdIban" f="iban" b={b} dispatch={dispatch} mono ph="BY00 XXXX 0000 0000 0000 0000 0000" err={ibanBad} hint /></Row>
           <Row id="mdBank" label="Банк"><Text id="mdBank" f="bank" b={b} dispatch={dispatch} ph="ОАО «Банк»" /></Row>
-          <Row id="mdBic" label="БИК"><Text id="mdBic" f="bic" b={b} dispatch={dispatch} mono ph="XXXXBY2X" /></Row>
+          <Row id="mdBic" label="БИК"><Text id="mdBic" f="bic" b={b} dispatch={dispatch} mono ph="XXXXBY2X" err={!!bicE} /><Err e={bicE} id="mdBicE" /></Row>
         </Card>
       )}
     </>
@@ -307,7 +311,7 @@ function Meas({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
                 <div className="md-tool-f">
                   <label htmlFor={'mdTn' + t.id}>Прибор {n}<input id={'mdTn' + t.id} data-f="name" type="text" maxLength={60} autoComplete="off" placeholder="MI 3125 BT Eurotest" value={t.name} onChange={e => dispatch({ t: 'toolSet', id: t.id, field: 'name', value: e.target.value })} /></label>
                   <label htmlFor={'mdTs' + t.id}>Заводской номер<input id={'mdTs' + t.id} className="md-mono" type="text" maxLength={30} autoComplete="off" value={t.serial} onChange={e => dispatch({ t: 'toolSet', id: t.id, field: 'serial', value: e.target.value })} /></label>
-                  <label htmlFor={'mdTu' + t.id}>Поверка до<input id={'mdTu' + t.id} type="date" value={t.until} onChange={e => dispatch({ t: 'toolSet', id: t.id, field: 'until', value: e.target.value })} /></label>
+                  <label htmlFor={'mdTu' + t.id}>Поверка до<input id={'mdTu' + t.id} type="date" min={DATE_MIN} max={DATE_MAX} {...errAttrs(dateErr(t.until), 'e-mdTu' + t.id)} value={t.until} onChange={e => dispatch({ t: 'toolSet', id: t.id, field: 'until', value: e.target.value })} /><Err e={dateErr(t.until)} id={'e-mdTu' + t.id} /></label>
                 </div>
                 <div className="md-tool-a">
                   <Pill tone={tone}>{t.until && tone !== 'none' ? text + ' ' + ruDate(t.until) : text}</Pill>
@@ -371,7 +375,8 @@ function Prices({ prices, labor, markup, dispatch }: { prices: Record<string, nu
           {shown.map(n => (
             <li key={n}>
               <span className="md-nt"><b>{n}</b></span>
-              <MoneyInput key={n + prices[n]} aria-label={'Цена: ' + n} defaultValue={money(prices[n])} onBlur={e => { if (e.target.value.trim() && e.target.value !== money(prices[n])) dispatch({ t: 'price', name: n, value: e.target.value }); else e.target.value = money(prices[n]); }} />
+              <MoneyInput key={n + prices[n]} aria-label={'Цена: ' + n} {...errAttrs(fieldErr('price', prices[n]), 'e-mdP-' + n)} defaultValue={money(prices[n])} onBlur={e => { if (e.target.value.trim() && e.target.value !== money(prices[n])) dispatch({ t: 'price', name: n, value: e.target.value }); else e.target.value = money(prices[n]); }} />
+              <Err e={fieldErr('price', prices[n])} id={'e-mdP-' + n} />
               <Button size="sm" variant="quiet" aria-label={'Удалить цену: ' + n} onClick={() => { dispatch({ t: 'price', name: n, value: '' }); toastOk('Цена удалена: ' + n); }}>Удалить</Button>
             </li>
           ))}
@@ -385,8 +390,8 @@ function Prices({ prices, labor, markup, dispatch }: { prices: Record<string, nu
       </Card>
       <Card title="Расценки работ" sub="За единицу, для всех проектов">
         {WORKS.map(w => (
-          <Row key={w.key} id={'mdW' + w.key} label={w.name} hint={'за ' + w.unit}>
-            <MoneyInput key={w.key + String(labor[w.key])} id={'mdW' + w.key} aria-describedby={'mdW' + w.key + 'H'} defaultValue={money(labor[w.key])} onBlur={e => { if (e.target.value !== money(labor[w.key])) dispatch({ t: 'labor', key: w.key, value: e.target.value }); }} />
+          <Row key={w.key} id={'mdW' + w.key} label={w.name} hint={'за ' + w.unit} err={fieldErr('rate', labor[w.key])?.msg}>
+            <MoneyInput key={w.key + String(labor[w.key])} id={'mdW' + w.key} aria-describedby={'mdW' + w.key + 'H' + (fieldErr('rate', labor[w.key]) ? ' mdW' + w.key + 'E' : '')} aria-invalid={fieldErr('rate', labor[w.key]) ? true : undefined} data-err={fieldErr('rate', labor[w.key]) ? 'hard' : undefined} defaultValue={money(labor[w.key])} onBlur={e => { if (e.target.value !== money(labor[w.key])) dispatch({ t: 'labor', key: w.key, value: e.target.value }); }} />
           </Row>
         ))}
       </Card>

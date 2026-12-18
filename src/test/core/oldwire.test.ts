@@ -17,7 +17,7 @@ const ids = (o: Partial<OldWiring>) => oldVerdict(w(o), a()).findings.map(f => f
 describe('old wiring data', () => {
   it('normalises answers', () => {
     expect(normOld(null)).toEqual(OLD_EMPTY);
-    expect(normOld({ metal: 'al', sec: '2.5', pe: 'x', net: 'tnc', panel: 'old', ins: ' 0,8 ', age: 200, signs: ['twist', 'zz', 'heat'] })).toEqual({ metal: 'al', sec: 2.5, pe: '', net: 'tnc', panel: 'old', ins: '0,8', age: '', signs: ['heat', 'twist'] });
+    expect(normOld({ metal: 'al', sec: '2.5', pe: 'x', net: 'tnc', panel: 'old', ins: ' 0,8 ', age: 2000, signs: ['twist', 'zz', 'heat'] })).toEqual({ metal: 'al', sec: 2.5, pe: '', net: 'tnc', panel: 'old', ins: '0,8', age: '', signs: ['heat', 'twist'] });
     expect(normOld({ sec: 3, ins: 'abc', signs: 'heat' })).toEqual(OLD_EMPTY);
     expect(oldStarted(undefined)).toBe(false);
     expect(oldStarted(OLD_EMPTY)).toBe(false);
@@ -75,6 +75,15 @@ describe('old wiring verdict', () => {
     expect(oldGroups(w({ metal: 'cu' }), a())).toEqual([]);
     expect(ids({ metal: 'cu', age: '29' })).toEqual(['ins:warn']);
     expect(ids({ metal: 'cu', age: '30' })).toContain('age:warn');
+  });
+
+  it('keeps impossible values visible but leaves them out of the verdict', () => {
+    const p = sampleProject();
+    let s = init({ cur: p.id, list: [p] });
+    s = reducer(s, { t: 'old', field: 'age', value: '350' });
+    s = reducer(s, { t: 'old', field: 'ins', value: '50000' });
+    expect(cur(s).old).toMatchObject({ age: '350', ins: '50000' });
+    expect(ids({ metal: 'cu', age: '350', ins: '50000' })).toEqual(['ins:warn']);
   });
 
   it('lists signs and panels', () => {

@@ -5,7 +5,10 @@ import { ymd } from '../core/format';
 import { protocolRows } from '../core/protocol';
 import { toolLabel } from '../core/profile';
 import { useLib } from '../store/LibContext';
-import { Seg, Sheet, TabPanel, Tabs } from './common';
+import { Err, Seg, Sheet, TabPanel, Tabs, errAttrs } from './common';
+import { DATE_MIN, protoDateErr } from '../core/limits';
+import { localDay } from '../core/acts';
+import { useNow } from './now';
 import { Button, Field } from './kit';
 import { Empty } from './fields';
 import { PanelPane, PanelSel, Summary } from './Side';
@@ -70,6 +73,8 @@ export function PanelSheet({
   const rows = protocolRows(a);
   const done = rows.filter(r => r.verdict !== 'none').length;
   const proto = p.proto ?? { date: '', device: '', by: '' };
+  const today = localDay(useNow());
+  const dateErr = protoDateErr(proto.date, p.acts, today);
   const tools = [...new Set(lib.brand.tools.filter(t => t.name.trim()).map(toolLabel))];
   const empty = !a.rows.some(x => x.r.In);
   const buildTab = tab === 'steps' ? 'steps' : 'assembly';
@@ -105,7 +110,7 @@ export function PanelSheet({
           <details className="bd-help proto-d" open={protoOpen} onToggle={e => setProtoOpen(e.currentTarget.open)}>
             <summary>Данные протокола{proto.date || proto.by || proto.device ? ': ' + [proto.date ? ymd(proto.date) : '', proto.by, proto.device].filter(Boolean).join(', ') : ''}</summary>
             <div className="meta-grid">
-              <Field id="pDate" label="Дата замеров"><input id="pDate" type="date" value={proto.date} onChange={e => dispatch({ t: 'proto', field: 'date', value: e.target.value })} /></Field>
+              <Field id="pDate" label="Дата замеров"><input id="pDate" type="date" min={p.acts?.start || DATE_MIN} max={today} {...errAttrs(dateErr, 'e-pDate')} value={proto.date} onChange={e => dispatch({ t: 'proto', field: 'date', value: e.target.value })} /><Err e={dateErr} id="e-pDate" /></Field>
               <Field id="pBy" label="Измерения выполнил"><input id="pBy" type="text" maxLength={80} autoComplete="off" value={proto.by} onChange={e => dispatch({ t: 'proto', field: 'by', value: e.target.value })} /></Field>
               <Field id="pDev" label="Прибор, номер, поверка" wide><input id="pDev" type="text" maxLength={120} autoComplete="off" list={tools.length ? 'pDevL' : undefined} value={proto.device} onChange={e => dispatch({ t: 'proto', field: 'device', value: e.target.value })} />{tools.length > 0 && <datalist id="pDevL">{tools.map(t => <option key={t} value={t} />)}</datalist>}</Field>
             </div>

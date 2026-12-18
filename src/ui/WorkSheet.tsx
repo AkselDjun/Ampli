@@ -4,7 +4,8 @@ import { plural } from '../core/format';
 import { checkGroups, nextCheck, progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
 import type { Action } from '../store/reducer';
-import { Seg, Sheet, TabPanel, Tabs } from './common';
+import { Err, Seg, Sheet, TabPanel, Tabs, errAttrs } from './common';
+import { DATE_MAX, DATE_MIN, actDatesErr } from '../core/limits';
 import { ShareBlock } from './ShareBlock';
 import { actsOf, actsSummary } from '../core/acts';
 import { oldStarted } from '../core/oldwire';
@@ -65,6 +66,7 @@ export function WorkSheet({
   const allDone = pr.total > 0 && pr.done === pr.total;
   const rows = protocolRows(a);
   const acts = actsOf(p.acts);
+  const dErr = actDatesErr(acts);
   const actSum = actsSummary(p.acts);
   const [pack, setPack] = usePack();
   const done = rows.filter(r => r.verdict !== 'none').length;
@@ -203,8 +205,8 @@ export function WorkSheet({
       <details className="bd-help proto-d acts-d" open={actsOpen} onToggle={e => setActsOpen(e.currentTarget.open)}>
         <summary>Сроки и гарантия для актов{actSum ? ': ' + actSum : ''}</summary>
         <div className="meta-grid">
-          <Field id="aStart" label="Начало работ"><input id="aStart" type="date" value={acts.start} onChange={e => dispatch({ t: 'acts', field: 'start', value: e.target.value })} /></Field>
-          <Field id="aEnd" label="Окончание работ"><input id="aEnd" type="date" value={acts.end} onChange={e => dispatch({ t: 'acts', field: 'end', value: e.target.value })} /></Field>
+          <Field id="aStart" label="Начало работ"><input id="aStart" type="date" min={DATE_MIN} max={acts.end || DATE_MAX} {...errAttrs(dErr.start, 'e-aStart')} value={acts.start} onChange={e => dispatch({ t: 'acts', field: 'start', value: e.target.value })} /><Err e={dErr.start} id="e-aStart" /></Field>
+          <Field id="aEnd" label="Окончание работ"><input id="aEnd" type="date" min={acts.start || DATE_MIN} max={DATE_MAX} {...errAttrs(dErr.end, 'e-aEnd')} value={acts.end} onChange={e => dispatch({ t: 'acts', field: 'end', value: e.target.value })} /><Err e={dErr.end} id="e-aEnd" /></Field>
           <Field id="aWar" label="Гарантия, мес."><input id="aWar" type="text" inputMode="numeric" min={0} max={120} step={1} value={acts.warranty || ''} placeholder="без гарантии" onChange={e => dispatch({ t: 'acts', field: 'warranty', value: e.target.value })} /></Field>
           <RecheckFields p={p} dispatch={dispatch} />
         </div>

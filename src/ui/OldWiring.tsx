@@ -3,7 +3,8 @@ import { OLD_EMPTY, OLD_SIGNS, oldVerdict } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
 import type { Action } from '../store/reducer';
 import { plural } from '../core/format';
-import { ArmButton, DoneFoot, Sheet } from './common';
+import { ArmButton, DoneFoot, Err, Sheet, errAttrs } from './common';
+import { fieldErr } from '../core/limits';
 import { ChoiceField } from './fields';
 import { IconAlert, IconDone } from './Icons';
 import type { PrintMode } from './WorkSheet';
@@ -47,6 +48,8 @@ export function Findings({ o, a }: { o: OldWiring | undefined; a: Calc }) {
 export function OldSheet({ open, onClose, p, a, dispatch, onPrint }: { open: boolean; onClose: () => void; p: Project; a: Calc; dispatch: (x: Action) => void; onPrint: (m: PrintMode) => void }) {
   const o = p.old ?? OLD_EMPTY;
   const v = oldVerdict(p.old, a);
+  const insErr = fieldErr('ins', o.ins);
+  const ageErr = fieldErr('age', o.age);
   const set = (field: OldKey) => (value: string | number) => dispatch({ t: 'old', field, value: String(value) });
   const seg = (field: OldKey, label: string, items: [string, string][]) => (
     <ChoiceField<string> name={'ow-' + field} label={label} value={String(o[field])} items={items} onChange={set(field)} />
@@ -72,8 +75,8 @@ export function OldSheet({ open, onClose, p, a, dispatch, onPrint }: { open: boo
         {seg('net', 'Этажный щит', [['', 'Не знаю'], ['tncs', 'Есть PE'], ['tnc', 'Только PEN']])}
         {seg('panel', 'Щиток квартиры', [['', 'Не знаю'], ['fuse', 'Пробки'], ['old', 'Старые автоматы'], ['mod', 'Модульный']])}
         <div className="ow-nums">
-          <label className="f"><span className="lbl">Наименьшая изоляция, МОм</span><input type="text" inputMode="decimal" min={0} step={0.1} placeholder="по замеру" value={o.ins} onChange={e => set('ins')(e.target.value)} /></label>
-          <label className="f"><span className="lbl">Возраст проводки, лет</span><input type="text" inputMode="numeric" min={0} max={120} step={1} placeholder="примерно" value={o.age} onChange={e => set('age')(e.target.value)} /></label>
+          <label className="f"><span className="lbl">Наименьшая изоляция, МОм</span><input type="text" inputMode="decimal" placeholder="по замеру" {...errAttrs(insErr, 'e-ow-ins')} value={o.ins} onChange={e => set('ins')(e.target.value)} /><Err e={insErr} id="e-ow-ins" /></label>
+          <label className="f"><span className="lbl">Возраст проводки, лет</span><input type="text" inputMode="numeric" placeholder="примерно" {...errAttrs(ageErr, 'e-ow-age')} value={o.age} onChange={e => set('age')(e.target.value)} /><Err e={ageErr} id="e-ow-age" /></label>
         </div>
         <fieldset className="ow-signs">
           <legend className="lbl">Что видно при осмотре</legend>
