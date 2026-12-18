@@ -23,6 +23,18 @@ describe('PWA switched off', () => {
     expect(container).toBeEmptyDOMElement();
     stop();
   });
+  it('keeps automatic copies out of the projects menu', async () => {
+    const { App } = await import('../../ui/App');
+    const { click, dlg, openProjects } = await import('./util');
+    const { act } = await import('@testing-library/react');
+    render(<App />);
+    await act(async () => { await new Promise(r => setTimeout(r, 30)); });
+    openProjects();
+    const d = dlg('Проекты');
+    click(d, 'Файл и примеры');
+    expect(d.textContent).toContain('Сохранить резервную копию');
+    expect(d.textContent).not.toContain('Автокопии');
+  });
   it('unregisters service workers and removes only workbox caches', async () => {
     const unregister = vi.fn(() => Promise.resolve(true));
     const broken = vi.fn(() => Promise.reject(new Error('x')));

@@ -49,6 +49,7 @@ export interface HubActions {
   sample: () => void;
   blank: () => void;
   lib: () => void;
+  auto?: () => void;
 }
 
 function Ava({ p }: { p: Project }) {
@@ -229,6 +230,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
     items: [
       { id: 'file', label: 'Открыть файл', hint: desk ? 'Или перетащите его в окно' : 'Проект или резервная копия .json', icon: <IconFolder />, run: go.file },
       { id: 'backup', label: 'Сохранить резервную копию', hint: 'Все проекты, фото и «Мои данные»', icon: <IconDownload />, run: go.backup },
+      ...(go.auto ? [{ id: 'auto', label: 'Автокопии', hint: 'Копии за последние 7 дней', icon: <IconFolder />, run: go.auto }] : []),
       { id: 'house', label: 'Открыть пример частного дома', hint: 'Отдельный проект на этапе приёмки', run: go.houseSample },
       { id: 'lib', label: 'Мои данные', hint: 'Реквизиты, шаблоны и цены', icon: <IconBook />, run: go.lib }
     ]

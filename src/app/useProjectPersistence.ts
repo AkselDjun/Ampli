@@ -11,9 +11,11 @@ import { toast, toastBad, toastOk } from '../ui/toast';
 import { exportBackup } from '../ui/download';
 import type { SaveStatus } from './types';
 import { useStable } from '../ui/hold';
+import { PWA_ENABLED } from '../core/flags';
 
 export const SAVE_DELAY_MS = 400;
 export const SAVING_SHOWN_AFTER_MS = 300;
+export const AUTO_BACKUP_DELAY_MS = 20_000;
 
 const FULL_TEXT = 'Не удалось сохранить изменения: в браузере закончилось место. Удалите лишние проекты или фото и сохраните проект в файл.';
 
@@ -127,6 +129,37 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     }, 6000);
     return () => clearTimeout(t);
   }, [viewOnly]);
+
+  const folderTold = useRef(false);
+  useEffect(() => {
+    if (!PWA_ENABLED || viewOnly) return;
+    const t = setTimeout(() => {
+      void import('../store/autobackup').then(async m => {
+        const r = await m.autoBackup(latest.current.list);
+        if (!r || folderTold.current || (r.folder !== 'prompt' && r.folder !== 'failed')) return;
+        folderTold.current = true;
+        if (r.folder === 'failed') {
+          toastBad('Не удалось записать автокопию в папку. Копия осталась в браузере');
+          return;
+        }
+        toast('Автокопия сохранена в браузере. Разрешите запись, чтобы она попала и в папку', {
+          label: 'Разрешить',
+          run: () => {
+            void m.allowFolder().then(async ok => {
+              if (!ok) {
+                toastBad('Запись в папку не разрешена. Копии остаются в браузере');
+                return;
+              }
+              const again = await m.autoBackup(latest.current.list, Date.now(), true);
+              if (again?.folder === 'written') toastOk('Автокопия записана в папку');
+              else toastBad('Не удалось записать автокопию в папку. Копия осталась в браузере');
+            });
+          }
+        });
+      }).catch(() => undefined);
+    }, AUTO_BACKUP_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [state.list, viewOnly]);
 
   const flush = useStable(() => {
     if (!dirty.current) return;

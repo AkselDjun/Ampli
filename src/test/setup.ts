@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
 import { resetPhotoCache } from '../store/photos';
 import { resetProjectDb } from '../store/storage';
+import { resetAutoDb } from '../store/autobackup';
 import { dismissToast } from '../ui/toast';
 import { preloadParts } from '../ui/parts';
 import { loadCodec } from '../ui/linkCodec';
@@ -46,6 +47,7 @@ beforeEach(() => {
   localStorage.setItem('ampli-onboarding-fresh', '6');
   resetPhotoCache();
   resetProjectDb();
+  resetAutoDb();
   (globalThis as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
   URL.createObjectURL = (() => 'blob:test/' + ++seq) as typeof URL.createObjectURL;
   URL.revokeObjectURL = vi.fn();

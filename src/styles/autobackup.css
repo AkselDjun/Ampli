@@ -1,0 +1,13 @@
+@import './media.css';
+.sheet[data-kind=dialog] .sheet-panel:has(.abk){width:min(600px,100%)}
+.abk{display:grid;gap:var(--s-4)}
+.abk-lead{margin:0;font-size:var(--t-sm);color:var(--ink-2)}
+.abk-sec{display:grid;gap:var(--s-2)}
+.abk-list{list-style:none;margin:0;padding:0;display:grid;border:1px solid var(--line-soft);border-radius:var(--r-m)}
+.abk-list li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:var(--s-2-5) var(--s-3)}
+.abk-list li+li{border-top:1px solid var(--line-soft)}
+.abk-when{flex:1 1 180px;display:grid;gap:var(--s-0-5);min-width:0}
+.abk-when b{font-weight:600}
+.abk-when span{font-size:var(--t-xs);color:var(--ink-2)}
+.abk-act{display:flex;gap:var(--s-2)}
+.abk-none{margin:0;color:var(--ink-2);font-size:var(--t-sm)}
