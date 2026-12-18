@@ -99,6 +99,8 @@ export function rangeErr(v: unknown, b: Bound): FieldErr | null {
 
 export const fieldErr = (k: BoundKey, v: unknown): FieldErr | null => rangeErr(v, BOUNDS[k]);
 
+export const LEN_EMPTY: FieldErr = { msg: 'Укажите длину в метрах. Без длины не посчитать потерю напряжения и петлю фаза-нуль', hard: false };
+
 const CFG_U: Record<string, string> = { zs: 'Ом', rz: 'Ом', feeder: '%' };
 
 export function cfgErr(k: string, v: unknown): FieldErr | null {

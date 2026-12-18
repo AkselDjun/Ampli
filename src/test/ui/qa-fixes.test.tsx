@@ -42,7 +42,7 @@ describe('numbers with a comma', () => {
     wide(true);
     render(<App />);
     fireEvent.click(rows()[0]);
-    const len = byLabel(ed(), 'Длина линии, м');
+    const len = byLabel(ed(), 'Длина до распредкоробки, м');
     expect(len.type).toBe('text');
     change(len, '2,5');
     expect(stored().list[0].lines[0].len).toBe('2,5');

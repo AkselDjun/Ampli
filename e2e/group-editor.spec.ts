@@ -78,7 +78,7 @@ for (const width of [320, 375, 430]) {
         const ed = await openGroup(page, 'Варочная');
         const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(over).toBeLessThanOrEqual(1);
-        const len = ed.getByRole('textbox', { name: 'Длина линии, м' });
+        const len = ed.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
         const edTop = await top(ed);
         expect((await top(len)) - edTop).toBeLessThan(700);
         for (const name of ['Дополнительно', 'Замеры и фото', 'Как посчитано']) {

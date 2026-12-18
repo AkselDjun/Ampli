@@ -51,7 +51,7 @@ describe('WorkSheet', () => {
     render(<App />);
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[0]);
     const ed = document.querySelector('.col-edit') as HTMLElement;
-    change(byLabel(ed, 'Длина линии, м'), '10');
+    change(byLabel(ed, 'Длина до распредкоробки, м'), '10');
     change(byLabel(ed, 'Замер петли фаза-нуль, Ом'), '0.5');
     change(byLabel(ed, 'Замер сопротивления изоляции, МОм'), '200');
     change(byLabel(ed, 'Замер тока утечки, мА'), '1');

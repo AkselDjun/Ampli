@@ -2,6 +2,7 @@ import type { Calc, Line, Project } from './types';
 import { calcAll } from './calc';
 import { mkLine } from './templates';
 import { inName } from './protection';
+import { fmt } from './format';
 
 export interface Addon {
   id: string;
@@ -36,7 +37,7 @@ export function compareRows(now: Calc, alt: Calc): CompareRow[] {
   const need3 = (c: Calc): string => (c.hint3 ? 'нужен трёхфазный' : (c.c.supply === 3 ? 'трёхфазный' : 'однофазный'));
   return [
     { label: 'Расчётная мощность', now: kw(now.P), alt: kw(alt.P), worse: alt.P > now.P ? true : (alt.P < now.P ? false : null) },
-    { label: 'Ток ввода', now: Math.round(now.Itot) + ' А', alt: Math.round(alt.Itot) + ' А', worse: alt.Itot > now.Itot ? true : (alt.Itot < now.Itot ? false : null) },
+    { label: now.c.supply === 3 ? 'Ток макс. фазы' : 'Ток ввода', now: fmt(now.Itot, 1) + ' А', alt: fmt(alt.Itot, 1) + ' А', worse: alt.Itot > now.Itot ? true : (alt.Itot < now.Itot ? false : null) },
     { label: 'Вводной автомат', now: inLabel(now), alt: inLabel(alt), worse: (alt.inIn ?? 0) > (now.inIn ?? 0) ? true : ((alt.inIn ?? 0) < (now.inIn ?? 0) ? false : null) },
     { label: 'Ввод', now: need3(now), alt: need3(alt), worse: alt.hint3 && !now.hint3 ? true : (!alt.hint3 && now.hint3 ? false : null) },
     { label: 'Щиток', now: now.size + ' мод.', alt: alt.size + ' мод.', worse: alt.size > now.size ? true : (alt.size < now.size ? false : null) },

@@ -33,7 +33,7 @@ describe('field validation in the group editor', () => {
 
   it('explains a line length that is too long or zero', () => {
     boot();
-    const len = byLabel(ed(), 'Длина линии, м');
+    const len = byLabel(ed(), 'Длина до распредкоробки, м');
     change(len, '450');
     expect(errOf(len)).toMatch(/^Не больше 300 м\./);
     change(len, '0');

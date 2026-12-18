@@ -144,7 +144,7 @@ const houseCfg = (): Cfg => ({ ...defaultCfg(), supply: 3, ko: 0.5, alloc: 15, z
 export function contentFor(k: TplKey, elec: boolean): Content {
   if (k === 'blank') return blank();
   if (k === 'house') return { sample: false, cfg: houseCfg(), lines: tplLines(k, elec).map(l => (l.phase === '3' ? l : { ...l, phase: HOUSE_PHASE[l.zone ?? ''] ?? 'L1' })) };
-  return { sample: false, cfg: k === 'k2' ? sample().cfg : { ...flatCfg(), ...(k === 'k3' ? { alloc: 15 } : {}) }, lines: tplLines(k, elec) };
+  return { sample: false, cfg: { ...flatCfg(), ...(k === 'k3' ? { alloc: 15 } : {}) }, lines: tplLines(k, elec) };
 }
 
 export interface Start {

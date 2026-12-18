@@ -49,7 +49,7 @@ function RoomCard({ r, p, dispatch }: { r: FloorRoom; p: Project; dispatch: (a: 
         </label>
         <label className="f">
           <span className="lbl">Свободная площадь, м²</span>
-          <input type="text" inputMode="decimal" min={0} step={0.1} placeholder="3,5" {...errAttrs(areaErr, 'e-fa-' + r.id)} value={String(r.area)} onChange={e => set('area')(e.target.value)} />
+          <input type="text" inputMode="decimal" min={0} step={0.1} placeholder="3,5" {...errAttrs(areaErr, 'e-fa-' + r.id)} value={typeof r.area === 'number' ? String(r.area).replace('.', ',') : String(r.area)} onChange={e => set('area')(e.target.value)} />
           <Err e={areaErr} id={'e-fa-' + r.id} />
         </label>
         <label className="f">

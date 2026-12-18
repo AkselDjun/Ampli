@@ -30,7 +30,7 @@ describe('Editor', () => {
     boot();
     change(byLabel(ed(), 'Название группы'), 'Кухня 2');
     expect(rows()[0].textContent).toContain('Кухня 2');
-    const len = byLabel(ed(), 'Длина линии, м');
+    const len = byLabel(ed(), 'Длина до распредкоробки, м');
     change(len, '12');
     expect(len.value).toBe('12');
     click(ed(), 'Длиннее');

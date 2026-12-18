@@ -26,7 +26,6 @@ const openHouseSample = async (page: Page) => {
 };
 
 test('цена материала с запятой, набранная с клавиатуры, остаётся 5,4 BYN, а не 54', async ({ page }) => {
-  test.fail();
   await page.goto('/#estimate');
   const price = page.getByRole('textbox', { name: 'Цена: Щиток на 36 модулей' });
   await price.click();
@@ -36,7 +35,6 @@ test('цена материала с запятой, набранная с кл�
 });
 
 test('расценка работы с запятой, набранная с клавиатуры, остаётся 7,5 BYN, а не 75', async ({ page }) => {
-  test.fail();
   await page.goto('/#estimate');
   const rate = page.getByRole('textbox', { name: 'Цена: Сборка щитка' });
   await rate.scrollIntoViewIfNeeded();
@@ -47,10 +45,9 @@ test('расценка работы с запятой, набранная с к�
 });
 
 test('пустая длина группы считается ошибкой, как длина 0', async ({ page }) => {
-  test.fail();
   await page.goto('/');
   await openGroup(page, '01');
-  const len = page.getByRole('textbox', { name: 'Длина линии, м' });
+  const len = page.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
   await len.fill('0');
   await len.blur();
   await expect(len).toHaveAttribute('aria-invalid', 'true');
@@ -60,7 +57,6 @@ test('пустая длина группы считается ошибкой, к
 });
 
 test('поле длины группы называется для экранного диктора так же, как подпись на экране', async ({ page }) => {
-  test.fail();
   await page.goto('/');
   await openGroup(page, '01');
   await expect(page.getByText('Длина до распредкоробки, м')).toBeVisible();
@@ -68,10 +64,9 @@ test('поле длины группы называется для экранн�
 });
 
 test('у группы, изменённой после сметы, в строке видны автомат, сечение и длина, а не многоточие', async ({ page }) => {
-  test.fail();
   await openHouseSample(page);
   const changed = page.getByRole('region', { name: 'Группы линий' }).getByRole('button', { name: /^Группа 17/ });
-  await expect(changed).toContainText('изменено');
+  await expect(changed).toHaveAccessibleName(/изменено после отправки сметы/);
   const meta = changed.getByText(/^3Ф · C20 · 2,5/);
   await meta.scrollIntoViewIfNeeded();
   const cut = await meta.evaluate(e => e.scrollWidth > e.clientWidth + 1);
@@ -80,7 +75,6 @@ test('у группы, изменённой после сметы, в строк
 
 test('на планшете в портрете поля замеров выбранной группы видны без прокрутки, как на телефоне', async ({ page, isMobile }) => {
   test.skip(isMobile, 'размер планшета задаётся в профиле компьютера');
-  test.fail();
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/#panel/meas');
   await expect(page.getByRole('textbox', { name: '01: Петля фаза-нуль, Ом' })).toBeInViewport();

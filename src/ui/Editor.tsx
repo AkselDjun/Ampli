@@ -20,7 +20,7 @@ import { rcdTag } from '../core/devset';
 import { ArmButton, Err, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
-import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
+import { LEN_EMPTY, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
@@ -182,7 +182,7 @@ export function Editor({
   const pi = peers.indexOf(idx);
   const prevPeer = pi > 0 ? peers[pi - 1] : -1;
   const nextPeer = pi >= 0 && pi < peers.length - 1 ? peers[pi + 1] : -1;
-  const lenErr = r && !r.empty ? fieldErr('len', l.len) : fieldErr('len', pn(l.len, 1) > 0 ? l.len : '');
+  const lenErr = r && !r.empty ? (String(l.len).trim() === '' ? LEN_EMPTY : fieldErr('len', l.len)) : fieldErr('len', pn(l.len, 1) > 0 ? l.len : '');
   const sockErr = fieldErr('sockets', l.sockets);
   const perErr = fieldErr('perSocket', l.perSocket);
   const appErrs = (ap: Line['apps'][number]): { f: string; e: FieldErr }[] => ([
@@ -321,7 +321,7 @@ export function Editor({
             label="Длина до распредкоробки, м"
             tip="Если распредкоробки нет, укажите всю длину линии от щитка."
             tipLabel="Что указать в длине"
-            aria="Длина линии, м"
+            aria="Длина до распредкоробки, м"
             value={l.len}
             onChange={v => dispatch({ t: 'lineField', id: l.id, field: 'len', value: v })}
             onStep={d => setLen(pn(l.len, 0) + d)}
