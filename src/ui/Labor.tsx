@@ -10,7 +10,8 @@ import type { Action } from '../store/reducer';
 import { useLib } from '../store/LibContext';
 import { Err, Tip, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
-import { DataTable, MoneyInput } from './kit';
+import { DataTable } from './kit';
+import { PriceInput } from './PriceInput';
 import { dropSet, workOpt } from '../core/deal';
 import type { PriceBook } from '../core/refprices';
 
@@ -65,8 +66,7 @@ export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; disp
               </span>
             </td>
             <td className="num c-v">
-              <MoneyInput aria-label={'Цена: ' + r.def.name} {...errAttrs(fieldErr('rate', lib.labor[r.def.key]), 'e-lb-' + r.def.key)} value={lib.labor[r.def.key] ?? ''} placeholder={book.on && book.refLabor[r.def.key] !== undefined ? String(book.refLabor[r.def.key]).replace('.', ',') : undefined} onChange={e => libDispatch({ t: 'labor', key: r.def.key, value: e.target.value })} />
-              <Err e={fieldErr('rate', lib.labor[r.def.key])} id={'e-lb-' + r.def.key} />
+              <PriceInput label={'Цена: ' + r.def.name} kind="rate" errId={'e-lb-' + r.def.key} value={lib.labor[r.def.key]} placeholder={book.on && book.refLabor[r.def.key] !== undefined ? String(book.refLabor[r.def.key]).replace('.', ',') : undefined} onCommit={v => libDispatch({ t: 'labor', key: r.def.key, value: v })} />
             </td>
             <td className={'num c-m lb-sum' + (r.sum === null ? ' dt-nil' : '')} data-k="Сумма">{r.sum === null ? '—' : fmt(r.sum, 2)}</td>
           </tr>

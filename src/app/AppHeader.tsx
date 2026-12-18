@@ -29,9 +29,9 @@ export function AppHeader({ name, nav, selected, selectedIndex, saveStatus, calc
         <div className="ab-main">
           <span className="logo" aria-hidden="true"><Brand /></span>
           <h1 className="vh">Ampli</h1>
-          <button type="button" className="pj-btn" aria-expanded={drawer} aria-haspopup="dialog" onClick={onDrawer}>
-            <span className="pj-l"><span className="vh">Проект: </span><span className="pj-name">{title}</span><IconDown className="pj-chev" /></span>{' '}
-            <span className="pj-net">{net}<span className="vh">. Открыть проект</span></span>
+          <button type="button" className="pj-btn" aria-label={'Проект: ' + title + ', ' + net + '. Открыть проект'} aria-expanded={drawer} aria-haspopup="dialog" onClick={onDrawer}>
+            <span className="pj-l"><span className="pj-name">{title}</span><IconDown className="pj-chev" /></span>{' '}
+            <span className="pj-net">{net}</span>
           </button>
           <span className="ab-sep" aria-hidden="true" />
           {tabs}

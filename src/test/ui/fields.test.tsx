@@ -20,15 +20,15 @@ describe('ChoiceField', () => {
 
 describe('StepField', () => {
   it('links the error to the input', () => {
-    render(<StepField label="Длина, м" aria="Длина линии, м" value="-1" d={1} onChange={() => undefined} onStep={() => undefined} err={{ msg: 'Не меньше 0', hard: true }} />);
-    const input = screen.getByRole('textbox', { name: 'Длина линии, м' });
+    render(<StepField label="Длина, м" aria="Длина до распредкоробки, м" value="-1" d={1} onChange={() => undefined} onStep={() => undefined} err={{ msg: 'Не меньше 0', hard: true }} />);
+    const input = screen.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
     const id = input.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(id)?.textContent).toBe('Не меньше 0');
   });
 
   it('steps by the given amount', () => {
     const step = vi.fn();
-    render(<StepField label="Длина, м" aria="Длина линии, м" value="5" d={5} onChange={() => undefined} onStep={step} />);
+    render(<StepField label="Длина, м" aria="Длина до распредкоробки, м" value="5" d={5} onChange={() => undefined} onStep={step} />);
     fireEvent.click(screen.getByRole('button', { name: 'Больше' }));
     expect(step).toHaveBeenCalledWith(5);
   });

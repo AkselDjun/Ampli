@@ -262,6 +262,8 @@
   .ed-set>.f>.lbl,.ed-set>.f>.lbl-row,.ed-set .ed-core>.f>.lbl,.ed-set .ed-core>.f>.lbl-row,.ed-set>.blk>.lbl-row{font-size:var(--t-sm);color:var(--ink)}
   .ed-set>.f>.seg{width:260px}
   .ed-set .len-f .step{width:126px}
+  .ed-set>.ed-core>.ph-f>.seg{width:auto}
+  .ed-set>.ed-core>.ph-f>.seg label{flex:1 0 42px}
   .ed-set .ed-zone{width:150px}
   .ed-set .len-note{text-align:right}
 }

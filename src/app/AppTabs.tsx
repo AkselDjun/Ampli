@@ -33,10 +33,9 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
         <IconCart />
         <span>Смета</span>
       </button>
-      <button className="tab" type="button" data-tour="work" onClick={onWork} aria-current={at('work')}>
+      <button className="tab" type="button" data-tour="work" onClick={onWork} aria-current={at('work')} aria-label={open > 0 ? 'Приёмка, не отмечено: ' + open : undefined}>
         <IconCheck />
         <span>Приёмка</span>
-        {open > 0 && <span className="vh">, не отмечено: {open}</span>}
       </button>
       <MenuButton
         className="tab tab-tools"

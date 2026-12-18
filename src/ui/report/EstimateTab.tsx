@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import { fmt, plural } from '../../core/format';
-import { fieldErr } from '../../core/limits';
 import { buildSpec, estimate, haveList } from '../../core/spec';
 import { dropSet } from '../../core/deal';
 import { dfmt } from '../../core/format';
@@ -14,8 +13,9 @@ import { buildXlsx, exportName, exportTables, toCsv } from '../../core/export';
 import { useLib } from '../../store/LibContext';
 import { download } from '../download';
 import { IconDownload } from '../Icons';
-import { Err, Tip, errAttrs } from '../common';
-import { Button, ButtonGroup, DataTable, Kpi, KpiStrip, Meter, MoneyInput, Pill, SumCard } from '../kit';
+import { Tip } from '../common';
+import { Button, ButtonGroup, DataTable, Kpi, KpiStrip, Meter, Pill, SumCard } from '../kit';
+import { PriceInput } from '../PriceInput';
 import { LaborTable, OptMark, totals } from '../Labor';
 import '../../styles/client.css';
 import { TierSettings } from '../Tiers';
@@ -59,7 +59,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
         <KpiStrip label="Итог сметы" className="est-ks">
           <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? 'по спецификации' : 'цены не заданы')} />
           <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
-          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit="BYN" sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? 'материалы и работы' : 'цены не заданы')} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
+          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? 'материалы и работы' : 'цены не заданы')} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
           <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
             <>
               <ButtonGroup label="Скачать смету">
@@ -127,8 +127,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
             <td className="c-t">{item.name}{item.note && <small className="dt-note">{item.note}</small>}<OptMark name={item.name} p={p} dispatch={dispatch} /></td>
             <td className="num c-m">{item.qty}</td>
             <td className="num c-v">
-              <MoneyInput aria-label={'Цена: ' + item.name} {...errAttrs(fieldErr('price', lib.prices[item.name]), 'e-pr-' + i)} value={lib.prices[item.name] ?? ''} placeholder={book.on && book.refPrices[item.name] !== undefined ? String(book.refPrices[item.name]).replace('.', ',') : undefined} onChange={e => libDispatch({ t: 'price', name: item.name, value: e.target.value })} />
-              <Err e={fieldErr('price', lib.prices[item.name])} id={'e-pr-' + i} />
+              <PriceInput label={'Цена: ' + item.name} kind="price" errId={'e-pr-' + i} value={lib.prices[item.name]} placeholder={book.on && book.refPrices[item.name] !== undefined ? String(book.refPrices[item.name]).replace('.', ',') : undefined} onCommit={v => libDispatch({ t: 'price', name: item.name, value: v })} />
             </td>
             <td className={'num c-m' + (sum === null ? ' dt-nil' : '')} data-k="Сумма">{sum === null ? '—' : fmt(sum, 2)}</td>
           </tr>

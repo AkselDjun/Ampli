@@ -222,7 +222,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
   const selP = list.find(p => p.id === sel) ?? list.find(p => p.id === cur) ?? list[0];
   const cardP = card ? list.find(p => p.id === card) : undefined;
   const onDel = (p: Project) => { setCard(null); setDel(p); };
-  const chips = PROJ_FILTERS.filter(x => x === 'all' || x === 'work' || counts[x] > 0 || x === f);
+  const chips = PROJ_FILTERS.filter(x => x === 'all' || counts[x] > 0 || x === f);
   const stageWords = sum.byStage.map((k, i) => (k ? SHORT[i].toLowerCase() + ' ' + k : '')).filter(Boolean).join(' · ');
   const sortMenu: MenuGroup[] = [{ id: 'sort', title: 'Порядок', items: PROJ_SORTS.map(s => ({ id: s, label: SORT_LABEL[s], current: s === sort, run: () => setSort(s) })) }];
   const moreMenu: MenuGroup[] = [{

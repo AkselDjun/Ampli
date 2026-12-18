@@ -48,7 +48,7 @@ for (const size of [{ width: 1100, height: 760 }, { width: 1440, height: 900 }, 
     await page.setViewportSize(size);
     await page.goto('/');
     await expect(page.getByRole('button', { name: /^Группа \d+/ }).nth(8)).toBeVisible();
-    for (let i = 0; i < 12; i++) await page.keyboard.press('KeyJ');
+    await page.getByRole('region', { name: 'Группы линий' }).getByRole('button', { name: /^Группа 13/ }).click();
     const extra = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
     expect(extra).toBeLessThanOrEqual(1);
   });
