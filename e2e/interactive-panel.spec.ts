@@ -38,6 +38,23 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`«КЗ в группе», ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: у щитка выбивает ввод, в конце линии только группу`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const pane = await openPanel(page);
+    await pane.getByRole('button', { name: 'КЗ в группе' }).click();
+    await pane.getByLabel('Группа').selectOption({ label: '01 Свет: комнаты · B10' });
+    await pane.getByLabel('Место КЗ').fill('0');
+    await expect(pane.getByText(/Селективности нет: вместе с 01 B10 отключится вводной C50/)).toBeVisible();
+    await expect(pane.getByRole('button', { name: /Вводной автомат/ })).toHaveClass(/kz-off/);
+    await pane.getByText('На корпус', { exact: true }).click({ force: true });
+    await pane.getByLabel('Место КЗ').fill('17');
+    await expect(pane.getByText(/УЗО «Комнаты», без питания 3 группы/)).toBeVisible();
+    await pane.getByRole('button', { name: 'Готово' }).click();
+    await expect(pane.getByRole('button', { name: 'КЗ в группе' })).toBeVisible();
+  });
+}
+
 test('наведение на УЗО показывает его группы и нагрузку', async ({ page, isMobile }) => {
   test.skip(isMobile, 'наведение только на компьютере');
   const pane = await openPanel(page);

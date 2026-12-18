@@ -113,6 +113,29 @@ describe('Board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     expect(document.querySelector('.pp-out')).toBeNull();
   });
+  it('shows what a short circuit in a group trips, from the panel to the line end', () => {
+    vi.useFakeTimers();
+    const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
+    const a = calcAll(ls, defaultCfg());
+    render(<PanelPane a={a} onPick={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'КЗ в группе' }));
+    const g = document.querySelector('button.dev[data-lid="' + ls[0].id + '"]') as HTMLElement;
+    expect(g.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelectorAll('button.dev.dead').length).toBe(0);
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(g.className).toContain('dead');
+    fireEvent.change(screen.getByLabelText('Место КЗ'), { target: { value: '0' } });
+    expect(document.querySelector('.pp-kz-res')?.textContent).toContain('Селективности нет');
+    expect(document.querySelector('button.dev-in')?.className).toContain('kz-off');
+    fireEvent.click(screen.getByRole('radio', { name: 'На корпус' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(screen.getByRole('list', { name: /Цепочка аппаратов/ }).textContent).toContain('УЗО');
+    fireEvent.click(document.querySelector('button.dev[data-lid="' + ls[1].id + '"]') as HTMLElement);
+    expect((screen.getByLabelText('Группа') as HTMLSelectElement).value).toBe(ls[1].id);
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
+    expect(document.querySelector('.pp-kz')).toBeNull();
+    vi.useRealTimers();
+  });
   it('highlights the groups of a UZO', () => {
     const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
     const a = calcAll(ls, defaultCfg());

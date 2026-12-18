@@ -17,6 +17,9 @@ import { BusRow, DevFace, WireRow } from './DevFace';
 import type { BusSpec } from './DevFace';
 import { assembly } from '../core/assembly';
 import type { AsmBus } from '../core/assembly';
+import { faultCase, faultLines } from '../core/fault';
+import type { FaultKind } from '../core/fault';
+import { FaultBox, FaultHead } from './FaultBox';
 import '../styles/panel-live.css';
 
 export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a: Calc; onBalance: () => void; solo?: boolean }) {
@@ -42,7 +45,7 @@ export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a
 
 const EXTRA: Record<string, [string, string]> = { spd: ['УЗИП', 'Защита от перенапряжений'], vr: ['Реле U', 'Реле контроля напряжения'], prio: ['Приоритет', 'Реле приоритета нагрузки'] };
 
-type Mode = 'pick' | 'off';
+type Mode = 'pick' | 'off' | 'kz';
 
 type ModProps = {
   still?: boolean;
@@ -58,6 +61,7 @@ type ModProps = {
   dead: boolean;
   off: boolean;
   pinned: boolean;
+  mark?: string;
   ty?: string;
   mode: Mode;
   movable: boolean;
@@ -77,8 +81,8 @@ const sameMod = (a: ModProps, b: ModProps): boolean => {
 
 const capOf = (d: Device, cap: string): string => (d.lid ? cap : d.kind === 'in' ? 'Ввод' : (vrContactor(d) ? 'Контактор' : (d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio' ? EXTRA[d.kind][0] : d.zone ?? '')));
 
-const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot, rel, dead, off, pinned, ty, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
-  const cls = 'dev dev-' + d.kind + (d.arc ? ' arc' : '') + (d.st ? ' is-' + d.st : '') + (d.lid && drag === d.lid ? ' drag' : '') + (over && drag !== d.lid ? ' over' : '') + (sel ? ' sel' : '') + (hot ? ' hot' : '') + (rel ? ' rel' : '') + (dead ? ' dead' : '') + (pinned ? ' pin' : '');
+const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot, rel, dead, off, pinned, mark, ty, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
+  const cls = 'dev dev-' + d.kind + (d.arc ? ' arc' : '') + (d.st ? ' is-' + d.st : '') + (d.lid && drag === d.lid ? ' drag' : '') + (over && drag !== d.lid ? ' over' : '') + (sel ? ' sel' : '') + (hot ? ' hot' : '') + (rel ? ' rel' : '') + (dead ? ' dead' : '') + (pinned ? ' pin' : '') + (mark ? ' ' + mark : '');
   const style = { ['--n' as string]: d.mod, ['--i' as string]: i };
   if (still) {
     return (
@@ -89,7 +93,9 @@ const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot,
   }
   const lid = d.lid;
   const title = screenNo(d.title);
-  const say = mode === 'off'
+  const say = mode === 'kz'
+    ? '. ' + title + (lid ? (pinned ? '. Место КЗ в этой группе' : '. Проверить КЗ в этой группе') : '')
+    : mode === 'off'
     ? '. ' + title + (off ? '. Отключён, нажмите, чтобы включить' : (dead ? '. Обесточен выше по цепи. Нажмите, чтобы отключить и его' : '. Нажмите, чтобы отключить'))
     : (lid ? '. ' + title + ', ' + d.label + '. Открыть группу' + (movable ? '. Alt и стрелки меняют порядок' : '') : '. ' + title + '. Показать связанные аппараты');
   return (
@@ -103,11 +109,11 @@ const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot,
       data-i={i}
       data-lid={lid}
       aria-current={sel && mode === 'pick' ? 'true' : undefined}
-      aria-pressed={mode === 'off' ? off : (lid ? undefined : pinned)}
+      aria-pressed={mode === 'off' ? off : (mode === 'kz' ? (lid ? pinned : undefined) : (lid ? undefined : pinned))}
       onMouseEnter={() => onHov(i)}
       onMouseLeave={() => onHov(null)}
       onClick={() => {
-        if (mode === 'off' || !lid) onAct(i);
+        if (mode !== 'pick' || !lid) onAct(i);
         else onPick?.(lid);
       }}
       onKeyDown={e => {
@@ -183,6 +189,8 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const [hov, setHov] = useState<number | null>(null);
   const [peek, setPeek] = useState<{ i: number; top: number; left: number } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [kz, setKz] = useState<{ lid: string | null; at: number | null; kind: FaultKind; run: number }>({ lid: null, at: null, kind: 'ln', run: 0 });
+  const [phase, setPhase] = useState(9);
   const grab = useRef<Grab | null>(null);
   const askRef = useRef<HTMLDivElement | null>(null);
   const swallow = useRef(false);
@@ -212,11 +220,35 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const live = !mini;
   const movable = live && !!onMove && mode === 'pick';
   const devAt = (lid: string | null): number => (lid ? a.devs.findIndex(d => d.lid === lid) : -1);
+  const fLines = live ? faultLines(a) : [];
+  const has = (id: string | null): boolean => !!id && fLines.some(x => x.l.id === id);
+  const kzLid = mode === 'kz' ? (has(kz.lid) ? kz.lid : (has(sel) ? sel : fLines[0]?.l.id ?? null)) : null;
+  const kzRow = kzLid ? a.rows.find(x => x.l.id === kzLid) : undefined;
+  const fault = kzLid && kzRow ? faultCase(a, kzLid, kz.at ?? kzRow.r.len, kz.kind) : null;
+  const order = fault ? [...fault.chain].reverse().filter(l => l.state === 'trip').map(l => l.i) : [];
+  const dropped = new Set(order.slice(0, phase));
+  const chainSet = new Set(fault ? fault.chain.map(l => l.i) : []);
+  const markOf = (i: number): string | undefined => {
+    if (!fault || !chainSet.has(i)) return undefined;
+    const l = fault.chain.find(y => y.i === i);
+    return 'kz-path' + (l?.role === 'group' ? ' kz-at' : '') + (dropped.has(i) ? ' kz-off' : '') + (l?.state === 'maybe' && phase >= order.length ? ' kz-maybe' : '');
+  };
   const hovFocus = hov ?? (hot ? devAt(hot) : -1);
-  const focus = mode === 'off' ? -1 : (hovFocus >= 0 ? hovFocus : (pin ?? devAt(sel)));
-  const rel = focus >= 0 ? related(a.devs, focus, rowLids) : new Set<number>();
-  const dim = mode === 'pick' && live && (hovFocus >= 0 || pin !== null);
-  const dead = deadSet(a.devs, off, rowLids);
+  const focus = mode !== 'pick' ? -1 : (hovFocus >= 0 ? hovFocus : (pin ?? devAt(sel)));
+  const rel = mode === 'kz' ? chainSet : (focus >= 0 ? related(a.devs, focus, rowLids) : new Set<number>());
+  const dim = live && ((mode === 'pick' && (hovFocus >= 0 || pin !== null)) || (mode === 'kz' && !!fault));
+  const dead = deadSet(a.devs, mode === 'kz' ? dropped : off, rowLids);
+  const calmNow = (): boolean => mediaMatches('(prefers-reduced-motion: reduce)');
+  const replay = (next: Partial<typeof kz>): void => {
+    setKz({ ...kz, ...next, run: kz.run + 1 });
+    setPhase(calmNow() ? 9 : 0);
+  };
+  useEffect(() => {
+    if (mode !== 'kz' || calmNow()) return;
+    const ts = [1, 2, 3].map(k => window.setTimeout(() => setPhase(k), 520 + (k - 1) * 360));
+    ts.push(window.setTimeout(() => setPhase(9), 520 + 3 * 360));
+    return () => ts.forEach(t => window.clearTimeout(t));
+  }, [mode, kz.run]);
   const out = outage(a.devs, dead, a.rows);
 
   const zoneOfLid = (lid: string): string => a.rows.find(x => x.l.id === lid)?.l.zone ?? '';
@@ -258,6 +290,11 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   }, [ask]);
 
   const act = (i: number): void => {
+    if (mode === 'kz') {
+      const lid = a.devs[i]?.lid;
+      if (lid && has(lid)) replay({ lid, at: null });
+      return;
+    }
     if (mode === 'off') {
       const next = new Set(off);
       if (next.has(i)) next.delete(i);
@@ -350,7 +387,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       n: d.mod,
       lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : '') + (isRel ? ' rel' : '') + (dead.has(i) ? ' dead' : ''),
       txt,
-      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} t={t} icu={d.kind === 'mcb' || d.kind === 'in' || d.kind === 'rcd' ? (row?.r.icu ?? autoIcu(c.zs)) : null} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={pin === i} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
+      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} t={t} icu={d.kind === 'mcb' || d.kind === 'in' || d.kind === 'rcd' ? (row?.r.icu ?? autoIcu(c.zs)) : null} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={mode === 'kz' ? !!lid && lid === kzLid : pin === i} mark={mode === 'kz' ? markOf(i) : undefined} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
     };
   };
   const groups = phys.map((row, ri) => ({
@@ -366,20 +403,30 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const peekDev = peek ? a.devs[peek.i] : undefined;
   const peekRow = peekDev?.lid ? a.rows.findIndex(x => x.l.id === peekDev.lid) : -1;
   const groupsTxt = out.groups.map(k => groupNo(k) + ' ' + (a.rows[k].l.name || 'Без названия')).join(', ');
-  const toggleMode = (): void => {
-    setMode(mode === 'off' ? 'pick' : 'off');
+  const toggleMode = (to: Mode = 'off'): void => {
+    setMode(mode !== 'pick' ? 'pick' : to);
+    if (to === 'kz' && mode === 'pick') {
+      setKz({ lid: null, at: null, kind: 'ln', run: kz.run + 1 });
+      setPhase(calmNow() ? 9 : 0);
+    }
     setOffState({ devs: a.devs, set: new Set() });
     setPinState({ devs: a.devs, i: null });
     closePeek();
     endGrab();
   };
   return (
-    <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
+    <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '') + (mode === 'kz' ? ' is-kz' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
       <div className="box-h">
         <h2 id={mini ? 'pp-h-m' : 'pp-h'}>Щиток</h2>
         {!mini && <span className="note grow pp-rows">{a.rows.some(x => x.r.In) ? 'Корпус ' + a.size + ' мод. · ' + rows + ' ' + plural(rows, ['ряд', 'ряда', 'рядов']) + ' по ' + rl + ' · занято ' + a.modSum : ''}</span>}
         {mini && <span className="grow" />}
-        {live && a.devs.length > 0 && <Button size="sm" className="pp-mode" aria-pressed={mode === 'off'} onClick={toggleMode}>{mode === 'off' ? 'Готово' : 'Что отключится'}</Button>}
+        {live && a.devs.length > 0 && mode === 'pick' && (
+          <span className="pp-modes">
+            {fLines.length > 0 && <Button size="sm" aria-pressed={false} onClick={() => toggleMode('kz')}>КЗ в группе</Button>}
+            <Button size="sm" aria-pressed={false} onClick={() => toggleMode('off')}>Что отключится</Button>
+          </span>
+        )}
+        {live && mode !== 'pick' && <Button size="sm" className="pp-mode" onClick={() => toggleMode()}>Готово</Button>}
         {mini && <span className="mono note">{a.size} мод.</span>}
         {mini && onMore && <Button size="sm" onClick={onMore}>Подробно</Button>}
       </div>
@@ -400,6 +447,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
             ) : <p className="muted">Нажмите на вводной, УЗО или автомат, чтобы опустить рычажок и увидеть, какие группы и помещения останутся без питания.</p>}
           </div>
         )}
+        {mode === 'kz' && fault && <FaultHead f={fault} />}
         <div className="rail-wrap encl">
           <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '') + (cover ? ' lid' : '')} ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
             {groups.map((g, gi) => (
@@ -427,6 +475,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
             {buses.length > 0 && <BusRow buses={buses} />}
           </div>
         </div>
+        {mode === 'kz' && fault && <FaultBox a={a} lines={fLines} f={fault} onLid={id => replay({ lid: id, at: null })} onKind={k => replay({ kind: k })} onAt={m => { setKz({ ...kz, lid: kzLid, at: m }); setPhase(9); }} onRepeat={() => replay({ lid: kzLid })} />}
         {ask && (
           <div className="pp-ask" ref={askRef} role="alertdialog" aria-labelledby="pp-ask-t" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setAsk(null); } }}>
             <p id="pp-ask-t">{'Перенести «' + ask.name + '» в помещение «' + (ask.zone || NO_ZONE) + '»?' + (ask.uzo ? ' Группа встанет под УЗО этого помещения.' : '')}</p>
@@ -465,7 +514,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
           {!cover && <span><i className="lg-comb" />Гребёнка</span>}
           {buses.length > 0 && <span><i className="lg-n" />Шина N</span>}
           {buses.length > 0 && <span><i className="lg-pe" />Шина PE</span>}
-          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё: список, отводы, порядок» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. Без крышки видны гребёнки, провода групп с цветом фазы по ГОСТ 33542-2015 и шины N и PE: при наведении на аппарат подсвечиваются его провода и отверстия шин. С крышкой щиток выглядит так, как его увидит заказчик.</Tip>
+          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё: список, отводы, порядок» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. «КЗ в группе» показывает, какие аппараты отключит короткое замыкание в выбранном месте линии и есть ли селективность с вводным. Без крышки видны гребёнки, провода групп с цветом фазы по ГОСТ 33542-2015 и шины N и PE: при наведении на аппарат подсвечиваются его провода и отверстия шин. С крышкой щиток выглядит так, как его увидит заказчик.</Tip>
           <Button size="sm" className="pp-cover" onClick={() => setCover(!cover)}>{cover ? 'Снять крышку' : 'Поставить крышку'}</Button>
         </div>
         <details className="bd-fold" open={listOpen} onToggle={e => setListOpen(e.currentTarget.open)}>
