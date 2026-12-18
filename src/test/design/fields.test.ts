@@ -8,7 +8,7 @@ const rules = (css: string): { sel: string; body: string }[] =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
 
 const field = /(^|[\s>+~,])(input|select|textarea)\b/;
-const special = /\.pm-in|\.pal-in/;
+const special = /\.pm-in/;
 const sized = /^\s*(height|min-height|border-radius|font-size|padding(-[a-z]+)?|border(-width)?)\s*:/;
 
 const media = (css: string, q: string): string => {
@@ -30,7 +30,7 @@ describe('form fields', () => {
     for (const d of ['font-size:var(--field-fs)', 'border:var(--field-bw) solid var(--line)', 'border-radius:var(--field-r)', 'padding:0 var(--field-px)', 'height:var(--field-h)', 'background:var(--field)']) expect(base?.body).toContain(d);
   });
 
-  it('never sizes a field with raw pixels outside the panel keypad and the palette', () => {
+  it('never sizes a field with raw pixels outside the panel keypad', () => {
     const bad: string[] = [];
     for (const r of rules(app)) {
       if (!field.test(r.sel) || special.test(r.sel)) continue;

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 const errors = (page: Page): string[] => {
   const list: string[] = [];
@@ -80,9 +81,7 @@ test('opens the estimate and every acceptance tab and prints the report', async 
   await page.locator('nav.tabs').getByRole('button', { name: 'Смета' }).click();
   await expect(page.getByRole('dialog', { name: 'Смета' })).toBeVisible();
   await noSideScroll(page);
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Расчёт групп и основания');
-  await page.keyboard.press('Enter');
+  await go(page, 'Расчёт групп и основания');
   const sheet = page.getByRole('dialog', { name: 'Приёмка' });
   await expect(sheet).toBeVisible();
   for (const t of ['Расчёт', 'Схема А3', 'Документы']) {
@@ -91,18 +90,14 @@ test('opens the estimate and every acceptance tab and prints the report', async 
     await noSideScroll(page);
   }
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Печать отчёта');
-  await page.keyboard.press('Enter');
+  await go(page, 'Печать отчёта');
   await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
   expect(errs).toEqual([]);
 });
 
 test('prepares a Viber and Telegram message for the client estimate link', async ({ page }) => {
   await page.goto('/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
-  await page.keyboard.press('Enter');
+  await go(page, 'Проекты');
   const card = await projectCard(page);
   await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
   await expect(card.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
@@ -113,9 +108,7 @@ test('prepares a Viber and Telegram message for the client estimate link', async
 
 test('enters a measurement on the panel inside the board section', async ({ page }) => {
   await page.goto('/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Замеры на щитке');
-  await page.keyboard.press('Enter');
+  await go(page, 'Замеры на щитке');
   const sheet = page.getByRole('dialog', { name: 'Щиток' });
   await expect(sheet).toBeVisible();
   await sheet.locator('.pmb-dev.k-mcb, .pmb-dev.k-rcd').first().click();

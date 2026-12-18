@@ -1,0 +1,60 @@
+import type { Page } from '@playwright/test';
+import { openDrawer, toolsGo } from './drawer';
+
+const SECTION: Record<string, [string, string?]> = {
+  'Смета: работы и материалы': ['Смета'],
+  'Расчёт групп и основания': ['Приёмка', 'Расчёт'],
+  'Однолинейная схема': ['Приёмка', 'Схема А3'],
+  'Замеры на щитке': ['Щиток', 'Замеры'],
+  'Приёмка': ['Приёмка'],
+};
+
+const section = async (page: Page, name: string, tab?: string): Promise<void> => {
+  const sheet = page.getByRole('dialog', { name });
+  if (!(await sheet.isVisible())) await page.locator('nav.tabs').getByRole('button', { name: new RegExp('^' + name) }).click();
+  await sheet.waitFor();
+  if (tab) await sheet.getByRole('tab', { name: new RegExp('^' + tab) }).click();
+};
+
+const TOOLS: Record<string, string> = {
+  'Собрать группы из комнат': 'Комнаты',
+  'Прикинуть цену': 'Прикинуть цену',
+  'Сравнить варианты': 'Сравнить',
+  'Тёплый пол': 'Тёплый пол',
+  'Слаботочка: интернет, ТВ, камеры': 'Слаботочка',
+};
+
+export const go = async (page: Page, to: string): Promise<void> => {
+  const back = page.locator('.ab-back');
+  if (await back.isVisible()) await back.click();
+  if (SECTION[to]) {
+    await section(page, ...SECTION[to]);
+    return;
+  }
+  if (TOOLS[to]) {
+    await toolsGo(page, TOOLS[to]);
+    return;
+  }
+  if (to === 'Печать отчёта' || to === 'Печать отчёта в PDF') {
+    await section(page, 'Смета');
+    await page.getByRole('dialog', { name: 'Смета' }).getByRole('button', { name: 'Печать / PDF' }).click();
+    return;
+  }
+  if (to === 'Тёмная тема') {
+    await page.getByRole('button', { name: /^Мои данные/ }).click();
+    const my = page.getByRole('dialog', { name: 'Мои данные' });
+    await my.getByRole('button', { name: /^Тема и версия/ }).click();
+    await my.getByRole('radio', { name: 'Тёмная' }).check();
+    await page.keyboard.press('Escape');
+    return;
+  }
+  if (to === 'Мои данные') {
+    await page.getByRole('button', { name: /^Мои данные/ }).click();
+    return;
+  }
+  const d = await openDrawer(page);
+  if (to === 'Проекты') await d.getByRole('button', { name: 'Все проекты' }).click();
+  else if (to === 'Новый проект') await d.getByRole('button', { name: /^Новый проект/ }).click();
+  else if (to === 'Параметры сети') await d.getByRole('button', { name: 'Изменить параметры сети' }).click();
+  else throw new Error('Unknown destination: ' + to);
+};

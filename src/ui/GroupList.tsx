@@ -87,30 +87,6 @@ const GroupRow = memo(function GroupRow({
         onMouseLeave={() => onHot(null)}
         style={dx ? { transform: 'translateX(' + dx + 'px)', transition: 'none' } : undefined}
         onClick={() => onSelect(x.l.id)}
-        aria-keyshortcuts="Control+D Delete"
-        onKeyDown={e => {
-          if (e.key === 'Delete') {
-            e.preventDefault();
-            const gone = e.currentTarget;
-            const all = Array.from(document.querySelectorAll<HTMLElement>('.rows .row'));
-            const at = all.indexOf(gone);
-            const next = all[at + 1] ?? all[at - 1];
-            onDelete(x.l.id);
-            let tries = 10;
-            const land = () => {
-              if (gone.isConnected && --tries > 0) {
-                requestAnimationFrame(land);
-                return;
-              }
-              const now = Array.from(document.querySelectorAll<HTMLElement>('.rows .row'));
-              (next?.isConnected ? next : now[Math.min(at, now.length - 1)] ?? document.querySelector<HTMLElement>('.list-head h2'))?.focus();
-            };
-            requestAnimationFrame(land);
-          } else if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'в')) {
-            e.preventDefault();
-            onCopy(x.l.id);
-          }
-        }}
         {...handlers}
       >
         <span className="no" data-t={x.l.type}><span className="vh">Группа </span>{no2(i)}<span className="vh">, {TYPES[x.l.type].short}</span></span>
@@ -133,8 +109,8 @@ const GroupRow = memo(function GroupRow({
         <span className={'st ' + st + (tip ? ' tip' : '')} data-tip={tip ? 'Норма, есть совет' : STATUS[st]}>{x.r.empty ? null : (tip ? <IconInfo /> : ST_IC[st])}<span className="vh">{x.r.empty ? '' : ', ' + (tip ? 'норма, есть совет' : STATUS[st])}</span></span>
       </button>
       <div className="row-act">
-        <button type="button" className="ra-b" tabIndex={-1} aria-label={'Копировать группу ' + no2(i)} data-tip="Копировать (Ctrl+D)" onClick={() => onCopy(x.l.id)}><IconCopy /></button>
-        <button type="button" className="ra-b del" tabIndex={-1} aria-label={'Удалить группу ' + no2(i)} data-tip="Удалить (Delete)" onClick={() => onDelete(x.l.id)}><IconTrash /></button>
+        <button type="button" className="ra-b" tabIndex={-1} aria-label={'Копировать группу ' + no2(i)} data-tip="Копировать" onClick={() => onCopy(x.l.id)}><IconCopy /></button>
+        <button type="button" className="ra-b del" tabIndex={-1} aria-label={'Удалить группу ' + no2(i)} data-tip="Удалить" onClick={() => onDelete(x.l.id)}><IconTrash /></button>
       </div>
     </div>
   );
@@ -353,7 +329,7 @@ export const GroupList = memo(function GroupList({
           )}
         </div>
       </div>
-      {count > 0 && <p className="note lst-foot">Расчёт предварительный. ТКП 339-2022 с изм. № 1, СН 4.04.01-2019 с изм. № 1 и № 2.<span className="lst-keys"> <kbd>J</kbd> <kbd>K</kbd> по группам · <kbd>?</kbd> все клавиши</span></p>}
+      {count > 0 && <p className="note lst-foot">Расчёт предварительный. ТКП 339-2022 с изм. № 1, СН 4.04.01-2019 с изм. № 1 и № 2.</p>}
       {peek && peek.id !== sel && (() => {
         const k = a.rows.findIndex(y => y.l.id === peek.id);
         if (k < 0) return null;

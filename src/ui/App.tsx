@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { calcAll } from '../core/calc';
 import type { AddKind } from '../core/gensock';
 import { GEN_NAME } from '../core/gensock';
@@ -15,7 +15,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, Palette, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ShortcutsSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -25,7 +25,6 @@ import { Hold, useStable } from './hold';
 import { oldStarted, oldVerdict } from '../core/oldwire';
 import { progress } from '../core/checklist';
 import { IncomingSheet } from './IncomingSheet';
-import { hotkeyOf, stepIn } from '../core/hotkeys';
 import { LockedLinkSheet } from './LockedLinkSheet';
 import { HOUSE_SAMPLE_NAME, uniqName } from '../core/project';
 import { SENT_STAGE, STAGES, stageOf } from '../core/stage';
@@ -46,7 +45,6 @@ import { useAppLocation } from '../app/useAppLocation';
 import { useProjectPersistence } from '../app/useProjectPersistence';
 import { useTour } from '../app/useTour';
 import { usePrint } from '../app/usePrint';
-import { paletteCommands } from '../app/paletteCommands';
 import { BP, mediaMatches, useMedia } from './media';
 
 export function App() {
@@ -61,7 +59,6 @@ export function App() {
   const wide = useMedia(BP.desktop);
   const beside = useMedia(BP.aboveTablet);
   const [whyOpen, setWhyOpen] = useState(false);
-  const [pal, setPal] = useState(false);
   const scrollPos = useRef(0);
   const p = cur(state);
   const { lines: pLines, cfg: pCfg, weak: pWeak, floor: pFloor } = p;
@@ -69,7 +66,6 @@ export function App() {
   const dp = useDeferredValue(p);
   const da = useDeferredValue(a);
   const [hot, setHot] = useState<string | null>(null);
-  const [keys, setKeys] = useState(false);
   const [problem, setProblem] = useState(false);
   const [todo, setTodo] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -106,24 +102,6 @@ export function App() {
     scrollPos.current = 0;
     window.scrollTo(0, 0);
   }, [state.cur]);
-
-  useLayoutEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPal(v => !v);
-        return;
-      }
-      if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !document.querySelector('.sheet:not([hidden]) [role="dialog"], dialog[open]')) {
-        e.preventDefault();
-        setPal(true);
-      }
-    };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, []);
 
   const acceptIncoming = () => {
     if (incoming) {
@@ -178,39 +156,6 @@ export function App() {
   const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
   const selectLine = useStable((id: string) => dispatch({ t: 'select', id }));
   const openGroup = useStable((id: string) => { setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
-  const onHotkey = useStable((e: KeyboardEvent) => {
-    const el = e.target;
-    if (el instanceof HTMLElement && (el.isContentEditable || el.closest('input, textarea, select, [role="menu"]'))) return;
-    if (document.querySelector('.sheet:not([hidden]) [role="dialog"], dialog[open], [role="menu"]')) return;
-    const k = hotkeyOf({ code: e.code, key: e.key, ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey, shift: e.shiftKey });
-    if (!k) return;
-    const vis = (q: string) => Array.from(document.querySelectorAll<HTMLElement>(q)).find(x => x.getClientRects().length > 0);
-    if (k === 'next' || k === 'prev') {
-      const ids = Array.from(document.querySelectorAll<HTMLElement>('.rows .row[data-id]')).map(x => x.dataset.id as string);
-      const id = stepIn(ids, state.sel, k === 'next' ? 1 : -1);
-      if (!id) return;
-      e.preventDefault();
-      dispatch({ t: 'select', id });
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('.rows .row[data-id="' + CSS.escape(id) + '"]')?.focus());
-    } else if (k === 'edit') {
-      if (!state.sel) return;
-      e.preventDefault();
-      goEdit();
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('#editor input, #editor button')?.focus());
-    } else if (k === 'add') {
-      const b = vis('.addmenu .add-b');
-      if (!b) return;
-      e.preventDefault();
-      b.click();
-    } else {
-      e.preventDefault();
-      setKeys(true);
-    }
-  });
-  useLayoutEffect(() => {
-    document.addEventListener('keydown', onHotkey);
-    return () => document.removeEventListener('keydown', onHotkey);
-  }, [onHotkey]);
   const copyLine = useStable((id: string) => {
     dispatch({ t: 'dupLine', id });
     toastOk('Создана копия группы');
@@ -301,7 +246,6 @@ export function App() {
   const openTodo = useStable(() => setTodo(true));
   const closeTodo = useCallback(() => setTodo(false), []);
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? setSheet(APP_SHEET.NETWORK) : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
-  const closePalette = useCallback(() => setPal(false), []);
   const tour = useTour({
     atStart: tourAtStart,
     quiet: !!incoming || !!loc.locked || viewOnly,
@@ -312,8 +256,7 @@ export function App() {
     dispatch,
     setSheet,
     openSheet,
-    setView,
-    closePalette
+    setView
   });
   const switchProject = useStable((id: string) => {
     if (id === state.cur) return;
@@ -329,7 +272,6 @@ export function App() {
     library: () => setSheet(APP_SHEET.LIBRARY),
     tour: tour.startTour,
     whatsNew: tour.fresh ? tour.openFresh : undefined,
-    keys: () => setKeys(true),
     rooms: openRooms,
     plan: openPlan,
     oldWiring: openOld,
@@ -340,7 +282,6 @@ export function App() {
     shop: () => setSheet(APP_SHEET.SHOP)
   }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak, openQuote]);
   const { tourOpen, sheetNav } = tour;
-  const cmds = paletteCommands({ p, a, dispatch, setSheet, openSheet, pick, addGroup, doPrint, onHouseSample });
   const tab = (v: AppView) => {
     setView(v);
     window.scrollTo(0, 0);
@@ -478,14 +419,12 @@ export function App() {
         <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
-        <Hold open={pal} eager><Palette open={pal} onClose={closePalette} cmds={cmds} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>
         <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onFile={() => saveProjectFile(p)} /></Hold>
-        {keys && <Suspense fallback={null}><ShortcutsSheet open onClose={() => setKeys(false)} /></Suspense>}
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { toolsGo } from './drawer';
+import { go } from './nav';
 
 const SAMPLE = 'Пример: двухкомнатная квартира';
 
@@ -14,9 +15,7 @@ test.beforeEach(async ({ page }) => {
 
 const openProjects = async (page: Page) => {
   await page.goto('/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
-  await page.keyboard.press('Enter');
+  await go(page, 'Проекты');
   const sheet = page.getByRole('dialog', { name: 'Проекты' });
   await expect(sheet).toBeVisible();
   await page.getByRole('button', { name: 'Действия: ' + SAMPLE, exact: true }).click();

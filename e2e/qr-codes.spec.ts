@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { go } from './nav';
 
 const done = async (page: Page) => {
   await page.addInitScript(() => {
@@ -29,9 +30,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await done(page);
     await page.goto('/');
     await expect(page.locator('.rows .row').first()).toBeVisible();
-    await page.keyboard.press('Control+k');
-    await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
-    await page.keyboard.press('Enter');
+    await go(page, 'Проекты');
     const card = await projectCard(page);
     const btn = card.getByRole('button', { name: 'QR-код' });
     await btn.click();

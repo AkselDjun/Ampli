@@ -70,11 +70,7 @@ describe('theme', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Авто' }));
     expect(root().dataset.theme).toBeUndefined();
     expect(d.textContent).toContain('Тема оформления');
-    fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-    const input = screen.getByRole('combobox', { name: 'Найти действие или группу' });
-    fireEvent.change(input, { target: { value: 'Светлая тема' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Светлая' }));
     expect(root().dataset.theme).toBe('light');
   });
 });

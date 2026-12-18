@@ -345,20 +345,15 @@ describe('compact estimate and measurements', () => {
 });
 
 describe('keyboard', () => {
-  it('copies with Ctrl+D and deletes with Delete on a focused group row, row buttons stay out of Tab', () => {
+  it('has no shortcuts on group rows: Ctrl+D and Delete change nothing', () => {
     wide(true);
     render(<App />);
     const n = rows().length;
-    expect(rows()[0].getAttribute('aria-keyshortcuts')).toBe('Control+D Delete');
+    expect(rows()[0].hasAttribute('aria-keyshortcuts')).toBe(false);
     document.querySelectorAll('.ra-b').forEach(b => expect(b.getAttribute('tabindex')).toBe('-1'));
     fireEvent.keyDown(rows()[1], { key: 'd', ctrlKey: true });
-    expect(rows().length).toBe(n + 1);
-    fireEvent.keyDown(rows()[1], { key: 'в', metaKey: true });
-    expect(rows().length).toBe(n + 2);
     fireEvent.keyDown(rows()[1], { key: 'Delete' });
-    expect(rows().length).toBe(n + 1);
-    fireEvent.keyDown(rows()[1], { key: 'x' });
-    expect(rows().length).toBe(n + 1);
+    expect(rows().length).toBe(n);
   });
   it('offers skip links to the list and the editor', () => {
     wide(true);

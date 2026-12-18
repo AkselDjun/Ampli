@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { sample } from '../src/core/templates';
 import { newProject } from '../src/core/project';
 import { nid } from '../src/core/ids';
+import { go } from './nav';
 
 const project = () => {
   const s = sample();
@@ -21,9 +22,7 @@ test('keeps the power advisor inside the network sheet with long group names', a
   }, project());
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Параметры сети');
-  await page.keyboard.press('Enter');
+  await go(page, 'Параметры сети');
   const fit = page.locator('.pfit');
   await expect(fit).toBeVisible();
   await fit.getByRole('button', { name: 'Применить' }).first().click();

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-export const drawer = (page: Page): Locator => page.getByRole('dialog', { name: 'Проект' });
+export const drawer = (page: Page): Locator => page.getByRole('dialog', { name: 'Проект', exact: true });
 
 export const openDrawer = async (page: Page): Promise<Locator> => {
   await page.locator('.pj-btn').click();
