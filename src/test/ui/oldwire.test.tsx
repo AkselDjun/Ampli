@@ -5,7 +5,7 @@ import { PrintDoc } from '../../ui/PrintDoc';
 import { calcAll } from '../../core/calc';
 import { sampleProject } from '../../core/project';
 import { OLD_EMPTY } from '../../core/oldwire';
-import { dlg, openNetwork } from './util';
+import { dlg, openNetwork, toolsGo } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -52,12 +52,9 @@ describe('old wiring survey', () => {
     vi.useRealTimers();
   });
 
-  it('opens from the command palette', () => {
+  it('opens from the tools menu', () => {
     render(<App />);
-    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-    const box = document.querySelector('dialog.pal input') as HTMLInputElement;
-    fireEvent.change(box, { target: { value: 'алюминий' } });
-    fireEvent.keyDown(box, { key: 'Enter' });
+    toolsGo('Старая проводка');
     expect(dlg('Старая проводка')).toBeTruthy();
   });
 

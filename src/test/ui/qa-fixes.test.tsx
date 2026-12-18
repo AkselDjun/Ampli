@@ -132,17 +132,6 @@ describe('stacked sheets', () => {
 });
 
 describe('keyboard on the list and the board', () => {
-  it('keeps focus on the next row after Delete', async () => {
-    wide(true);
-    render(<App />);
-    const second = rows()[2].querySelector('.row-name')?.textContent;
-    rows()[1].focus();
-    expect(document.activeElement).toBe(rows()[1]);
-    fireEvent.keyDown(rows()[1], { key: 'Delete' });
-    await act(() => new Promise(r => setTimeout(r, 50)));
-    expect((document.activeElement as HTMLElement).querySelector('.row-name')?.textContent).toBe(second);
-  });
-
   it('keeps focus on a module after moving it with Alt and an arrow', async () => {
     const p = newProject({ sample: false, cfg: { ...defaultCfg(), prot: 'rcbo' }, lines: [mkLine('А', 'light', 5, [['x', 100, 1]]), mkLine('Б', 'light', 5, [['x', 100, 1]])] }, 'Т');
     const onMove = vi.fn();

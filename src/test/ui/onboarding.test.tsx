@@ -428,7 +428,7 @@ describe('welcome and finish texts', () => {
     for (let i = 0; i <= TOTAL; i++) fireEvent.keyDown(tour(), { key: 'ArrowRight' });
     const done = screen.getByRole('dialog', { name: 'Готово, основное вы знаете' });
     expect(done).toHaveTextContent('у поля объяснит, откуда значение');
-    expect(done.querySelector('.tour-kb')).toHaveTextContent('Ctrl');
+    expect(done).not.toHaveTextContent('Ctrl');
     expect(done).toHaveTextContent('в шапке или «Ещё» на телефоне, затем «Обучение»');
     expect(done).not.toHaveTextContent('?');
   });
@@ -442,7 +442,7 @@ describe('welcome and finish texts', () => {
     expect(title()).toBe(ONBOARDING_STEPS[1].title);
     expect(tour()).toHaveTextContent(ONBOARDING_STEPS[1].touch?.tip ?? '-');
     for (let i = 1; i <= TOTAL; i++) fireEvent.keyDown(tour(), { key: 'ArrowRight' });
-    expect(screen.getByRole('dialog', { name: 'Готово, основное вы знаете' }).querySelector('.tour-kb')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Готово, основное вы знаете' })).toBeTruthy();
     window.matchMedia = mm;
   });
 

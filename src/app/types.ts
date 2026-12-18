@@ -55,7 +55,6 @@ export interface NavActions {
   library: () => void;
   tour: () => void;
   whatsNew?: () => void;
-  keys: () => void;
   rooms: () => void;
   plan: () => void;
   oldWiring: () => void;

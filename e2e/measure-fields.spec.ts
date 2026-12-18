@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { go } from './nav';
 
 test('shows the norm in the label and keeps the field empty and editable', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Замеры на щитке');
-  await page.keyboard.press('Enter');
+  await go(page, 'Замеры на щитке');
   const form = page.locator('[role="dialog"]:visible .pm').last();
   await expect(form).toBeVisible();
   const input = form.locator('.pm-in input').first();

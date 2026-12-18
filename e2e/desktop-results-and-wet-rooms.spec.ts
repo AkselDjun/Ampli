@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { go } from './nav';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -13,9 +14,7 @@ const clipped = (page: Page) =>
   );
 
 const openNetwork = async (page: Page) => {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Параметры сети');
-  await page.keyboard.press('Enter');
+  await go(page, 'Параметры сети');
   return page.getByRole('dialog', { name: 'Параметры сети' });
 };
 

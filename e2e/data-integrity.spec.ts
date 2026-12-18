@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-
-const palette = async (page: Page, text: string) => {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill(text);
-  await page.keyboard.press('Enter');
-};
+import { go } from './nav';
 
 const openProjects = async (page: Page) => {
-  await palette(page, 'Проекты');
+  await go(page, 'Проекты');
   const sheet = page.getByRole('dialog', { name: 'Проекты' });
   await expect(sheet).toBeVisible();
   return sheet;
@@ -149,7 +144,7 @@ test('persists edited calculation data and measurements after reload', async ({ 
   await page.locator('.rows .row').first().click();
   await page.getByRole('textbox', { name: 'Название группы' }).fill('Проверка сохранения');
   await page.getByRole('textbox', { name: 'Мощность, Вт' }).first().fill('3500');
-  await palette(page, 'Замеры на щитке');
+  await go(page, 'Замеры на щитке');
   const panel = page.getByRole('dialog', { name: 'Щиток' });
   await panel.locator('.pmb-dev.k-mcb, .pmb-dev.k-rcd').first().click();
   await panel.locator('section.pm input[inputmode="decimal"]').first().fill('0,4');
@@ -157,7 +152,7 @@ test('persists edited calculation data and measurements after reload', async ({ 
 
   await page.reload();
   await expect(page.locator('.rows .row').first()).toContainText('Проверка сохранения');
-  await palette(page, 'Замеры на щитке');
+  await go(page, 'Замеры на щитке');
   const restored = page.getByRole('dialog', { name: 'Щиток' });
   await restored.locator('.pmb-dev.k-mcb, .pmb-dev.k-rcd').first().click();
   await expect(restored.locator('section.pm input[inputmode="decimal"]').first()).toHaveValue('0,4');

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 const start = async (page: Page) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -8,9 +9,7 @@ const start = async (page: Page) => {
 };
 
 const panelMode = async (page: Page) => {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Замеры на щитке');
-  await page.keyboard.press('Enter');
+  await go(page, 'Замеры на щитке');
   const sheet = page.locator('[role="dialog"]:visible').last();
   await expect(sheet.locator('.pm')).toBeVisible();
   await sheet.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined))));

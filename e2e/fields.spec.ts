@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 type Box = { where: string; kind: string; h: number; pl: number; bw: number; r: number; fs: number };
 
 const measure = async (page: Page, where: string): Promise<Box[]> =>
   page.evaluate(w => {
-    const skip = '.seg input, .step input, .search input, .pal-in input, .pm-in input, input.ed-name, input.a-name, select.type-chip';
+    const skip = '.seg input, .step input, .search input, .pm-in input, input.ed-name, input.a-name, select.type-chip';
     const top = document.querySelector('[role="dialog"]:not([hidden] *)') ?? document;
     return [...top.querySelectorAll<HTMLElement>('input, select, textarea')]
       .filter(e => !['checkbox', 'radio', 'hidden', 'file', 'range', 'color'].includes((e as HTMLInputElement).type) && !e.matches(skip) && !e.closest('[hidden]') && e.getBoundingClientRect().height > 0)
@@ -16,12 +17,10 @@ const measure = async (page: Page, where: string): Promise<Box[]> =>
       });
   }, where);
 
-const palette = async (page: Page, text: string) => {
+const show = async (page: Page, text: string) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill(text);
-  await page.keyboard.press('Enter');
+  await go(page, text);
   await expect(page.locator('[role="dialog"]:visible').last()).toBeVisible();
 };
 
@@ -41,22 +40,22 @@ test('gives every text field and select one size on every screen', async ({ page
   all.push(...(await measure(page, 'editor')));
   if (isMobile) await page.getByRole('button', { name: 'Готово' }).click();
 
-  await palette(page, 'Параметры сети');
+  await show(page, 'Параметры сети');
   all.push(...(await measure(page, 'net')));
 
-  await palette(page, 'Собрать группы из комнат');
+  await show(page, 'Собрать группы из комнат');
   await page.locator('[role="dialog"]:visible .chip').first().click();
   all.push(...(await measure(page, 'rooms')));
 
-  await palette(page, 'Смета: работы и материалы');
+  await show(page, 'Смета: работы и материалы');
   all.push(...(await measure(page, 'estimate')));
 
-  await palette(page, 'Замеры на щитке');
+  await show(page, 'Замеры на щитке');
   const work = page.locator('[role="dialog"]:visible').last();
   await work.locator('summary', { hasText: 'Данные протокола' }).click();
   all.push(...(await measure(page, 'work')));
 
-  await palette(page, 'Мои данные');
+  await show(page, 'Мои данные');
   await page.getByRole('dialog', { name: 'Мои данные' }).getByRole('button', { name: /^Исполнитель и реквизиты/ }).click();
   all.push(...(await measure(page, 'my')));
 
@@ -81,7 +80,7 @@ test('keeps the search box and steppers at field height', async ({ page, isMobil
 });
 
 test('draws every checkbox at one size', async ({ page }) => {
-  await palette(page, 'Сравнить варианты');
+  await show(page, 'Сравнить варианты');
   const sizes = await page.locator('[role="dialog"]:visible input[type=checkbox]').evaluateAll(list => [...new Set(list.map(e => Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)))]);
   expect(sizes).toEqual(['20x20']);
 });

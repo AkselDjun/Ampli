@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 const brokenWords = (page: Page) =>
   page.evaluate(() => {
@@ -46,9 +47,7 @@ test('never splits a word inside a segmented option on a 320 px phone', async ({
   expect(await brokenWords(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Готово' }).click();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Параметры сети');
-  await page.keyboard.press('Enter');
+  await go(page, 'Параметры сети');
   const net = page.locator('[role="dialog"]:visible').last();
   await net.getByText('Для точного расчёта').click();
   await expect(net.getByRole('radiogroup').filter({ hasText: 'FRLS' }).first()).toBeVisible();

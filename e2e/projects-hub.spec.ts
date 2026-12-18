@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -11,9 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 const openProjects = async (page: Page) => {
   await page.goto('/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
-  await page.keyboard.press('Enter');
+  await go(page, 'Проекты');
   const sheet = page.getByRole('dialog', { name: 'Проекты' });
   await expect(sheet).toBeVisible();
   return sheet;

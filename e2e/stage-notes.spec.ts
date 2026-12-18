@@ -24,7 +24,7 @@ const ownProject = async (page: Page) => {
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`тема ${scheme}`, () => {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
-    test('stage bar, notes and shortcuts pass axe', async ({ page, isMobile }) => {
+    test('stage bar and notes pass axe', async ({ page, isMobile }) => {
       await ownProject(page);
       await setStage(page, 'Расчёт', /^Смета отправлена/);
       await page.locator('.rows .row').nth(2).click();
@@ -36,12 +36,6 @@ for (const scheme of ['light', 'dark'] as const) {
       if (isMobile) await page.locator('.ab-back').click();
       await expect(page.getByRole('toolbar', { name: 'Отбор и порядок групп' }).getByRole('button', { name: /^Заметки/ })).toBeVisible();
       expect(await scan(page)).toEqual([]);
-      if (!isMobile) {
-        await page.locator('.col-list .list-h').focus();
-        await page.keyboard.press('Shift+Slash');
-        await expect(page.getByRole('dialog', { name: 'Горячие клавиши' })).toBeVisible();
-        expect(await scan(page)).toEqual([]);
-      }
     });
   });
 }

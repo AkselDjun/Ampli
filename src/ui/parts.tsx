@@ -63,7 +63,6 @@ export function preloadable<T>(load: () => Promise<T>): { get: () => T | undefin
 export const preloadParts = (): Promise<unknown> => Promise.all(all.map(f => f()));
 
 export const ObjectDrawer = part(() => import('../app/ObjectDrawer').then(m => m.ObjectDrawer));
-export const ShortcutsSheet = part(() => import('./ShortcutsSheet').then(m => m.ShortcutsSheet));
 export const ProblemSheet = part(() => import('./ProblemSheet').then(m => m.ProblemSheet));
 export const RowPeek = part(() => import('./RowPeek').then(m => m.RowPeek));
 export const StageBar = part(() => import('./StageBar').then(m => m.StageBar));
@@ -93,7 +92,6 @@ export const EstimateView = part(() => import('./EstimateView').then(m => m.Esti
 export const OwnerView = part(() => import('./Passport').then(m => m.OwnerView));
 export const Onboarding = part(() => import('./Onboarding').then(m => m.Onboarding));
 export const TraceSheet = part(() => import('./Traces').then(m => m.TraceSheet));
-export const Palette = part(() => import('./Palette').then(m => m.Palette));
 export const Qr = part(() => import('./Qr').then(m => m.Qr));
 export const SumBox = part(() => import('./Overview').then(m => m.SumBox));
 export const ProjectStrip = part(() => import('./Cockpit').then(m => m.ProjectStrip));

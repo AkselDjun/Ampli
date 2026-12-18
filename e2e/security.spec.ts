@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 type Win = { cspHits: string[]; printed: number };
 
@@ -17,12 +18,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const hits = (page: Page) => page.evaluate(() => (window as unknown as Win).cspHits);
-
-const palette = async (page: Page, text: string) => {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill(text);
-  await page.keyboard.press('Enter');
-};
 
 const projectCard = async (page: Page) => {
   const sheet = page.getByRole('dialog', { name: 'Проекты' });
@@ -52,20 +47,20 @@ test('runs the main flows without policy violations', async ({ page }) => {
   await expect(page.locator('#editor .ed')).toBeVisible();
   await page.keyboard.press('Escape');
   for (const s of ['Смета: работы и материалы', 'Расчёт групп и основания', 'Замеры на щитке', 'Мои данные', 'Параметры сети', 'Тёплый пол', 'Слаботочка: интернет, ТВ, камеры']) {
-    await palette(page, s);
+    await go(page, s);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(300);
     await page.keyboard.press('Escape');
   }
-  await palette(page, 'Тёмная тема');
-  await palette(page, 'Печать отчёта в PDF');
+  await go(page, 'Тёмная тема');
+  await go(page, 'Печать отчёта в PDF');
   await expect.poll(() => page.evaluate(() => (window as unknown as Win).printed)).toBe(1);
   expect(await hits(page)).toEqual([]);
 });
 
 test('opens a shared project link without policy violations and keeps the forced theme', async ({ page }) => {
   await page.goto('/');
-  await palette(page, 'Проекты');
+  await go(page, 'Проекты');
   const card = await projectCard(page);
   await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
   const text = await card.getByLabel('Текст сообщения').inputValue();

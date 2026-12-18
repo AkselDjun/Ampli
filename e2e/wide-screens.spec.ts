@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { go } from './nav';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -71,9 +72,7 @@ test('щиток на 1440 px: состав щитка остаётся под �
 test('кнопка «Старая проводка» в параметрах сети с иконкой обычного размера', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.goto('/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Параметры сети');
-  await page.keyboard.press('Enter');
+  await go(page, 'Параметры сети');
   const net = page.getByRole('dialog', { name: 'Параметры сети' });
   const old = net.getByRole('button', { name: /Старая проводка/ });
   await expect(old).toBeVisible();
