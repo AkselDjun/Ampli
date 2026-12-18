@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
+import { go } from './nav';
 
 const done = async (page: Page) => {
   await page.addInitScript(() => {
@@ -61,17 +62,13 @@ test('новый проект получает исполнителя из «М�
   await page.addInitScript(() => localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { kind: 'ip', name: 'Ковалёв Андрей Сергеевич' } })));
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Новый проект');
-  await page.keyboard.press('Enter');
+  await go(page, 'Новый проект');
   const np = page.getByRole('dialog', { name: 'Новый проект' });
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /Пустой проект/ }).check();
   await np.getByLabel('Название').fill('Квартира Ковалёва');
   await np.getByRole('button', { name: 'Создать проект' }).click();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Проекты');
-  await page.keyboard.press('Enter');
+  await go(page, 'Проекты');
   const sheet = page.getByRole('dialog', { name: 'Проекты' });
   await expect(sheet).toBeVisible();
   let card = sheet.locator('.pjh-side');
@@ -101,9 +98,7 @@ test('прибор с поверкой и гарантия из «Моих да�
   if (isMobile) await d.getByRole('button', { name: 'Все разделы' }).click();
   await expect(d.getByRole('button', { name: /^Замеры и гарантия/ })).toContainText('1 прибор, гарантия 24 мес.');
   await d.getByRole('button', { name: 'Готово' }).click();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Новый проект');
-  await page.keyboard.press('Enter');
+  await go(page, 'Новый проект');
   const np = page.getByRole('dialog', { name: 'Новый проект' });
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /Пустой проект/ }).check();
@@ -145,9 +140,7 @@ test('настройки новых проектов, цены и наценки
   expect(lib.tiers.markup[1]).toBe(15);
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill('Новый проект');
-  await page.keyboard.press('Enter');
+  await go(page, 'Новый проект');
   const np = page.getByRole('dialog', { name: 'Новый проект' });
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /Студия/ }).check();

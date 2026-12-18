@@ -326,7 +326,6 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <ul className="tour-hints">
             <li><kbd className="tour-i"><IconTools /></kbd><span>«Инструменты» в шапке или «Ещё» на телефоне, затем «Обучение»: пройти его заново</span></li>
             <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>
-            {!coarse && <li className="tour-kb"><kbd>Ctrl</kbd><kbd>K</kbd><span>быстрый поиск любой команды</span></li>}
           </ul>
           <div className="tour-actions">
             {fresh ? (

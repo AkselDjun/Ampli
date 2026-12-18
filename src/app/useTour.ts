@@ -41,7 +41,6 @@ export interface TourDeps {
   setSheet: (sheet: SheetId) => void;
   openSheet: (sheet: AppSheet, tab?: string) => void;
   setView: (view: AppView) => void;
-  closePalette: () => void;
 }
 
 export interface TourApi {
@@ -58,7 +57,7 @@ export interface TourApi {
 }
 
 export function useTour(d: TourDeps): TourApi {
-  const { atStart, quiet, sheet, tab, nav, lines, dispatch, setSheet, openSheet, setView, closePalette } = d;
+  const { atStart, quiet, sheet, tab, nav, lines, dispatch, setSheet, openSheet, setView } = d;
   const [tourOpen, setTourOpen] = useState(atStart);
   const [tourChapter, setTourChapter] = useState<TourChapter | undefined>(undefined);
   const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
@@ -68,7 +67,6 @@ export function useTour(d: TourDeps): TourApi {
 
   const firstLine = lines[0]?.id;
   const onTourScene = useCallback((scene: TourScene) => {
-    closePalette();
     if (scene === TOUR_SCENE.HOME) {
       setSheet(null);
       setView(APP_VIEW.GROUPS);
@@ -82,7 +80,7 @@ export function useTour(d: TourDeps): TourApi {
       if (target) openSheet(target, SCENE_TAB[scene]);
       else setSheet(null);
     }
-  }, [firstLine, closePalette, dispatch, openSheet, setSheet, setView]);
+  }, [firstLine, dispatch, openSheet, setSheet, setView]);
 
   const section = sectionOf(sheet, tab);
   useEffect(() => {

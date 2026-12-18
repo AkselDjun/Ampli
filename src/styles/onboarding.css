@@ -76,7 +76,7 @@
   @keyframes tour-pulse{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 14px transparent}}
   @keyframes tour-dev{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   @keyframes tour-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-  @media (hover:none),(pointer:coarse){.tour-keys,.tour-hints .tour-kb{display:none}}
-  @media (--upto-639){.tour-hints .tour-kb{display:none}.tour-card{padding:var(--s-4)}.tour-hero .tour-actions{flex-direction:column-reverse;align-items:stretch}.tour-hero .tour-actions>.btn.ghost:first-child{margin-right:0}.tour-art{max-width:200px;margin:var(--s-2) auto var(--s-3)}.tour-chapters{margin:var(--s-3) 0}.tour-hero h2{font-size:var(--t-l)}}
+  @media (hover:none),(pointer:coarse){.tour-keys{display:none}}
+  @media (--upto-639){.tour-card{padding:var(--s-4)}.tour-hero .tour-actions{flex-direction:column-reverse;align-items:stretch}.tour-hero .tour-actions>.btn.ghost:first-child{margin-right:0}.tour-art{max-width:200px;margin:var(--s-2) auto var(--s-3)}.tour-chapters{margin:var(--s-3) 0}.tour-hero h2{font-size:var(--t-l)}}
   @media (prefers-reduced-motion:reduce){.tour-card,.tour-body,.tour-shade,.tour-spot,.tour-spot::after,.ta-dev,.tour-badge,.tour-seg i{animation:none;transition:none}}
 }

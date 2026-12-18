@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconBug, IconCap, IconCart, IconCompare, IconGrid, IconHeat, IconKeys, IconLan, IconMeter, IconPlan, IconRooms, IconSpark, IconWire } from '../ui/Icons';
+import { IconBug, IconCap, IconCart, IconCompare, IconGrid, IconHeat, IconLan, IconMeter, IconPlan, IconRooms, IconSpark, IconWire } from '../ui/Icons';
 import type { NavActions } from './types';
 import { FRESH_HINT } from './useTour';
 
@@ -29,6 +29,5 @@ export const toolItems = (go: NavActions): DrawerItem[] => [
 export const helpItems = (go: NavActions): DrawerItem[] => [
   ...(go.whatsNew ? [{ id: 'fresh', label: 'Что нового', hint: FRESH_HINT, icon: <IconSpark />, run: go.whatsNew }] : []),
   { id: 'tour', label: 'Обучение', hint: 'Короткий тур по приложению', icon: <IconCap />, run: go.tour },
-  { id: 'keys', label: 'Горячие клавиши', hint: 'J, K, E, N и ?', icon: <IconKeys />, run: go.keys },
   { id: 'problem', label: 'Сообщить о проблеме', hint: 'Отчёт без проектов и контактов', icon: <IconBug />, run: go.problem }
 ];

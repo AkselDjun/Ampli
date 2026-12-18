@@ -155,9 +155,7 @@
 .start-ty[data-t="power"] svg{color:var(--ty-power)}
 .start-s{justify-self:start;min-height:44px}
 .lst-foot{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:0;padding:0 var(--s-1)}
-.lst-keys{margin-left:auto}
 kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 var(--s-1);border-radius:var(--r-xs);border:1px solid var(--line);border-bottom-width:2px;background:var(--surface);font:inherit;font-size:var(--t-2xs);font-weight:600;color:var(--ink)}
-@media (hover:none),(pointer:coarse){.lst-keys{display:none}}
 
 @media (--mouse){
   .row-act{display:flex;opacity:0;pointer-events:none;transform:translate(6px,-50%);transition:opacity var(--dur),transform var(--dur-pop) var(--ease-pop)}

@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 const open = async (page: Page, action: string) => {
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill(action);
-  await page.keyboard.press('Enter');
+  await go(page, action);
   await expect(page.locator('[role="dialog"]:visible').last()).toBeVisible();
 };
 

@@ -3,16 +3,11 @@ import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
 import { toolsGo } from './drawer';
+import { go } from './nav';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return res.violations.map(v => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);
-};
-
-const palette = async (page: Page, text: string) => {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill(text);
-  await page.keyboard.press('Enter');
 };
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -36,10 +31,10 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('estimate and acceptance calculation tabs', async ({ page }) => {
-      await palette(page, 'Смета: работы и материалы');
+      await go(page, 'Смета: работы и материалы');
       await expect(page.getByRole('dialog', { name: 'Смета' })).toBeVisible();
       expect(await scan(page), 'Смета').toEqual([]);
-      await palette(page, 'Расчёт групп и основания');
+      await go(page, 'Расчёт групп и основания');
       const sheet = page.getByRole('dialog', { name: 'Приёмка' });
       for (const t of ['Расчёт', 'Схема А3']) {
         await sheet.getByRole('tab', { name: t }).click();
@@ -48,7 +43,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('measurements on the panel', async ({ page }) => {
-      await palette(page, 'Замеры на щитке');
+      await go(page, 'Замеры на щитке');
       const sheet = page.getByRole('dialog', { name: 'Щиток' });
       await expect(sheet.locator('.pmb-box')).toBeVisible();
       await sheet.locator('summary', { hasText: 'Результаты списком' }).click();
@@ -56,11 +51,11 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('network settings and my data', async ({ page }) => {
-      await palette(page, 'Параметры сети');
+      await go(page, 'Параметры сети');
       await expect(page.getByRole('dialog', { name: 'Параметры сети' })).toBeVisible();
       expect(await scan(page), 'net').toEqual([]);
       await page.keyboard.press('Escape');
-      await palette(page, 'Мои данные');
+      await go(page, 'Мои данные');
       const my = page.getByRole('dialog', { name: 'Мои данные' });
       await my.getByRole('button', { name: /^Тема и версия/ }).click();
       await expect(my.getByRole('radio', { name: 'Тёмная' })).toBeVisible();

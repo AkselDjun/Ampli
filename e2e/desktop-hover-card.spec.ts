@@ -19,17 +19,3 @@ test('shows a group card on hover next to the row and hides it when the pointer 
   await page.locator('.list-head').hover();
   await expect(card).toHaveCount(0);
 });
-
-test('moves between groups with J and K and opens the shortcut list with ?', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'keyboard on a computer');
-  await page.goto('/');
-  await page.locator('.col-list .list-h').focus();
-  const first = await page.locator('.rows .row.sel .row-name').innerText();
-  await page.keyboard.press('j');
-  await expect(page.locator('.rows .row.sel .row-name')).not.toHaveText(first);
-  await expect(page.locator('.rows .row.sel')).toBeFocused();
-  await page.keyboard.press('k');
-  await expect(page.locator('.rows .row.sel .row-name')).toHaveText(first);
-  await page.keyboard.press('Shift+Slash');
-  await expect(page.getByRole('dialog', { name: 'Горячие клавиши' })).toBeVisible();
-});

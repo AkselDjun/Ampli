@@ -2,16 +2,11 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setStage } from './drawer';
+import { go } from './nav';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return res.violations.map(v => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);
-};
-
-const palette = async (page: Page, text: string) => {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Найти действие или группу' }).fill(text);
-  await page.keyboard.press('Enter');
 };
 
 const ownProject = async (page: Page) => {
@@ -40,7 +35,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
       await page.goto('/');
       await expect(page.locator('.rows .row').first()).toBeVisible();
-      await palette(page, 'Прикинуть цену');
+      await go(page, 'Прикинуть цену');
       const d = page.getByRole('dialog', { name: 'Прикинуть цену' });
       await d.getByRole('radio', { name: '2', exact: true }).check();
       await d.getByLabel('Площадь, м²').fill('60');
