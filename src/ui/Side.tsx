@@ -178,7 +178,7 @@ function DevPeek({ a, d, top, left }: { a: Calc; d: Device; top: number; left: n
   );
 }
 
-export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, sel = null, hot = null, onHot = () => undefined, mini = false, onMore }: { a: Calc; onPick?: (id: string) => void; onMove?: (id: string, to: string) => void; onZone?: (id: string, zone: string) => void; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void }) {
+export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, sel = null, hot = null, onHot = () => undefined, mini = false, onMore, aside }: { a: Calc; onPick?: (id: string) => void; onMove?: (id: string, to: string) => void; onZone?: (id: string, zone: string) => void; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void; aside?: ReactNode }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
@@ -503,6 +503,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
         </div>
       )) : (
       <>
+        {aside}
         <div className="legend">
           <span><i className="dev-in" />Ввод</span>
           {(['light', 'socket', 'power'] as const).filter(t => a.rows.some(x => x.l.type === t && x.r.In)).map(t => <span key={t}><i className="lg-ty" data-t={t} />{t === 'light' ? 'Свет' : (t === 'socket' ? 'Розетки' : 'Силовая')}</span>)}
