@@ -2,6 +2,7 @@ import type { Calc, ObsLevel, OldObs, OldSign, OldWiring } from './types';
 import { nid } from './ids';
 import { STD } from './norms';
 import { fmt, fs, plural, pn } from './format';
+import { OLD_AGE_CAP, OLD_INS_CAP, fieldErr } from './limits';
 
 export type OldKey = Exclude<keyof OldWiring, 'signs' | 'obs'>;
 
@@ -77,8 +78,8 @@ export function normOld(o: unknown): OldWiring {
     pe: pick(x.pe, ['yes', 'no', 'jumper'] as const),
     net: pick(x.net, ['tncs', 'tnc'] as const),
     panel: pick(x.panel, ['fuse', 'old', 'mod'] as const),
-    ins: num(x.ins, 10000),
-    age: num(x.age, 120),
+    ins: num(x.ins, OLD_INS_CAP),
+    age: num(x.age, OLD_AGE_CAP),
     signs: Array.isArray(x.signs) ? OLD_SIGNS.map(s => s[0]).filter(k => (x.signs as unknown[]).includes(k)) : [],
     ...(normObs(x.obs).length ? { obs: normObs(x.obs) } : {})
   };
@@ -152,7 +153,7 @@ export function oldVerdict(o: OldWiring | undefined, a: Calc): OldVerdict {
     const max = oldMaxBreaker(w.metal, w.sec);
     f.push({ id: 'amp', k: 'ok', title: 'Допустимый ток ' + (w.metal === 'al' ? 'алюминия' : 'меди') + ' ' + fs(w.sec) + ' мм²', text: 'Скрытая прокладка двухжильным проводом: до ' + oldAmp(w.metal, w.sec) + ' А, автомат не больше ' + max + ' А.', ref: 'ПУЭ, табл. ' + (w.metal === 'al' ? '1.3.5' : '1.3.4') });
   }
-  const ins = w.ins === '' ? null : pn(w.ins, 0);
+  const ins = w.ins === '' || fieldErr('ins', w.ins)?.hard ? null : pn(w.ins, 0);
   if (ins === null) f.push({ id: 'ins', k: 'warn', title: 'Изоляция не измерена', text: 'Измерьте сопротивление изоляции каждой линии мегаомметром на 1000 В между каждым проводом и землёй и между проводами при отключённых приборах.', ref: 'ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46' });
   else if (ins < 0.5) f.push({ id: 'ins', k: 'bad', title: 'Изоляция ' + fmt(ins, 2) + ' МОм', text: 'Меньше 0,5 МОм: линию нельзя оставлять в работе, найти повреждение или заменить.', ref: 'ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46' });
   else f.push({ id: 'ins', k: 'ok', title: 'Изоляция ' + fmt(ins, 2) + ' МОм', text: 'Не меньше 0,5 МОм.', ref: 'ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46' });
@@ -160,7 +161,7 @@ export function oldVerdict(o: OldWiring | undefined, a: Calc): OldVerdict {
     const names = OLD_SIGNS.filter(s => w.signs.includes(s[0])).map(s => s[1].toLowerCase());
     f.push({ id: 'signs', k: 'bad', title: 'Признаки перегрева и износа', text: names.join('; ').replace(/^./, ch => ch.toUpperCase()) + '. Такие участки и соединения заменяют, скрутки меди с алюминием переделывают через переходные клеммы.', ref: '', practice: true });
   }
-  const age = w.age === '' ? null : pn(w.age, 0);
+  const age = w.age === '' || fieldErr('age', w.age)?.hard ? null : pn(w.age, 0);
   if (age !== null && age >= (w.metal === 'al' ? 25 : 30)) {
     f.push({ id: 'age', k: 'warn', title: 'Проводке ' + fmt(age, 0) + ' ' + plural(Math.round(age), ['год', 'года', 'лет']), text: 'Норма срока службы не задаёт. При таком возрасте изоляция обычно теряет эластичность, решение принимайте по замеру изоляции и осмотру.', ref: '', practice: true });
   }

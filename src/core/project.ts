@@ -3,7 +3,7 @@ import { normActs } from './acts';
 import { normOld, oldStarted } from './oldwire';
 import { CLIMITS, TYPES } from './norms';
 import { pn } from './format';
-import { APP_MAX, LINE_MAX, MAX_APPS, MAX_CHECKS, MAX_LINES, MAX_ROOMS, MEAS_MAX, numField } from './limits';
+import { APP_MAX, LINE_MAX, MAX_APPS, MAX_CHECKS, MAX_LINES, MAX_ROOMS, MEAS_MAX, PROTO_MAX, TEXT_MAX, numField } from './limits';
 import { defaultCfg, sample } from './templates';
 import { keepId, nid, pid } from './ids';
 import { normPhotos } from './photos';
@@ -68,7 +68,7 @@ function normApp(a: Loose): Appliance {
   const cos = a.cos === '' ? undefined : when(a.cos, APP_MAX.cos);
   return {
     id: nid(),
-    name: str(a.name, 80),
+    name: str(a.name, TEXT_MAX.app),
     w: numField(a.w, APP_MAX.w),
     n: numField(a.n, APP_MAX.n, 1),
     ...(m !== undefined ? { m } : {}),
@@ -87,7 +87,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
   const have = Array.isArray(l.have) ? HAVE_KEYS.filter(k => (l.have as unknown[]).includes(k)) : [];
   return {
     id,
-    name: str(l.name, 80),
+    name: str(l.name, TEXT_MAX.line),
     type: l.type as LineType,
     phase: (PHASES.includes(l.phase as string) ? l.phase : 'L1') as Phase,
     ...(l.wet === true ? { wet: true } : {}),
@@ -110,11 +110,11 @@ function normRooms(v: unknown): Room[] {
   if (!Array.isArray(v)) return [];
   return v.slice(0, MAX_ROOMS).map(obj).filter((r): r is Loose => !!r && Array.isArray(r.apps)).map(r => ({
     id: nid(),
-    name: str(r.name, 60),
+    name: str(r.name, TEXT_MAX.room),
     ...(r.kitchen === true ? { kitchen: true } : {}),
     apps: (r.apps as unknown[]).slice(0, MAX_APPS).map(obj).filter((a): a is Loose => !!a && ROOM_TAGS.includes(a.tag as string)).map(a => ({
       id: nid(),
-      name: str(a.name, 80),
+      name: str(a.name, TEXT_MAX.app),
       w: numField(a.w, APP_MAX.w),
       n: numField(a.n, APP_MAX.n, 1),
       tag: a.tag as RoomApp['tag']
@@ -132,7 +132,7 @@ function normChecks(v: unknown): Record<string, boolean> {
 
 function normProto(v: unknown): Proto {
   const o = obj(v) ?? {};
-  return { date: str(o.date, 40), device: str(o.device, 80), by: str(o.by, 80) };
+  return { date: str(o.date, PROTO_MAX.date), device: str(o.device, PROTO_MAX.device), by: str(o.by, PROTO_MAX.by) };
 }
 
 const stamp = (v: unknown): number => {
@@ -161,16 +161,16 @@ export function normProject(o: unknown, keep = false): Project | null {
     ids.add(id);
     const raw = typeof l.zone === 'string' && l.zone.trim() ? l.zone : '';
     const z = raw.trim();
-    const zone = z ? (seen.get(z.toLowerCase()) === undefined || seen.get(z.toLowerCase()) === z ? raw : (seen.get(z.toLowerCase()) as string)).slice(0, 60) : undefined;
+    const zone = z ? (seen.get(z.toLowerCase()) === undefined || seen.get(z.toLowerCase()) === z ? raw : (seen.get(z.toLowerCase()) as string)).slice(0, TEXT_MAX.zone) : undefined;
     return normLine(l, id, zone);
   });
   return {
     schema: SCHEMA,
     id: keep && (typeof x.id === 'string' || typeof x.id === 'number') && String(x.id) ? String(x.id).slice(0, 64) : pid(),
-    name: str(x.name, 80) || 'Без названия',
-    address: str(x.address, 120),
-    client: str(x.client, 80),
-    author: str(x.author, 80),
+    name: str(x.name, TEXT_MAX.project) || 'Без названия',
+    address: str(x.address, TEXT_MAX.address),
+    client: str(x.client, TEXT_MAX.client),
+    author: str(x.author, TEXT_MAX.author),
     created: stamp(x.created),
     updated: stamp(x.updated),
     sample: !!x.sample,

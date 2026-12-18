@@ -8,7 +8,8 @@ import { SIGN_LABEL } from '../../core/signs';
 import { baseTotal, changeList, extraSum, newExtra } from '../../core/changes';
 import { stageOf, SENT_STAGE } from '../../core/stage';
 import { dfmt, fmt, plural } from '../../core/format';
-import { Tip } from '../common';
+import { Err, Tip, errAttrs } from '../common';
+import { fieldErr, isNumText } from '../../core/limits';
 import { Button, DataTable, Facts, IconButton, MoneyInput, Pill } from '../kit';
 import { IconPrint, IconTrash } from '../Icons';
 import { SignPad } from '../SignPad';
@@ -19,18 +20,25 @@ const money = (v: number): string => fmt(v, 2) + ' BYN';
 const signed = (v: number): string => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 2) + ' BYN';
 const draft = (v: number | null): string => (v === null ? '' : String(v).replace('.', ','));
 
-function DraftInput({ value, label, money: isMoney, onCommit }: { value: string; label: string; money?: boolean; onCommit: (v: string) => void }) {
+function DraftInput({ id, value, label, money: isMoney, onCommit }: { id: string; value: string; label: string; money?: boolean; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
+  const e = fieldErr(isMoney ? 'price' : 'qty', text ?? value);
   const props = {
     'aria-label': label,
+    ...errAttrs(e, id),
     value: text ?? value,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setText(e.target.value),
+    onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setText(ev.target.value),
     onBlur: () => {
-      if (text !== null && text !== value) onCommit(text.replace(',', '.'));
+      if (text !== null && text !== value && (!text.trim() || isNumText(text))) onCommit(text.replace(',', '.'));
       setText(null);
     }
   };
-  return isMoney ? <MoneyInput {...props} /> : <input className="price-in" type="text" inputMode="decimal" {...props} />;
+  return (
+    <>
+      {isMoney ? <MoneyInput {...props} /> : <input className="price-in" type="text" inputMode="decimal" {...props} />}
+      <Err e={e} id={id} />
+    </>
+  );
 }
 
 export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: PriceBook; onPrint?: (m: PrintMode) => void }) {
@@ -65,11 +73,11 @@ export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: 
               <td className="c-t"><input className="chg-name" type="text" maxLength={120} aria-label={'Работа ' + (i + 1)} placeholder="Что сделать" value={e.name} onChange={ev => dispatch({ t: 'extraField', id: e.id, field: 'name', value: ev.target.value })} /></td>
               <td className="num c-m">
                 <span className="lb-q">
-                  <DraftInput label={'Количество: ' + (e.name || 'работа ' + (i + 1))} value={draft(e.qty)} onCommit={v => dispatch({ t: 'extraField', id: e.id, field: 'qty', value: v })} />
+                  <DraftInput id={'e-xq-' + e.id} label={'Количество: ' + (e.name || 'работа ' + (i + 1))} value={draft(e.qty)} onCommit={v => dispatch({ t: 'extraField', id: e.id, field: 'qty', value: v })} />
                   <input className="chg-unit" type="text" maxLength={12} aria-label={'Единица: ' + (e.name || 'работа ' + (i + 1))} value={e.unit} onChange={ev => dispatch({ t: 'extraField', id: e.id, field: 'unit', value: ev.target.value })} />
                 </span>
               </td>
-              <td className="num c-v"><DraftInput money label={'Цена: ' + (e.name || 'работа ' + (i + 1))} value={draft(e.price)} onCommit={v => dispatch({ t: 'extraField', id: e.id, field: 'price', value: v })} /></td>
+              <td className="num c-v"><DraftInput id={'e-xp-' + e.id} money label={'Цена: ' + (e.name || 'работа ' + (i + 1))} value={draft(e.price)} onCommit={v => dispatch({ t: 'extraField', id: e.id, field: 'price', value: v })} /></td>
               <td className={'num c-m' + (e.price === null ? ' dt-nil' : '')} data-k="Сумма">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
               <td className="c-a"><IconButton label={'Удалить: ' + (e.name || 'работа ' + (i + 1))} onClick={() => dispatch({ t: 'extraDel', id: e.id })}><IconTrash /></IconButton></td>
             </tr>

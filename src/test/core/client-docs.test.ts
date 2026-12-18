@@ -105,6 +105,15 @@ describe('document kit check', () => {
     expect(ids).toEqual(expect.arrayContaining(['client', 'address', 'brand', 'meas', 'pdate', 'pdev', 'dates', 'sclient', 'smaster']));
   });
 
+  it('flags impossible work and measurement dates', () => {
+    const x: Project = { ...p(), acts: { start: '2026-12-10', end: '2026-12-01', warranty: 12 }, proto: { date: '2026-12-05', device: 'MPI', by: 'Я' } };
+    const g = docsGaps(x, calcAll(x.lines, x.cfg), brand, ['proto', 'accept'], Date.UTC(2026, 11, 18, 12));
+    expect(g.find(e => e.id === 'dbad')).toMatchObject({ text: 'Окончание работ раньше начала', hard: true });
+    expect(g.find(e => e.id === 'pdbad')).toMatchObject({ text: 'Дата замеров раньше начала работ', hard: true });
+    const ok: Project = { ...x, acts: { start: '2026-12-01', end: '2026-12-10', warranty: 12 } };
+    expect(docsGaps(ok, calcAll(ok.lines, ok.cfg), brand, ['proto', 'accept'], Date.UTC(2026, 11, 18, 12)).map(e => e.id)).not.toEqual(expect.arrayContaining(['dbad']));
+  });
+
   it('asks nothing for labels only', () => {
     const x = p();
     expect(docsGaps(x, calcAll(x.lines, x.cfg), brand, ['stickers', 'tags'])).toEqual([]);

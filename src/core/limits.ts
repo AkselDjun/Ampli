@@ -10,6 +10,14 @@ export const MAX_ROOMS = 100;
 export const MAX_CHECKS = 500;
 export const MAX_PROJECTS = 500;
 export const ROOM_SPLIT_MAX = 20;
+export const TEXT_MAX = { line: 80, app: 80, room: 60, zone: 60, project: 80, address: 120, client: 80, author: 80, weakRoom: 40 } as const;
+export const PROTO_MAX = { date: 10, device: 120, by: 80 } as const;
+export const OLD_INS_CAP = MEAS_MAX;
+export const OLD_AGE_CAP = 999;
+
+export const isNumText = (t: string): boolean => /^-?\d*[.,]?\d*$/.test(t.trim()) && /\d/.test(t);
+
+export const clip = (v: string, n: number): string => v.slice(0, n);
 
 export function numIn<T>(v: T, max: number): T | string | number {
   if (typeof v === 'number') return Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0;
@@ -59,7 +67,11 @@ export const BOUNDS = {
   floorWpm: { min: 0, pos: true, max: 250, u: 'Вт/м²', low: 'укажите мощность на квадратный метр', why: 'тёплый пол такой мощности не применяют, обычно 120–220 Вт/м²' },
   wkN: { min: 1, int: true, max: 99, u: 'шт', why: 'столько розеток в одной точке не бывает' },
   price: { min: 0, max: 100000, u: 'р.', why: 'проверьте запятую' },
-  rate: { min: 0, max: 10000, u: 'р.', why: 'проверьте запятую' }
+  rate: { min: 0, max: 10000, u: 'р.', why: 'проверьте запятую' },
+  qty: { min: 0, max: 10000, u: '', why: 'такого объёма на одном объекте не бывает, проверьте количество и единицу' },
+  age: { min: 0, int: true, max: 100, u: 'лет', why: 'проверьте, что возраст указан в годах' },
+  quoteArea: { min: 10, max: 1000, u: 'м²', low: 'для меньшей площади прикидка возьмёт типовую', why: 'для такой площади посчитайте проект по группам' },
+  wkLen: { min: 0, pos: true, max: 200, u: 'м', low: 'укажите длину кабеля от щитка', why: 'кабель такой длины в квартире и доме не встречается, проверьте, что длина в метрах' }
 } satisfies Record<string, Bound>;
 
 export type BoundKey = keyof typeof BOUNDS;
@@ -78,7 +90,7 @@ export function rangeErr(v: unknown, b: Bound): FieldErr | null {
   if (!t) return null;
   const x = pn(t, NaN);
   const u = b.u ? ' ' + b.u : '';
-  if (!Number.isFinite(x) || !/\d/.test(t)) return { msg: 'Введите число', hard: false };
+  if (!Number.isFinite(x) || !isNumText(t)) return { msg: 'Введите число', hard: false };
   if (x > b.max) return { msg: 'Не больше ' + num(b.max) + u + '. ' + cap(b.why), hard: true };
   if (b.int && !Number.isInteger(x)) return { msg: 'Только целое число', hard: true };
   if (x < b.min || (b.pos && x <= 0)) return { msg: (b.pos ? 'Больше ' : 'Не меньше ') + num(b.min) + u + (b.low ? '. ' + cap(b.low) : ''), hard: false };
@@ -96,4 +108,72 @@ export function cfgErr(k: string, v: unknown): FieldErr | null {
   const u = CFG_U[k] ?? '';
   const why = 'расчёт принимает значения от ' + num(lim[0]) + ' до ' + num(lim[1]) + (u ? ' ' + u : '');
   return rangeErr(v, { min: lim[0], max: lim[1], u, why, low: why });
+}
+
+export const DATE_MIN_YEAR = 2000;
+export const DATE_MAX_YEAR = 2099;
+export const DATE_MIN = DATE_MIN_YEAR + '-01-01';
+export const DATE_MAX = DATE_MAX_YEAR + '-12-31';
+
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function dateErr(v: string | undefined): FieldErr | null {
+  const t = (v ?? '').trim();
+  if (!t) return null;
+  const m = ISO.exec(t);
+  if (!m) return { msg: 'Выберите дату в календаре', hard: true };
+  const y = Number(m[1]);
+  const d = new Date(Date.UTC(y, Number(m[2]) - 1, Number(m[3])));
+  if (d.getUTCMonth() !== Number(m[2]) - 1 || d.getUTCDate() !== Number(m[3])) return { msg: 'Такой даты нет в календаре', hard: true };
+  if (y < DATE_MIN_YEAR || y > DATE_MAX_YEAR) return { msg: 'Год от ' + DATE_MIN_YEAR + ' до ' + DATE_MAX_YEAR + '. Проверьте год', hard: true };
+  return null;
+}
+
+export interface WorkDates {
+  start?: string;
+  end?: string;
+}
+
+export function actDatesErr(acts: WorkDates | undefined): { start: FieldErr | null; end: FieldErr | null } {
+  const start = dateErr(acts?.start);
+  const end = dateErr(acts?.end);
+  if (!start && !end && acts?.start && acts.end && acts.end < acts.start) return { start: null, end: { msg: 'Окончание раньше начала работ. Проверьте даты', hard: true } };
+  return { start, end };
+}
+
+export function protoDateErr(date: string | undefined, acts: WorkDates | undefined, today: string): FieldErr | null {
+  const e = dateErr(date);
+  if (e || !date) return e;
+  if (acts?.start && !dateErr(acts.start) && date < acts.start) return { msg: 'Замеры раньше начала работ. Проверьте дату', hard: true };
+  if (date > today) return { msg: 'Дата позже сегодняшней: замеры записывают после того, как они сделаны', hard: true };
+  return null;
+}
+
+const PHONE_BY = /^(?:\+?375|80)?(\d{9})$/;
+
+export function phoneErr(v: string | undefined): FieldErr | null {
+  const t = (v ?? '').trim();
+  if (!t) return null;
+  if (/[^\d\s()+-]/.test(t)) return { msg: 'В номере только цифры, пробелы, скобки, дефисы и +', hard: true };
+  const d = t.replace(/[^\d+]/g, '');
+  const digits = d.replace(/\D/g, '');
+  if (d.startsWith('+') && !d.startsWith('+375')) return digits.length >= 10 && digits.length <= 15 ? null : { msg: 'Номер с кодом страны: от 10 до 15 цифр', hard: false };
+  const m = PHONE_BY.exec(d);
+  if (!m) return { msg: 'Номер в Беларуси: +375 и 9 цифр, например +375 29 123-45-67', hard: false };
+  if (!/^(?:25|29|33|44|1[5-7]|2[1-3])/.test(m[1])) return { msg: 'Код оператора или города не найден. Проверьте номер', hard: false };
+  return null;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+
+export function emailErr(v: string | undefined): FieldErr | null {
+  const t = (v ?? '').trim();
+  if (!t) return null;
+  return EMAIL.test(t) ? null : { msg: 'Адрес почты вида name@mail.by', hard: false };
+}
+
+export function bicErr(v: string | undefined): FieldErr | null {
+  const t = (v ?? '').trim().toUpperCase();
+  if (!t) return null;
+  return /^[A-Z]{4}BY[A-Z0-9]{2}(?:[A-Z0-9]{3})?$/.test(t) ? null : { msg: 'БИК банка: 8 или 11 латинских букв и цифр, 5–6 знаки BY, например AKBBBY2X', hard: false };
 }

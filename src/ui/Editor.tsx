@@ -20,7 +20,7 @@ import { rcdTag } from '../core/devset';
 import { ArmButton, Err, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
-import { asLabel, fieldErr } from '../core/limits';
+import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
@@ -213,7 +213,7 @@ export function Editor({
         <div className="ed-head">
           <div className="ed-n">
             <span className="no" data-t={l.type}>{groupNo(idx)}</span>
-            <input className="ed-name" aria-label="Название группы" value={l.name} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'name', value: e.target.value })} />
+            <input className="ed-name" aria-label="Название группы" maxLength={TEXT_MAX.line} value={l.name} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'name', value: e.target.value })} />
             {r && !r.empty && <span className={'pill ' + r.status}>{STATUS[r.status]}{r.status === 'ok' && r.tips.length > 0 ? ' · ' + r.tips.length + ' ' + plural(r.tips.length, ['совет', 'совета', 'советов']) : ''}</span>}
           </div>
           <p className="ed-sub">
@@ -384,7 +384,7 @@ export function Editor({
               const at = (f: string) => errAttrs(errs.find(x => x.f === f)?.e, 'e-' + f + '-' + ap.id);
               return (
                 <div className="app" key={ap.id}>
-                  <input className="a-name" aria-label="Название прибора" placeholder="Название прибора" value={ap.name} ref={el => { if (el && focusNew.current && i === l.apps.length - 1) { focusNew.current = false; el.focus(); } }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); powRefs.current[ap.id]?.focus(); } }} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'name', value: e.target.value })} />
+                  <input className="a-name" aria-label="Название прибора" placeholder="Название прибора" maxLength={TEXT_MAX.app} value={ap.name} ref={el => { if (el && focusNew.current && i === l.apps.length - 1) { focusNew.current = false; el.focus(); } }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); powRefs.current[ap.id]?.focus(); } }} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'name', value: e.target.value })} />
                   <label className="a-w">
                     <span className="lbl a-lbl">Мощность</span>
                     <span className="fld" data-sfx={ap.m !== undefined ? 'Вт/м' : 'Вт'}>

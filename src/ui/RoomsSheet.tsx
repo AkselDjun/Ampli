@@ -7,7 +7,7 @@ import { plural } from '../core/format';
 import type { Action } from '../store/reducer';
 import { toastOk } from './toast';
 import { ArmButton, Err, Sheet, errAttrs } from './common';
-import { asLabel, fieldErr } from '../core/limits';
+import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import { IconClose, IconSearch } from './Icons';
 import { Button, IconButton } from './kit';
 import { AddChips, Empty } from './fields';
@@ -102,7 +102,7 @@ export function RoomsSheet({
       {rooms.map(r => (
         <section className="card room" key={r.id}>
           <div className="card-head">
-            <input className="ed-name" aria-label="Название комнаты" value={r.name} onChange={e => dispatch({ t: 'roomName', id: r.id, value: e.target.value })} />
+            <input className="ed-name" aria-label="Название комнаты" maxLength={TEXT_MAX.room} value={r.name} onChange={e => dispatch({ t: 'roomName', id: r.id, value: e.target.value })} />
             <ArmButton variant="danger" size="sm" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'roomDel', id: r.id }); toastOk('Комната удалена: ' + (r.name.trim() || 'без названия')); }} />
           </div>
           {r.apps.map(ap => {
@@ -110,7 +110,7 @@ export function RoomsSheet({
             const ne = fieldErr('n', ap.n);
             return (
               <div className="room-app" key={ap.id}>
-                <input aria-label="Название прибора" placeholder="Прибор" value={ap.name} onChange={e => dispatch({ t: 'roomAppField', rid: r.id, aid: ap.id, field: 'name', value: e.target.value })} />
+                <input aria-label="Название прибора" placeholder="Прибор" maxLength={TEXT_MAX.app} value={ap.name} onChange={e => dispatch({ t: 'roomAppField', rid: r.id, aid: ap.id, field: 'name', value: e.target.value })} />
                 <span className="fld" data-sfx="Вт"><input aria-label="Мощность, Вт" type="text" inputMode="numeric" min={0} placeholder="0" {...errAttrs(we, 'e-rw-' + ap.id)} value={String(ap.w)} onChange={e => dispatch({ t: 'roomAppField', rid: r.id, aid: ap.id, field: 'w', value: e.target.value })} /></span>
                 <span className="fld" data-sfx="шт"><input aria-label="Количество" type="text" inputMode="numeric" min={1} {...errAttrs(ne, 'e-rn-' + ap.id)} value={String(ap.n)} onChange={e => dispatch({ t: 'roomAppField', rid: r.id, aid: ap.id, field: 'n', value: e.target.value })} /></span>
                 <select className={'type-chip t-' + ap.tag} aria-label="Тип нагрузки" value={ap.tag} onChange={e => dispatch({ t: 'roomAppField', rid: r.id, aid: ap.id, field: 'tag', value: e.target.value })}>

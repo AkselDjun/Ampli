@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import { fmt, fs } from '../core/format';
 import { WALLS, laborEstimate } from '../core/labor';
@@ -27,6 +27,18 @@ export function OptMark({ name, p, dispatch }: { name: string; p: Project; dispa
   );
 }
 
+function QtyInput({ id, label, auto, value, onChange }: { id: string; label: string; auto: string; value: string; onChange: (v: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? value;
+  const e = fieldErr('qty', shown);
+  return (
+    <>
+      <input className="price-in" type="text" inputMode="decimal" aria-label={label} placeholder={auto} {...errAttrs(e, id)} value={shown} onChange={ev => { setText(ev.target.value); onChange(ev.target.value); }} onBlur={() => setText(null)} />
+      <Err e={e} id={id} />
+    </>
+  );
+}
+
 export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: PriceBook }) {
   const { lib, dispatch: libDispatch } = useLib();
   const le = laborEstimate(a, p.work, book.labor, dropSet(p.deal));
@@ -48,7 +60,7 @@ export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; disp
             <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}{r.k !== 1 && r.qty > 0 ? ' · ' + wallOf(a.c.walls).name.toLowerCase() + ' ×' + fs(r.k) : ''}</small>{(r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={p} dispatch={dispatch} />}</td>
             <td className="num c-m">
               <span className="lb-q">
-                <input className="price-in" type="text" inputMode="decimal" min={0} step="any" aria-label={'Количество: ' + r.def.name} placeholder={String(r.auto)} value={r.manual ? String(r.qty) : ''} onChange={e => dispatch({ t: 'workQty', key: r.def.key, value: e.target.value })} />
+                <QtyInput id={'e-lq-' + r.def.key} label={'Количество: ' + r.def.name} auto={String(r.auto)} value={r.manual ? String(r.qty) : ''} onChange={v => dispatch({ t: 'workQty', key: r.def.key, value: v })} />
                 <span className="lb-u">{r.def.unit}</span>
               </span>
             </td>

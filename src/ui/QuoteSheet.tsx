@@ -7,7 +7,8 @@ import { marketRegion, REF_AT } from '../core/refprices';
 import { QUOTE_AREA, quote, quoteText, quoteTpl } from '../core/quote';
 import { TPL_NAME } from '../core/templates';
 import { fmt, plural } from '../core/format';
-import { Seg, Sheet, Tip } from './common';
+import { Err, Seg, Sheet, Tip, errAttrs } from './common';
+import { fieldErr } from '../core/limits';
 import { Button, Facts } from './kit';
 import { toast, toastOk } from './toast';
 import '../styles/quote.css';
@@ -24,7 +25,8 @@ export function QuoteSheet({ open, onClose, p }: { open: boolean; onClose: () =>
   const [demolish, setDemolish] = useState(false);
   const [region, setRegion] = useState<Region>(() => marketRegion(p.market, p.address));
   const tpl = quoteTpl(house, Number(rooms));
-  const typed = parseFloat(area.replace(',', '.'));
+  const areaErr = fieldErr('quoteArea', area);
+  const typed = areaErr ? NaN : parseFloat(area.replace(',', '.'));
   const input = { house, rooms: Number(rooms), area: typed, elec, walls, demolish, region };
   const q = useMemo(() => quote({ house, rooms: Number(rooms), area: typed, elec, walls, demolish, region }), [house, rooms, typed, elec, walls, demolish, region]);
   const copy = async () => {
@@ -71,7 +73,8 @@ export function QuoteSheet({ open, onClose, p }: { open: boolean; onClose: () =>
           )}
           <div className="np-f">
             <label className="lbl" htmlFor={uid + 'ar'}>Площадь, м²</label>
-            <input id={uid + 'ar'} type="text" inputMode="decimal" maxLength={6} autoComplete="off" placeholder={String(QUOTE_AREA[tpl])} value={area} onChange={e => setArea(e.target.value)} />
+            <input id={uid + 'ar'} type="text" inputMode="decimal" maxLength={6} autoComplete="off" placeholder={String(QUOTE_AREA[tpl])} {...errAttrs(areaErr, uid + 'are')} value={area} onChange={e => setArea(e.target.value)} />
+            <Err e={areaErr} id={uid + 'are'} />
           </div>
         </div>
         <div className="np-row">

@@ -4,6 +4,7 @@ import { wallPhotos } from './traces';
 import { plural } from './format';
 import { execTitle, toolOf, toolState, unpValid } from './profile';
 import { localDay, ruDate } from './acts';
+import { actDatesErr, protoDateErr } from './limits';
 import type { Profile } from './profile';
 
 export type GapAct = 'brand' | 'meta' | 'proto' | 'meas' | 'acts' | 'signs';
@@ -33,12 +34,16 @@ export function docsGaps(p: Project, a: Calc, brand: Profile, modes: readonly st
     const bad = rows.filter(r => r.verdict === 'bad').length;
     if (left) out.push({ id: 'meas', text: 'Без замеров ' + left + ' ' + plural(left, ['группа', 'группы', 'групп']) + ' из ' + rows.length, act: 'meas', hard: false });
     if (bad) out.push({ id: 'bad', text: 'Не соответствуют норме ' + bad + ' ' + plural(bad, ['группа', 'группы', 'групп']), act: 'meas', hard: true });
+    const pe = protoDateErr(p.proto?.date, p.acts, localDay(now));
     if (!p.proto?.date) out.push({ id: 'pdate', text: 'Нет даты замеров', act: 'proto', hard: false });
+    else if (pe) out.push({ id: 'pdbad', text: pe.msg.startsWith('Замеры') ? 'Дата замеров раньше начала работ' : pe.msg.startsWith('Дата позже') ? 'Дата замеров позже сегодняшней' : 'Неверная дата замеров', act: 'proto', hard: true });
     if (!p.proto?.device.trim()) out.push({ id: 'pdev', text: 'Не указан прибор и дата поверки', act: 'proto', hard: false });
     const tool = p.proto?.device ? toolOf(brand.tools, p.proto.device) : undefined;
     if (tool && toolState(tool, p.proto?.date || localDay(now)) === 'expired') out.push({ id: 'pver', text: 'Поверка прибора истекла ' + ruDate(tool.until), act: 'proto', hard: true });
   }
   if (any(ACTS) && (!p.acts?.start || !p.acts?.end)) out.push({ id: 'dates', text: 'Нет дат начала и окончания работ', act: 'acts', hard: false });
+  const de = actDatesErr(p.acts);
+  if (any(ACTS) && (de.start || de.end)) out.push({ id: 'dbad', text: (de.end ?? de.start)?.msg.startsWith('Окончание') ? 'Окончание работ раньше начала' : 'Неверная дата в сроках работ', act: 'acts', hard: true });
   if (modes.includes('accept') && !modes.includes('proto') && protocolRows(a).some(r => r.verdict === 'bad')) out.push({ id: 'bad', text: 'В протоколе есть группы, которые не соответствуют норме', act: 'meas', hard: true });
   if (modes.includes('hidden') && a.c.method === 'wall' && !wallPhotos(p.photos).some(ph => ph.traces?.length)) out.push({ id: 'walls', text: 'Нет фото трасс для приложения к акту скрытых работ', act: 'acts', hard: false });
   if (any(SIGNED)) {

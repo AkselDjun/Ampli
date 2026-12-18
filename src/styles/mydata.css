@@ -53,6 +53,8 @@ img.md-av{background:var(--paper);border:1px solid var(--line)}
 .md-logo-a{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .md-sign-box{width:200px}
 .md-prices .money-in{flex:none;width:140px}
+.md-prices li{flex-wrap:wrap}
+.md-prices .f-err{order:3;flex-basis:100%}
 .md .money-in input.price-in{width:100%}
 .md-add{display:flex;gap:var(--s-2)}
 .md-found{display:grid;gap:var(--s-2)}

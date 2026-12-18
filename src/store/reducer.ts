@@ -19,7 +19,7 @@ import { nid } from '../core/ids';
 import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project';
 import type { WorkKey } from '../core/labor';
 import { pn, round2 } from '../core/format';
-import { APP_MAX, LINE_MAX, MEAS_MAX, numIn } from '../core/limits';
+import { APP_MAX, LINE_MAX, MEAS_MAX, OLD_AGE_CAP, OLD_INS_CAP, PROTO_MAX, TEXT_MAX, clip, numIn } from '../core/limits';
 import { ACCEPT_STAGE, WORK_STAGE, actsForStage, normActs } from '../core/acts';
 import { normDev, normUzoSet } from '../core/devset';
 import { OBS_LEVELS, normOld } from '../core/oldwire';
@@ -209,13 +209,13 @@ export function reducer(s: State, a: Action): State {
     case 'roomDel':
       return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).filter(r => r.id !== a.id) }));
     case 'roomName':
-      return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.id ? { ...r, name: a.value } : r)) }));
+      return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.id ? { ...r, name: clip(a.value, TEXT_MAX.room) } : r)) }));
     case 'roomAppAdd':
       return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: [...r.apps, a.app] } : r)) }));
     case 'roomAppField':
       return patch(s, q => ({
         ...q,
-        rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: r.apps.map(x => (x.id === a.aid ? { ...x, [a.field]: a.field === 'w' || a.field === 'n' ? numIn(a.value, APP_MAX[a.field]) : a.value } : x)) } : r))
+        rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: r.apps.map(x => (x.id === a.aid ? { ...x, [a.field]: a.field === 'w' || a.field === 'n' ? numIn(a.value, APP_MAX[a.field]) : a.field === 'name' ? clip(a.value, TEXT_MAX.app) : a.value } : x)) } : r))
       }));
     case 'roomAppDel':
       return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: r.apps.filter(x => x.id !== a.aid) } : r)) }));
@@ -295,7 +295,7 @@ export function reducer(s: State, a: Action): State {
     case 'addApps':
       return patchLine(s, a.line, l => autoName({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));
     case 'lineField': {
-      let v = a.field in LINE_MAX ? numIn(a.value, LINE_MAX[a.field]) : a.value;
+      let v = a.field in LINE_MAX ? numIn(a.value, LINE_MAX[a.field]) : clip(String(a.value), a.field === 'zone' ? TEXT_MAX.zone : TEXT_MAX.line);
       if (a.field === 'zone' && typeof v === 'string') {
         const key = String(v).trim().toLowerCase();
         const twin = key ? p.lines.find(l => l.id !== a.id && (l.zone ?? '').trim().toLowerCase() === key && (l.zone ?? '').trim() !== String(v).trim()) : undefined;
@@ -353,11 +353,11 @@ export function reducer(s: State, a: Action): State {
     case 'check':
       return patch(s, q => ({ ...q, checks: { ...(q.checks ?? {}), [a.id]: a.on } }));
     case 'proto':
-      return patch(s, q => ({ ...q, proto: { date: '', device: '', by: '', ...(q.proto ?? {}), [a.field]: a.value } }));
+      return patch(s, q => ({ ...q, proto: { date: '', device: '', by: '', ...(q.proto ?? {}), [a.field]: clip(a.value, PROTO_MAX[a.field]) } }));
     case 'acts':
       return patch(s, q => ({ ...q, acts: normActs({ ...(q.acts ?? {}), [a.field]: a.value }) }));
     case 'old':
-      return patch(s, q => ({ ...q, old: normOld({ ...(q.old ?? {}), [a.field]: a.value }) }));
+      return patch(s, q => ({ ...q, old: normOld({ ...(q.old ?? {}), [a.field]: a.field === 'ins' ? numIn(a.value.slice(0, 8), OLD_INS_CAP) : a.field === 'age' ? numIn(a.value.slice(0, 4), OLD_AGE_CAP) : a.value }) }));
     case 'oldSign':
       return patch(s, q => {
         const cur = q.old?.signs ?? [];
@@ -539,7 +539,7 @@ export function reducer(s: State, a: Action): State {
         return { ...q, weak: { ...w, pts: [...w.pts, newWeakPt(a.kind, a.room ?? '')] } };
       });
     case 'weakSet':
-      return patch(s, q => (q.weak ? { ...q, weak: { ...q.weak, pts: q.weak.pts.map(x => (x.id === a.id ? { ...x, [a.field]: a.field === 'room' ? a.value.slice(0, 40) : a.field === 'kind' ? a.value : numIn(a.value.slice(0, 8), a.field === 'n' ? 99 : 500) } : x)) } } : q));
+      return patch(s, q => (q.weak ? { ...q, weak: { ...q.weak, pts: q.weak.pts.map(x => (x.id === a.id ? { ...x, [a.field]: a.field === 'room' ? clip(a.value, TEXT_MAX.weakRoom) : a.field === 'kind' ? a.value : numIn(a.value.slice(0, 8), a.field === 'n' ? 99 : 500) } : x)) } } : q));
     case 'weakDel':
       return patch(s, q => {
         if (!q.weak) return q;
@@ -598,7 +598,7 @@ export function reducer(s: State, a: Action): State {
         return next;
       });
     case 'appField':
-      return patchLine(s, a.line, l => ({ ...l, apps: l.apps.map(x => (x.id === a.id ? { ...x, [a.field]: a.field in APP_MAX ? numIn(a.value, APP_MAX[a.field]) : a.value } : x)) }));
+      return patchLine(s, a.line, l => ({ ...l, apps: l.apps.map(x => (x.id === a.id ? { ...x, [a.field]: a.field in APP_MAX ? numIn(a.value, APP_MAX[a.field]) : clip(String(a.value), TEXT_MAX.app) } : x)) }));
     case 'appAlt':
       return patchLine(s, a.line, l => ({ ...l, apps: l.apps.map(x => (x.id === a.id ? { ...x, alt: a.on || undefined } : x)) }));
     case 'addApp':
@@ -624,9 +624,11 @@ export function reducer(s: State, a: Action): State {
     }
     case 'balance':
       return patch(s, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
-    case 'meta':
-      if (a.id && a.id !== s.cur) return patchOf(s, a.id, q => ({ ...q, [a.field]: a.value }));
-      return patch(s, q => ({ ...q, [a.field]: a.value }));
+    case 'meta': {
+      const v = clip(a.value, TEXT_MAX[a.field === 'name' ? 'project' : a.field]);
+      if (a.id && a.id !== s.cur) return patchOf(s, a.id, q => ({ ...q, [a.field]: v }));
+      return patch(s, q => ({ ...q, [a.field]: v }));
+    }
     case 'archiveProject':
       return patchOf(s, a.id, q => {
         const { archived: _a, ...rest } = q;
