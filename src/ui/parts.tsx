@@ -81,6 +81,7 @@ export const WorkSheet = part(() => import('./WorkSheet').then(m => m.WorkSheet)
 export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc));
 export const DrawingA3 = part(() => import('./DrawingA3').then(m => m.DrawingA3));
 export const NetSheet = part(() => import('./sheets').then(m => m.NetSheet));
+export const AutoBackupSheet = part(() => import('./AutoBackupSheet').then(m => m.AutoBackupSheet));
 export const ProjectsSheet = part(() => import('./sheets').then(m => m.ProjectsSheet));
 export const EstimateSheet = part(() => import('./EstimateSheet').then(m => m.EstimateSheet));
 export const LibSheet = part(() => import('./LibSheet').then(m => m.LibSheet));

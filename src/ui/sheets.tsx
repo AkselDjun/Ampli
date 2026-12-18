@@ -29,6 +29,7 @@ import type { Sealed } from '../store/seal';
 import { useNow } from './now';
 import type { StageAct } from '../core/stage';
 import { ProjectsHub } from './ProjectsHub';
+import { AutoBackupSheet } from './parts';
 import type { HubActions } from './ProjectsHub';
 
 export function NetSheet({
@@ -140,11 +141,13 @@ export function ProjectsSheet({
   const [unlock, setUnlock] = useState('');
   const [unlockErr, setUnlockErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setLast(lastBackup());
     } else {
+      setAuto(false);
       setLocked(null);
       setUnlock('');
       setUnlockErr(null);
@@ -278,7 +281,8 @@ export function ProjectsSheet({
     houseSample: () => { onHouseSample(); onClose(); },
     sample: () => { onSample(); onClose(); },
     blank: () => { onBlank(); onClose(); },
-    lib: onLib
+    lib: onLib,
+    auto: PWA_ENABLED ? () => setAuto(true) : undefined
   };
   const unlockForm = locked && (
     <form className="meta-grid" aria-label="Файл защищён паролем" onSubmit={e => { e.preventDefault(); void openLocked(); }}>
@@ -313,6 +317,10 @@ export function ProjectsSheet({
           e.target.value = '';
         }}
       />
+      {PWA_ENABLED && open && auto && createPortal(
+        <AutoBackupSheet open={auto} onClose={() => { setAuto(false); setLast(lastBackup()); }} list={state.list} onRestore={importText} />,
+        document.body
+      )}
       {open && createPortal(
         <Sheet open={!!locked} onClose={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }} title="Открыть файл" kind="dialog">
           {unlockForm}
