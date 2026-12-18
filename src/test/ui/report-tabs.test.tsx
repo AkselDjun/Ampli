@@ -46,9 +46,9 @@ describe('calculation, scheme and estimate sections', () => {
     fireEvent.click(nav().getByRole('button', { name: /Щиток/ }));
     fireEvent.click(within(dlg('Щиток')).getByRole('tab', { name: 'Сборка' }));
     const d = dlg('Щиток');
-    const sections = within(d).getByRole('navigation', { name: 'Разделы листа сборки' });
-    expect(within(sections).getAllByRole('button').map(b => b.textContent)).toEqual(expect.arrayContaining(['Монтажная схема', 'Шины N и PE', 'Подключение групп']));
-    expect(within(d).getByText('Состав щитка')).toBeTruthy();
+    const sections = [...d.querySelectorAll('details.bv-sec > summary > span:first-child')].map(x => x.textContent);
+    expect(sections).toEqual(expect.arrayContaining(['Ряды щитка', 'Шины N и PE', 'Подключение групп']));
+    expect(within(d).getByText('Кабелей групп')).toBeTruthy();
   });
 
   it('shows the A3 sheet only on request in the scheme tab of acceptance', () => {
