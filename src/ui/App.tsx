@@ -46,6 +46,7 @@ import { useAppLocation } from '../app/useAppLocation';
 import { useProjectPersistence } from '../app/useProjectPersistence';
 import { useTour } from '../app/useTour';
 import { usePrint } from '../app/usePrint';
+import { StatsSlot } from './StatsSlot';
 import { BP, mediaMatches, useMedia } from './media';
 
 export function App() {
@@ -431,6 +432,7 @@ export function App() {
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />
+        <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !incoming && !loc.locked} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>

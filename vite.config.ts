@@ -13,6 +13,18 @@ import pkg from './package.json' with { type: 'json' };
 const preset = reactCompilerPreset();
 const compiler = { ...preset, rolldown: { ...preset.rolldown, applyToEnvironmentHook: undefined } };
 
+const STATS_ID = process.env.VITE_STATS_ID ?? '';
+if (STATS_ID && !/^G-[A-Z0-9]+$/.test(STATS_ID)) throw new Error('VITE_STATS_ID must look like G-XXXXXXXXXX');
+
+const SITE_URL = (process.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
+if (SITE_URL && !/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(SITE_URL)) throw new Error('VITE_SITE_URL must look like https://example.com');
+process.env.VITE_SITE_URL = SITE_URL;
+
+const canonical = (): Plugin => ({
+  name: 'ampli-canonical',
+  transformIndexHtml: { order: 'pre', handler: html => (SITE_URL ? html : html.replace(/<link rel="canonical"[^>]*>\n?/, '')) }
+});
+
 const sha = (s: string): string => "'sha256-" + createHash('sha256').update(s).digest('base64') + "'";
 
 const csp = (): Plugin => ({
@@ -20,16 +32,17 @@ const csp = (): Plugin => ({
   apply: 'build',
   transformIndexHtml: {
     order: 'post',
-    handler(html) {
+    handler(html, ctx) {
+      const google = ctx.path.endsWith('/stats.html');
       const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => sha(m[1]));
       const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => sha(m[1]));
       const policy = [
         "default-src 'self'",
-        ["script-src 'self'", ...scripts].join(' '),
+        ["script-src 'self'", ...scripts, ...(google ? ['https://www.googletagmanager.com'] : [])].join(' '),
         ["style-src 'self'", ...styles].join(' '),
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob:" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com' : ''),
         "font-src 'self'",
-        "connect-src 'self'",
+        "connect-src 'self'" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com' : ''),
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
@@ -87,7 +100,7 @@ const preloadFont = (match: RegExp): Plugin => ({
     order: 'post',
     handler(html, ctx) {
       const font = Object.keys(ctx.bundle ?? {}).find(f => match.test(f));
-      if (!font) return html;
+      if (!font || ctx.path.endsWith('/stats.html')) return html;
       return html.replace('</title>', '</title>\n<link rel="preload" href="' + up(ctx.path) + font + '" as="font" type="font/woff2" crossorigin>');
     }
   }
@@ -101,6 +114,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         main: 'index.html',
+        ...(STATS_ID ? { stats: 'stats.html' } : {}),
         ...Object.fromEntries(['index', 'cable', 'drop', 'loop', 'power', 'leak', 'wire'].map(n => ['calc-' + n, 'calc/' + n + '.html']))
       },
       output: {
@@ -109,6 +123,7 @@ export default defineConfig({
     }
   },
   plugins: [
+    canonical(),
     csp(),
     ocrAssets(),
     react(),

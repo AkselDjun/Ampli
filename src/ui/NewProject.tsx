@@ -15,6 +15,7 @@ import { Seg, Sheet } from './common';
 import { Button, Field } from './kit';
 import { IconList, IconPlan } from './Icons';
 import { toastOk } from './toast';
+import { track } from './stats';
 import '../styles/newproject.css';
 
 export type NewWay = 'plan' | 'hand';
@@ -68,6 +69,7 @@ export function NewProjectSheet({
   const koOwn = way === 'hand' && !!mine;
   const setKoStep = (d: number) => setKo(fs(Math.min(CLIMITS.ko[1], Math.max(CLIMITS.ko[0], round2(pn(koVal, koDef) + d)))));
   const create = () => {
+    track('new_project', { way, object: house ? 'house' : 'flat' });
     const meta = { address: address.trim(), client: client.trim(), ...newProjectDefaults(lib.brand, localDay(Date.now())) };
     if (way === 'hand' && mine) {
       dispatch({ t: 'addProject', content: { sample: false, cfg: mine.cfg, lines: mine.lines.map(typical), floor: mine.floor, weak: mine.weak }, name: fallback, ...meta });

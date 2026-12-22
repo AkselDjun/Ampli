@@ -59,10 +59,7 @@ jobs:
   deploy:
     needs: release
     if: needs.release.outputs.sha != ''
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
     with:
       ref: ${{ needs.release.outputs.sha }}
