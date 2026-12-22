@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+test.use({ serviceWorkers: 'allow' });
+
 const open = async (page: Page, path: string): Promise<void> => {
   await page.goto('about:blank');
   await page.goto(path);
