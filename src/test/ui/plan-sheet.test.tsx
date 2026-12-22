@@ -17,6 +17,8 @@ const openNew = (): HTMLElement => {
   return dlg('Новый проект');
 };
 
+const roomNames = (d: HTMLElement): string[] => Array.from(d.querySelectorAll<HTMLSelectElement | HTMLInputElement>('.plan-room :is(select, input)')).map(x => x.value);
+
 describe('PlanSheet', () => {
   it('starts a new project from the floor plan right away: address and client stay, groups come from the draft', () => {
     render(<App />);
@@ -30,9 +32,13 @@ describe('PlanSheet', () => {
     change(byLabel(d, 'Коротко о квартире и пожеланиях заказчика'), 'Трёшка, раздельный санузел, индукция, бойлер, тёплый пол в ванной');
     act(() => {});
     expect(d.textContent).toContain('Найдено в описании');
-    expect((d.querySelector('input[aria-label="Жилые комнаты, количество"]') as HTMLInputElement).value).toBe('3');
-    click(d, 'Меньше: Жилые комнаты');
-    expect((d.querySelector('input[aria-label="Жилые комнаты, количество"]') as HTMLInputElement).value).toBe('2');
+    expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Коридор']);
+    click(d, 'Убрать помещение 3: Спальня 2');
+    click(d, '+ Гардеробная');
+    change(byLabel(d, 'Помещение 6'), 'Балкон');
+    click(d, '+ Своё');
+    change(byLabel(d, 'Помещение 8, название'), 'Серверная');
+    expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Балкон', 'Гардеробная', 'Серверная']);
     click(d, 'Собрать черновик');
     expect(d.textContent).toContain('Учтено из описания');
     expect(d.querySelectorAll('.plan-row').length).toBeGreaterThan(5);
@@ -42,10 +48,30 @@ describe('PlanSheet', () => {
     expect(p?.name).toBe('Минск, Притыцкого 101-45');
     expect(p?.address).toBe('Минск, Притыцкого 101-45');
     expect(p?.client).toBe('Иванов И. И.');
-    expect(p?.rooms?.map((r: Room) => r.name)).toEqual(expect.arrayContaining(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Туалет']));
+    expect(p?.rooms?.map((r: Room) => r.name)).toEqual(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Балкон', 'Гардеробная', 'Серверная']);
     expect(p?.lines.some((l: Line) => l.wet && l.zone === 'Ванная')).toBe(true);
     expect(p?.lines.some((l: Line) => l.apps.some(a => a.name === 'Индукционная варочная панель'))).toBe(true);
     expect(toastText()).toContain('Группы собраны: ');
+  });
+
+  it('keeps edited rooms when the description changes and takes the new list on request', () => {
+    render(<App />);
+    click(openNew(), 'Далее');
+    const d = dlg('Черновик по фото или описанию');
+    change(byLabel(d, 'Помещение 1'), '+');
+    change(byLabel(d, 'Помещение 1, название'), 'Мастерская художника');
+    expect(d.textContent).not.toContain('теперь другой список');
+    change(byLabel(d, 'Коротко о квартире и пожеланиях заказчика'), 'двушка');
+    act(() => {});
+    expect(roomNames(d)).toEqual(['Мастерская художника', 'Кухня', 'Ванная', 'Коридор']);
+    expect(d.textContent).toContain('теперь другой список: 5 помещений');
+    click(d, 'Взять новый список');
+    expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Коридор']);
+    for (let i = 0; i < 5; i++) click(d, /^Убрать помещение 1:/);
+    expect((btn(d, 'Собрать черновик') as HTMLButtonElement).disabled).toBe(true);
+    click(d, /\|Ещё \d+$/);
+    click(d, '+ Гараж');
+    expect(roomNames(d)).toEqual(['Гараж']);
   });
 
   it('keeps the gas stove from the new project form in the draft', () => {

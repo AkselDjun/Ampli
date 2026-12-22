@@ -1,8 +1,12 @@
-export const OCR_MIN_SIDE = 1600;
+import type { PlanPass, PlanWord } from '../core/planlabels';
+import { mainTurn } from '../core/planlabels';
+
+export const OCR_MIN_SIDE = 2400;
 export const OCR_MAX_SIDE = 2400;
+const SHADE_CELL = 24;
 
 export interface OcrJob {
-  done: Promise<string[]>;
+  done: Promise<PlanPass[]>;
   stop: () => void;
 }
 
@@ -13,31 +17,84 @@ export function ocrSide(w: number, h: number): { w: number; h: number } {
   return { w: Math.round(w * k), h: Math.round(h * k) };
 }
 
-async function prepare(file: Blob): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(file);
-    const s = ocrSide(bmp.width, bmp.height);
-    if (s.w === bmp.width && s.h === bmp.height) {
-      bmp.close();
-      return file;
+export function evenLight(px: Uint8ClampedArray, w: number, h: number): void {
+  const cw = Math.ceil(w / SHADE_CELL);
+  const ch = Math.ceil(h / SHADE_CELL);
+  const paper = new Float32Array(cw * ch);
+  for (let i = 0, p = 0; p < w * h; i += 4, p++) {
+    const v = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
+    px[i] = v;
+    const c = Math.floor(Math.floor(p / w) / SHADE_CELL) * cw + Math.floor((p % w) / SHADE_CELL);
+    if (v > paper[c]) paper[c] = v;
+  }
+  const smooth = paper.map((_, c) => {
+    const x = c % cw;
+    const y = Math.floor(c / cw);
+    let s = 0;
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (x + dx < 0 || x + dx >= cw || y + dy < 0 || y + dy >= ch) continue;
+        s += paper[(y + dy) * cw + x + dx];
+        n++;
+      }
     }
-    const cv = document.createElement('canvas');
-    cv.width = s.w;
-    cv.height = s.h;
-    const ctx = cv.getContext('2d');
-    if (!ctx) return file;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, s.w, s.h);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bmp, 0, 0, s.w, s.h);
-    bmp.close();
-    return await new Promise(resolve => cv.toBlob(b => resolve(b ?? file), 'image/png'));
-  } catch {
-    return file;
+    return s / n;
+  });
+  for (let y = 0, i = 0; y < h; y++) {
+    const gy = Math.min(ch - 1, Math.max(0, (y + 0.5) / SHADE_CELL - 0.5));
+    const y0 = Math.floor(gy);
+    const y1 = Math.min(ch - 1, y0 + 1);
+    for (let x = 0; x < w; x++, i += 4) {
+      const gx = Math.min(cw - 1, Math.max(0, (x + 0.5) / SHADE_CELL - 0.5));
+      const x0 = Math.floor(gx);
+      const x1 = Math.min(cw - 1, x0 + 1);
+      const fx = gx - x0;
+      const top = smooth[y0 * cw + x0] * (1 - fx) + smooth[y0 * cw + x1] * fx;
+      const low = smooth[y1 * cw + x0] * (1 - fx) + smooth[y1 * cw + x1] * fx;
+      const base = Math.max(48, top + (low - top) * (gy - y0));
+      const v = Math.min(255, (px[i] / base) * 255);
+      px[i] = px[i + 1] = px[i + 2] = v;
+      px[i + 3] = 255;
+    }
   }
 }
 
-export function readPlanPhoto(file: Blob, onProgress: (share: number) => void): OcrJob {
+const canvas = (w: number, h: number): CanvasRenderingContext2D => {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('no canvas');
+  return ctx;
+};
+
+async function prepare(file: Blob): Promise<HTMLCanvasElement> {
+  const bmp = await createImageBitmap(file);
+  const s = ocrSide(bmp.width, bmp.height);
+  const ctx = canvas(s.w, s.h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, s.w, s.h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, s.w, s.h);
+  bmp.close();
+  const data = ctx.getImageData(0, 0, s.w, s.h);
+  evenLight(data.data, s.w, s.h);
+  ctx.putImageData(data, 0, 0);
+  return ctx.canvas;
+}
+
+function turned(src: HTMLCanvasElement, turn: PlanPass['turn']): HTMLCanvasElement {
+  if (!turn) return src;
+  const flat = turn === 180;
+  const ctx = canvas(flat ? src.width : src.height, flat ? src.height : src.width);
+  ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+  ctx.rotate((turn * Math.PI) / 180);
+  ctx.drawImage(src, -src.width / 2, -src.height / 2);
+  return ctx.canvas;
+}
+
+export function readPlanPhoto(file: Blob, onProgress: (share: number) => void, enough: (passes: PlanPass[]) => boolean): OcrJob {
   let stopped = false;
   let end: (() => Promise<unknown>) | null = null;
   let pass = 0;
@@ -51,7 +108,7 @@ export function readPlanPhoto(file: Blob, onProgress: (share: number) => void): 
       langPath: at(''),
       workerBlobURL: false,
       logger: m => {
-        if (m.status === 'recognizing text') onProgress(0.3 + 0.35 * (pass + m.progress));
+        if (m.status === 'recognizing text') onProgress(0.3 + 0.7 * (1 - Math.pow(0.6, pass + m.progress)));
         else if (m.status.startsWith('loading')) onProgress(0.3 * m.progress);
       }
     });
@@ -61,13 +118,26 @@ export function readPlanPhoto(file: Blob, onProgress: (share: number) => void): 
       throw new Error('stopped');
     }
     try {
-      const out: string[] = [];
-      for (const mode of [PSM.SPARSE_TEXT, PSM.SINGLE_BLOCK]) {
+      const out: PlanPass[] = [];
+      const read = async (mode: typeof PSM[keyof typeof PSM], turn: PlanPass['turn']) => {
+        if (stopped) return;
+        const cv = turned(img, turn);
         await worker.setParameters({ tessedit_pageseg_mode: mode });
-        out.push((await worker.recognize(img)).data.text);
+        const { data } = await worker.recognize(cv, {}, { blocks: true, text: false });
+        const lines = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.map(l => l.words.map(
+          (w): PlanWord => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 })
+        ))));
+        out.push({ turn, w: cv.width, h: cv.height, lines });
         pass++;
-        if (stopped) break;
-      }
+      };
+      await read(PSM.SPARSE_TEXT, 0);
+      await read(PSM.SPARSE_TEXT, 90);
+      if (!enough(out)) await read(PSM.SPARSE_TEXT, 270);
+      if (!enough(out)) await read(PSM.SPARSE_TEXT, 180);
+      const base = mainTurn(out);
+      await read(PSM.SINGLE_BLOCK, base);
+      const side = ((base + 90) % 360) as PlanPass['turn'];
+      if (!out.some(p => p.turn === side)) await read(PSM.SPARSE_TEXT, side);
       return out;
     } finally {
       end = null;

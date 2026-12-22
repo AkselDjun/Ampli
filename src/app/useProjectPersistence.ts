@@ -66,6 +66,18 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     return write;
   });
 
+  const adoptStored = useStable(async (): Promise<boolean> => {
+    const untouched = () => latest.current.list.length === 1 && !!latest.current.list[0].sample;
+    if (!untouched()) return false;
+    const seen = localStorage.getItem(REVISION_KEY);
+    const { projects, complete } = await readStoredProjects();
+    if (!projects.length || !complete || !untouched()) return false;
+    revision.current = seen;
+    disk.current.prev = projects;
+    if (mounted.current) dispatch({ t: 'hydrate', projects, order: projects.map(x => x.id), replace: true });
+    return true;
+  });
+
   useEffect(() => {
     mounted.current = true;
     try { revision.current = localStorage.getItem(REVISION_KEY); } catch (e) { void e; }
@@ -231,7 +243,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
       .catch((error: unknown) => {
         if (error instanceof ProjectConflictError) {
           clearTimeout(slow);
-          onConflict();
+          void adoptStored().catch(() => false).then(ok => { if (!ok) onConflict(); });
           return;
         }
         d.prev = [];

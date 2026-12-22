@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assumptions } from '../../core/assumptions';
 import { calcAll, cfgN } from '../../core/calc';
-import { planCounts, planDraft } from '../../core/plan';
+import { planDraft, planRooms, readPlanText } from '../../core/plan';
 import { newProject, normProject } from '../../core/project';
 import { makeRoom, ROOM_PRESETS } from '../../core/rooms';
 import { contentFor, sample } from '../../core/templates';
@@ -19,7 +19,7 @@ const empty = (): Content => ({ sample: false, cfg: contentFor('k1', true).cfg, 
 describe('типовая длина', () => {
   it('отмечена у групп из шаблона, планировки, комнат и новой группы', () => {
     expect(contentFor('k2', true).lines.every(l => l.lenTyp)).toBe(true);
-    expect(planDraft({ name: '', house: false, elec: true, supply: 1, alloc: 15, counts: planCounts(false, { counts: {}, touched: {} }), text: '' }).content.lines.every(l => l.lenTyp)).toBe(true);
+    expect(planDraft({ name: '', house: false, elec: true, supply: 1, alloc: 15, rooms: planRooms(false, readPlanText('')), text: '' }).content.lines.every(l => l.lenTyp)).toBe(true);
     const s = reducer(reducer(start(empty()), { t: 'roomAdd', room: makeRoom(ROOM_PRESETS[0]) }), { t: 'assemble' });
     expect(cur(s).lines.length).toBeGreaterThan(0);
     expect(cur(s).lines.every(l => l.lenTyp)).toBe(true);
