@@ -22,6 +22,7 @@ import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
+import { ClientNotes } from './ClientNotes';
 import { ChangesCard } from './ChangesCard';
 import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
@@ -89,6 +90,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
           <TierSettings p={p} dispatch={dispatch} book={book} />
           <ShareBlock p={p} kind="estimate" />
         </section>
+        <ClientNotes a={a} skip={skip} />
       </>
     )}>
       {est.rows.length > 0 && priced === 0 && (
