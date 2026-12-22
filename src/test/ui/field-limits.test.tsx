@@ -15,7 +15,7 @@ import { init, reducer } from '../../store/reducer';
 import { normLib } from '../../store/lib';
 import { LibContext } from '../../store/LibContext';
 import type { Project } from '../../core/types';
-import { change, click, dlg, openNetwork, openProjects, wide } from './util';
+import { change, click, dlg, openNetwork, openProjects, wide, netCard } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -48,7 +48,7 @@ describe('field limits across the app', () => {
     wide(true);
     render(<App />);
     openNetwork();
-    fireEvent.click(dlg('Параметры сети').querySelector('.net-old') as HTMLElement);
+    fireEvent.click(netCard().querySelector('#nc-tp-lines .nc-go') as HTMLElement);
     dlg('Старая проводка');
     const age = screen.getByLabelText('Возраст проводки, лет') as HTMLInputElement;
     change(age, '350');

@@ -1,27 +1,19 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Calc, Project } from '../core/types';
-import { MAX_PROJECTS, cfgErr } from '../core/limits';
-import { cfgN } from '../core/calc';
-import { BOX_NAME, IN_CABLE } from '../core/norms';
-import { fmt, fs, plural } from '../core/format';
+import type { Project } from '../core/types';
+import { MAX_PROJECTS } from '../core/limits';
+import { plural } from '../core/format';
 import { exportBackup } from './download';
-import { IconChev, IconPlug, IconWire } from './Icons';
-import { GRID_STEPS, gridStarted, gridSteps } from '../core/grid';
 import { normProject } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
-import { DoneFoot, Err, errAttrs, Sheet } from './common';
+import { Err, errAttrs, Sheet } from './common';
 import { toastBad, toastOk } from './toast';
 import { saveProjectFile } from './projectFile';
 import { PWA_ENABLED } from '../core/flags';
-import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
 import { libData, libEmpty, readLibFile } from '../store/libfile';
 import { Button, Field } from './kit';
-import { ChoiceField, StepField } from './fields';
-
-type CfgNum = Extract<Action, { t: 'cfgStep' }>['field'];
 import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
@@ -30,100 +22,6 @@ import type { StageAct } from '../core/stage';
 import { ProjectsHub } from './ProjectsHub';
 import { AutoBackupSheet } from './parts';
 import type { HubActions } from './ProjectsHub';
-
-export function NetSheet({
-  open, onClose, p, dispatch, onOld, oldLabel, onGrid, a
-}: {
-  open: boolean;
-  onClose: () => void;
-  p: Project;
-  dispatch: (a: Action) => void;
-  onOld: () => void;
-  onGrid?: () => void;
-  a?: Calc;
-  oldLabel: string;
-}) {
-  const c = cfgN(p.cfg);
-  const set = (field: keyof Project['cfg']) => (value: string | number) => dispatch({ t: 'cfg', field, value });
-  const num = (field: CfgNum, value: string | number) => ({
-    value,
-    err: cfgErr(field, value),
-    onChange: set(field),
-    onStep: (d: number) => dispatch({ t: 'cfgStep', field, d })
-  });
-  const where = c.house ? 'дом' : 'квартиру';
-  const whose = c.house ? 'дома' : 'квартиры';
-  const cables = (Object.keys(IN_CABLE) as (keyof typeof IN_CABLE)[]).map((k): [string, string] => [k, IN_CABLE[k]]);
-  return (
-    <Sheet open={open} onClose={onClose} title="Параметры сети" tourId="network" kind="panel" sub={p.name || 'Без названия'} footer={<DoneFoot onDone={onClose} status="Расчёт обновляется сразу" />}>
-      <h3 className="sec-t">Ввод</h3>
-      <ChoiceField<string> name="obj" tour="object" label="Объект" tipLabel="О режиме частного дома" tip="Частный дом: ввод СИП от опоры, разделение PEN на вводе, повторное заземление, УЗИП тип 1+2 и уличные группы." value={c.house ? 'house' : 'flat'} items={[['flat', 'Квартира'], ['house', 'Частный дом']]} onChange={v => set('obj')(v === 'house' ? 'house' : '')} />
-      {c.house && (
-        <div className="set-grid">
-          <StepField {...num('sip', p.cfg.sip ?? '')} d={5} min={0} max={500} step={1} label="Ввод СИП от опоры, м" aria="Длина ввода СИП от опоры, м" tipLabel="О вводе СИП" tip="Длина ответвления от опоры ВЛ до дома. По ней и току ввода подбирается сечение СИП-4 с потерей не больше 2 %." />
-          <StepField {...num('rz', p.cfg.rz ?? '')} d={1} min={0} max={500} step={0.5} label="Повторное заземление, Ом" aria="Сопротивление повторного заземления, Ом" tipLabel="О повторном заземлении" tip="Замер сопротивления контура на вводе. Норма не больше 30 Ом. Пусто, пока замера нет." />
-        </div>
-      )}
-      <ChoiceField<number> name="sup" label="Питание" value={c.supply} items={[[1, '1 фаза · 230 В'], [3, '3 фазы · 400 В']]} onChange={set('supply')} />
-      <StepField {...num('alloc', p.cfg.alloc)} tour="alloc" d={1} min={1} step={0.5} label="Выделенная мощность, кВт" aria="Выделенная мощность, кВт" tipLabel="О выделенной мощности" tip={'Из технических условий на ' + where + '. С ней сравнивается расчётная мощность в табло вверху.'} />
-      <PowerFitBlock p={p} dispatch={dispatch} />
-      <h3 className="sec-t net-sec">Кабель и защита</h3>
-      <ChoiceField<string> name="met" label="Прокладка кабеля" tipLabel="О прокладке" tip="Скрытая: кабель в трубе в стене или кладке (способы 2 и 5A, табл. 52Н ГОСТ 30331.15). Открытая: в коробе или по поверхности (способы 4A и 11)." value={c.method} items={[['wall', 'Скрытая'], ['open', 'Открытая']]} onChange={set('method')} />
-      <ChoiceField<string> name="prot" label="Защита групп по умолчанию" value={c.rcdMode ? 'rcd' : 'rcbo'} items={[['rcbo', 'Дифавтомат на группу'], ['rcd', 'УЗО на помещение + автоматы']]} onChange={set('prot')} tipLabel="О защите групп" tip="Дифавтомат на группу: при утечке отключится только одна группа, но щиток получится шире. УЗО на помещение: одно УЗО на помещение, за ним автоматы, у каждого УЗО своя шина N. Помещение указывается в карточке группы. Во вкладке «Линия и аппарат» любой группе можно поставить другую защиту, так УЗО и дифавтоматы стоят в одном щитке." />
-      <fieldset className="net-opts">
-        <legend className="lbl">Защита всего щитка</legend>
-        <label>
-          <input type="checkbox" checked={c.vr} onChange={e => dispatch({ t: 'cfg', field: 'vr', value: e.target.checked ? 'on' : '' })} />
-          <span><b>Реле контроля напряжения</b><small>{c.house ? 'Отключит дом при скачке напряжения или обрыве нуля на линии' : 'Отключит квартиру при скачке напряжения или обрыве нуля в подъезде'}</small></span>
-        </label>
-        <label>
-          <input type="checkbox" checked={c.spd} onChange={e => dispatch({ t: 'cfg', field: 'spd', value: e.target.checked ? 'on' : '' })} />
-          <span><b>{c.house ? 'УЗИП тип 1+2' : 'УЗИП тип 2'}</b><small>{c.house ? 'Воздушный ввод: защита от грозовых импульсов с линии и перенапряжений в сети' : 'Защита техники от импульсных перенапряжений при грозе и переключениях в сети'}</small></span>
-        </label>
-      </fieldset>
-      <fieldset className="net-opts">
-        <legend className="lbl">Реконструкция: что уже стоит</legend>
-        <label>
-          <input type="checkbox" checked={c.haveBox} onChange={e => dispatch({ t: 'cfg', field: 'haveBox', value: e.target.checked ? 'on' : '' })} />
-          <span><b>Корпус щитка</b><small>Корпус остаётся, в спецификацию и смету не входит. Размер всё равно проверяется по числу модулей</small></span>
-        </label>
-        <label>
-          <input type="checkbox" checked={c.haveIn} onChange={e => dispatch({ t: 'cfg', field: 'haveIn', value: e.target.checked ? 'on' : '' })} />
-          <span><b>Вводной автомат</b><small>Остаётся прежний, в спецификацию и смету не входит. Номинал по расчёту на схеме и в отчёте</small></span>
-        </label>
-      </fieldset>
-      <ChoiceField<string> name="afdd" label="УЗДП, защита от дугового пробоя" tipLabel="Об УЗДП" tip="Отключает линию при искрении в плохом контакте или повреждённом кабеле, которое автомат и УЗО не видят. Нормы РБ для квартир его не требуют: ставится по желанию, чаще на розетки спален и детских. Только для однофазных групп." value={c.afdd} items={[['off', 'Нет'], ['sock', 'На розетки'], ['all', 'На все группы']]} onChange={set('afdd')} />
-      <details className="bd-help net-more">
-        <summary>Для точного расчёта<small>{[IN_CABLE[c.inCable]].concat(c.grpCable !== 'vvg' ? ['группы ' + IN_CABLE[c.grpCable]] : []).concat([c.boxAuto ? 'коробки по прокладке' : 'коробки ' + BOX_NAME[c.box], 'петля сети ' + fmt(c.zs, 2) + ' Ом', 'одновременность ' + fs(c.ko), 'поправка на группировку ' + fs(c.k), c.safe ? 'сечение с запасом' : 'сечение по норме']).concat(c.margin > 1 ? ['запас по автомату ' + fs(c.margin)] : []).concat(c.feeder > 0 ? ['потеря до щитка ' + fs(c.feeder) + ' %'] : []).join(' · ')}</small></summary>
-        <div className="net-more-b">
-          <ChoiceField<string> name="inc" label="Кабель ввода" tipLabel="О кабеле ввода" tip={c.house ? 'Марка кабеля от ВРУ или ящика учёта до щитка дома. Сечение подбирается расчётом.' : 'Марка кабеля от этажного щита до щитка квартиры. Сечение подбирается расчётом.'} value={c.inCable} items={cables} onChange={set('inCable')} />
-          <ChoiceField<string> name="gc" label="Кабель групп" tipLabel="О кабеле групп" tip="Марка кабеля от щитка до приборов. Попадает в схему, спецификацию, смету и закупку." value={c.grpCable} items={cables} onChange={set('grpCable')} />
-          <ChoiceField<string> name="box" label="Распределительные коробки" tipLabel="О коробках" tip="Для скрытой проводки в бетон и кирпич берут коробки под штукатурку, в гипсокартон с прижимными лапками, для открытой проводки и мокрых зон накладные IP54." value={c.boxAuto ? 'auto' : c.box} items={[['auto', 'Подобрать'], ['brick', 'Бетон, кирпич'], ['gkl', 'Гипсокартон'], ['surface', 'Накладные IP54']]} onChange={set('box')} note={c.boxAuto && 'Подобрано по прокладке: коробка ' + BOX_NAME[c.box] + '.'} />
-          <ChoiceField<string> name="mins" label="Наименьшее сечение жилы" tipLabel="О наименьшем сечении" tip="Меньше этого сечения расчёт не возьмёт. По норме: от 1,5 мм² (ГОСТ 30331.15-2001, табл. 52J). С запасом: розетки и мощные приборы от 2,5 мм²." value={c.safe ? 'safe' : 'norm'} items={[['safe', 'С запасом'], ['norm', 'По норме']]} onChange={set('minS')} />
-          <div className="set-grid">
-            <StepField {...num('zs', p.cfg.zs)} d={0.05} min={0.05} max={2} step={0.05} label="Петля фаза-нуль сети, Ом" aria="Сопротивление петли фаза-нуль питающей сети, Ом" tipLabel="О петле фаза-нуль" tip={'Сопротивление петли до щитка ' + whose + '. Значение по умолчанию ориентировочное: замерьте на вводе или уточните у энергоснабжающей организации. Нужно, чтобы проверить отключение короткого замыкания.'} />
-            <StepField {...num('feeder', p.cfg.feeder)} d={0.1} min={0} max={3} step={0.1} label="Потеря до щитка, %" aria={'Потеря напряжения от ВРУ до щитка ' + whose + ', %'} tipLabel="О потере напряжения до щитка" tip={'Сколько напряжения теряется от ВРУ до щитка ' + whose + '. Вычитается из допуска групп: 3 % для освещения, 5 % для остального (СН 4.04.01-2019, п. 9.14). Не знаете, оставьте 0.'} />
-            <StepField {...num('ko', p.cfg.ko)} d={0.05} min={0.3} max={1} step={0.05} label="Одновременность, Ко" aria="Коэффициент одновременности" tipLabel="О коэффициенте одновременности" tip="Какая часть установленной мощности работает одновременно. Влияет на ввод (ток, автомат, кабель) и оценку утечки на УЗО. Автоматы групп не меняет." />
-            <StepField {...num('margin', p.cfg.margin ?? 1)} d={0.05} min={1} max={1.5} step={0.05} label="Запас по автомату" aria="Запас по номиналу группового автомата" tipLabel="О запасе по автомату" tip="Во сколько раз номинал автомата больше тока группы. 1 без запаса. В плотном щитке автоматы греют друг друга и отключаются раньше номинала, обычно берут 1,1–1,25." />
-            <StepField {...num('k', p.cfg.k)} d={0.05} min={0.5} max={1} step={0.05} label="Поправка на группировку" aria="Поправка на группировку кабелей" tipLabel="О поправке на группировку" tip="Одиночный кабель: 1. Если в одной штробе или лотке идут несколько кабелей, они хуже остывают, и допустимый ток кабеля снижается на этот коэффициент." />
-          </div>
-        </div>
-      </details>
-      {c.house && onGrid && (
-        <button className="netfold net-old" type="button" onClick={onGrid}>
-          <IconPlug />
-          <span className="nf-main">Подключение к сети<small>{a && (gridStarted(p.grid) || (p.stage ?? 0) > 0) ? 'Пройдено шагов: ' + gridSteps(p, a).filter(x => x.done).length + ' из ' + GRID_STEPS.length : 'обращение в РЭС, ТУ, допуск: шаги и документы'}</small></span>
-          <IconChev className="chev" />
-        </button>
-      )}
-      <button className="netfold net-old" type="button" onClick={onOld}>
-        <IconWire />
-        <span className="nf-main">Старая проводка<small>{oldLabel || 'алюминий, нет PE, старый щиток: что оставить и что заменить'}</small></span>
-        <IconChev className="chev" />
-      </button>
-    </Sheet>
-  );
-}
 
 export function ProjectsSheet({
   open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate

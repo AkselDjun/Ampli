@@ -10,7 +10,7 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Cfg, Line, Project } from '../../core/types';
-import { dlg, wide, openNetwork } from './util';
+import { wide, openNetwork, netCard } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -26,7 +26,7 @@ describe('panel protection switches', () => {
     wide(true);
     render(<App />);
     openNetwork();
-    const d = dlg('Параметры сети');
+    const d = netCard();
     fireEvent.click(within(d).getByLabelText(/Реле контроля напряжения/));
     fireEvent.click(within(d).getByLabelText(/УЗИП тип 2/));
     expect(stored().list[0].cfg.vr).toBe('on');

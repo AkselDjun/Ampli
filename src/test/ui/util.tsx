@@ -101,6 +101,14 @@ export const openProjects = () => drawerGo('Все проекты');
 
 export const openNetwork = () => drawerGo('Изменить параметры сети');
 
+export const netOpen = (): boolean => !!document.querySelector('#editor[data-tour-view="network"]');
+
+export const netCard = (): HTMLElement => {
+  const d = document.querySelector<HTMLElement>('#editor[data-tour-view="network"]');
+  if (!d) throw new Error('no network card');
+  return d;
+};
+
 export const edTab = (name: string): HTMLElement => {
   const ed = document.querySelector('#editor') as HTMLElement;
   const b = Array.from(ed.querySelectorAll<HTMLElement>('[role="tab"]')).find(x => x.firstChild?.textContent === name);

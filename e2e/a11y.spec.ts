@@ -52,8 +52,12 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('network settings and my data', async ({ page }) => {
       await go(page, 'Параметры сети');
-      await expect(page.getByRole('dialog', { name: 'Параметры сети' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Параметры сети' })).toBeVisible();
       expect(await scan(page), 'net').toEqual([]);
+      for (const t of ['Щиток', 'Проводка групп']) {
+        await page.getByRole('tab', { name: t, exact: true }).click();
+        expect(await scan(page), 'net ' + t).toEqual([]);
+      }
       await page.keyboard.press('Escape');
       await go(page, 'Мои данные');
       const my = page.getByRole('dialog', { name: 'Мои данные' });

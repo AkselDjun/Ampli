@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, isOpen, openCompare, wide, openNetwork, openProjects } from './util';
+import { dlg, isOpen, openCompare, wide, openNetwork, openProjects, netCard, netOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -35,15 +35,15 @@ describe('back arrow between sheets', () => {
     wide(true);
     render(<App />);
     openNetwork();
-    expect(dlg('Параметры сети').querySelector('.sheet-back')).toBeNull();
-    fireEvent.click(dlg('Параметры сети').querySelector('.net-old') as HTMLElement);
+    expect(within(netCard()).queryByRole('button', { name: /^Назад/ })).toBeNull();
+    fireEvent.click(netCard().querySelector('#nc-tp-lines .nc-go') as HTMLElement);
     expect(isOpen('Старая проводка')).toBe(true);
-    expect(isOpen('Параметры сети')).toBe(false);
+    expect(netOpen()).toBe(false);
     const back = within(dlg('Старая проводка')).getByRole('button', { name: 'Назад: Параметры сети' });
     fireEvent.click(back);
-    expect(isOpen('Параметры сети')).toBe(true);
+    expect(netOpen()).toBe(true);
     expect(isOpen('Старая проводка')).toBe(false);
-    expect(dlg('Параметры сети').querySelector('.sheet-back')).toBeNull();
+    expect(within(netCard()).queryByRole('button', { name: /^Назад/ })).toBeNull();
   });
 
   it('keeps measurements inside the board section without a second window', () => {

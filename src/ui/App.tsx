@@ -17,7 +17,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, FloorSheet, LibSheet, NetCard, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -52,6 +52,7 @@ import { StatsSlot } from './StatsSlot';
 import { CloudSlot } from './CloudSlot';
 import { AccountSlot } from './AccountSlot';
 import { useAccountDialog } from './accountDialog';
+import { jumpTo } from './useScrollHide';
 import { BP, mediaMatches, useMedia } from './media';
 
 const FULL_TEXT: Record<FullKind, string> = {
@@ -159,18 +160,37 @@ export function App() {
     setView(APP_VIEW.EDITOR);
     window.scrollTo(0, 0);
   };
+  const net = sheet === APP_SHEET.NETWORK;
+  const openNet = useStable(() => {
+    if (!mediaMatches(BP.desktop) && !net) {
+      if (!sheet && view === APP_VIEW.GROUPS) scrollPos.current = window.scrollY;
+      setView(APP_VIEW.GROUPS);
+      window.scrollTo(0, 0);
+    }
+    setSheet(APP_SHEET.NETWORK);
+  });
+  const closeNet = useStable(() => {
+    setSheet(null);
+    if (mediaMatches(BP.desktop)) return;
+    window.setTimeout(() => {
+      jumpTo(scrollPos.current);
+      document.querySelector<HTMLElement>('.nrow')?.focus({ preventScroll: true });
+    }, 0);
+  });
+  useBackClose(net, closeNet);
   const goBack = () => {
     setView(APP_VIEW.GROUPS);
-    window.setTimeout(() => window.scrollTo(0, scrollPos.current), 0);
+    window.setTimeout(() => jumpTo(scrollPos.current), 0);
   };
   useBackClose(view !== APP_VIEW.GROUPS, goBack);
   const addGroup = useStable((t: AddKind) => {
+    if (net) setSheet(null);
     dispatch({ t: 'addLine', type: t });
     goEdit();
     const room = (selected?.zone ?? '').trim();
     toast('Добавлена группа: ' + (t === 'general' ? GEN_NAME : TYPES[t].label) + (room ? ' · ' + room : ''));
   });
-  const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
+  const pick = useStable((id: string) => { if (net) setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
   const selectLine = useStable((id: string) => dispatch({ t: 'select', id }));
   const openGroup = useStable((id: string) => { setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
   const deleteLine = useStable((id: string) => {
@@ -199,7 +219,7 @@ export function App() {
   }, [p]);
   const onStageAct = useStable((x: StageAct) => {
     if (x.sheet === 'group') openGroup(x.group ?? '');
-    else if (x.sheet === 'network') setSheet(APP_SHEET.NETWORK);
+    else if (x.sheet === 'network') openNet();
     else openSheet(x.sheet === 'estimate' ? APP_SHEET.ESTIMATE : x.sheet === 'panel' ? APP_SHEET.PANEL : APP_SHEET.WORK, x.tab);
   });
   const fixLine = useStable((id: string, act: FixAct) => {
@@ -222,7 +242,6 @@ export function App() {
   const renumber = useStable(() => { dispatch({ t: 'sortByZone' }); toastOk('Группы перенумерованы по помещениям'); });
   const balance = useStable(() => { dispatch({ t: 'balance' }); toastOk('Фазы выровнены'); });
   const openProj = useStable(() => setSheet(APP_SHEET.PROJECTS));
-  const openNet = useStable(() => setSheet(APP_SHEET.NETWORK));
   const openOld = useStable(() => setSheet(APP_SHEET.OLD_WIRING));
   const openCall = useStable(() => setSheet(APP_SHEET.CALL));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
@@ -267,7 +286,7 @@ export function App() {
   });
   const openTodo = useStable(() => setTodo(true));
   const closeTodo = useCallback(() => setTodo(false), []);
-  const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? setSheet(APP_SHEET.NETWORK) : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
+  const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? openNet() : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
   const tour = useTour({
     atStart: tourAtStart,
     quiet: !!incoming || !!loc.locked || viewOnly,
@@ -340,7 +359,7 @@ export function App() {
 
   return (
     <LibContext.Provider value={{ lib, dispatch: libDispatch }}>
-      <div id="app" data-view={view}>
+      <div id="app" data-view={net && !wide ? APP_VIEW.EDITOR : view}>
         <nav className="skip" aria-label="Быстрый переход">
           <a href="#groups">К списку групп</a>
           <a href="#editor" className="skip-ed">К карточке группы</a>
@@ -350,10 +369,13 @@ export function App() {
           nav={nav}
           selected={selected}
           selectedIndex={idx}
+          net={net}
+          backTo={net ? loc.nav.to : undefined}
           saveStatus={saveStatus}
           calc={da}
           drawer={drawer}
-          onBack={goBack}
+          onBack={net ? loc.nav.back ?? closeNet : goBack}
+          onDone={net ? closeNet : undefined}
           onDrawer={openDrawer}
           tabs={
             <AppTabs
@@ -376,7 +398,8 @@ export function App() {
             key={pk}
             p={dp}
             a={da}
-            sel={state.sel}
+            sel={net ? null : state.sel}
+            net={net}
             onSelect={pick}
             onAdd={addGroup}
             onDelete={deleteLine}
@@ -402,7 +425,11 @@ export function App() {
             onTodo={openTodo}
           />
           <div className="main-col">
-            {beside || view === APP_VIEW.EDITOR ? (
+            {net ? (
+              <Suspense fallback={<EditorSkeleton />}>
+                <NetCard key={'net-' + pk} p={p} a={a} dispatch={dispatch} onClose={closeNet} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} onGrid={() => pushSheet(APP_SHEET.GRID)} back={loc.nav.back} backTo={loc.nav.to} still={tour.tourOpen} />
+              </Suspense>
+            ) : beside || view === APP_VIEW.EDITOR ? (
             <Suspense fallback={<EditorSkeleton />}>
             <Editor
               key={pk}
@@ -420,7 +447,7 @@ export function App() {
             <aside className="col col-res" aria-label="Итоги расчёта">
               {wide && (
                 <Suspense fallback={<SideSkeleton />}>
-                  <PanelPane key={'pp-' + pk} mini a={da} sel={state.sel} hot={hot} onHot={setHot} onMore={openPanel} />
+                  <PanelPane key={'pp-' + pk} mini a={da} sel={net ? null : state.sel} hot={hot} onHot={setHot} onMore={openPanel} />
                   <TodoBox key={'td-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />
                   <Summary key={'s-side-' + pk} a={da} onBalance={balance} />
                 </Suspense>
@@ -430,7 +457,6 @@ export function App() {
         </main>
 
         <SheetNavContext.Provider value={sheetNav}>
-        <Hold open={sheet === APP_SHEET.NETWORK}><NetSheet key={pk} open={sheet === APP_SHEET.NETWORK} onClose={closeSheet} p={p} dispatch={dispatch} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} onGrid={() => pushSheet(APP_SHEET.GRID)} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>

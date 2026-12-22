@@ -73,7 +73,8 @@ test('кнопка «Старая проводка» в параметрах с�
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.goto('/');
   await go(page, 'Параметры сети');
-  const net = page.getByRole('dialog', { name: 'Параметры сети' });
+  const net = page.getByRole('region', { name: 'Параметры сети' });
+  await net.getByRole('tab', { name: 'Проводка групп' }).click();
   const old = net.getByRole('button', { name: /Старая проводка/ });
   await expect(old).toBeVisible();
   expect((await box(old)).height).toBeLessThanOrEqual(96);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, edTab, wide, openNetwork } from './util';
+import { click, edTab, netCard, wide, openNetwork } from './util';
 
 const open = (name: string): HTMLElement => {
   const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes(name));
@@ -70,7 +70,7 @@ describe('group editor order', () => {
     render(<App />);
     openNetwork();
     fireEvent.click(document.querySelector('input[name="sup"][value="3"]') as HTMLElement);
-    fireEvent.click(dlg('Параметры сети').querySelector('.sheet-close') as HTMLElement);
+    click(netCard(), 'Закрыть параметры сети');
     const ed = open('Варочная');
     const core = ed.querySelector('.ed-core') as HTMLElement;
     expect(core.querySelector('.len-f')?.nextElementSibling).toHaveClass('ph-f');

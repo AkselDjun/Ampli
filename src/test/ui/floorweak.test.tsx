@@ -7,7 +7,7 @@ import { newProject, sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { newFloorRoom } from '../../core/floor';
 import { KEY } from '../../store/storage';
-import { byLabel, change, click, dlg, toastText, wide, openNetwork } from './util';
+import { byLabel, change, click, dlg, toastText, wide, openNetwork, netCard } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -160,7 +160,7 @@ describe('arc fault devices in the interface', () => {
     wide(true);
     render(<App />);
     openNetwork();
-    const d = dlg('Параметры сети');
+    const d = netCard();
     fireEvent.click(d.querySelector('input[name="afdd"][value="sock"]') as HTMLInputElement);
     expect(stored().list[0].cfg.afdd).toBe('sock');
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -168,7 +168,7 @@ describe('arc fault devices in the interface', () => {
     expect(arcs.length).toBeGreaterThan(0);
     expect(arcs[0].querySelector('.f-arct')?.textContent).toBe('ДП');
     openNetwork();
-    fireEvent.click(dlg('Параметры сети').querySelector('input[name="afdd"][value="all"]') as HTMLInputElement);
+    fireEvent.click(netCard().querySelector('input[name="afdd"][value="all"]') as HTMLInputElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(stored().list[0].cfg.afdd).toBe('all');
   });

@@ -21,8 +21,9 @@ const measure = async (page: Page, where: string): Promise<Box[]> =>
 const show = async (page: Page, text: string) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  await expect(page.locator('#editor[data-tour-view="network"]')).toBeHidden();
   await go(page, text);
-  await expect(page.locator('[role="dialog"]:visible').last()).toBeVisible();
+  await expect(page.locator('[role="dialog"]:visible, #editor[data-tour-view="network"]').last()).toBeVisible();
 };
 
 test.beforeEach(async ({ page }) => {

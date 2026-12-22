@@ -6,12 +6,12 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { showsStage, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
-import { HomeCard, RowPeek } from './parts';
+import { HomeCard, NetMark, RowPeek } from './parts';
 import { HomeSkeleton } from './Skeleton';
 import { MenuButton } from './MenuButton';
 import { lineChanges } from '../core/sent';
@@ -111,8 +111,9 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false
 }: {
+  net?: boolean;
   onTodo?: () => void;
   onRenumber?: () => void;
   onPanel?: () => void;
@@ -280,6 +281,17 @@ export const GroupList = memo(function GroupList({
           )}
           {!phone && <AddMenu down onAdd={onAdd} onRooms={onRooms} onFloor={onOpenFloor} onWeak={onOpenWeak} />}
         </div>
+        <button type="button" className={'nrow' + (net ? ' sel' : '')} aria-current={net || undefined} onClick={onOpenNet}>
+          <span className="no nc-no" aria-hidden="true"><IconPlug /></span>
+          <span className="row-main"><span className="row-name">Параметры сети</span></span>
+          {a.P > 0 && (
+            <>
+              <span className="row-i mono"><span className="vh">, ток ввода </span>{fmt(a.Itot, 1)}{NB}А</span>
+              <span className="row-in mono"><span className="vh">, вводной </span>{a.inIn ? 'C' + a.inIn : '—'}</span>
+              <Suspense fallback={<span className="st" />}><NetMark a={a} /></Suspense>
+            </>
+          )}
+        </button>
         <div className="rows" onMouseOver={peekOver} onMouseLeave={peekOut} onPointerDown={peekOut} onScroll={peekOut}>
           {count && !shown.length ? (
             <div className="rows-none">
