@@ -1,13 +1,13 @@
 import { useCallback, useEffect } from 'react';
 import { clearLocation, readLocation, subscribeLocation } from '../app/location';
 import type { AppLocation } from '../app/location';
+import type { Project } from '../core/types';
 import { useLib } from '../store/LibContext';
-import { readAccount, useAccount } from './account';
+import { FILLED_KEY, readAccount, useAccount } from './account';
 import { closeAccount, openAccount, useAccountDialog } from './accountDialog';
 import { AccountSheet } from './AccountSheet';
+import { ClearSheet, takeClearedNote } from './ClearSheet';
 import { toastOk } from './toast';
-
-export const FILLED_KEY = 'ampli-account-filled';
 
 const filledBefore = (stamp: string): boolean => {
   try {
@@ -20,7 +20,9 @@ const filledBefore = (stamp: string): boolean => {
   }
 };
 
-export function AccountPart({ onEntered }: { onEntered: () => void }) {
+const toClear = (): void => openAccount('clear');
+
+export function AccountPart({ list, onEntered }: { list: Project[]; onEntered: () => void }) {
   const mode = useAccountDialog();
   const account = useAccount();
   const { dispatch } = useLib();
@@ -39,6 +41,11 @@ export function AccountPart({ onEntered }: { onEntered: () => void }) {
     if (account && !filledBefore(JSON.stringify(account))) dispatch({ t: 'fromAccount', ...account });
   }, [account, dispatch]);
 
+  useEffect(() => {
+    const note = takeClearedNote();
+    if (note) toastOk(note);
+  }, []);
+
   const entered = useCallback((verified: boolean) => {
     onEntered();
     if (!verified) return;
@@ -46,5 +53,6 @@ export function AccountPart({ onEntered }: { onEntered: () => void }) {
     toastOk('Вы вошли: ' + (readAccount()?.email ?? '') + '. Проекты сохраняются в аккаунт');
   }, [onEntered]);
 
-  return mode && <AccountSheet mode={mode} onClose={closeAccount} onEntered={entered} />;
+  if (mode === 'clear') return <ClearSheet list={list} onClose={closeAccount} />;
+  return mode && <AccountSheet mode={mode} onClose={closeAccount} onClear={toClear} onEntered={entered} />;
 }

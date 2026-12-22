@@ -457,7 +457,7 @@ export function App() {
         <Toaster />
         <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !signing && !incoming && !loc.locked} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
         <CloudSlot ready={ready && !viewOnly} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} />
-        <AccountSlot onEntered={onEntered} />
+        <AccountSlot list={state.list} onEntered={onEntered} />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>

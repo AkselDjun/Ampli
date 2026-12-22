@@ -1,0 +1,43 @@
+import type { Project } from '../core/types';
+import { referencedPhotoIds } from '../core/photos';
+import { unsaved } from '../core/cloudsync';
+import { dropAutoCopies } from './autobackup';
+import { BACKUP_AT, BACKUP_SNOOZE } from './backup';
+import { forgetCloud, readCloud } from './cloudstate';
+import { LIB_KEY, emptyLib } from './lib';
+import type { Lib } from './lib';
+import { libData } from './libfile';
+import { gcPhotos, photoKeys } from './photos';
+import { PL_KEY } from './pricelists';
+import { shelved } from './shelf';
+import { BOOT_KEY, CLEARED_KEY, DELETED_KEY, KEY, OLDKEY, closeStore, eraseProjects, readStoredProjects } from './storage';
+
+const PREMIGRATE = 'ampli-premigrate-';
+
+export async function notInCloud(list: Project[]): Promise<string[]> {
+  const { projects } = await readStoredProjects();
+  const base = readCloud()?.base ?? {};
+  return [...new Set([...unsaved(list, base), ...unsaved(projects, base)])];
+}
+
+export async function photosHere(list: Project[]): Promise<number> {
+  const here = new Set(await photoKeys());
+  return [...referencedPhotoIds(list)].filter(id => here.has(id)).length;
+}
+
+export function libIsFrom(lib: Lib, person: { name: string; email: string; phone: string } | null): boolean {
+  const brand = { ...lib.brand };
+  for (const f of ['name', 'email', 'phone'] as const) if (brand[f] === person?.[f]) brand[f] = '';
+  return JSON.stringify(libData({ ...lib, brand })) === JSON.stringify(libData(emptyLib()));
+}
+
+export async function clearDevice(withLib: boolean): Promise<void> {
+  closeStore();
+  await eraseProjects();
+  await gcPhotos(referencedPhotoIds(await shelved()));
+  await dropAutoCopies();
+  forgetCloud();
+  const old = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter(k => k.startsWith(PREMIGRATE));
+  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, ...old, ...(withLib ? [LIB_KEY, PL_KEY] : [])].forEach(k => localStorage.removeItem(k));
+  localStorage.setItem(CLEARED_KEY, String(Date.now()));
+}

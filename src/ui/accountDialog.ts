@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type AccountMode = 'in' | 'up';
+export type AccountMode = 'in' | 'up' | 'clear';
 
 let mode: AccountMode | null = null;
 const subs = new Set<() => void>();

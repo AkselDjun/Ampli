@@ -3,7 +3,7 @@ import type { Dispatch } from 'react';
 import type { Project } from '../core/types';
 import { referencedPhotoIds } from '../core/photos';
 import type { Action, State } from '../store/reducer';
-import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readStoredProjects, saveBoot, saveStore, tabId, writeProjectsChecked } from '../store/storage';
+import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readStoredProjects, saveBoot, saveStore, storeClosed, closeStore, CLEARED_KEY, tabId, writeProjectsChecked } from '../store/storage';
 import type { Boot } from '../store/storage';
 import { gcPhotos, photoKeys } from '../store/photos';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
@@ -71,6 +71,16 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     try { revision.current = localStorage.getItem(REVISION_KEY); } catch (e) { void e; }
     tabOwner.current = tabId();
     return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    const onCleared = (e: StorageEvent) => {
+      if (e.key !== CLEARED_KEY || !e.newValue) return;
+      closeStore();
+      window.location.reload();
+    };
+    window.addEventListener('storage', onCleared);
+    return () => window.removeEventListener('storage', onCleared);
   }, []);
 
   useEffect(() => {
@@ -177,7 +187,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     if (!dirty.current) return;
     dirty.current = false;
     const d = disk.current;
-    if (conflict.current) return;
+    if (conflict.current || storeClosed()) return;
     const { cur: curId, list } = latest.current;
     const n = ++seq.current;
     const slow = setTimeout(() => {

@@ -122,6 +122,75 @@ test('регистрация, данные из аккаунта, выход и 
   expect(net.csp).toEqual([]);
 });
 
+const stored = (page: Page) => page.evaluate(async () => {
+  const read = (name: string) => new Promise<unknown[]>(done => {
+    const r = indexedDB.open(name);
+    r.onsuccess = () => {
+      const db = r.result;
+      const s = db.objectStoreNames[0];
+      if (!s) return done([]);
+      const q = db.transaction(s).objectStore(s).getAll();
+      q.onsuccess = () => { db.close(); done(q.result); };
+    };
+  });
+  const all = await Promise.all((await indexedDB.databases()).filter(d => d.name?.startsWith('ampli')).map(d => read(d.name ?? '')));
+  return JSON.stringify(all) + JSON.stringify(localStorage);
+});
+
+test('выйти и убрать проекты: последняя правка в аккаунте, на устройстве ничего', async ({ page, browser }) => {
+  const db = fakeFirestore();
+  await page.setViewportSize({ width: 1366, height: 860 });
+  const net = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.goto('/#account');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect.poll(() => db.docs.size, { timeout: 15_000 }).toBe(1);
+  expect(await stored(page)).toContain('Дом Ивановых');
+
+  const tab = await page.context().newPage();
+  await tab.setViewportSize({ width: 1366, height: 860 });
+  await tab.goto('/');
+  await expect(tab.getByText('Дом Ивановых').first()).toBeVisible();
+  await page.bringToFront();
+
+  await mine(page).click();
+  await page.getByRole('dialog', { name: 'Мои данные' }).getByRole('button', { name: 'Аккаунт', exact: true }).click();
+  await form(page).getByRole('button', { name: 'Выйти и убрать проекты отсюда' }).click();
+  const ask = box(page, 'Выйти и убрать проекты?');
+  await expect(ask).toContainText('1 проект останется в аккаунте ' + ACCOUNT.mail);
+  await page.waitForTimeout(250);
+  expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
+
+  await page.context().setOffline(true);
+  await page.context().route('https://firestore.googleapis.com/**', r => r.abort());
+  await ask.getByRole('button', { name: 'Выйти и убрать' }).click();
+  await expect(ask.getByRole('alert')).toContainText('Проекты остались на устройстве');
+  expect(await stored(page)).toContain('Дом Ивановых');
+  await page.context().unroute('https://firestore.googleapis.com/**');
+  await page.context().setOffline(false);
+  await firebase(page, { ...ACCOUNT }, db);
+
+  await ask.getByRole('button', { name: 'Выйти и убрать' }).click();
+  await expect(page.getByText(/Проекты убраны с этого устройства/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('banner')).not.toContainText('Дом Ивановых');
+  await expect(tab.getByRole('button', { name: 'Создать свой проект' }).first()).toBeVisible();
+  await expect(tab.getByText('Дом Ивановых')).toHaveCount(0);
+  const left = await stored(page);
+  expect(left).not.toContain('Дом Ивановых');
+  expect(left).not.toContain(ACCOUNT.mail);
+  expect([...db.docs.values()]).toHaveLength(1);
+
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const other = await context.newPage();
+  await firebase(other, { ...ACCOUNT }, db);
+  await open(other);
+  await enter(other, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(other.getByText('Дом Ивановых').first()).toBeVisible();
+  expect(net.csp).toEqual([]);
+  await context.close();
+});
+
 test('первый запуск и шапка открывают окно входа', async ({ page }) => {
   await firebase(page, { ...ACCOUNT });
   await page.addInitScript(() => {

@@ -7,7 +7,7 @@ import '../styles/accountsheet.css';
 
 const SLOW_MS = 12_000;
 
-export function AccountSheet({ mode, onClose, onEntered }: { mode: AccountMode; onClose: () => void; onEntered: (verified: boolean) => void }) {
+export function AccountSheet({ mode, onClose, onClear, onEntered }: { mode: AccountMode; onClose: () => void; onClear: () => void; onEntered: (verified: boolean) => void }) {
   const [title, setTitle] = useState('Аккаунт');
   const [height, setHeight] = useState(0);
   const [slow, setSlow] = useState(() => !navigator.onLine);
@@ -21,12 +21,13 @@ export function AccountSheet({ mode, onClose, onEntered }: { mode: AccountMode; 
       if ('height' in m) setHeight(m.height);
       else if ('title' in m) setTitle(m.title);
       else if ('close' in m) onClose();
+      else if ('clear' in m) onClear();
       else if ('leave' in m) frame.current?.closest('.sheet-panel')?.querySelector<HTMLElement>('button')?.focus();
       else if ('entered' in m) onEntered(m.entered);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onClose, onEntered]);
+  }, [onClose, onClear, onEntered]);
   useEffect(() => {
     if (height) return;
     const t = setTimeout(() => setSlow(true), SLOW_MS);
