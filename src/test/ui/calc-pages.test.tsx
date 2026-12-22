@@ -67,4 +67,20 @@ describe('calculator pages', () => {
     expect(out().className).toContain('bad');
     expect(out().textContent).toContain('Разделите линии на несколько УЗО');
   });
+
+  it('checks a cable section by the conductor diameter and resistance', () => {
+    const C = CALCS.wire;
+    render(<C />);
+    expect(out().className).toContain('ok');
+    fireEvent.change(field(/Диаметр жилы без изоляции/), { target: { value: '1,6' } });
+    expect(out().className).toContain('bad');
+    expect(out().querySelector('h2')?.textContent).toContain('меньше заявленного');
+    fireEvent.click(within(document.body).getByRole('radio', { name: 'Многопроволочная' }));
+    fireEvent.change(field(/Диаметр одной проволоки/), { target: { value: '0,67' } });
+    expect(out().className).toContain('ok');
+    fireEvent.change(field(/Длина отрезка/), { target: { value: '100' } });
+    fireEvent.change(field(/Сопротивление жилы/), { target: { value: '0,9' } });
+    expect(out().className).toContain('bad');
+    expect(out().textContent).toContain('не проходит по сопротивлению');
+  });
 });

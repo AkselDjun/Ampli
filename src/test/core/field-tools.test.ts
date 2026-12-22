@@ -34,8 +34,8 @@ describe('labels for tape printers', () => {
 });
 
 describe('calculators by Belarus norms', () => {
-  it('lists five pages with norm references', () => {
-    expect(CALC_PAGES.map(p => p.id)).toEqual(['cable', 'drop', 'loop', 'power', 'leak']);
+  it('lists six pages with norm references', () => {
+    expect(CALC_PAGES.map(p => p.id)).toEqual(['cable', 'drop', 'loop', 'power', 'leak', 'wire']);
     expect(CALC_PAGES.every(p => p.norm.length > 10)).toBe(true);
     expect(isCalcId('loop')).toBe(true);
     expect(isCalcId('x')).toBe(false);

@@ -104,6 +104,7 @@ export const IconCopy = make(0, (
 export const IconList = make(0, <path d="M4 6h16M4 12h16M4 18h16" />);
 export const IconTools = make(0, <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.7-.7-2.3z" />);
 export const IconBolt = make(0, <path d="M13 2 5 13h6l-1 9 8-11h-6z" />);
+export const IconPlug = make(0, <path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21" />);
 export const IconMeter = make(0, (
   <>
     <rect x="5" y="2.5" width="14" height="19" rx="2.5" />

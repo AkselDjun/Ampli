@@ -9,6 +9,7 @@ import { DATE_MAX, DATE_MIN, actDatesErr } from '../core/limits';
 import { ShareBlock } from './ShareBlock';
 import { actsOf, actsSummary } from '../core/acts';
 import { oldStarted } from '../core/oldwire';
+import { callStarted, callVerdict } from '../core/callout';
 import { tracedCount, wallPhotos } from '../core/traces';
 import { IconPrint } from './Icons';
 import { usePack } from './pack';
@@ -30,7 +31,7 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 import '../styles/kpis.css';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk';
+export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res';
 
 const SHORT: Record<string, string> = { panel: 'Щиток', circuits: 'Изоляция', rcd: 'УЗО', handover: 'Сдача' };
 
@@ -110,7 +111,12 @@ export function WorkSheet({
     { m: 'tags', name: 'Бирки кабелей', hint: 'по две на группу', one: 'Бирки кабелей' },
     ...(oldStarted(p.old) ? [{ m: 'old' as PrintMode, name: 'Заключение по старой проводке', hint: 'результаты осмотра и вывод', one: 'Печать заключения по проводке' }] : []),
     ...(p.walk ? [{ m: 'walk' as PrintMode, name: 'Акт чернового обхода', hint: 'проверено точек ' + walk.done + ' из ' + walk.total + (walk.move + walk.adds ? ', перенести и добавить ' + (walk.move + walk.adds) : ''), one: 'Печать акта обхода' }] : []),
-    ...(p.orders?.length ? [{ m: 'order' as PrintMode, name: 'Изменения к смете', hint: 'записано: ' + p.orders.length + ', подписано заказчиком: ' + p.orders.filter(o => o.signs?.client).length, one: 'Печать изменений к смете' }] : [])
+    ...(p.orders?.length ? [{ m: 'order' as PrintMode, name: 'Изменения к смете', hint: 'записано: ' + p.orders.length + ', подписано заказчиком: ' + p.orders.filter(o => o.signs?.client).length, one: 'Печать изменений к смете' }] : []),
+    ...(callStarted(p.call) ? [{ m: 'call' as PrintMode, name: 'Заключение по вызову', hint: callVerdict(p.call, a).label.toLowerCase(), one: 'Печать заключения по вызову' }] : []),
+    ...(a.c.house ? [
+      { m: 'res' as PrintMode, name: 'Обращение в РЭС', hint: 'вид и расчётная нагрузка для технических условий', one: 'Печать обращения в РЭС' },
+      { m: 'gegn' as PrintMode, name: 'Комплект для надзора', hint: 'исходные данные, приёмники, заземление, сверка с замерами', one: 'Печать комплекта для надзора' }
+    ] : [])
   ];
   const chosen = docs.map(d => d.m).filter(m => pack.includes(m) && (m !== 'wiring' || walls > 0));
   const gaps = empty ? [] : docsGaps(p, a, lib.brand, chosen);

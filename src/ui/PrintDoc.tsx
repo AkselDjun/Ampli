@@ -36,6 +36,9 @@ import type { Signs as SignSet } from '../core/signs';
 import { extraSum, extrasOf, extrasTotal } from '../core/changes';
 import type { Extra } from '../core/changes';
 import { NO_ZONE, WALK_CHECKS, walkPoints, walkStats } from '../core/walk';
+import { CALL_CAUSES, CALL_SYM_TEXT, callVerdict, markLabel } from '../core/callout';
+import { GRID_CAT_DEF, gridLoad } from '../core/grid';
+import { houseChecks, houseSpec } from '../core/house';
 
 function ProtoTable({ a }: { a: Calc }) {
   const rows = protocolRows(a);
@@ -178,7 +181,7 @@ function StickersDoc({ p, a }: { p: Project; a: Calc }) {
   return (
     <>
       <h1>Наклейки для щитка</h1>
-      <p className="pd-sub">{p.name || 'Без названия'}. Наклейки разложены по рядам щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}: каждую полосу можно вырезать целиком, длинные ряды разбиты на части по ширине листа. Ширина ячейки равна ширине аппарата (1 модуль = 17,5 мм).</p>
+      <p className="pd-sub">{p.name || 'Без названия'}. Наклейки разложены по рядам щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}: каждую полосу можно вырезать целиком, длинные ряды разбиты на части по ширине листа. Ширина ячейки равна ширине аппарата (1 модуль = 17,5 мм).{rows.some(r => r.some(x => x.rcd)) ? ' На наклейке автомата указано УЗО, от которого он питается, на наклейке УЗО его группы.' : ''}</p>
       <div className="stk-legend">
         {['in', 'vr', 'spd', 'prio', 'uzo', 'light', 'socket', 'power'].filter(k => rows.some(r => r.some(x => x.k === k))).map(k => (
           <span key={k} className={'stk-k k-' + k}><StkIcon k={k} />{STK_KIND[k]}</span>
@@ -201,6 +204,7 @@ function StickersDoc({ p, a }: { p: Project; a: Calc }) {
               <div className={'stk-i k-' + c.x.k} key={i} style={{ width: c.mod * 17.5 + 'mm' }}>
                 <span className="stk-top"><StkIcon k={c.x.k} /><b>{c.x.no}</b></span>
                 <span className="stk-nm">{c.x.nm}</span>
+                {(c.x.rcd || c.x.grp) && <span className="stk-u">{c.x.rcd ? 'от ' + c.x.rcd : c.x.grp}</span>}
                 <small>{c.x.sub}</small>
               </div>
             ) : (
@@ -261,6 +265,9 @@ export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?
   if (mode === 'accept') return <div className="printdoc act" aria-hidden="true"><AcceptDoc p={p} a={a} /></div>;
   if (mode === 'order') return <div className="printdoc act" aria-hidden="true"><OrderDoc p={p} /></div>;
   if (mode === 'walk') return <div className="printdoc act" aria-hidden="true"><WalkDoc p={p} /></div>;
+  if (mode === 'call') return <div className="printdoc act" aria-hidden="true"><CallDoc p={p} a={a} /></div>;
+  if (mode === 'res') return <div className="printdoc act" aria-hidden="true"><ResDoc p={p} a={a} /></div>;
+  if (mode === 'gegn') return <div className="printdoc act" aria-hidden="true"><GegnDoc p={p} a={a} /></div>;
   return <ReportDoc p={p} a={a} />;
 }
 
@@ -643,6 +650,161 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
         </>
       )}
       <p className="pd-note">Заключение составлено по результатам визуального осмотра и замеров, указанных выше. Скрытые участки проводки не вскрывались. Пункты с пометкой «по практике монтажа» не следуют из прямой нормы.</p>
+      <SignBlock p={p} />
+    </>
+  );
+}
+
+function CallDoc({ p, a }: { p: Project; a: Calc }) {
+  const c = p.call;
+  const v = callVerdict(c, a);
+  const sym = c?.sym ?? 'rcd';
+  const causes = CALL_CAUSES.filter(x => c?.causes?.includes(x.id));
+  const notes = v.findings.filter(f => !f.id.startsWith('cause-'));
+  return (
+    <>
+      <BrandHead />
+      <h1>Заключение по вызову</h1>
+      <p className="pd-sub">{p.name || 'Без названия'}</p>
+      <Meta p={p} />
+      <p><span className="pd-k">Обращение: </span>{CALL_SYM_TEXT[sym].toLowerCase()}{c?.date ? ', вызов ' + ruDate(c.date) : ''}.</p>
+      <h2>Проверка групп</h2>
+      <table>
+        <thead><tr><th>№</th><th>Группа</th><th>Результат</th><th className="r">Изоляция, МОм</th><th className="r">Утечка, мА</th></tr></thead>
+        <tbody>
+          {a.rows.map((x, i) => {
+            const g = c?.lines?.[x.l.id];
+            return (
+              <tr key={x.l.id}>
+                <td>Г{i + 1}</td>
+                <td>{x.l.name || 'Группа'}{x.l.zone ? ', ' + x.l.zone : ''}</td>
+                <td>{markLabel(sym, g?.m)}{g?.m === 'app' && g.app ? ': ' + g.app : ''}</td>
+                <td className="r">{g?.ins ? g.ins.replace('.', ',') : '—'}</td>
+                <td className="r">{g?.leak ? g.leak.replace('.', ',') : '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <h2>Причина</h2>
+      {causes.length ? <ol className="act-ol">{causes.map(x => <li key={x.id}>{x.text}.</li>)}</ol> : <p>Причина не установлена.</p>}
+      {notes.length > 0 && (
+        <>
+          <h2>Замечания по проверке</h2>
+          <ol className="act-ol">{notes.map(f => <li key={f.id}><b>{f.title}.</b> {f.text}{f.ref ? <i> ({f.ref})</i> : null}</li>)}</ol>
+        </>
+      )}
+      <h2>Что сделано и рекомендации</h2>
+      <p>{c?.done?.trim() || '______________________________________________________________'}</p>
+      <p className="pd-note">Заключение составлено по результатам проверки групп и замеров, указанных выше, на дату вызова. Скрытые участки проводки не вскрывались.</p>
+      <SignBlock p={p} />
+    </>
+  );
+}
+
+function ResDoc({ p, a }: { p: Project; a: Calc }) {
+  const g = p.grid;
+  const load = gridLoad(a);
+  const main = load.receivers.filter(r => r.kw >= 1);
+  const rest = load.receivers.filter(r => r.kw < 1).reduce((s2, r) => s2 + r.kw, 0);
+  return (
+    <>
+      <div className="pd-meta">
+        <div><span>Куда: </span>{g?.res || '________________________ РЭС'}</div>
+        <div><span>От: </span>{p.client || '________________________'}</div>
+        <div><span>Адрес объекта: </span>{p.address || '________________________'}</div>
+      </div>
+      <h1>Обращение о выдаче технических условий</h1>
+      <p>Прошу выдать технические условия на присоединение к электрическим сетям электроустановки жилого дома по адресу: {p.address || '________________________'}.</p>
+      <table>
+        <tbody>
+          <tr><td>Вид нагрузки</td><td>{load.phases === 3 ? 'трёхфазная, 400 В' : 'однофазная, 230 В'}</td></tr>
+          <tr><td>Расчётная электрическая нагрузка</td><td>{fs(load.ask)} кВт</td></tr>
+          <tr><td>в том числе на отопление и горячее водоснабжение</td><td>{load.heat ? fs(load.heat) + ' кВт' : 'нет'}</td></tr>
+          <tr><td>в том числе на пищеприготовление</td><td>{load.cook ? fs(load.cook) + ' кВт' : 'нет'}</td></tr>
+          <tr><td>Установленная мощность электроприёмников</td><td>{fs(load.inst)} кВт</td></tr>
+          <tr><td>Категория по надёжности электроснабжения</td><td>{g?.cat ?? GRID_CAT_DEF}</td></tr>
+        </tbody>
+      </table>
+      <h2>Основные электроприёмники</h2>
+      <table>
+        <thead><tr><th>Электроприёмник</th><th className="r">Количество</th><th className="r">Мощность, кВт</th></tr></thead>
+        <tbody>
+          {main.map(r => <tr key={r.name}><td>{r.name}</td><td className="r">{r.n}</td><td className="r">{fs(r.kw)}</td></tr>)}
+          {rest > 0 && <tr><td>Прочие приборы, освещение и розетки</td><td className="r">—</td><td className="r">{fs(Math.round(rest * 10) / 10)}</td></tr>}
+        </tbody>
+      </table>
+      <p className="pd-note">Расчётная нагрузка определена по расчёту электрощита с коэффициентом одновременности {fs(a.c.ko)}. Результат предварительный: энергоснабжающая организация может запросить дополнительные сведения или свою форму заявления.</p>
+      <div className="pd-sign">
+        <span>Заявитель {p.client || ''} ______________________</span>
+        <span>Дата ______________</span>
+      </div>
+    </>
+  );
+}
+
+function GegnDoc({ p, a }: { p: Project; a: Calc }) {
+  const g = p.grid;
+  const load = gridLoad(a);
+  const proto = protocolRows(a);
+  const left = proto.filter(r => r.verdict === 'none');
+  const bad = proto.filter(r => r.verdict === 'bad');
+  const kept = a.rows.filter(x => (x.l.have ?? []).length > 0);
+  const ground = houseSpec(a).filter(x => /ГЗШ|PEN|Электрод|Полоса/.test(x.name));
+  return (
+    <>
+      <BrandHead />
+      <h1>Электроустановка жилого дома: материалы для осмотра</h1>
+      <p className="pd-sub">{p.name || 'Без названия'}</p>
+      <Meta p={p} />
+      <h2>1. Исходные данные</h2>
+      <table>
+        <tbody>
+          <tr><td>Технические условия</td><td>{g?.tuNo ? '№ ' + g.tuNo : '№ ________'}{g?.tuDate ? ' от ' + ruDate(g.tuDate) : ' от ________'}</td></tr>
+          <tr><td>Разрешённая мощность по ТУ</td><td>{g?.tuKw ? g.tuKw.replace('.', ',') + ' кВт' : '________ кВт'}</td></tr>
+          <tr><td>Категория по надёжности</td><td>{g?.cat ?? GRID_CAT_DEF}</td></tr>
+          <tr><td>Вид нагрузки</td><td>{load.phases === 3 ? 'трёхфазная, 400 В' : 'однофазная, 230 В'}</td></tr>
+          <tr><td>Ввод</td><td>{a.house ? a.house.sip.name + (a.house.sip.S ? ' мм²' : '') + (a.house.sip.len > 0 ? ', ' + fs(a.house.sip.len) + ' м от опоры' : '') : (a.inS ? inCableName(a.c, a.inS) : '—')}</td></tr>
+          <tr><td>Вводной автомат</td><td>{inOf(a)}</td></tr>
+        </tbody>
+      </table>
+      <h2>2. Перечень электроприёмников по группам</h2>
+      <table>
+        <thead><tr><th>№</th><th>Группа</th><th>Электроприёмники</th><th className="r">Руст, кВт</th><th>Защита</th><th>Кабель</th></tr></thead>
+        <tbody>
+          {a.rows.map((x, i) => (
+            <tr key={x.l.id}>
+              <td>Г{i + 1}</td>
+              <td>{x.l.name || 'Группа'}{x.l.zone ? ', ' + x.l.zone : ''}</td>
+              <td>{x.l.apps.filter(ap => ap.name.trim()).map(ap => ap.name.trim()).join(', ') || '—'}</td>
+              <td className="r">{fmt(x.r.pInst / 1000, 2)}</td>
+              <td>{x.r.In ? protName(x.r) : '—'}</td>
+              <td>{x.r.In ? cableName(x.r) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h2>3. Расчётные нагрузки</h2>
+      <p>Установленная мощность {fs(load.inst)} кВт, коэффициент одновременности {fs(a.c.ko)}, расчётная нагрузка {fs(load.P)} кВт{load.heat ? ', из неё отопление и ГВС ' + fs(load.heat) + ' кВт' : ''}{load.cook ? ', пищеприготовление ' + fs(load.cook) + ' кВт' : ''}. Ток ввода {fmt(a.Itot, 1)} А{a.phases ? ', по фазам L1 ' + fmt(a.phases.L1, 1) + ' А, L2 ' + fmt(a.phases.L2, 1) + ' А, L3 ' + fmt(a.phases.L3, 1) + ' А' : ''}.</p>
+      <h2>4. Заземление и уравнивание потенциалов</h2>
+      {a.house ? (
+        <ul>{houseChecks(a).filter(x => !/УЗИП|Уличные|Котёл|Петля/.test(x.t)).map(x => <li key={x.t}>{x.t}</li>)}</ul>
+      ) : <p>Система заземления TN-C-S: PEN разделяется на PE и N на вводе.</p>}
+      {ground.length > 0 && (
+        <table>
+          <thead><tr><th>Элемент</th><th className="r">Количество</th><th>Примечание</th></tr></thead>
+          <tbody>{ground.map(x => <tr key={x.name}><td>{x.name}</td><td className="r">{x.qty}</td><td>{x.note}</td></tr>)}</tbody>
+        </table>
+      )}
+      <p>Проводники основной системы уравнивания потенциалов присоединены к ГЗШ от: ☐ водопровода, ☐ газопровода после изолирующей вставки, ☐ системы отопления, ☐ металлических конструкций здания, ☐ ванны или душевого поддона. Сечение проводников ______ мм².</p>
+      <h2>5. Сверка расчёта, замеров и выполненных работ</h2>
+      <ul>
+        <li>Измерено групп: {proto.length - left.length} из {proto.length}{left.length ? '; без замеров: ' + left.map(r => r.no).join(', ') : ''}.</li>
+        <li>{bad.length ? 'Не соответствуют по замерам: ' + bad.map(r => r.no).join(', ') + '. Устраните до осмотра.' : 'Замечаний по замерам нет.'}</li>
+        <li>{kept.length ? 'Существующее оборудование оставлено: ' + kept.map(x => 'Г' + (a.rows.indexOf(x) + 1)).join(', ') + '.' : 'Всё оборудование щитка новое.'}{a.c.haveBox ? ' Корпус щитка существующий.' : ''}{a.c.haveIn ? ' Вводной автомат существующий.' : ''}</li>
+        <li>Однолинейная схема щитка А3 и протокол замеров приложены и совпадают с перечнем групп выше.</li>
+      </ul>
+      <p className="pd-note">Материалы собраны из расчёта электрощита и не заменяют проектную документацию, если её требуют технические условия. Результат предварительный.</p>
       <SignBlock p={p} />
     </>
   );

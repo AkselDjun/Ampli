@@ -280,9 +280,9 @@ describe('ProjectsSheet', () => {
     const before = stored().list.length;
     await importFile(d, JSON.stringify({ schema: 99, name: 'Будущее', lines: [], cfg: {} }));
     expect(toastText()).toBe('Файл из более новой версии Ampli. Обновите страницу');
-    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 8, name: 'Будущее', lines: [], cfg: {} }]));
+    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 9, name: 'Будущее', lines: [], cfg: {} }]));
     expect(toastText()).toContain('более новой версии');
-    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 8, list: [{ name: 'X', cfg: {}, lines: [] }] }));
+    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 9, list: [{ name: 'X', cfg: {}, lines: [] }] }));
     expect(toastText()).toContain('более новой версии');
     await act(async () => { await new Promise(r => setTimeout(r, 450)); });
     expect(stored().list).toHaveLength(before);

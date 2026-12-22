@@ -1,6 +1,7 @@
 import type { Walls } from './walls';
 import type { Extra, Order } from './changes';
 import type { Walk } from './walk';
+import type { Call, Grid } from './svcdata';
 import type { WorkQty } from './labor';
 import type { Weak, WeakCalc } from './weak';
 import type { FloorRoom } from './floor';
@@ -209,6 +210,8 @@ export interface Project {
   extras?: Extra[];
   orders?: Order[];
   walk?: Walk;
+  call?: Call;
+  grid?: Grid;
   archived?: number;
 }
 

@@ -1,0 +1,97 @@
+import type { Calc, Project } from './types';
+import { HEAT_RX } from './norms';
+import { appW } from './calc';
+import { protocolRows } from './protocol';
+import type { Grid, GridStep } from './svcdata';
+
+export type { Grid, GridStep, GridText } from './svcdata';
+export { GRID_CATS, GRID_CAT_DEF, GRID_TEXT_MAX, gridSetStep, gridSetText, normGrid } from './svcdata';
+
+export interface GridStepDef {
+  id: GridStep;
+  title: string;
+  hint: string;
+}
+
+export const GRID_STEPS: GridStepDef[] = [
+  { id: 'ask', title: 'Обращение в РЭС', hint: 'Место дома, одна или три фазы и расчётная нагрузка. Печатается здесь из расчёта.' },
+  { id: 'tu', title: 'Технические условия получены', hint: 'Номер, дата и разрешённая мощность из ТУ впишите ниже: они попадут в комплект.' },
+  { id: 'proj', title: 'Проект электроснабжения', hint: 'Ampli даёт расчёт, схему А3 и перечень приёмников. Если ТУ требуют проект проектной организации, заказывайте его по этим данным.' },
+  { id: 'mount', title: 'Монтаж', hint: 'Отмечается сам на этапе «Монтаж».' },
+  { id: 'meas', title: 'Электроизмерения', hint: 'Отмечается сам, когда измерены все группы. Протокол печатается в «Приёмке».' },
+  { id: 'bal', title: 'Акт разграничения балансовой принадлежности', hint: 'Оформляет РЭС после монтажа ввода.' },
+  { id: 'gegn', title: 'Акт осмотра (допуска) в Госэнергогазнадзоре', hint: 'Заявление и комплект документов: расчётная схема, перечень приёмников, заземление, протокол.' },
+  { id: 'deal', title: 'Договор электроснабжения и подключение', hint: 'Заключается с энергоснабжающей организацией после допуска.' }
+];
+
+export interface GridStepState extends GridStepDef {
+  done: boolean;
+  auto: boolean;
+}
+
+export function gridSteps(p: Project, a: Calc): GridStepState[] {
+  const rows = protocolRows(a);
+  const measured = rows.length > 0 && rows.every(r => r.verdict !== 'none');
+  const auto: Partial<Record<GridStep, boolean>> = {
+    tu: !!(p.grid?.tuNo && p.grid.tuDate),
+    mount: (p.stage ?? 0) >= 2,
+    meas: measured
+  };
+  return GRID_STEPS.map(s => {
+    const a1 = !!auto[s.id];
+    return { ...s, auto: a1, done: a1 || !!p.grid?.done?.[s.id] };
+  });
+}
+
+export const COOK_RX = /плит|варочн|духов|жарочн/i;
+
+export interface Receiver {
+  name: string;
+  n: number;
+  kw: number;
+}
+
+export interface GridLoad {
+  P: number;
+  inst: number;
+  heat: number;
+  cook: number;
+  ask: number;
+  phases: 1 | 3;
+  receivers: Receiver[];
+}
+
+const round1 = (v: number): number => Math.round(v * 10) / 10;
+
+export function gridLoad(a: Calc): GridLoad {
+  const map = new Map<string, Receiver>();
+  let heat = 0;
+  let cook = 0;
+  a.rows.forEach(({ l }) => {
+    l.apps.forEach(app => {
+      const w = appW(app);
+      if (w <= 0) return;
+      const name = app.name.trim() || 'Прибор';
+      const key = name.toLowerCase();
+      const n = Math.max(1, Math.round(Number(app.n) || 1));
+      const cur = map.get(key) ?? { name, n: 0, kw: 0 };
+      cur.n += n;
+      cur.kw += w / 1000;
+      map.set(key, cur);
+      if (HEAT_RX.test(name)) heat += w / 1000;
+      else if (COOK_RX.test(name)) cook += w / 1000;
+    });
+  });
+  const receivers = [...map.values()].map(r => ({ ...r, kw: round1(r.kw) })).sort((p, q) => q.kw - p.kw);
+  return {
+    P: round1(a.P / 1000),
+    inst: round1(a.sumInst / 1000),
+    heat: round1(heat),
+    cook: round1(cook),
+    ask: Math.ceil(round1(a.P / 1000)),
+    phases: a.c.supply,
+    receivers
+  };
+}
+
+export const gridStarted = (g: Grid | undefined): boolean => !!g && Object.keys(g).length > 0;

@@ -20,6 +20,7 @@ import { normMarket } from './market';
 import { normSigns } from './signs';
 import { normExtras, normOrders } from './changes';
 import { normWalk } from './walk';
+import { normCall, normGrid } from './svcdata';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
@@ -194,6 +195,8 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normExtras(x.extras) ? { extras: normExtras(x.extras) } : {}),
     ...(normOrders(x.orders) ? { orders: normOrders(x.orders) } : {}),
     ...(normWalk(x.walk) ? { walk: normWalk(x.walk) } : {}),
+    ...(normCall(x.call) ? { call: normCall(x.call) } : {}),
+    ...(normGrid(x.grid) ? { grid: normGrid(x.grid) } : {}),
     ...(normArchived(x.archived) ? { archived: normArchived(x.archived) } : {})
   };
 }

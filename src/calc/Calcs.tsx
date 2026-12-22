@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { CalcId } from '../core/calcs';
-import { cableCalc, cableProject, currentOf, dropCalc, leakCalc, loopCalc, powerOf } from '../core/calcs';
+import { WIRE_SECTIONS, cableCalc, cableProject, currentOf, dropCalc, leakCalc, loopCalc, powerOf, wireCalc } from '../core/calcs';
 import { SECTIONS, STD } from '../core/norms';
 import { fmt, fs } from '../core/format';
 import type { LineType } from '../core/types';
@@ -227,10 +227,55 @@ function LeakCalc() {
   );
 }
 
+const WIRE_SAY: Record<'ok' | 'tol' | 'low', string> = {
+  ok: 'соответствует заявленному',
+  tol: 'в пределах погрешности замера',
+  low: 'меньше заявленного'
+};
+
+function WireCalc() {
+  const [nom, setNom] = useState(2.5);
+  const [kind, setKind] = useState('1');
+  const [d, setD] = useState('1,78');
+  const [n, setN] = useState('7');
+  const [len, setLen] = useState('');
+  const [ohm, setOhm] = useState('');
+  const strands = kind === 'n';
+  const count = strands ? num(n) : 1;
+  const valid = num(d) > 0 && count >= 1;
+  const r = valid ? wireCalc({ d: num(d), n: count, nom, len: num(len), ohm: num(ohm) }) : null;
+  return (
+    <div className="cp-calc">
+      <form className="cp-in" onSubmit={e => e.preventDefault()}>
+        <Sel label="Заявленное сечение" value={nom} onChange={setNom} items={WIRE_SECTIONS.map(x => [x, fs(x) + ' мм²'] as [number, string])} />
+        <Pick label="Жила" value={kind} onChange={setKind} items={[['1', 'Однопроволочная'], ['n', 'Многопроволочная']]} />
+        <Num label={strands ? 'Диаметр одной проволоки' : 'Диаметр жилы без изоляции'} unit="мм" value={d} onChange={setD} hint="Штангенциркулем или микрометром, в двух местах" />
+        {strands && <Num label="Проволок в жиле" unit="шт" value={n} onChange={setN} />}
+        <Num label="Длина отрезка для замера сопротивления" unit="м" value={len} onChange={setLen} hint="Необязательно: целая бухта или отрезок от 10 м" />
+        <Num label="Сопротивление жилы" unit="Ом" value={ohm} onChange={setOhm} hint="Миллиомметром при температуре около 20 °C" />
+      </form>
+      <Out ok={r ? (r.rOk === false ? false : r.level !== 'low') : null} title={r ? 'Сечение ' + fmt(r.S, 2) + ' мм²: ' + WIRE_SAY[r.level] : 'Введите диаметр жилы'}>
+        {r && (
+          <>
+            <Rows items={[
+              ['Сечение по замеру', fmt(r.S, 2) + ' мм²'],
+              ['Отличие от ' + fs(nom) + ' мм²', r.short > 0 ? 'меньше на ' + fmt(r.short, 1) + ' %' : 'не меньше заявленного'],
+              ['Диаметр для ' + fs(nom) + ' мм²', fmt(r.dNom, 2) + ' мм' + (strands ? ' на проволоку' : '')],
+              ['Сопротивление 1 км', r.rKm === null ? 'не измерено, предел ' + fmt(r.rMax, 2) + ' Ом' : fmt(r.rKm, 2) + ' Ом из ' + fmt(r.rMax, 2) + ' Ом: ' + (r.rOk ? 'в норме' : 'больше нормы')]
+            ]} />
+            <p className="cp-small">{r.rOk === false ? 'Жила не проходит по сопротивлению: такой кабель не соответствует заявленному сечению. Его допустимый ток меньше, автомат по таблице для ' + fs(nom) + ' мм² ставить нельзя.' : r.level === 'low' ? 'Похоже на заниженное сечение. Замерьте сопротивление жилы: по ГОСТ 22483-2012 сечение подтверждает именно оно.' : r.level === 'tol' ? 'Разница в пределах точности штангенциркуля. Если сомневаетесь, замерьте сопротивление жилы.' : 'Кабель похож на заявленный.'}</p>
+          </>
+        )}
+      </Out>
+    </div>
+  );
+}
+
 export const CALCS: Record<CalcId, () => ReactNode> = {
   cable: CableCalc,
   drop: DropCalc,
   loop: LoopCalc,
   power: PowerCalc,
-  leak: LeakCalc
+  leak: LeakCalc,
+  wire: WireCalc
 };

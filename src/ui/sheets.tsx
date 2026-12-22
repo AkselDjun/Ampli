@@ -1,13 +1,14 @@
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Project } from '../core/types';
+import type { Calc, Project } from '../core/types';
 import { MAX_PROJECTS, cfgErr } from '../core/limits';
 import { cfgN } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
 import { fmt, fs, plural } from '../core/format';
 import { exportBackup } from './download';
-import { IconChev, IconDownload, IconWire } from './Icons';
+import { IconChev, IconDownload, IconPlug, IconWire } from './Icons';
+import { GRID_STEPS, gridStarted, gridSteps } from '../core/grid';
 import { normProject } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
@@ -33,13 +34,15 @@ import { AutoBackupSheet } from './parts';
 import type { HubActions } from './ProjectsHub';
 
 export function NetSheet({
-  open, onClose, p, dispatch, onOld, oldLabel
+  open, onClose, p, dispatch, onOld, oldLabel, onGrid, a
 }: {
   open: boolean;
   onClose: () => void;
   p: Project;
   dispatch: (a: Action) => void;
   onOld: () => void;
+  onGrid?: () => void;
+  a?: Calc;
   oldLabel: string;
 }) {
   const c = cfgN(p.cfg);
@@ -108,6 +111,13 @@ export function NetSheet({
           </div>
         </div>
       </details>
+      {c.house && onGrid && (
+        <button className="netfold net-old" type="button" onClick={onGrid}>
+          <IconPlug />
+          <span className="nf-main">Подключение к сети<small>{a && (gridStarted(p.grid) || (p.stage ?? 0) > 0) ? 'Пройдено шагов: ' + gridSteps(p, a).filter(x => x.done).length + ' из ' + GRID_STEPS.length : 'обращение в РЭС, ТУ, допуск: шаги и документы'}</small></span>
+          <IconChev className="chev" />
+        </button>
+      )}
       <button className="netfold net-old" type="button" onClick={onOld}>
         <IconWire />
         <span className="nf-main">Старая проводка<small>{oldLabel || 'алюминий, нет PE, старый щиток: что оставить и что заменить'}</small></span>

@@ -91,6 +91,7 @@ export function houseSample(now = Date.now()): Project {
     checks: { marks: true, terminals: true, pe: true, zs: true, ins: true, rcdtest: true, rcdtime: true, leak: true, phases: true },
     proto: { date: day(now, 2), device: 'Sonel MPI-540, зав. № 418237, поверка до 03.2027', by: 'Новик Д. В.' },
     acts: { start: day(now, 24), end: day(now, 3), warranty: 24, recheck: 3 },
+    grid: { res: 'Минский РЭС', tuNo: '15-2/318', tuDate: day(now, 60), tuKw: '25', done: { ask: true, proj: true, bal: true } },
     floor: [{ id: nid(), name: 'Ванная', use: 'bath', sys: 'mat', area: 4.5, wpm: 150 }],
     weak: {
       ont: true,

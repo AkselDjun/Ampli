@@ -32,6 +32,8 @@ import type { Extra } from '../core/changes';
 import { makeOrder, normExtras, normOrders } from '../core/changes';
 import type { Walk, WalkCheck, WalkMark } from '../core/walk';
 import { normWalk, setWalkPoint } from '../core/walk';
+import type { Call, CallLine, CallSym, Grid, GridStep, GridText } from '../core/svcdata';
+import { callSetCause, callSetLine, callSetSym, gridSetStep, gridSetText, normCall } from '../core/svcdata';
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
 import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
@@ -108,6 +110,13 @@ export type Action =
   | { t: 'old'; field: OldKey; value: string }
   | { t: 'oldSign'; id: OldSign; on: boolean }
   | { t: 'oldReset' }
+  | { t: 'callSym'; sym: CallSym }
+  | { t: 'callLine'; id: string; field: keyof CallLine; value: string }
+  | { t: 'callCause'; id: string; on: boolean }
+  | { t: 'callText'; field: 'date' | 'done'; value: string }
+  | { t: 'callReset' }
+  | { t: 'grid'; field: GridText; value: string }
+  | { t: 'gridStep'; id: GridStep; on: boolean }
   | { t: 'floorAdd'; use: FloorUse }
   | { t: 'floorSet'; id: string; field: Exclude<keyof FloorRoom, 'id'>; value: string }
   | { t: 'floorDel'; id: string }
@@ -150,6 +159,22 @@ const patchWalk = (s: State, fn: (w: Walk | undefined) => Walk): State =>
     const { walk: _w, ...rest } = q;
     void _w;
     return walk ? { ...rest, walk } : rest;
+  });
+
+const patchCall = (s: State, fn: (c: Call | undefined) => Call | undefined): State =>
+  patch(s, q => {
+    const call = normCall(fn(q.call));
+    const { call: _c, ...rest } = q;
+    void _c;
+    return call ? { ...rest, call } : rest;
+  });
+
+const patchGrid = (s: State, fn: (g: Grid | undefined) => Grid | undefined): State =>
+  patch(s, q => {
+    const grid = fn(q.grid);
+    const { grid: _g, ...rest } = q;
+    void _g;
+    return grid ? { ...rest, grid } : rest;
   });
 
 const patchLine = (s: State, id: string, fn: (l: Line) => Line): State =>
@@ -363,6 +388,20 @@ export function reducer(s: State, a: Action): State {
         const cur = q.old?.signs ?? [];
         return { ...q, old: normOld({ ...(q.old ?? {}), signs: a.on ? [...cur, a.id] : cur.filter(x => x !== a.id) }) };
       });
+    case 'callSym':
+      return patchCall(s, c => callSetSym(c, a.sym));
+    case 'callLine':
+      return patchCall(s, c => callSetLine(c, a.id, a.field, a.value));
+    case 'callCause':
+      return patchCall(s, c => callSetCause(c, a.id, a.on));
+    case 'callText':
+      return patchCall(s, c => ({ ...(c ?? { sym: 'rcd' }), [a.field]: a.value }));
+    case 'callReset':
+      return patchCall(s, () => undefined);
+    case 'grid':
+      return patchGrid(s, g => gridSetText(g, a.field, a.value));
+    case 'gridStep':
+      return patchGrid(s, g => gridSetStep(g, a.id, a.on));
     case 'oldReset':
       return patch(s, q => {
         const { old, ...rest } = q;

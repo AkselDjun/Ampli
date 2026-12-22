@@ -198,3 +198,9 @@ export function searchUrl(q: string, shop?: Shop, city = ''): string {
   const text = shop ? q + ' site:' + shop.site : q + ' купить ' + (city.trim() || 'Беларусь');
   return 'https://www.google.com/search?q=' + encodeURIComponent(text);
 }
+
+export function orderText(items: readonly SpecItem[]): string {
+  const list = items.filter(x => x.n === null || x.n > 0);
+  if (!list.length) return '';
+  return ['Здравствуйте! Прошу собрать заказ:', ...list.map((x, i) => (i + 1) + '. ' + x.name + ' — ' + (x.qty.trim() || 'по месту')), '', 'Всего позиций: ' + list.length + '.'].join('\n');
+}
