@@ -70,10 +70,13 @@ const pkgDir = (name: string): string => dirname(need.resolve(name + '/package.j
 const OCR: Record<string, string> = {
   'worker.min.js': join(pkgDir('tesseract.js'), 'dist/worker.min.js'),
   ...Object.fromEntries(['', 'simd-', 'relaxedsimd-'].map(v => ['tesseract-core-' + v + 'lstm.wasm.js', join(pkgDir('tesseract.js-core'), 'tesseract-core-' + v + 'lstm.wasm.js')])),
+  'pdf.min.mjs': join(pkgDir('pdfjs-dist'), 'legacy/build/pdf.min.mjs'),
+  'pdf.worker.min.mjs': join(pkgDir('pdfjs-dist'), 'legacy/build/pdf.worker.min.mjs'),
+  ...Object.fromEntries(['jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm'].map(f => [f, join(pkgDir('pdfjs-dist'), 'wasm', f)])),
   'rus.traineddata.gz': join(pkgDir('@tesseract.js-data/rus'), '4.0.0_best_int/rus.traineddata.gz')
 };
 
-const OCR_VERSION = (need('tesseract.js/package.json') as { version: string }).version;
+const OCR_VERSION = ['tesseract.js', 'pdfjs-dist'].map(n => (need(n + '/package.json') as { version: string }).version).join('-');
 
 const ocrAssets = (): Plugin => {
   const serve = (server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) => {
@@ -81,7 +84,7 @@ const ocrAssets = (): Plugin => {
       const m = (req.url ?? '').split('?')[0].match(/\/ocr\/([^/]+)$/);
       const file = m ? OCR[m[1]] : undefined;
       if (!file) return next();
-      res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'application/octet-stream');
+      res.setHeader('Content-Type', /\.m?js$/.test(file) ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
       createReadStream(file).pipe(res as unknown as NodeJS.WritableStream);
     });
   };
