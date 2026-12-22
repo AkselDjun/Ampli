@@ -32,14 +32,20 @@
 .plan-found .chips{margin:0;padding:0;list-style:none}
 .plan-chip{display:inline-flex;align-items:center;cursor:default;color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:var(--ok-soft)}
 @media (--mouse){.plan-chip:hover{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}}
-.plan-rooms{display:grid;margin:0;padding:0 var(--s-3-5);list-style:none;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-.plan-room{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:56px;padding:var(--s-1-5) 0}
+.plan-shot{display:grid;gap:var(--s-2)}
+.plan-shot+.plan-shot{padding-top:var(--s-3);border-top:1px solid var(--line-soft)}
+.plan-photo>.btn{justify-self:start}
+.plan-rooms-box{display:grid;gap:var(--s-3);outline:none}
+.plan-rooms{display:grid;margin:0;padding:0 var(--s-2) 0 var(--s-3-5);list-style:none;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
+.plan-room{display:grid;grid-template-columns:var(--s-5) minmax(0,1fr) auto;align-items:center;gap:var(--s-2);padding:var(--s-1-5) 0}
 .plan-room+.plan-room{border-top:1px solid var(--line-soft)}
-.plan-room-t{display:grid;gap:var(--s-0-5);min-width:0}
-.plan-room-t b{font-weight:500}
-.plan-room-t small{color:var(--ink-2);font-size:var(--t-xs)}
-.plan-room .step{flex:none;width:128px}
-.plan-room-fixed .pill{color:var(--ink-2)}
+.plan-room-n{color:var(--ink-2);font-family:var(--font-num);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.plan-room-t{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-3);min-width:0}
+.plan-room-t>:is(select,input){flex:0 1 220px;width:220px;min-width:0}
+.plan-room-t small{flex:1 1 auto;color:var(--ink-2);font-size:var(--t-xs)}
+.plan-room.check small{color:var(--warn)}
+.plan-new{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-3-5);border-radius:var(--r-l);background:var(--accent-soft);font-size:var(--t-sm)}
+.plan-new span{flex:1 1 220px}
 .plan-draft{display:grid;gap:var(--s-4);max-width:880px}
 .plan-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
 .plan-sum>div{display:grid;gap:var(--s-0-5);padding:var(--s-3) var(--s-3-5);min-width:0}
