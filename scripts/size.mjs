@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = 'dist/assets';
-const budget = { js: 100 * 1024, css: 28 * 1024, initial: 200 * 1024, total: 597 * 1024, fonts: 60 * 1024, calc: 20 * 1024 };
+const budget = { js: 100 * 1024, css: 28 * 1024, initial: 200 * 1024, total: 597 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 60 * 1024 };
 
 const html = readFileSync('dist/index.html', 'utf8');
 const initialFiles = new Set(
@@ -17,20 +17,24 @@ const calcRefs = existsSync(calcDir)
 const appRefs = new Set([...html.matchAll(/(?:src|href)="\.\/assets\/([^"]+\.(?:js|css))"/g)].map(m => m[1]));
 const calcOnly = new Set([...calcRefs].filter(f => !appRefs.has(f)));
 
+const refsOf = file => (existsSync(file) ? [...readFileSync(file, 'utf8').matchAll(/(?:src|href)="\.\/assets\/([^"]+\.(?:js|css))"/g)].map(m => m[1]) : []);
+const accountOnly = new Set(['dist/account.html', 'dist/privacy.html'].flatMap(refsOf).filter(f => !appRefs.has(f) && !calcRefs.has(f)));
+
 const kb = n => `${(n / 1024).toFixed(1)} kB`;
 const rows = readdirSync(dir)
   .filter(f => /\.(js|css)$/.test(f))
   .map(f => {
     const buf = readFileSync(join(dir, f));
-    return { f, ext: f.endsWith('.css') ? 'css' : 'js', raw: buf.length, gz: gzipSync(buf, { level: 9 }).length, initial: initialFiles.has(f), calc: calcOnly.has(f) };
+    return { f, ext: f.endsWith('.css') ? 'css' : 'js', raw: buf.length, gz: gzipSync(buf, { level: 9 }).length, initial: initialFiles.has(f), calc: calcOnly.has(f), account: accountOnly.has(f) };
   })
   .sort((a, b) => Number(b.initial) - Number(a.initial) || b.gz - a.gz);
 
 const sum = list => list.reduce((s, r) => s + r.gz, 0);
 const initial = sum(rows.filter(r => r.initial));
-const lazy = sum(rows.filter(r => !r.initial && !r.calc));
+const lazy = sum(rows.filter(r => !r.initial && !r.calc && !r.account));
 const total = initial + lazy;
 const calc = sum(rows.filter(r => r.calc));
+const account = sum(rows.filter(r => r.account));
 
 const fonts = readdirSync(dir)
   .filter(f => f.endsWith('.woff2'))
@@ -44,15 +48,17 @@ for (const r of rows) if (r.gz > budget[r.ext]) fails.push(`${r.f}: ${kb(r.gz)} 
 if (initial > budget.initial) fails.push(`first screen: ${kb(initial)} > ${kb(budget.initial)}`);
 if (total > budget.total) fails.push(`total: ${kb(total)} > ${kb(budget.total)}`);
 if (calc > budget.calc) fails.push(`calculator pages: ${kb(calc)} > ${kb(budget.calc)}`);
+if (account > budget.account) fails.push(`account pages: ${kb(account)} > ${kb(budget.account)}`);
 
 const lines = [
   '| File | Load | Size | Gzip |',
   '| --- | --- | ---: | ---: |',
-  ...rows.map(r => `| ${r.f} | ${r.initial ? 'first screen' : r.calc ? 'calculator pages' : 'lazy'} | ${kb(r.raw)} | ${kb(r.gz)} |`),
+  ...rows.map(r => `| ${r.f} | ${r.initial ? 'first screen' : r.calc ? 'calculator pages' : r.account ? 'account pages' : 'lazy'} | ${kb(r.raw)} | ${kb(r.gz)} |`),
   `| **First screen** | | | **${kb(initial)} / ${kb(budget.initial)}** |`,
   `| **Lazy** | | | **${kb(lazy)}** |`,
   `| **Total** | | | **${kb(total)} / ${kb(budget.total)}** |`,
   `| **Calculator pages** | | | **${kb(calc)} / ${kb(budget.calc)}** |`,
+  `| **Account pages** | | | **${kb(account)} / ${kb(budget.account)}** |`,
   ...fonts.map(r => `| ${r.f} | font | ${kb(r.size)} | woff2 |`),
   `| **Fonts** | | | **${kb(fontTotal)} / ${kb(budget.fonts)}** |`
 ];

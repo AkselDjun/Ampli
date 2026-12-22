@@ -20,6 +20,14 @@ const SITE_URL = (process.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
 if (SITE_URL && !/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(SITE_URL)) throw new Error('VITE_SITE_URL must look like https://example.com');
 process.env.VITE_SITE_URL = SITE_URL;
 
+const AUTH_KEY = (process.env.VITE_FIREBASE_API_KEY ?? '').trim();
+const AUTH_DOMAIN = (process.env.VITE_FIREBASE_AUTH_DOMAIN ?? '').trim();
+if (!AUTH_KEY !== !AUTH_DOMAIN) throw new Error('Set both VITE_FIREBASE_API_KEY and VITE_FIREBASE_AUTH_DOMAIN or neither');
+if (AUTH_KEY && !/^[\w-]+$/.test(AUTH_KEY)) throw new Error('VITE_FIREBASE_API_KEY has unexpected characters');
+if (AUTH_DOMAIN && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(AUTH_DOMAIN)) throw new Error('VITE_FIREBASE_AUTH_DOMAIN must look like project.firebaseapp.com');
+process.env.VITE_FIREBASE_API_KEY = AUTH_KEY;
+process.env.VITE_FIREBASE_AUTH_DOMAIN = AUTH_DOMAIN;
+
 const canonical = (): Plugin => ({
   name: 'ampli-canonical',
   transformIndexHtml: { order: 'pre', handler: html => (SITE_URL ? html : html.replace(/<link rel="canonical"[^>]*>\n?/, '')) }
@@ -34,15 +42,17 @@ const csp = (): Plugin => ({
     order: 'post',
     handler(html, ctx) {
       const google = ctx.path.endsWith('/stats.html');
+      const account = ctx.path.endsWith('/account.html');
       const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => sha(m[1]));
       const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => sha(m[1]));
       const policy = [
         "default-src 'self'",
-        ["script-src 'self'", ...scripts, ...(google ? ['https://www.googletagmanager.com'] : [])].join(' '),
+        ["script-src 'self'", ...scripts, ...(google ? ['https://www.googletagmanager.com'] : []), ...(account ? ['https://apis.google.com'] : [])].join(' '),
         ["style-src 'self'", ...styles].join(' '),
         "img-src 'self' data: blob:" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com' : ''),
         "font-src 'self'",
-        "connect-src 'self'" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com' : ''),
+        "connect-src 'self'" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com' : '') + (account ? ' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com' : ''),
+        ...(account ? ['frame-src https://' + AUTH_DOMAIN] : []),
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
@@ -115,6 +125,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         ...(STATS_ID ? { stats: 'stats.html' } : {}),
+        ...(AUTH_KEY ? { account: 'account.html', privacy: 'privacy.html' } : {}),
         ...Object.fromEntries(['index', 'cable', 'drop', 'loop', 'power', 'leak', 'wire'].map(n => ['calc-' + n, 'calc/' + n + '.html']))
       },
       output: {
@@ -160,7 +171,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/\/calc\//],
+        navigateFallbackDenylist: [/\/calc\//, /\/__\//, /\/(account|privacy)(\.html)?$/],
         runtimeCaching: [{
           urlPattern: /\/ocr\/[^/]+$/,
           handler: 'CacheFirst',

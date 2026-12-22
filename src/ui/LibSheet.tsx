@@ -16,12 +16,13 @@ import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useTextSize } from './textSize';
 import type { TextSize } from './textSize';
+import { ACCOUNT_ON, useAccount } from './account';
 import { STATS_ID } from './statsId';
 import { setStatsChoice, useStatsChoice } from './stats';
 import type { StatsChoice } from './stats';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
-import { Button, Meter, MoneyInput, Pill } from './kit';
+import { Button, Meter, MoneyInput, Pill, buttonClass } from './kit';
 import type { Tone } from './kit';
 import { APP_VERSION, NORMS_CHECKED, normsEdition } from '../core/version';
 import { CHANGELOG_URL } from './release';
@@ -42,7 +43,7 @@ import { MAX_IMPORT_BYTES } from '../store/backup';
 import { download } from './download';
 import '../styles/mydata.css';
 
-type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'move' | 'app';
+type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'account' | 'move' | 'app';
 
 const PRICE_ROWS = 50;
 
@@ -53,6 +54,7 @@ const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
   { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
   { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
+  ...(ACCOUNT_ON ? [{ id: 'account' as const, title: 'Аккаунт', group: 'Приложение', lead: 'Аккаунт необязателен: расчёт и документы работают без него. Проекты пока хранятся только на этом устройстве, вход их не переносит.' }] : []),
   { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом. Проекты переносятся резервной копией в «Проектах».' },
   { id: 'app', title: 'Вид и версия', group: 'Приложение', lead: 'Тема и размер хранятся на этом устройстве.' }
 ];
@@ -512,6 +514,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
   const [theme, setTheme] = useTheme();
   const [size, setSize] = useTextSize();
   const stats = useStatsChoice();
+  const account = useAccount();
   const [sec, setSec] = useState<Sec | null>(null);
   const main = useRef<HTMLHeadingElement>(null);
   const steps = profileSteps(b);
@@ -533,6 +536,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
     if (id === 'defs') return { text: defsSummary(lib.defs) };
     if (id === 'prices') return { text: nPrices + ' ' + plural(nPrices, ['цена', 'цены', 'цен']) + ', работ ' + Object.keys(lib.labor).length };
     if (id === 'tpl') return { text: lib.templates.length + ' ' + plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов']) + ', ' + lib.shops.length + ' ' + plural(lib.shops.length, ['магазин', 'магазина', 'магазинов']) };
+    if (id === 'account') return { text: account || 'вход не выполнен' };
     if (id === 'move') return { text: 'файл профиля' };
     return { text: THEME_LABEL[theme] + ', версия ' + APP_VERSION };
   };
@@ -588,6 +592,11 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
           {cur === 'defs' && <Defs d={lib.defs} dispatch={dispatch} />}
           {cur === 'prices' && <Prices prices={lib.prices} labor={lib.labor} markup={lib.tiers.markup} dispatch={dispatch} />}
           {cur === 'tpl' && <TplShops templates={lib.templates} shops={lib.shops} dispatch={dispatch} />}
+          {cur === 'account' && (
+            <Card title={account || 'Вход не выполнен'} sub={account ? 'Вы вошли на этом устройстве' : 'По почте и паролю или через Google'}>
+              <div className="md-pad"><a className={buttonClass(account ? 'default' : 'primary', 'md', 'md-acc')} href="./account.html">{account ? 'Управлять аккаунтом' : 'Войти или создать аккаунт'}</a></div>
+            </Card>
+          )}
           {cur === 'move' && <Move lib={lib} dispatch={dispatch} />}
           {cur === 'app' && (
             <>

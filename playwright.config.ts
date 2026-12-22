@@ -13,10 +13,10 @@ export default defineConfig({
     launchOptions: { env: { ...process.env, LC_ALL: 'C.UTF-8' }, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) }
   },
   projects: [
-    { name: 'phone', testIgnore: /(perf|stats)\.spec/, use: { ...devices['Pixel 7'] } },
-    { name: 'desktop', testIgnore: /(perf|stats)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 860 } } },
+    { name: 'phone', testIgnore: /(perf|stats|account)\.spec/, use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: /(perf|stats|account)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 860 } } },
     { name: 'perf', testMatch: /perf\.spec/, fullyParallel: false, use: { ...devices['Pixel 7'] } },
-    { name: 'stats', testMatch: /stats\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4174/' } }
+    { name: 'stats', testMatch: /(stats|account)\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4174/' } }
   ],
   webServer: [
     {
@@ -24,14 +24,14 @@ export default defineConfig({
       url: 'http://localhost:4173/',
       reuseExistingServer: !process.env.CI,
       timeout: 180000,
-      env: { VITE_STATS_ID: '' }
+      env: { VITE_STATS_ID: '', VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_AUTH_DOMAIN: '' }
     },
     {
       command: 'npx vite build --outDir dist-stats && npx vite preview --outDir dist-stats --port 4174 --strictPort --bypass-lock',
       url: 'http://localhost:4174/',
       reuseExistingServer: !process.env.CI,
       timeout: 180000,
-      env: { VITE_STATS_ID: 'G-TEST000000' }
+      env: { VITE_STATS_ID: 'G-TEST000000', VITE_FIREBASE_API_KEY: 'test-key', VITE_FIREBASE_AUTH_DOMAIN: 'demo-ampli.firebaseapp.com' }
     }
   ]
 });
