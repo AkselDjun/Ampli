@@ -1,4 +1,5 @@
 import { GROUND_RODS, GROUND_ROD_M, RZ_MAX, SIP_DROP_MAX, SIP_IZ, SIP_S } from './house';
+import { ZS_OVER_OHM, ZS_OVER_SHARE } from './measure';
 import type { CfgN } from './types';
 import { HEAT_PLUG_KW, SN_CH2_DATE, INS_MIN_MOHM, KZ_TIME, LEAK_PER_A_MA, LONG_MIN_IN, MOTOR_COS, RCD10_MAX_IN, RCD_STD_REF, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, SINGLE_INPUT_KW, TRIP_MULT, TYPES, IN_CABLE, koDefault } from './norms';
 import { fmt, fs, plural } from './format';
@@ -34,6 +35,7 @@ export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: b
     { name: 'Ток мгновенного срабатывания', value: 'B: ' + TRIP_MULT.B + '×In, C: ' + TRIP_MULT.C + '×In, D: ' + TRIP_MULT.D + '×In', basis: 'practice', source: 'Верхняя граница диапазона срабатывания автомата по ГОСТ IEC 60898-1' },
     { name: 'Петля фаза-нуль питающей сети', value: fmt(c.zs, 2) + ' Ом', basis: 'user', source: 'Параметры сети; замер в карточке группы заменяет расчёт' },
     { name: 'Сопротивление петли жил', value: fs(RHO_20) + ' Ом·мм²/м при 20 °C × ' + fs(RHO_HOT_K) + ', PE равен фазе до ' + PE_MAX_S + ' мм²', basis: 'practice', source: 'Множитель 1,5 — инженерный запас на нагрев жил при КЗ к сопротивлению меди при 20 °C, а не подтверждённое требование нормы; 0,0225 для потери напряжения уже учитывает нагрев и второй раз не умножается; PE по ГОСТ 30331.15-2001, п. 524.2' },
+    { name: 'Сверка замера петли с расчётом', value: 'совет, если замер больше расчёта холодной линии на ' + fs(ZS_OVER_OHM) + ' Ом и на ' + fmt(ZS_OVER_SHARE * 100, 0) + ' % либо меньше петли сети', basis: 'practice', source: 'Порог принят по практике, нормой не задан. Расчёт для сравнения идёт по меди при 20 °C без множителя нагрева; соответствие замера норме проверяется отдельно' },
     { name: 'Ток УЗО', value: '30 мА, в мокрых помещениях 10 мА', basis: 'norm', source: 'ТКП 339-2022 с изм. № 1, п. 4.3.18.5; СН 4.04.01-2019, п. 16.3.13. На мощные приборы УЗО ставится по практике, тоже 30 мА: 100 мА защищает от пожара, но не от прямого прикосновения' },
     { name: 'Время отключения УЗО при IΔn', value: 'не более 0,3 с для УЗО и дифавтоматов общего типа независимо от уставки; свыше 30 мА 0,5 с (селективные типа S)', basis: 'norm', source: RCD_STD_REF + '; табл. 4.4.47 и 4.4.48 ТКП 339-2022 с изм. № 1 сверить по тексту' },
     { name: 'Ток утечки', value: 'не более 1/3 уставки', basis: 'norm', source: 'СН 4.04.01-2019, п. 16.3.7; замечание ставится по замеру утечки' },

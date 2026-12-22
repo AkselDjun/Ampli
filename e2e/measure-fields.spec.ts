@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { go } from './nav';
 
@@ -52,4 +53,16 @@ test('длинное название группы не растягивает �
     return Math.max(...Array.from(card.querySelectorAll('.pm-in input, .pm-nav .btn, .pm-head .pill')).map(el => el.getBoundingClientRect().right - edge));
   });
   expect(over).toBeLessThanOrEqual(0);
+});
+
+test('замер в норме, но далеко от расчёта, даёт совет и не меняет результат', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+  await page.goto('/#panel/meas');
+  const form = page.locator('.pm').last();
+  await form.getByLabel(/Петля фаза-нуль, Ом$/).fill('1,4');
+  await expect(form.locator('.pm-tip')).toContainText('Проверьте контакты');
+  await expect(form.locator('.pill')).toHaveText('Соответствует');
+  const { violations } = await new AxeBuilder({ page }).include('.pm').analyze();
+  expect(violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

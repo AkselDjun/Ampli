@@ -289,6 +289,7 @@ export interface LineResult {
   ikNeed: number;
   ikSrc: 'calc' | 'meas';
   zsMeas: number | null;
+  measTip?: string;
   insMeas: number | null;
   leakMeas: number | null;
   rcdMeas: number | null;
