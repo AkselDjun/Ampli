@@ -43,3 +43,5 @@
 }
 @keyframes sk-in{from{opacity:0}}
 @keyframes sk-wave{from{background-position:100% 0,0 0}to{background-position:-50% 0,0 0}}
+
+.part-bad{display:grid;justify-items:start;gap:var(--s-2);padding:var(--s-4)}

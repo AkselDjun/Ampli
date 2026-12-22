@@ -8,9 +8,15 @@ import { tellHost } from './host';
 import { Button, Field, Pill } from '../ui/kit';
 import { leave, prepareGoogle, refresh, remove, resetPassword, sendVerify, signIn, signInGoogle, signUp, watch } from './auth';
 import type { Account } from './auth';
-import { PASSWORD_MIN, authError } from './errors';
+import { PASSWORD_MIN, authError, isWrong, triesOver } from './errors';
+import { clearTries, clock, countTry, waitLeft } from './guard';
+import type { GuardKind } from './guard';
+import { passwordErr } from './password';
+import { useWait } from './useWait';
 import googleLogo from './google.svg';
 import { PanelArt } from './PanelArt';
+
+const SLOW_MS = 12_000;
 
 type Mode = 'in' | 'up' | 'reset';
 type Bad = 'email' | 'pass' | 'consent' | '';
@@ -28,6 +34,21 @@ async function alone(job: () => Promise<void>): Promise<void> {
   if (locks) await locks.request(SYNC_LOCK, job);
   else await job();
 }
+
+const inWords = (ms: number): string => {
+  const s = Math.ceil(ms / 1000);
+  return s < 90 ? s + ' с' : Math.ceil(s / 60) + ' мин';
+};
+const again = (ms: number): string => 'Письмо уже отправлено. Ещё одно можно отправить через ' + inWords(ms) + '.';
+const HOLD: Record<GuardKind, (ms: number) => string> = {
+  pass: ms => 'Слишком много попыток. Следующая через ' + inWords(ms) + '. Если пароль забыт, восстановите его по почте.',
+  verify: again,
+  reset: again
+};
+const failed = (e: unknown, kind: GuardKind, confirming = false): string => {
+  const wait = triesOver(e) || (kind === 'pass' && isWrong(e)) ? countTry(kind, Date.now(), triesOver(e)) : 0;
+  return authError(e, confirming) + (wait && !triesOver(e) ? ' Следующая попытка через ' + inWords(wait) + '.' : '');
+};
 
 const WAIT: Record<Mode, string> = { in: 'Входим…', up: 'Создаём…', reset: 'Отправляем…' };
 
@@ -57,6 +78,8 @@ function SignForm({ gone, onSent }: { gone: string; onSent: (ok: boolean) => voi
   const [note, setNote] = useState(gone);
   const [busy, setBusy] = useState<'' | 'mail' | 'google'>('');
   const [known] = useState(hasConsent);
+  const kind: GuardKind = mode === 'reset' ? 'reset' : 'pass';
+  const left = useWait(kind);
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus(), []);
   useEffect(() => {
@@ -90,19 +113,24 @@ function SignForm({ gone, onSent }: { gone: string; onSent: (ok: boolean) => voi
     stop('consent', 'Без согласия аккаунт создать нельзя. Отметьте его и нажмите ещё раз.');
     return false;
   };
-  const run = async (kind: 'mail' | 'google', job: () => Promise<void>) => {
-    setBusy(kind);
+  const run = async (by: 'mail' | 'google', job: () => Promise<void>) => {
+    setBusy(by);
     setBad({ at: '', text: '' });
     setNote('');
     try {
       await job();
+      if (kind === 'pass') clearTries('pass');
+      else countTry(kind);
     } catch (e) {
-      setBad({ at: '', text: authError(e) });
+      setBad({ at: '', text: by === 'google' && !triesOver(e) ? authError(e) : failed(e, kind) });
     }
     setBusy('');
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    const wait = waitLeft(kind);
+    if (busy) return;
+    if (wait) return stop('', HOLD[kind](wait));
     const mail = email.trim();
     const wrong = mail ? emailErr(mail)?.msg : 'Введите почту';
     if (wrong) return stop('email', wrong);
@@ -114,8 +142,13 @@ function SignForm({ gone, onSent }: { gone: string; onSent: (ok: boolean) => voi
     }
     if (!pass) return stop('pass', 'Введите пароль');
     if (mode === 'in') return void run('mail', () => signIn(mail, pass));
-    if (pass.length < PASSWORD_MIN) return stop('pass', 'Нужно не меньше ' + PASSWORD_MIN + ' знаков, сейчас ' + pass.length);
-    if (consent()) void run('mail', async () => onSent(await signUp(mail, pass, name.trim())));
+    const weak = passwordErr(pass, mail);
+    if (weak) return stop('pass', weak);
+    if (consent()) void run('mail', async () => {
+      const ok = await signUp(mail, pass, name.trim());
+      if (ok) countTry('verify');
+      onSent(ok);
+    });
   };
   const byGoogle = () => {
     if (consent()) void run('google', signInGoogle);
@@ -165,7 +198,7 @@ function SignForm({ gone, onSent }: { gone: string; onSent: (ok: boolean) => voi
         )}
         <div role="alert">{bad.at === '' && bad.text && <p className="ac-msg bad">{bad.text}</p>}</div>
         <div role="status">{note && <p className="ac-msg">{note}</p>}</div>
-        <Button type="submit" variant="primary" disabled={!!busy}>{busy === 'mail' ? WAIT[mode] : DO[mode]}</Button>
+        <Button type="submit" variant="primary" disabled={!!busy || left > 0}>{busy === 'mail' ? WAIT[mode] : left > 0 ? 'Подождите ' + clock(left) : DO[mode]}</Button>
       </form>
       {mode === 'in' && <Button variant="ghost" className="ac-alt" onClick={() => turn('reset')}>Забыли пароль?</Button>}
       {mode === 'reset' && <Button variant="ghost" className="ac-alt" onClick={() => turn('in')}>Вернуться ко входу</Button>}
@@ -186,15 +219,26 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
   useEffect(() => {
     if (removing) ask.current?.focus();
   }, [removing]);
-  const run = async (job: () => Promise<void>, done: string) => {
+  const letters = useWait('verify');
+  const tries = useWait('pass');
+  const run = async (job: () => Promise<void>, done: string, kind?: GuardKind) => {
+    const wait = kind ? waitLeft(kind) : 0;
+    if (busy) return;
+    if (kind && wait) {
+      setNote('');
+      setBad(HOLD[kind](wait));
+      return;
+    }
     setBusy(true);
     setBad('');
     setNote('');
     try {
       await job();
+      if (kind === 'pass') clearTries(kind);
+      else if (kind) countTry(kind);
       setNote(done);
     } catch (e) {
-      setBad(authError(e, removing));
+      setBad(kind ? failed(e, kind, removing) : authError(e, removing));
     }
     setBusy(false);
   };
@@ -216,7 +260,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       clearConsent();
       forgetCloud();
       onGone('Аккаунт и проекты в нём удалены. Проекты на этом устройстве остались.');
-    }, '');
+    }, '', 'pass');
   };
   const alert = <div role="alert">{bad && <p className="ac-msg bad">{bad}</p>}</div>;
   const letter = 'Письмо отправлено на ' + account.email + '. Откройте ссылку из него. Если письма нет, проверьте папку «Спам».';
@@ -235,7 +279,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       {!account.verified && (
         <div className="ac-msg warn">
           <p>{first}</p>
-          <Button variant="tonal" disabled={busy} onClick={() => void run(sendVerify, letter)}>Отправить письмо ещё раз</Button>
+          <Button variant="tonal" disabled={busy || letters > 0} onClick={() => void run(sendVerify, letter, 'verify')}>{letters > 0 ? 'Ещё раз через ' + clock(letters) : 'Отправить письмо ещё раз'}</Button>
         </div>
       )}
       {!removing && alert}
@@ -243,7 +287,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       {account.verified && <p className="ac-lead">Проекты сами сохраняются в аккаунт. На другом телефоне или компьютере войдите в него, и они откроются там.</p>}
       <dl className="ac-facts"><div><dt>Способ входа</dt><dd>{[account.google && 'Google', account.password && 'почта и пароль'].filter(Boolean).join(', ')}</dd></div></dl>
       <div className="ac-rows">
-        {account.password && <Button variant="ghost" disabled={busy} onClick={() => void run(() => resetPassword(account.email), 'Ссылка для смены пароля отправлена на ' + account.email + '.')}>Сменить пароль</Button>}
+        {account.password && <Button variant="ghost" disabled={busy} onClick={() => void run(() => resetPassword(account.email), 'Ссылка для смены пароля отправлена на ' + account.email + '.', 'reset')}>Сменить пароль</Button>}
         <Button variant="ghost" disabled={busy} onClick={() => void run(async () => {
           await leave();
           onGone('Вы вышли из аккаунта. Проекты остались на этом устройстве.');
@@ -263,7 +307,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
             : <p>Для подтверждения откроется окно Google.</p>}
           {alert}
           <div className="ac-acts">
-            <Button type="submit" variant="danger" disabled={busy}>{busy ? 'Удаляем…' : 'Удалить навсегда'}</Button>
+            <Button type="submit" variant="danger" disabled={busy || tries > 0}>{busy ? 'Удаляем…' : tries > 0 ? 'Подождите ' + clock(tries) : 'Удалить навсегда'}</Button>
             <Button disabled={busy} onClick={() => {
               setRemoving(false);
               setPass('');
@@ -281,6 +325,7 @@ export function AccountPage() {
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [sent, setSent] = useState<boolean | null>(null);
   const [gone, setGone] = useState('');
+  const [slow, setSlow] = useState(false);
   const seen = useRef(false);
   const id = account?.id;
   const verified = account?.verified;
@@ -305,11 +350,18 @@ export function AccountPage() {
       window.removeEventListener('focus', look);
     };
   }, [id, verified]);
+  const waiting = account === undefined;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [waiting]);
   return (
     <>
       <PanelArt live={!!account} />
       <div className="ac-main">
-        {account === undefined && <p className="ac-wait" role="status">Проверяем вход…</p>}
+        {waiting && <p className="ac-wait" role="status">{slow ? 'Проверка входа затянулась. Проверьте интернет и загрузите форму ещё раз.' : 'Проверяем вход…'}</p>}
+        {waiting && slow && <Button onClick={() => window.location.reload()}>Загрузить ещё раз</Button>}
         {account && <Profile key={account.id} account={account} sent={sent} onGone={setGone} />}
         {account === null && <SignForm key={gone} gone={gone} onSent={ok => {
           setSent(ok);

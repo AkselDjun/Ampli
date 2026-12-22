@@ -116,7 +116,9 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
       .catch(() => {
         d.idb = false;
         if (legacy) d.full = true;
-        setReady(true);
+        const partial = !legacy && d.order.length > 1;
+        if (partial) toast('Не удалось открыть хранилище браузера. Сейчас виден только текущий проект, остальные вернутся после перезагрузки', { tone: 'bad', label: 'Перезагрузить', run: () => window.location.reload() });
+        setReady(!partial);
       });
   }, [boot, dispatch, commit, onConflict]);
 

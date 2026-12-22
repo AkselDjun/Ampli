@@ -12,15 +12,20 @@ service cloud.firestore {
         return d.keys().hasOnly(['updated', 'gone', 'data', 'schema', 'at'])
           && d.keys().hasAll(['updated', 'gone', 'data', 'schema', 'at'])
           && d.updated is int
+          && d.updated >= 0
           && d.schema is int
+          && d.schema > 0
+          && d.schema < 10000
           && d.gone is bool
           && d.data is string
           && d.data.size() <= 1000000
           && d.at == request.time
+          && (!d.gone || d.data == '')
           && id.size() <= 400;
       }
 
-      allow read, delete: if mine();
+      allow get, delete: if mine();
+      allow list: if mine() && request.query.limit <= 100;
       allow create, update: if mine() && request.auth.token.email_verified == true && project();
     }
   }

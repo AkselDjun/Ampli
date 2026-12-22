@@ -13,6 +13,8 @@ const TEXT: Record<string, string> = {
   'auth/weak-password': 'Пароль слишком простой. Возьмите длиннее или добавьте цифры.',
   'auth/password-does-not-meet-requirements': 'Пароль слишком простой. Добавьте заглавные буквы, цифры или знаки.',
   'auth/too-many-requests': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
+  'auth/quota-exceeded': 'Сервер входа сейчас перегружен. Попробуйте позже.',
+  'auth/timeout': 'Сервер входа не ответил. Проверьте интернет и попробуйте снова.',
   'auth/network-request-failed': 'Нет связи с сервером входа. Проверьте интернет и попробуйте снова.',
   'auth/popup-blocked': 'Браузер не открыл окно Google. Разрешите всплывающие окна для этого сайта и нажмите ещё раз.',
   'auth/popup-closed-by-user': CLOSED,
@@ -36,6 +38,8 @@ const CLOUD: Record<string, string> = {
 };
 
 const codeOf = (e: unknown): string => (typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : '');
+export const triesOver = (e: unknown): boolean => codeOf(e) === 'auth/too-many-requests' || codeOf(e) === 'auth/quota-exceeded';
+export const isWrong = (e: unknown): boolean => TEXT[codeOf(e)] === NO_MATCH || codeOf(e) === 'auth/email-already-in-use';
 
 export const authError = (e: unknown, confirming = false): string => {
   const code = codeOf(e);

@@ -9,6 +9,7 @@ export const OLDKEY = 'raschet-shchitka-v3';
 export const BOOT_KEY = 'ampli-boot';
 export const DB_NAME = 'ampli-projects';
 const DB_VERSION = 1;
+const OPEN_MS = 10_000;
 export const PREMIGRATE_KEY = 'ampli-premigrate-' + SCHEMA;
 const STORE = 'p';
 
@@ -135,10 +136,20 @@ function db(): Promise<IDBDatabase> {
         reject(new Error('no indexedDB'));
         return;
       }
+      let late = false;
+      const timer = setTimeout(() => {
+        late = true;
+        reject(new Error('indexedDB timeout'));
+      }, OPEN_MS);
       const r = indexedDB.open(DB_NAME, DB_VERSION);
       r.onupgradeneeded = () => r.result.createObjectStore(STORE);
       r.onsuccess = () => {
         const d = r.result;
+        clearTimeout(timer);
+        if (late) {
+          d.close();
+          return;
+        }
         conn = d;
         d.onclose = () => forget(d);
         d.onversionchange = () => {
@@ -147,7 +158,10 @@ function db(): Promise<IDBDatabase> {
         };
         resolve(d);
       };
-      r.onerror = () => reject(r.error);
+      r.onerror = () => {
+        clearTimeout(timer);
+        reject(r.error);
+      };
     });
     dbp.catch(() => {
       dbp = null;
@@ -227,12 +241,16 @@ export class ProjectConflictError extends Error {
 export const REVISION_KEY = 'ampli-project-revision';
 const TAB_KEY = 'ampli-tab-id';
 export function tabId(): string {
-  let id = sessionStorage.getItem(TAB_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
+  try {
+    const had = sessionStorage.getItem(TAB_KEY);
+    if (had) return had;
+    const id = crypto.randomUUID();
     sessionStorage.setItem(TAB_KEY, id);
+    return id;
+  } catch (e) {
+    void e;
+    return crypto.randomUUID();
   }
-  return id;
 }
 
 export async function writeProjectsChecked(put: Project[], del: string[], expected: string | null, owner: string): Promise<string | null> {
