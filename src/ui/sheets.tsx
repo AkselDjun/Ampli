@@ -318,7 +318,7 @@ export function ProjectsSheet({
         className="pj-file"
         ref={file}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.txt,application/json,text/plain"
         tabIndex={-1}
         aria-hidden="true"
         onChange={e => {

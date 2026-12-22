@@ -26,15 +26,15 @@ for (const theme of ['light', 'dark'] as const) {
     await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
     const np = page.getByRole('dialog', { name: 'Новый проект' });
     await quiet(page);
-    await expect(np.getByRole('radio', { name: /По планировке/ })).toBeChecked();
+    await expect(np.getByRole('radio', { name: /По фото или описанию/ })).toBeChecked();
     await expect(np.getByRole('radio', { name: /Вручную/ })).toBeVisible();
     await np.getByLabel('Адрес квартиры').fill('Минск, Притыцкого 101-45');
     expect(await scan(page)).toEqual([]);
     expect(await noSideScroll(page)).toBe(true);
     await quiet(page);
-    await np.getByRole('button', { name: 'Создать и добавить фото' }).click();
+    await np.getByRole('button', { name: 'Далее' }).click();
 
-    const d = page.getByRole('dialog', { name: 'Черновик по планировке' });
+    const d = page.getByRole('dialog', { name: 'Черновик по фото или описанию' });
     await expect(d).toBeVisible();
     await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: PNG });
     await expect(d.getByRole('img', { name: /Планировка квартиры: plan.png/ })).toBeVisible();
@@ -56,7 +56,7 @@ for (const theme of ['light', 'dark'] as const) {
     await d.getByRole('button', { name: 'Добавить группы' }).click();
 
     await expect(d).toBeHidden();
-    await expect(page.getByText(/Группы собраны по планировке/)).toBeVisible();
+    await expect(page.getByText(/Группы собраны: /)).toBeVisible();
     await expect(page.getByRole('button', { name: /Минск, Притыцкого 101-45/ }).first()).toBeVisible();
   });
 }
@@ -69,7 +69,7 @@ test('новый проект вручную: квартира по шаблон
   await np.getByRole('radio', { name: /3-комнатная/ }).check();
   await np.getByRole('button', { name: 'Создать проект' }).click();
   await expect(np).toBeHidden();
-  await expect(page.getByRole('dialog', { name: 'Черновик по планировке' })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Черновик по фото или описанию' })).toBeHidden();
   await expect(page.getByText('Создан проект: 3-комнатная квартира')).toBeVisible();
 
   await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
@@ -78,8 +78,8 @@ test('новый проект вручную: квартира по шаблон
   await np.getByRole('radio', { name: /Пустой проект/ }).check();
   await quiet(page);
   await np.getByRole('button', { name: 'Создать проект' }).click();
-  await page.getByRole('button', { name: /По фото планировки/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Черновик по планировке' })).toBeVisible();
+  await page.getByRole('button', { name: /По фото или описанию/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Черновик по фото или описанию' })).toBeVisible();
 });
 
 const planImage = async (page: Page): Promise<Buffer> => {
@@ -110,9 +110,9 @@ test('фото планировки с подписями: помещения с
   await page.goto('/');
   await (await openDrawer(page)).getByRole('button', { name: /^Новый проект/ }).click();
   await quiet(page);
-  await page.getByRole('dialog', { name: 'Новый проект' }).getByRole('button', { name: 'Создать и добавить фото' }).click();
+  await page.getByRole('dialog', { name: 'Новый проект' }).getByRole('button', { name: 'Далее' }).click();
 
-  const d = page.getByRole('dialog', { name: 'Черновик по планировке' });
+  const d = page.getByRole('dialog', { name: 'Черновик по фото или описанию' });
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: await planImage(page) });
   await expect(d.getByText('Нашли на фото')).toBeVisible({ timeout: 90000 });
   await expect(d.getByText('Спальня × 2')).toBeVisible();

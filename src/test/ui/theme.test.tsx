@@ -62,7 +62,7 @@ describe('theme', () => {
     openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     const d = dlg('Мои данные');
-    click(d, /\|Тема и версия/);
+    click(d, /\|Вид и версия/);
     const dark = screen.getByRole('radio', { name: 'Тёмная' });
     fireEvent.click(dark);
     expect(root().dataset.theme).toBe('dark');

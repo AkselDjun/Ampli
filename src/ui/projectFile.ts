@@ -1,12 +1,16 @@
 import type { Project } from '../core/types';
 import { slug } from '../core/project';
 import { APP_VERSION, normsEdition } from '../core/version';
+import { canShareFile, shareFile } from './shareFile';
 import { toastBad, toastOk } from './toast';
+
+const projectText = (x: Project): string => JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
+
+const shareName = (x: Project): string => 'ampli-' + slug(x.name) + '.txt';
 
 export function saveProjectFile(x: Project): void {
   try {
-    const text = JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
-    const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const u = URL.createObjectURL(new Blob([projectText(x)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = u;
     a.download = 'ampli-' + slug(x.name) + '.json';
@@ -18,5 +22,16 @@ export function saveProjectFile(x: Project): void {
   } catch (e) {
     void e;
     toastBad('Не удалось сохранить файл на этом устройстве');
+  }
+}
+
+export const canShareProject = (x: Project): boolean => canShareFile(shareName(x), 'ampli');
+
+export async function shareProjectFile(x: Project): Promise<void> {
+  try {
+    if (await shareFile('Проект Ampli: ' + (x.name || 'Без названия'), shareName(x), projectText(x)) === 'sent') toastOk('Файл передан');
+  } catch (e) {
+    void e;
+    saveProjectFile(x);
   }
 }

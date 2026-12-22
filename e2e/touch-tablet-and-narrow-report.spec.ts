@@ -57,7 +57,7 @@ test.describe('телефон 320 × 640', () => {
       const t = (await card.getByText(text).boundingBox())!;
       expect(t.x + t.width).toBeLessThanOrEqual(box.x + box.width);
     }
-    const value = card.getByText(/^43,0/);
+    const value = card.getByText(/^49,\d/);
     const v = (await value.boundingBox())!;
     expect(v.x + v.width).toBeLessThanOrEqual(box.x + box.width);
     const copy = page.getByRole('button', { name: 'Скопировать отчёт' });

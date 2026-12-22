@@ -12,6 +12,8 @@ import { DATE_MAX, DATE_MIN, bicErr, dateErr, emailErr, fieldErr, phoneErr } fro
 import { scaleLogo } from './logo';
 import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
+import { useTextSize } from './textSize';
+import type { TextSize } from './textSize';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
 import { Button, Meter, MoneyInput, Pill } from './kit';
@@ -47,7 +49,7 @@ const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
   { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
   { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом. Проекты переносятся резервной копией в «Проектах».' },
-  { id: 'app', title: 'Тема и версия', group: 'Приложение', lead: 'Тема и версия хранятся на этом устройстве.' }
+  { id: 'app', title: 'Вид и версия', group: 'Приложение', lead: 'Тема и размер хранятся на этом устройстве.' }
 ];
 
 const STEP_SEC: Record<StepId, [Sec, string]> = { who: ['exec', 'mdName'], unp: ['exec', 'mdUnp'], contacts: ['exec', 'mdPhone'], address: ['exec', 'mdAddr'], logo: ['kit', 'mdLogo'], sign: ['kit', 'mdSign'], tool: ['meas', 'mdToolAdd'] };
@@ -503,6 +505,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
   const nPrices = Object.keys(lib.prices).length;
   const now = useNow();
   const [theme, setTheme] = useTheme();
+  const [size, setSize] = useTextSize();
   const [sec, setSec] = useState<Sec | null>(null);
   const main = useRef<HTMLHeadingElement>(null);
   const steps = profileSteps(b);
@@ -584,6 +587,9 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
             <>
               <Card title="Тема оформления" sub="«Авто» следует настройке телефона или компьютера">
                 <div className="md-pad"><Seg<Theme> name="theme" label="Тема оформления" value={theme} onChange={setTheme} items={(Object.keys(THEME_LABEL) as Theme[]).map(k => [k, THEME_LABEL[k]])} /></div>
+              </Card>
+              <Card title="Размер текста и кнопок" sub="«Крупно» для работы на объекте: текст от 15 px, кнопки от 56 px, выше контраст. Подписи на рисунке щитка и печать не меняются">
+                <div className="md-pad"><Seg<TextSize> name="size" label="Размер текста и кнопок" value={size} onChange={setSize} items={[['m', 'Обычно'], ['l', 'Крупно']]} /></div>
               </Card>
               <Card title="О программе">
                 <p className="md-pad">Ampli {APP_VERSION}. Нормы: {normsEdition()}, сверено {NORMS_CHECKED}. <a className="link" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">Что нового</a></p>

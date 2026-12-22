@@ -43,7 +43,7 @@ export const go = async (page: Page, to: string): Promise<void> => {
   if (to === 'Тёмная тема') {
     await page.getByRole('button', { name: /^Мои данные/ }).click();
     const my = page.getByRole('dialog', { name: 'Мои данные' });
-    await my.getByRole('button', { name: /^Тема и версия/ }).click();
+    await my.getByRole('button', { name: /^Вид и версия/ }).click();
     await my.getByRole('radio', { name: 'Тёмная' }).check();
     await page.keyboard.press('Escape');
     return;

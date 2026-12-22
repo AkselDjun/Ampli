@@ -17,7 +17,7 @@ import { fixFor } from '../core/fixes';
 import { isWetRoom } from '../core/wet';
 import { cableName } from '../core/protection';
 import { rcdTag } from '../core/devset';
-import { ArmButton, Err, errAttrs } from './common';
+import { Err, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
 import { LEN_EMPTY, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
@@ -64,7 +64,7 @@ function Tile({ k, on, onFx, label, val, unit, tone, sub, main }: { sub?: string
 }
 
 export function Editor({
-  l, idx, a, dispatch, whyOpen, setWhyOpen, onDeleted, photos, sent
+  l, idx, a, dispatch, whyOpen, setWhyOpen, onDelete, photos, sent
 }: {
   sent?: Sent;
   photos: Photo[];
@@ -74,7 +74,7 @@ export function Editor({
   dispatch: (x: Action) => void;
   whyOpen: boolean;
   setWhyOpen: (v: boolean) => void;
-  onDeleted: () => void;
+  onDelete: (id: string) => void;
 }) {
   const { lib, dispatch: libDispatch } = useLib();
   const now = useNow();
@@ -335,6 +335,12 @@ export function Editor({
             err={lenErr}
           />
           {three && <ChoiceField<Phase> className="ph-f" name={'p-' + l.id} label="Фаза" value={l.phase} items={phItems} onChange={v => dispatch({ t: 'linePhase', id: l.id, phase: v })} />}
+          {l.lenTyp && (
+            <div className="len-typ" role="group" aria-label="Типовая длина">
+              <p>Длина типовая, не измерена. Введите свою или подтвердите эту</p>
+              <Button size="sm" variant="tonal" onClick={() => { dispatch({ t: 'lineLenOk', id: l.id }); toastOk('Длина подтверждена'); }}>Подтвердить {fs(pn(l.len, 0))}{NB}м</Button>
+            </div>
+          )}
           {hasBr && r && <p className="muted len-note">{'До дальней точки ' + fmt(r.len, 0) + ' м, кабеля всего ' + fmt(r.cable, 0) + ' м.'}</p>}
         </div>
         {uzoLine && (
@@ -622,7 +628,7 @@ export function Editor({
         )}
         </div>
         <div className="ed-end">
-          <ArmButton variant="danger" label="Удалить группу" armedLabel="Нажмите ещё раз, чтобы удалить" onRun={() => { dispatch({ t: 'delLine', id: l.id }); onDeleted(); toastOk('Группа удалена'); }} />
+          <Button variant="danger" onClick={() => onDelete(l.id)}>Удалить группу</Button>
         </div>
       </div>
     </section>

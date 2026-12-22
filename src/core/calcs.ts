@@ -1,7 +1,7 @@
 import type { Cfg, Line, LineResult, LineType, Project } from './types';
 import { calcLine, cfgN, loopOhm } from './calc';
 import { defaultCfg, mkLine } from './templates';
-import { LEAK_FRACTION, LEAK_PER_A_MA, LEAK_PER_M_MA, RHO, SECTIONS, STD, TRIP_MULT, TYPES } from './norms';
+import { KO_FLAT, LEAK_FRACTION, LEAK_PER_A_MA, LEAK_PER_M_MA, RHO, SECTIONS, STD, TRIP_MULT, TYPES } from './norms';
 import { newProject } from './project';
 
 export type CalcId = 'cable' | 'drop' | 'loop' | 'power' | 'leak' | 'wire';
@@ -41,7 +41,7 @@ function cableLine(x: CableIn): { line: Line; cfg: Cfg } {
   const w = Math.round(clamp(x.kw, 0, 200) * 1000);
   const line = mkLine(TYPES[kind].label, kind, clamp(x.len, 0, 500), [['Нагрузка', w, 1]], x.three ? '3' : 'L1');
   line.apps = line.apps.map(a => ({ ...a, cos: clamp(x.cos, 0.3, 1) }));
-  const cfg: Cfg = { ...defaultCfg(), supply: x.three ? 3 : 1, method: x.method, prot: 'rcbo' };
+  const cfg: Cfg = { ...defaultCfg(), ko: KO_FLAT, supply: x.three ? 3 : 1, method: x.method, prot: 'rcbo' };
   return { line, cfg };
 }
 

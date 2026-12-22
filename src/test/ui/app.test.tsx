@@ -44,10 +44,7 @@ describe('App', () => {
     expect(rowsOf().length).toBe(n0 + 1);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
     expect(screen.queryByRole('button', { name: 'Копировать группу' })).toBeNull();
-    const del = screen.getByRole('button', { name: 'Удалить группу' });
-    await user.click(del);
-    expect(del).toHaveTextContent('Нажмите ещё раз, чтобы удалить');
-    await user.click(del);
+    await user.click(screen.getByRole('button', { name: 'Удалить группу' }));
     expect(rowsOf().length).toBe(n0);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
   });

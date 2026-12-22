@@ -57,7 +57,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await go(page, 'Мои данные');
       const my = page.getByRole('dialog', { name: 'Мои данные' });
-      await my.getByRole('button', { name: /^Тема и версия/ }).click();
+      await my.getByRole('button', { name: /^Вид и версия/ }).click();
       await expect(my.getByRole('radio', { name: 'Тёмная' })).toBeVisible();
       expect(await scan(page), 'lib').toEqual([]);
     });
@@ -66,7 +66,7 @@ for (const scheme of ['light', 'dark'] as const) {
       test.setTimeout(90000);
       await toolsGo(page, 'Обучение');
       const tour = page.locator('.tour [role="dialog"]');
-      await expect(tour).toHaveAccessibleName('Добро пожаловать в Ampli');
+      await expect(tour).toHaveAccessibleName('Обучение Ampli');
       expect(await scan(page), 'welcome').toEqual([]);
       await tour.getByRole('button', { name: /^Начать ·/ }).click();
       await expect(page.locator('.tour-spot')).toBeVisible();

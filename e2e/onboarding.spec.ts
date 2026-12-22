@@ -36,9 +36,15 @@ const settled = async (l: Locator) => {
   return box(l);
 };
 
+const learn = async (page: Page) => {
+  await expect(card(page)).toHaveAccessibleName('Добро пожаловать в Ampli');
+  await card(page).getByRole('button', { name: /^Пройти обучение ·/ }).click();
+  await expect(card(page)).toHaveAccessibleName('Обучение Ampli');
+};
+
 const start = async (page: Page) => {
   await page.goto('/');
-  await expect(card(page)).toHaveAccessibleName('Добро пожаловать в Ampli');
+  await learn(page);
   await card(page).getByRole('button', { name: /^Начать ·/ }).click();
   await expect(heading(page)).toHaveText(ONBOARDING_STEPS[0].title);
 };
@@ -51,8 +57,8 @@ test('greets a first-time visitor without slowing the first screen', async ({ pa
   await expect(page.locator('.rows .row').first()).toBeVisible();
   const hello = card(page);
   await expect(hello).toHaveAccessibleName('Добро пожаловать в Ampli');
-  await expect(hello.getByRole('button', { name: /^Начать ·/ })).toBeFocused();
-  await expect(hello.getByRole('listitem')).toHaveCount(3);
+  await expect(hello.getByRole('button', { name: /^Новая квартира/ })).toBeFocused();
+  await expect(hello.getByRole('group', { name: 'С чего начать' }).getByRole('button')).toHaveCount(3);
   const b = await settled(hello);
   const vp = page.viewportSize();
   if (!vp) throw new Error('no viewport');
@@ -106,7 +112,7 @@ test('turns the finish into the new project window and creates the first own pro
   await card(page).getByRole('button', { name: 'Создать свой проект' }).click();
   const np = page.getByRole('dialog', { name: 'Новый проект' });
   await expect(np).toBeVisible();
-  await expect(np.getByRole('radio', { name: /По планировке/ })).toBeChecked();
+  await expect(np.getByRole('radio', { name: /По фото или описанию/ })).toBeChecked();
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /Пустой проект/ }).check();
   await np.getByLabel('Название').fill('Мой объект');
@@ -122,7 +128,7 @@ test('turns the finish into the new project window and creates the first own pro
 
 test('works from the keyboard and resumes where the user stopped', async ({ page }) => {
   await page.goto('/');
-  await expect(card(page)).toHaveAccessibleName('Добро пожаловать в Ampli');
+  await learn(page);
   await page.keyboard.press('ArrowRight');
   await expect(heading(page)).toHaveText(ONBOARDING_STEPS[0].title);
   await page.keyboard.press('ArrowRight');

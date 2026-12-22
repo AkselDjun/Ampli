@@ -41,8 +41,8 @@ function rowMeta(x: Row, three: boolean): JSX.Element {
   const rest: string[] = [];
   if (r.S) rest.push(fs(r.S) + NB + 'мм²');
   if (three) rest.push(r.three ? '3Ф' : l.phase);
-  rest.push(fmt(r.len, 0) + NB + 'м');
-  return <>{r.In && <><b className="row-in">{r.curve + r.In}</b> · </>}{rest.join(' · ')}</>;
+  rest.push((l.lenTyp ? '≈' : '') + fmt(r.len, 0) + NB + 'м');
+  return <>{r.In && <><b className="row-in">{r.curve + r.In}</b> · </>}{rest.join(' · ')}{l.lenTyp && <span className="vh"> длина типовая</span>}</>;
 }
 
 type RowProps = {
@@ -197,7 +197,7 @@ export const GroupList = memo(function GroupList({
   const cnt = listCounts(a.rows);
   const stage = stageOf(p);
   const showChg = !!p.sent && stage > 0;
-  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'load', label: 'Загрузка выше 90 %', n: beside || filter === 'load' ? cnt.load : 0 }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
+  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'load', label: 'Загрузка выше 90 %', n: beside || filter === 'load' ? cnt.load : 0 }, { id: 'len', label: 'Длина типовая', n: beside || filter === 'len' ? cnt.len : 0 }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
   const uzoOf = (z: string) => a.uzos.find(u => u.zone.toLowerCase() === z.toLowerCase());
   const [shut, setShut] = useState<string[]>([]);
   const selZone = groups.find(g => g.zone !== null && g.items.some(k => a.rows[k].l.id === sel))?.zone ?? null;
@@ -305,7 +305,7 @@ export const GroupList = memo(function GroupList({
               {onPlan && (
                 <button className="start-b main" type="button" onClick={onPlan}>
                   <span className="start-ic"><IconPlan /></span>
-                  <span className="start-tx"><b>По фото планировки</b><small>Фото и пара слов о пожеланиях: помещения и группы соберутся сами</small></span>
+                  <span className="start-tx"><b>По фото или описанию</b><small>Фото планировки или пара слов о квартире: помещения и группы соберутся сами</small></span>
                 </button>
               )}
               <button className={'start-b' + (onPlan ? ' alt' : ' main')} type="button" onClick={onRooms}>

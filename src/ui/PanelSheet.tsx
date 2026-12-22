@@ -10,6 +10,7 @@ import { DATE_MIN, protoDateErr } from '../core/limits';
 import { localDay } from '../core/acts';
 import { useNow } from './now';
 import { Button, Field } from './kit';
+import { useWakeLock } from './wakeLock';
 import { Empty } from './fields';
 import { PanelPane } from './Side';
 import { PanelDash } from './PanelDash';
@@ -25,7 +26,7 @@ export interface MeasFocus {
 }
 
 export function PanelSheet({
-  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onNet, onBalance, focus
+  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onNet, onBalance, onAdd, onRooms, focus
 }: {
   open: boolean;
   onClose: () => void;
@@ -44,6 +45,8 @@ export function PanelSheet({
   onZone: (id: string, zone: string) => void;
   onNet: () => void;
   onBalance: () => void;
+  onAdd: () => void;
+  onRooms: () => void;
   focus?: MeasFocus;
 }) {
   const { lib } = useLib();
@@ -72,6 +75,7 @@ export function PanelSheet({
   const tools = [...new Set(lib.brand.tools.filter(t => t.name.trim()).map(toolLabel))];
   const empty = !a.rows.some(x => x.r.In);
   const bar = tab === 'steps' ? 'assembly' : tab;
+  useWakeLock(open && !empty && (bar === 'assembly' || bar === 'meas'));
   return (
     <Sheet open={open} onClose={onClose} title="Щиток" tourId="panel" kind="page" name="panel" sub={p.name || 'Без названия'} footer={bar === 'assembly' ? (
       <>
@@ -79,11 +83,13 @@ export function PanelSheet({
         <Button disabled={empty} onClick={() => onPrint('steps')}>Печать шагов</Button>
         <Button variant="primary" disabled={empty} onClick={() => onPrint('assembly')}>Печать листа</Button>
       </>
-    ) : undefined} bar={<Tabs scope="pnl" label="Разделы щитка" cur={bar} onChange={setTab} items={[{ id: 'board', label: 'Состав' }, { id: 'assembly', label: 'Сборка' }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }]} />} tip="«Состав» показывает щиток по рядам: нажмите на аппарат, чтобы увидеть его группы. В «Сборке» слева порядок сборки: «Весь щиток» показывает монтажную схему и таблицы, шаги ведут от корпуса до кабеля каждой группы. В «Замерах» нажмите на автомат и введите результаты: зелёный рычажок соответствует, красный нет, серый ещё не измерено.">
+    ) : undefined} bar={<Tabs scope="pnl" label="Разделы щитка" cur={bar} onChange={setTab} items={[{ id: 'board', label: 'Состав' }, { id: 'assembly', label: 'Сборка' }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }]} />} tip="«Состав» показывает щиток по рядам: нажмите на аппарат, чтобы увидеть его группы. В «Сборке» слева порядок сборки: «Весь щиток» показывает монтажную схему и таблицы, шаги ведут от корпуса до кабеля каждой группы. В «Замерах» нажмите на автомат и введите результаты: зелёный рычажок соответствует, красный нет, серый ещё не измерено. Пока открыты «Сборка» или «Замеры», экран не гаснет.">
       <TabPanel scope="pnl" id="board" cur={bar}>
-        <div className="pnl-board">
+        {empty ? (
+          <Empty className="rep-empty" action={<><Button variant="primary" onClick={onAdd}>Добавить группу</Button><Button onClick={onRooms}>Собрать по комнатам</Button></>}>Щиток соберётся, когда в проекте появится группа с приборами.</Empty>
+        ) : <div className="pnl-board">
           <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onNet={onNet} onBalance={onBalance} />} />
-        </div>
+        </div>}
       </TabPanel>
       <TabPanel scope="pnl" id="assembly" cur={bar} lazy>
         {empty

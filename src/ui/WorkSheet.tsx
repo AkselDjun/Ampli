@@ -24,6 +24,7 @@ import { walkPoints, walkStats } from '../core/walk';
 import { reportText } from '../core/report';
 import { usePriceBook } from './priceBook';
 import { toast, toastOk } from './toast';
+import { useWakeLock } from './wakeLock';
 import { Empty } from './fields';
 import { GroupsTab } from './report/GroupsTab';
 import { SchemeTab } from './report/SchemeTab';
@@ -60,6 +61,7 @@ export function WorkSheet({
     setOwnTab(t);
     onTab?.(t);
   };
+  useWakeLock(open && tab === 'walk');
   const checks = p.checks ?? {};
   const pr = progress(p.checks);
   const groups = checkGroups(p.checks);
@@ -150,7 +152,7 @@ export function WorkSheet({
           ? <Button variant="primary" disabled={!chosen.length || empty} onClick={() => onPrint(chosen)}>Печать комплекта{chosen.length ? ' · ' + chosen.length : ''}</Button>
           : <Button variant="primary" onClick={() => setTab('docs')}>К документам</Button>}
       </>
-    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={bar} onChange={setTab} items={[{ id: 'check', label: 'Проверки' }, { id: 'docs', label: 'Документы' }, { id: 'scheme', label: 'Схема А3' }, { id: 'calc', label: 'Расчёт', ...(bad ? { dot: 'есть нарушения' } : {}) }]} />} tip="«Проверки» ведут объект до сдачи: черновой обход до штукатурки и чек-лист приёмки, «Документы» печатают комплект, «Схема А3» и «Расчёт» показывают лист по ГОСТ, таблицу групп и основания расчёта. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол.">
+    )} bar={<Tabs scope="wk" label="Разделы приёмки" cur={bar} onChange={setTab} items={[{ id: 'check', label: 'Проверки' }, { id: 'docs', label: 'Документы' }, { id: 'scheme', label: 'Схема А3' }, { id: 'calc', label: 'Расчёт', ...(bad ? { dot: 'есть нарушения' } : {}) }]} />} tip="«Проверки» ведут объект до сдачи: черновой обход до штукатурки и чек-лист приёмки, «Документы» печатают комплект, «Схема А3» и «Расчёт» показывают лист по ГОСТ, таблицу групп и основания расчёта. Замеры групп вносятся во вкладке «Замеры» щитка и попадают в протокол. Пока открыт обход, экран не гаснет.">
       <TabPanel scope="wk" id="check" cur={bar}>
       <div className="wk-mode">
         <Seg name="wk-mode" label="Вид проверки" value={checkTab} items={[['walk', walk.total ? 'Обход ' + walk.done + '/' + walk.total : 'Обход'], ['check', 'Чек-лист ' + pr.done + '/' + pr.total]]} onChange={setTab} />

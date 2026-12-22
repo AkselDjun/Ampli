@@ -93,6 +93,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
     phase: (PHASES.includes(l.phase as string) ? l.phase : 'L1') as Phase,
     ...(l.wet === true ? { wet: true } : {}),
     ...(l.out === true ? { out: true } : {}),
+    ...(l.lenTyp === true ? { lenTyp: true } : {}),
     ...(l.prio === 'p' || l.prio === 's' ? { prio: l.prio } : {}),
     ...(l.prot === 'rcd' || l.prot === 'rcbo' ? { prot: l.prot } : {}),
     ...(dev ? { dev } : {}),

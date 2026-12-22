@@ -20,8 +20,8 @@ const openPlan = (): HTMLElement => {
   openProjects();
   const pr = dlg('Проекты');
   click(pr, '+ Новый проект');
-  click(dlg('Новый проект'), 'Создать и добавить фото');
-  return dlg('Черновик по планировке');
+  click(dlg('Новый проект'), 'Далее');
+  return dlg('Черновик по фото или описанию');
 };
 
 const upload = (d: HTMLElement, f: File) => fireEvent.change(d.querySelector('.plan-file') as HTMLInputElement, { target: { files: [f] } });
@@ -45,7 +45,7 @@ describe('floor plan photo', () => {
     const p = stored().list.find(x => x.id === stored().cur);
     expect(p?.rooms?.map((r: Room) => r.name)).toEqual(expect.arrayContaining(['Гостиная', 'Спальня', 'Спальня 2', 'Детская', 'Туалет']));
     expect(p?.rooms?.map((r: Room) => r.name)).not.toContain('Балкон');
-    expect(toastText()).toContain('Группы собраны по планировке');
+    expect(toastText()).toContain('Группы собраны: ');
   });
 
   it('keeps the manual way when the photo has no room labels or cannot be read', async () => {

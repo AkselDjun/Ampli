@@ -77,4 +77,9 @@ export const PRESETS: [string, number, string][] = [
 
 export const STATUS = { ok: 'Норма', warn: 'Совет', bad: 'Нарушение' } as const;
 
+export const KO_LEGACY = 0.75;
+export const KO_FLAT = 0.4;
+export const KO_HOUSE = 0.5;
+export const koDefault = (house: boolean): number => (house ? KO_HOUSE : KO_FLAT);
+
 export const CLIMITS: Record<string, [number, number]> = { ko: [0.3, 1], k: [0.5, 1], alloc: [1, 500], zs: [0.05, 2], feeder: [0, 3], margin: [1, 1.5], sip: [0, 500], rz: [0, 500] };

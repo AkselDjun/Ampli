@@ -40,6 +40,7 @@ import { AppHeader } from '../app/AppHeader';
 import { AppTabs } from '../app/AppTabs';
 
 import { saveProjectFile } from './projectFile';
+import { removedLine } from '../store/removed';
 import { readLocation } from '../app/location';
 import { useAppLocation } from '../app/useAppLocation';
 import { useProjectPersistence } from '../app/useProjectPersistence';
@@ -157,8 +158,9 @@ export function App() {
   const selectLine = useStable((id: string) => dispatch({ t: 'select', id }));
   const openGroup = useStable((id: string) => { setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
   const deleteLine = useStable((id: string) => {
+    const was = removedLine(state, id);
     dispatch({ t: 'delLine', id });
-    toastOk('Группа удалена');
+    if (was) toast('Группа удалена: ' + (was.line.name || 'без названия'), { tone: 'ok', label: 'Вернуть', run: () => { dispatch({ t: 'restoreLine', was }); toastOk('Группа возвращена'); } });
   });
   const stageSeen = useRef({ id: p.id, n: stageOf(p) });
   const onStage = useStable((n: number) => {
@@ -179,7 +181,11 @@ export function App() {
     stageSeen.current = { id: p.id, n };
     if (seen.id === p.id && seen.n === WORK_STAGE && n === ACCEPT_STAGE) toastOk('Первый замер внесён: этап «' + STAGES[n].name + '», окончание работ в актах ' + ruDate(actsOf(p.acts).end));
   }, [p]);
-  const onStageAct = useStable((x: StageAct) => openSheet(x.sheet === 'estimate' ? APP_SHEET.ESTIMATE : x.sheet === 'panel' ? APP_SHEET.PANEL : APP_SHEET.WORK, x.tab));
+  const onStageAct = useStable((x: StageAct) => {
+    if (x.sheet === 'group') openGroup(x.group ?? '');
+    else if (x.sheet === 'network') setSheet(APP_SHEET.NETWORK);
+    else openSheet(x.sheet === 'estimate' ? APP_SHEET.ESTIMATE : x.sheet === 'panel' ? APP_SHEET.PANEL : APP_SHEET.WORK, x.tab);
+  });
   const fixLine = useStable((id: string, act: FixAct) => {
     if (act.k === 'wet') {
       dispatch({ t: 'lineWet', id, wet: true });
@@ -210,7 +216,9 @@ export function App() {
   const openRooms = useStable(() => setSheet(APP_SHEET.ROOMS));
   const [planGas, setPlanGas] = useState(false);
   const openPlan = useStable(() => { setPlanGas(false); setSheet(APP_SHEET.PLAN); });
-  const openNew = useStable(() => setSheet(APP_SHEET.NEW_PROJECT));
+  const [newHouse, setNewHouse] = useState(false);
+  const openNewFor = useStable((house: boolean) => { setNewHouse(house); setSheet(APP_SHEET.NEW_PROJECT); });
+  const openNew = useStable(() => openNewFor(false));
   const newToPlan = useStable((gas: boolean) => { setPlanGas(gas); setSheet(APP_SHEET.PLAN); });
   const onBlank = useStable(() => {
     const was = { sample: !!p.sample, cfg: p.cfg, lines: p.lines };
@@ -254,7 +262,8 @@ export function App() {
     dispatch,
     setSheet,
     openSheet,
-    setView
+    setView,
+    onNew: openNewFor
   });
   const switchProject = useStable((id: string) => {
     if (id === state.cur) return;
@@ -385,7 +394,7 @@ export function App() {
               dispatch={dispatch}
               whyOpen={whyOpen}
               setWhyOpen={setWhyOpen}
-              onDeleted={() => { if (!mediaMatches(BP.desktop)) goBack(); }}
+              onDelete={id => { deleteLine(id); if (!mediaMatches(BP.desktop)) goBack(); }}
               photos={p.photos ?? []}
               sent={stageOf(p) > 0 ? p.sent : undefined}
             />
@@ -413,12 +422,12 @@ export function App() {
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} /></Hold>
-        <Hold open={sheet === APP_SHEET.NEW_PROJECT}><NewProjectSheet open={sheet === APP_SHEET.NEW_PROJECT} onClose={closeSheet} count={state.list.length} dispatch={dispatch} onPlan={newToPlan} /></Hold>
+        <Hold open={sheet === APP_SHEET.NEW_PROJECT}><NewProjectSheet open={sheet === APP_SHEET.NEW_PROJECT} onClose={closeSheet} house={newHouse} count={state.list.length} dispatch={dispatch} onPlan={newToPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} focus={measFocus} /></Hold>
+        <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />
@@ -430,7 +439,7 @@ export function App() {
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
         {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={loc.dropApproval} /></Suspense>}
-        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} chapter={tour.tourChapter} mode={tour.tourMode} />}</Hold>
+        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} chapter={tour.tourChapter} mode={tour.tourMode} first={tour.first} />}</Hold>
       </div>
       <Hold open={printing}>{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>
     </LibContext.Provider>

@@ -1,6 +1,7 @@
 import { problemReport } from '../core/problem';
 import type { ProblemEnv } from '../core/problem';
 import { APP_VERSION, normsEdition } from '../core/version';
+import { shareFile } from './shareFile';
 import { readErrors } from '../store/errlog';
 
 const mb = (bytes: number): string => (bytes / 1048576).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' МБ';
@@ -37,22 +38,4 @@ export async function problemFile(note: string, now = Date.now()): Promise<{ nam
   return { name: problemName(now), text: problemReport(readErrors(), await problemEnv(), now, note) };
 }
 
-export function canShareFile(name: string, text: string): boolean {
-  try {
-    if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false;
-    return navigator.canShare({ files: [new File([text], name, { type: 'text/plain' })] });
-  } catch (e) {
-    void e;
-    return false;
-  }
-}
-
-export async function shareProblem(name: string, text: string): Promise<'sent' | 'cancel'> {
-  try {
-    await navigator.share({ title: 'Отчёт о проблеме Ampli', files: [new File([text], name, { type: 'text/plain' })] });
-    return 'sent';
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') return 'cancel';
-    throw e;
-  }
-}
+export const shareProblem = (name: string, text: string): Promise<'sent' | 'cancel'> => shareFile('Отчёт о проблеме Ampli', name, text);

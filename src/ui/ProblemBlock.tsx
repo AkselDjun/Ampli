@@ -7,7 +7,8 @@ import { download } from './download';
 import { SecTitle } from './fields';
 import { Button, Field, buttonClass } from './kit';
 import { IconDownload } from './Icons';
-import { canShareFile, problemFile, shareProblem } from './problem';
+import { problemFile, shareProblem } from './problem';
+import { canShareFile } from './shareFile';
 import { SUPPORT_URL } from './release';
 import { toastBad, toastOk } from './toast';
 

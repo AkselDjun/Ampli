@@ -14,7 +14,8 @@ import { toastText } from './util';
 
 const TOTAL = ONBOARDING_STEPS.length;
 const VIEW: Partial<Record<TourScene, string>> = { [TOUR_SCENE.REPORT]: 'work', [TOUR_SCENE.WALK]: 'work' };
-const WELCOME = 'Добро пожаловать в Ampli';
+const START = 'Добро пожаловать в Ampli';
+const WELCOME = 'Обучение Ampli';
 const tour = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.tour [role="dialog"]');
   if (!el) throw new Error('tour is closed');
@@ -23,34 +24,65 @@ const tour = (): HTMLElement => {
 const title = () => tour().querySelector('h2')?.textContent;
 const firstRun = () => localStorage.removeItem(ONBOARDING_KEY);
 
+const learn = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(within(await screen.findByRole('dialog', { name: START })).getByRole('button', { name: /^Пройти обучение · \d мин$/ }));
+  return screen.findByRole('dialog', { name: WELCOME });
+};
+
 const start = async (user: ReturnType<typeof userEvent.setup>) => {
-  const hello = await screen.findByRole('dialog', { name: WELCOME });
+  const hello = await learn(user);
   await user.click(within(hello).getByRole('button', { name: /^Начать ·/ }));
   expect(title()).toBe(ONBOARDING_STEPS[0].title);
 };
 
 
 describe('first-run onboarding in the app', () => {
-  it('greets a new user with the plan of the tour', async () => {
+  it.each([
+    [/^Новая квартира/, 'Квартира'],
+    [/^Новый дом/, 'Частный дом']
+  ])('starts with a choice and opens the new project window: %s', async (button, object) => {
     firstRun();
+    const user = userEvent.setup();
     render(<App />);
-    const hello = await screen.findByRole('dialog', { name: WELCOME });
+    const hello = await screen.findByRole('dialog', { name: START });
     expect(hello).toHaveAttribute('aria-modal', 'true');
     expect(hello).toHaveAccessibleDescription(/по нормам РБ/);
+    expect(within(hello).getByRole('button', { name: /^Новая квартира/ })).toHaveFocus();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await user.click(within(hello).getByRole('button', { name: button }));
+    const np = await screen.findByRole('dialog', { name: 'Новый проект' });
+    await waitFor(() => expect(within(np).getByRole('radio', { name: object })).toBeChecked());
+    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
+  });
+
+  it('leaves the example open when asked to look at it', async () => {
+    firstRun();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(await screen.findByRole('dialog', { name: START })).getByRole('button', { name: /^Посмотреть пример/ }));
+    expect(document.querySelector('.tour')).toBeNull();
+    expect(document.querySelector('.sheet:not([hidden])')).toBeNull();
+    expect(document.querySelector('.pj-name')).toHaveTextContent('Пример: двухкомнатная квартира');
+  });
+
+  it('shows the plan of the tour behind the link', async () => {
+    firstRun();
+    const user = userEvent.setup();
+    render(<App />);
+    const hello = await learn(user);
     const plan = within(hello).getByRole('list', { name: 'Что покажем' });
     expect(within(plan).getAllByRole('listitem')).toHaveLength(3);
     expect(plan).toHaveTextContent('Расчёт');
     expect(plan).toHaveTextContent('Монтаж');
     expect(plan).toHaveTextContent('Документы');
     expect(within(hello).getByRole('button', { name: /^Начать · \d мин$/ })).toHaveFocus();
-    expect(document.documentElement.style.overflow).toBe('hidden');
   });
 
   it('offers a short tour of the calculation only', async () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    const hello = await screen.findByRole('dialog', { name: WELCOME });
+    const hello = await learn(user);
     await user.click(within(hello).getByRole('button', { name: /^Только расчёт · \d мин$/ }));
     const calc = ONBOARDING_STEPS.filter(s => s.chapter === ONBOARDING_STEPS[0].chapter);
     for (let i = 0; i < calc.length; i++) {
@@ -103,14 +135,14 @@ describe('first-run onboarding in the app', () => {
     await user.click(within(screen.getByRole('dialog', { name: 'Готово, основное вы знаете' })).getByRole('button', { name: 'Создать свой проект' }));
     expect(screen.queryByRole('dialog', { name: 'Готово, основное вы знаете' })).toBeNull();
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Новый проект' })).toBeVisible());
-    expect(screen.getByRole('radio', { name: /По планировке/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /По фото или описанию/ })).toBeChecked();
   });
 
   it('jumps straight into a chapter from the welcome screen', async () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    const hello = await screen.findByRole('dialog', { name: WELCOME });
+    const hello = await learn(user);
     await user.click(within(hello).getByRole('button', { name: /^Начать с раздела Монтаж/ }));
     expect(title()).toBe(ONBOARDING_STEPS.find(s => s.chapter === 'build')?.title);
     await waitFor(() => expect(document.querySelector('[data-tour-view="work"] .ks-page')).toBeVisible());
@@ -131,7 +163,7 @@ describe('first-run onboarding in the app', () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('dialog', { name: WELCOME });
+    await learn(user);
     await user.keyboard('{ArrowRight}');
     expect(title()).toBe(ONBOARDING_STEPS[0].title);
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
@@ -182,7 +214,7 @@ describe('first-run onboarding in the app', () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('dialog', { name: WELCOME });
+    await learn(user);
     await user.click(screen.getByRole('button', { name: 'Пропустить' }));
     expect(document.querySelector('.tour')).toBeNull();
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');

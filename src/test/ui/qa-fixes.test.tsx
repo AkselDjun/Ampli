@@ -18,16 +18,18 @@ const ed = () => document.querySelector('.col-edit') as HTMLElement;
 const rows = () => Array.from(document.querySelectorAll<HTMLElement>('.rows .row'));
 
 describe('toasts without undo', () => {
-  it('report a removed group and appliance with no undo offer', () => {
+  it('bring back a removed group from the card, and only the group', () => {
     wide(true);
     render(<App />);
     fireEvent.click(rows()[4]);
-    const n = stored().list[0].lines.length;
+    const was = stored().list[0].lines;
+    const n = was.length;
     click(ed(), 'Удалить группу');
-    click(ed(), 'Нажмите ещё раз, чтобы удалить');
-    expect(toastText()).toBe('Группа удалена');
-    expect(currentToast()?.run).toBeUndefined();
+    expect(toastText()).toMatch(/^Группа удалена: /);
     expect(stored().list[0].lines.length).toBe(n - 1);
+    expect(currentToast()?.label).toBe('Вернуть');
+    act(() => currentToast()?.run?.());
+    expect(stored().list[0].lines).toEqual(was);
     fireEvent.click(rows()[0]);
     const before = stored().list[0].lines[0].apps.length;
     fireEvent.click(within(ed()).getAllByRole('button', { name: 'Удалить прибор' })[0]);

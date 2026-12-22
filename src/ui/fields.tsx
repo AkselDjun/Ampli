@@ -39,7 +39,7 @@ export function ChoiceField<T extends string | number>({
 }
 
 export function StepField({
-  label, aria, tip, tipLabel, value, d, min, max, step, less, more, onChange, onStep, err, className, tour
+  label, aria, tip, tipLabel, value, d, min, max, step, less, more, onChange, onStep, err, className, tour, note
 }: {
   label: ReactNode;
   aria: string;
@@ -57,6 +57,7 @@ export function StepField({
   err?: FieldErr | null;
   className?: string;
   tour?: string;
+  note?: ReactNode;
 }) {
   const errId = useId();
   return (
@@ -64,6 +65,7 @@ export function StepField({
       <FieldLabel label={label} tip={tip} tipLabel={tipLabel} />
       <Stepper value={value} d={d} min={min} max={max} step={step} label={aria} less={less} more={more} onChange={onChange} onStep={onStep} err={err} errId={errId} />
       <Err e={err} id={errId} />
+      {note && !err && <small className="muted">{note}</small>}
     </div>
   );
 }

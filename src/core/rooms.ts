@@ -1,5 +1,5 @@
 import type { Line, Room, RoomApp } from './types';
-import { mkLine } from './templates';
+import { mkLine, typical } from './templates';
 import { nid } from './ids';
 import { pn } from './format';
 import { ROOM_SPLIT_MAX } from './limits';
@@ -95,5 +95,5 @@ export function assemble(rooms: Room[]): Line[] {
       }
     });
   });
-  return lines;
+  return lines.map(typical);
 }

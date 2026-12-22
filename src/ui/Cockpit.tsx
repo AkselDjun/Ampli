@@ -2,13 +2,13 @@ import type { JSX } from 'react';
 import { memo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { CheckFix } from '../core/checks';
-import type { StageAct, StageCtx } from '../core/stage';
+import type { StageAct } from '../core/stage';
 import type { Todo, TodoKind } from '../core/todo';
 import '../styles/cockpit.css';
 import { NB, fmt, groupNo, plural } from '../core/format';
 import { inOf } from '../core/protection';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
-import { pulse, todoList } from '../core/todo';
+import { pulse, stageCtx, todoList } from '../core/todo';
 import { allocState } from './Totals';
 import { FIX_LABEL } from './Checks';
 import { IconChev, IconInfo, IconPanel, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
@@ -24,7 +24,6 @@ const KIND_NAME: Record<TodoKind, string> = { bad: 'Нарушение', warn: '
 
 const count = (n: number, w: [string, string, string]): string => n + NB + plural(n, w);
 const kw = (v: number): string => fmt(v, 1).replace(/,0$/, '');
-const ctxOf = (a: Calc): StageCtx => ({ live: a.rows.filter(x => !x.r.empty).length, bad: a.rows.filter(x => !x.r.empty && x.r.status === 'bad').length });
 const shortName = (s: string): string => s.split(' ')[0];
 
 function Ring({ pct, k }: { pct: number; k: 'ok' | 'warn' | 'bad' }) {
@@ -115,7 +114,7 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onN
   onBlank: () => void;
 }) {
   const n = stageOf(p);
-  const { next, act } = stageNext(n, ctxOf(a));
+  const { next, act } = stageNext(n, stageCtx(a));
   const s = pulse(a);
   const st = allocState(a);
   const three = a.c.supply === 3;
@@ -169,7 +168,7 @@ export const HomeCard = memo(function HomeCard({ p, a, onNet, onStage, onAct, on
 }) {
   const now = useNow();
   const n = stageOf(p);
-  const ctx = ctxOf(a);
+  const ctx = stageCtx(a);
   const { next, act } = stageNext(n, ctx);
   const s = pulse(a);
   const st = allocState(a);

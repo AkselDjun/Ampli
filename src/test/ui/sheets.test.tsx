@@ -64,7 +64,7 @@ describe('NetSheet', () => {
     const d = open('Параметры сети');
     const more = d.querySelector('details.net-more') as HTMLDetailsElement;
     expect(more.open).toBe(false);
-    expect(more.querySelector('summary small')?.textContent).toBe('ВВГнг(А)-LS · коробки по прокладке · петля сети 0,30 Ом · одновременность 0,35 · поправка на группировку 1 · сечение с запасом');
+    expect(more.querySelector('summary small')?.textContent).toBe('ВВГнг(А)-LS · коробки по прокладке · петля сети 0,30 Ом · одновременность 0,4 · поправка на группировку 1 · сечение с запасом');
     expect(d.textContent).not.toContain('Загрузить пример');
     ['sup', 'met', 'prot'].forEach(n => expect(more.contains(d.querySelector('input[name="' + n + '"]'))).toBe(false));
     ['inc', 'box', 'mins'].forEach(n => expect(more.contains(d.querySelector('input[name="' + n + '"]'))).toBe(true));
@@ -278,11 +278,11 @@ describe('ProjectsSheet', () => {
     render(<App />);
     const d = open('Проекты');
     const before = stored().list.length;
-    await importFile(d, JSON.stringify({ schema: 99, name: 'Будущее', lines: [], cfg: {} }));
+    await importFile(d, JSON.stringify({ schema: 109, name: 'Будущее', lines: [], cfg: {} }));
     expect(toastText()).toBe('Файл из более новой версии Ampli. Обновите страницу');
-    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 9, name: 'Будущее', lines: [], cfg: {} }]));
+    await importFile(d, JSON.stringify([{ name: 'Сейчас', lines: [], cfg: {} }, { schema: 10, name: 'Будущее', lines: [], cfg: {} }]));
     expect(toastText()).toContain('более новой версии');
-    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 9, list: [{ name: 'X', cfg: {}, lines: [] }] }));
+    await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 1, schema: 10, list: [{ name: 'X', cfg: {}, lines: [] }] }));
     expect(toastText()).toContain('более новой версии');
     await act(async () => { await new Promise(r => setTimeout(r, 450)); });
     expect(stored().list).toHaveLength(before);

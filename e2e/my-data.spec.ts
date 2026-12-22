@@ -207,7 +207,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const d = await openMyData(page);
     const scan = async () => (await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '));
     expect(await scan()).toEqual([]);
-    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Тема и версия']) {
+    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Вид и версия']) {
       if (isMobile && name !== 'Исполнитель и реквизиты') await d.getByRole('button', { name: 'Все разделы' }).click();
       await d.getByRole('button', { name: new RegExp('^' + name) }).click();
       await expect(d.getByRole('heading', { name, level: 3 })).toBeFocused();
@@ -215,7 +215,7 @@ for (const scheme of ['light', 'dark'] as const) {
     }
     if (isMobile) {
       await d.getByRole('button', { name: 'Все разделы' }).click();
-      await expect(d.getByRole('heading', { name: 'Тема и версия', level: 3 })).toBeHidden();
+      await expect(d.getByRole('heading', { name: 'Вид и версия', level: 3 })).toBeHidden();
     }
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(over).toBeLessThanOrEqual(1);

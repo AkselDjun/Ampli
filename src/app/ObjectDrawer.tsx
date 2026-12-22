@@ -2,11 +2,13 @@ import '../styles/drawer.css';
 import { Sheet } from '../ui/common';
 import { Button } from '../ui/kit';
 import { StageBar } from '../ui/StageBar';
-import { IconChev, IconDownload, IconLink, IconPlus } from '../ui/Icons';
+import { IconChev, IconDownload, IconLink, IconPlus, IconSend } from '../ui/Icons';
 import { useNow } from '../ui/now';
 import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
+import { stageCtx } from '../core/todo';
+import { canShareProject, shareProjectFile } from '../ui/projectFile';
 import { netLine } from '../core/netline';
 import { RECENT_LIMIT } from './drawerItems';
 import type { ObjectDrawerProps } from './types';
@@ -17,8 +19,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
   const name = p.name || 'Без названия';
   const net = netLine(calc.c);
   const n = stageOf(p);
-  const rows = calc.rows.filter(x => !x.r.empty);
-  const ctx = { live: rows.length, bad: rows.filter(x => x.r.status === 'bad').length };
+  const ctx = stageCtx(calc);
   const staged = showsStage(p) && p.lines.length > 0;
   const { next, act } = stageNext(n, ctx);
   const others = recentProjects(list, cur, RECENT_LIMIT + 1).filter(x => x.id !== cur).slice(0, RECENT_LIMIT - 1);
@@ -53,6 +54,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
           <div className="od-acts">
             <Button size="sm" onClick={go(onLink)}><IconLink />Ссылка заказчику</Button>
             <Button size="sm" onClick={go(onFile)}><IconDownload />Файл проекта</Button>
+            {canShareProject(p) && <Button size="sm" onClick={go(() => { void shareProjectFile(p); })}><IconSend />Отправить файл</Button>}
           </div>
         </section>
         <section aria-labelledby="od-pj">
@@ -76,7 +78,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
             <li>
               <button type="button" className="od-pr od-new" onClick={go(nav.newProject)}>
                 <span className="od-av" aria-hidden="true"><IconPlus /></span>
-                <span className="od-pt"><b>Новый проект</b><small>По планировке или вручную</small></span>
+                <span className="od-pt"><b>Новый проект</b><small>По фото, описанию или вручную</small></span>
               </button>
             </li>
           </ul>

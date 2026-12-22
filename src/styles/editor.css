@@ -256,6 +256,8 @@
 .ed-set .ed-core>*+*{border-top:1px solid var(--line-soft)}
 .ed-set .len-note{margin:0;padding-top:0;border-top:0;font-size:var(--t-xs)}
 .ed-set .len-f+.len-note,.ed-set .ph-f+.len-note{margin-top:calc(-1 * var(--s-2))}
+.len-typ{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
+.len-typ p{flex:1 1 180px;margin:0;font-size:var(--t-sm);color:var(--ink-2)}
 .kvr{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:40px}
 .kvr .lbl{font-size:var(--t-sm);color:var(--ink)}
 .kvr .mono{font-size:var(--t-sm);color:var(--ink-2);text-align:right}

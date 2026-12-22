@@ -1,7 +1,8 @@
 import type { Calc } from './types';
 import type { CheckFix } from './checks';
 import { adviceTopics, checksOf, tipTopic } from './checks';
-import { groupNo } from './format';
+import type { StageCtx } from './stage';
+import { groupNo, plural } from './format';
 
 export type TodoKind = 'bad' | 'warn' | 'tip';
 
@@ -18,6 +19,8 @@ const RANK: Record<TodoKind, number> = { bad: 0, warn: 1, tip: 2 };
 const short = (t: string): string => t.replace(/\s*\([^)]*\)\.?$/, '');
 const first = (t: string): string => t.split(/(?<=\.)\s+(?=[А-ЯЁA-Z])/)[0];
 
+export const typicalLens = (a: Calc): string[] => a.rows.filter(x => !x.r.empty && x.l.lenTyp).map(x => x.l.id);
+
 export function todoList(a: Calc): Todo[] {
   const out: Todo[] = [];
   a.rows.forEach((x, i) => {
@@ -29,6 +32,8 @@ export function todoList(a: Calc): Todo[] {
     if (c.groups?.length && c.t.startsWith('Замечания в')) continue;
     out.push({ k: c.k, title: 'Щиток', text: c.t, groups: c.groups ?? [], ...(c.fix ? { fix: c.fix } : {}) });
   }
+  const typ = typicalLens(a);
+  if (typ.length) out.push({ k: 'tip', title: 'Уточните длину: ' + typ.length + ' ' + plural(typ.length, ['группа', 'группы', 'групп']), text: 'Длина взята типовая. От неё зависят потеря напряжения, проверка КЗ и метры кабеля в смете.', groups: typ });
   for (const t of [...adviceTopics(a)].sort((x, y) => Number(!!x.room) - Number(!!y.room))) {
     const u = t.room ? a.uzos.find(z => 'Утечка на УЗО «' + z.zone + '»' === t.topic) : undefined;
     const row = a.rows.find(x => x.l.id === t.groups[0]);
@@ -36,6 +41,16 @@ export function todoList(a: Calc): Todo[] {
     out.push({ k: 'tip', title: t.topic, text: short(first(text)), groups: t.groups });
   }
   return out.map((x, i) => ({ x, i })).sort((p, q) => RANK[p.x.k] - RANK[q.x.k] || p.i - q.i).map(v => v.x);
+}
+
+export function stageCtx(a: Calc): StageCtx {
+  const live = a.rows.filter(x => !x.r.empty).length;
+  const bad = todoList(a).filter(x => x.k === 'bad');
+  const lens = typicalLens(a).length;
+  const id = bad[0]?.groups[0];
+  const over = a.P / 1000 - a.c.alloc;
+  const first = id ? { group: { id, no: groupNo(a.rows.findIndex(x => x.l.id === id)) } } : over > 0 ? { over } : undefined;
+  return { live, bad: bad.length, ...(bad.length && first ? { first } : {}), ...(lens ? { lens } : {}) };
 }
 
 export interface Pulse {

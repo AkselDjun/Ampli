@@ -9,7 +9,7 @@ import { DataTable } from './kit';
 
 export function assumptionsOf(p: Project): Assumption[] {
   const cfg = cfgN(p.cfg);
-  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, cfg.uzoSet) });
+  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, cfg.uzoSet), typ: p.lines.filter(l => l.lenTyp && l.apps.length > 0).length });
 }
 
 export function Assumptions({ list, only }: { list: Assumption[]; only?: Basis | null }) {
