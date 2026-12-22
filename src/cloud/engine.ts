@@ -26,7 +26,7 @@ export interface EngineIo {
 
 export interface Engine {
   list: (list: Project[], n: number | undefined) => void;
-  run: () => Promise<void>;
+  run: () => Promise<CloudCode | ''>;
   stop: () => void;
 }
 
@@ -50,7 +50,7 @@ export function createEngine(io: EngineIo): Engine {
   let applied = 0;
   let next = 0;
   let waiting: { n: number; done: (ok: boolean) => void } | null = null;
-  let running: Promise<void> | null = null;
+  let running: Promise<CloudCode | ''> | null = null;
   let again = false;
   let stopped = false;
   let settled = '';
@@ -162,7 +162,7 @@ export function createEngine(io: EngineIo): Engine {
     return stale ? 'full' : 'done';
   };
 
-  const work = async (): Promise<void> => {
+  const work = async (): Promise<CloudCode | ''> => {
     io.view({ phase: 'busy' });
     try {
       const me = await ask<Person | null>({ do: 'who' });
@@ -171,12 +171,14 @@ export function createEngine(io: EngineIo): Engine {
       await arrange(me.id);
       let mode: 'done' | 'again' | 'full' = 'again';
       for (let i = 0; i < ROUNDS && mode !== 'done'; i++) mode = await round(mode === 'full');
-      if (stopped) return;
+      if (stopped) return '';
       io.view(mode === 'done' ? { phase: 'ok', at: io.now() } : { phase: 'wait' });
+      return mode === 'done' ? '' : 'busy';
     } catch (e) {
-      if (stopped) return;
+      if (stopped) return '';
       const code = e instanceof Halt ? e.code : 'failed';
       io.view({ phase: code === 'offline' || code === 'signed-out' || code === 'unverified' ? code : 'error' });
+      return code;
     }
   };
 
@@ -209,11 +211,13 @@ export function createEngine(io: EngineIo): Engine {
         return running;
       }
       running = (async () => {
+        let code: CloudCode | '';
         do {
           again = false;
-          await work();
-        } while (again && !stopped);
+          code = await work();
+        } while (again && !code && !stopped);
         running = null;
+        return code;
       })();
       return running;
     },

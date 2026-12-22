@@ -6,7 +6,9 @@ import { blank, sample } from '../core/templates';
 import { cur, init, reducer } from '../store/reducer';
 import { TYPES } from '../core/norms';
 import { HoverTips, Toaster } from './common';
-import { toast, toastOk, toastUndo } from './toast';
+import { toast, toastBad, toastOk, toastUndo } from './toast';
+import { MAX_APPS, MAX_LINES, MAX_PROJECTS, MAX_ROOMS } from '../core/limits';
+import type { FullKind } from '../store/reducer';
 import { loadBoot } from '../store/storage';
 import { libReducer, loadLib, saveLib } from '../store/lib';
 import { LibContext } from '../store/LibContext';
@@ -52,6 +54,13 @@ import { AccountSlot } from './AccountSlot';
 import { useAccountDialog } from './accountDialog';
 import { BP, mediaMatches, useMedia } from './media';
 
+const FULL_TEXT: Record<FullKind, string> = {
+  projects: 'Больше ' + MAX_PROJECTS + ' проектов хранить нельзя. Сохраните старые в файл и удалите их',
+  lines: 'В проекте не больше ' + MAX_LINES + ' групп. Удалите лишние или создайте второй проект',
+  apps: 'Не больше ' + MAX_APPS + ' приборов в одном списке. Одинаковые укажите одной строкой с количеством',
+  rooms: 'В проекте не больше ' + MAX_ROOMS + ' помещений'
+};
+
 export function App() {
   const [boot] = useState(loadBoot);
   const [state, dispatch] = useReducer(reducer, boot, init);
@@ -84,6 +93,10 @@ export function App() {
   const viewOnly = !!shared || !!owner;
   const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
   const { printing, printModes, doPrint } = usePrint(p);
+
+  useEffect(() => {
+    if (state.full) toastBad(FULL_TEXT[state.full.what]);
+  }, [state.full]);
 
   useEffect(() => {
     if (!viewOnly) onSaved(saveLib(lib));
@@ -176,7 +189,7 @@ export function App() {
     stageSeen.current = { id: p.id, n };
     const sending = n === SENT_STAGE && from < SENT_STAGE;
     dispatch({ t: 'stage', n, at: now, ...(sending ? { sent: snapshot(a.rows, now) } : {}) });
-    if (sending) void import('./sentTotal').then(m => dispatch({ t: 'sentTotal', total: m.sentTotal(p, a, lib) }));
+    if (sending) void import('./sentTotal').then(m => dispatch({ t: 'sentTotal', total: m.sentTotal(p, a, lib) }), () => toastBad('Сумма сметы не запомнилась. Проверьте интернет, верните этап «Расчёт» и отметьте отправку ещё раз'));
     toastOk('Этап: ' + STAGES[n].name + (dates.length ? '. В актах: ' + dates.join(', ') : ''));
   });
   useEffect(() => {
@@ -251,7 +264,7 @@ export function App() {
     void import('../core/houseSample').then(m => {
       dispatch({ t: 'importProjects', projects: [m.houseSample()] });
       toastOk('Открыт пример частного дома');
-    });
+    }, () => toastBad('Не удалось загрузить пример. Проверьте интернет и попробуйте ещё раз'));
   });
   const openTodo = useStable(() => setTodo(true));
   const closeTodo = useCallback(() => setTodo(false), []);

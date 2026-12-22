@@ -12,9 +12,11 @@ import { createEngine } from '../cloud/engine';
 import type { Engine } from '../cloud/engine';
 import { openPort } from '../cloud/port';
 import { toast } from './toast';
+import { backoffMs } from '../core/backoff';
 
 export const PUSH_DELAY_MS = 4_000;
 export const POLL_MS = 5 * 60_000;
+export const RETRY_MS = 15_000;
 const FOCUS_GAP_MS = 20_000;
 
 export interface CloudProps {
@@ -44,6 +46,7 @@ const alone = (run: () => Promise<void>): Promise<boolean> =>
 export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
   const engine = useRef<Engine | null>(null);
   const latest = useRef({ list, sync });
+  const run = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     if (stopped) {
@@ -53,10 +56,40 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
     let live = true;
     let last = 0;
     let release: () => void = () => undefined;
-    const go = () => {
+    let fails = 0;
+    let till = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let job: Promise<unknown> | null = null;
+    const now = () => {
+      const e = engine.current;
+      if (!e) return;
+      clearTimeout(retry);
       last = Date.now();
-      void engine.current?.run();
+      till = 0;
+      const mine = e.run();
+      if (mine === job) return;
+      job = mine;
+      void mine.then(code => {
+        if (job === mine) job = null;
+        if (!live) return;
+        if (!code || code === 'signed-out' || code === 'unverified') {
+          fails = 0;
+          return;
+        }
+        fails += 1;
+        const wait = backoffMs(fails, RETRY_MS, POLL_MS);
+        till = Date.now() + wait;
+        retry = setTimeout(now, wait);
+      });
     };
+    const go = () => {
+      if (Date.now() >= till) now();
+    };
+    const online = () => {
+      fails = 0;
+      now();
+    };
+    run.current = go;
     const start = async () => {
       if (engine.current) return;
       const mine = await alone(() => {
@@ -101,12 +134,14 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
       if (document.visibilityState === 'visible') go();
     }, POLL_MS);
     document.addEventListener('visibilitychange', onShow);
-    window.addEventListener('online', go);
+    window.addEventListener('online', online);
     return () => {
       live = false;
       clearInterval(poll);
       document.removeEventListener('visibilitychange', onShow);
-      window.removeEventListener('online', go);
+      window.removeEventListener('online', online);
+      clearTimeout(retry);
+      run.current = () => undefined;
       release();
     };
   }, [stopped, dispatch]);
@@ -114,7 +149,7 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
   useEffect(() => {
     latest.current = { list, sync };
     engine.current?.list(list, sync);
-    const t = setTimeout(() => { void engine.current?.run(); }, PUSH_DELAY_MS);
+    const t = setTimeout(() => run.current(), PUSH_DELAY_MS);
     return () => clearTimeout(t);
   }, [list, sync]);
 

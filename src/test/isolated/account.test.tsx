@@ -247,7 +247,7 @@ describe('the window inside the application', () => {
     await settle();
     fireEvent.click(await screen.findByRole('button', { name: 'Создать аккаунт' }));
     await settle();
-    expect(frame()?.getAttribute('src')).toBe('./account.html#new');
+    await waitFor(() => expect(frame()?.getAttribute('src')).toBe('./account.html#new'), { timeout: 10_000 });
     fromFrame({ title: 'Новый аккаунт' });
     expect(screen.getByRole('dialog', { name: 'Новый аккаунт' })).toBeVisible();
     fromFrame({ height: 420 });
@@ -256,6 +256,12 @@ describe('the window inside the application', () => {
     fromFrame({ close: true }, frame()?.contentWindow, 'https://evil.example');
     expect(frame()).not.toBeNull();
     act(() => saveAccount(ME));
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => { errors.push(e.error); e.preventDefault(); };
+    window.addEventListener('error', onError);
+    act(() => { window.dispatchEvent(new MessageEvent('message', { data: '!_{"h":""}', source: frame()?.contentWindow as Window, origin: window.location.origin })); });
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
     fromFrame({ entered: true });
     await settle();
     expect(frame()).toBeNull();
@@ -268,7 +274,7 @@ describe('the window inside the application', () => {
     const { App } = await import('../../ui/App');
     render(<App />);
     await settle();
-    expect(frame()?.getAttribute('src')).toBe('./account.html#new');
+    await waitFor(() => expect(frame()?.getAttribute('src')).toBe('./account.html#new'), { timeout: 10_000 });
     expect(window.location.hash).toBe('');
     fromFrame({ entered: false });
     expect(frame()).not.toBeNull();

@@ -15,7 +15,7 @@ import { saveAccount } from '../../ui/account';
 import { ACCOUNT_KEY, readAccount } from '../../ui/account';
 import { useAccountDialog } from '../../ui/accountDialog';
 import { CloudLine, cloudText } from '../../ui/CloudLine';
-import { CloudSync, POLL_MS, PUSH_DELAY_MS } from '../../ui/CloudSync';
+import { CloudSync, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
 
 const ME = { id: 'u1', email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' };
 const make = (id: string): Project => ({ ...newProject(blank(), id), id, updated: 5, sample: false });
@@ -59,6 +59,32 @@ describe('syncing while the application is open', () => {
     expect(pulls()).toBe(n + 2);
     unmount();
     expect(port.close).toHaveBeenCalledOnce();
+  });
+
+  it('waits longer after each failure, edits do not break the pause, the network does', async () => {
+    locks(true);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(1);
+    const whos = () => port.ask.mock.calls.length;
+    port.ask.mockResolvedValue({ ok: false, code: 'busy' });
+    const dispatch = vi.fn();
+    const view = (n: number) => <CloudSync list={[{ ...make('a'), updated: n }]} dispatch={dispatch} stopped={false} />;
+    const { rerender } = render(view(5));
+    await pass(0);
+    expect(cloudView().phase).toBe('error');
+    expect(whos()).toBe(1);
+    rerender(view(6));
+    await pass(PUSH_DELAY_MS);
+    expect(whos()).toBe(1);
+    await pass(RETRY_MS);
+    expect(whos()).toBe(2);
+    await pass(RETRY_MS);
+    expect(whos()).toBe(2);
+    await pass(RETRY_MS);
+    expect(whos()).toBe(3);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await pass(0);
+    expect(whos()).toBe(4);
+    random.mockRestore();
   });
 
   it('asks the application to take a project from the account', async () => {

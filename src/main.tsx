@@ -11,9 +11,11 @@ import { PWA_ENABLED } from './core/flags';
 import { initTheme } from './ui/theme';
 import { readLocation } from './app/location';
 import { loadCodec } from './ui/linkCodec';
+import { installKeyGuard } from './app/keyGuard';
 import { installErrorCapture } from './store/errcatch';
 
 installErrorCapture(window);
+installKeyGuard(window);
 initTheme();
 
 const print = document.createElement('link');

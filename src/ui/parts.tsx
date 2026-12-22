@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import type { ComponentType } from 'react';
 import { toast } from './toast';
+import { PartGuard } from './PartGuard';
 
 const all: (() => Promise<unknown>)[] = [];
 
+export const PRINT_FAIL_TEXT = 'Не удалось подготовить документ к печати. Проверьте интернет и попробуйте ещё раз';
 export const PART_FAIL_TEXT = 'Не удалось загрузить раздел. Проверьте интернет и откройте его ещё раз. Если приложение обновилось, перезагрузите страницу.';
 
 function PartFailed({ onGone }: { onGone: () => void }) {
@@ -14,7 +16,7 @@ function PartFailed({ onGone }: { onGone: () => void }) {
   return null;
 }
 
-export function part<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> & { preload: () => Promise<ComponentType<P>> } {
+export function part<P extends object>(load: () => Promise<ComponentType<P>>, quiet?: string): ComponentType<P> & { preload: () => Promise<ComponentType<P>>; ready: () => boolean } {
   let C: ComponentType<P> | undefined;
   let wait: Promise<ComponentType<P>> | undefined;
   let pending: Promise<void> | undefined;
@@ -36,14 +38,15 @@ export function part<P extends object>(load: () => Promise<ComponentType<P>>): C
     return pending;
   };
   const retry = () => { failed = false; };
-  function Part(props: P) {
+  function Body(props: P) {
     if (!C && failed) return <PartFailed onGone={retry} />;
     if (!C) throw attempt();
     const X = C;
     return <X {...props} />;
   }
+  const Part = (props: P) => <PartGuard of={props as Record<string, unknown>} quiet={quiet}><Body {...props} /></PartGuard>;
   all.push(preload);
-  return Object.assign(Part, { preload });
+  return Object.assign(Part, { preload, ready: () => !!C });
 }
 
 export function preloadable<T>(load: () => Promise<T>): { get: () => T | undefined; load: () => Promise<T> } {
@@ -78,7 +81,7 @@ export const GridSheet = part(() => import('./GridSheet').then(m => m.GridSheet)
 export const ShopSheet = part(() => import('./ShopSheet').then(m => m.ShopSheet));
 export const PanelSheet = part(() => import('./PanelSheet').then(m => m.PanelSheet));
 export const WorkSheet = part(() => import('./WorkSheet').then(m => m.WorkSheet));
-export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc));
+export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc), PRINT_FAIL_TEXT);
 export const DrawingA3 = part(() => import('./DrawingA3').then(m => m.DrawingA3));
 export const NetSheet = part(() => import('./sheets').then(m => m.NetSheet));
 export const AutoBackupSheet = part(() => import('./AutoBackupSheet').then(m => m.AutoBackupSheet));

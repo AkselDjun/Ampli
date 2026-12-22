@@ -447,7 +447,7 @@ Dependabot раз в неделю предлагает обновления npm-
 
 Остальные поля `firebaseConfig` не нужны. Firebase SDK загружается только во вложенной странице `account.html` (окно входа) и в скрытой `sync.html`. Локально статистика включается переменной `VITE_STATS_ID` при сборке, вход — `VITE_FIREBASE_API_KEY` и `VITE_FIREBASE_AUTH_DOMAIN`, адрес сайта задаёт `VITE_SITE_URL`.
 
-Для входа в консоли Firebase включаются Authentication и способы «Адрес электронной почты/пароль» и Google.
+Для входа в консоли Firebase включаются Authentication и способы «Адрес электронной почты/пароль» и Google. На вкладке Settings там же задаются политика паролей (Password policy, режим Require, не меньше 8 знаков), защита от перебора адресов (Email enumeration protection) и лимит новых аккаунтов с одного IP (Sign-up quota, по умолчанию 100 в час).
 
 Для «Проектов на всех устройствах» там же создаётся база Firestore с именем `(default)` в регионе `europe-central2` (Варшава), в рабочем режиме. На вкладке Rules вставляется текст [`firestore.rules`](firestore.rules). После каждой правки этого файла правила публикуются в консоли заново: деплой их не трогает. Id проекта берётся из начала `FIREBASE_AUTH_DOMAIN`.
 

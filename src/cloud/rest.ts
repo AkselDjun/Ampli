@@ -25,6 +25,7 @@ interface Value { referenceValue?: string;  integerValue?: string; stringValue?:
 interface Doc { name: string; fields?: Record<string, Value>; updateTime?: string }
 
 const PAGE = 100;
+const REQUEST_MS = 45_000;
 const API = 'https://firestore.googleapis.com/v1/';
 
 export const projectOf = (domain: string): string => domain.split('.')[0];
@@ -49,7 +50,7 @@ const codeOf = (status: number, body: Fault): CloudCode => {
 const call = async (who: Who, path: string, body?: object): Promise<{ status: number; json: unknown }> => {
   let r: Response;
   try {
-    r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + who.token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), cache: 'no-store' });
+    r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + who.token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), cache: 'no-store', signal: AbortSignal.timeout(REQUEST_MS) });
   } catch (e) {
     void e;
     throw new CloudError('offline');
@@ -63,9 +64,18 @@ const ask = async (who: Who, path: string, body?: object): Promise<unknown> => {
   return json;
 };
 
+const idOf = (name: string): string => {
+  try {
+    return decodeURIComponent(name.split('/').pop() ?? '');
+  } catch (e) {
+    void e;
+    return '';
+  }
+};
+
 const parse = (d: Doc): CloudDoc | null => {
   const f = d.fields ?? {};
-  const id = decodeURIComponent(d.name.split('/').pop() ?? '');
+  const id = idOf(d.name);
   const updated = Number(f.updated?.integerValue);
   if (!id || !Number.isFinite(updated)) return null;
   return { id, updated, gone: f.gone?.booleanValue === true, data: f.data?.stringValue ?? '' };

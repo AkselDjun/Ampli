@@ -19,7 +19,7 @@ import { nid } from '../core/ids';
 import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project';
 import type { WorkKey } from '../core/labor';
 import { pn, round2 } from '../core/format';
-import { APP_MAX, LINE_MAX, MEAS_MAX, OLD_AGE_CAP, OLD_INS_CAP, PROTO_MAX, TEXT_MAX, clip, numIn } from '../core/limits';
+import { APP_MAX, LINE_MAX, MAX_APPS, MAX_LINES, MAX_PROJECTS, MAX_ROOMS, MEAS_MAX, OLD_AGE_CAP, OLD_INS_CAP, PROTO_MAX, TEXT_MAX, clip, numIn } from '../core/limits';
 import { ACCEPT_STAGE, WORK_STAGE, actsForStage, normActs } from '../core/acts';
 import { normDev, normUzoSet } from '../core/devset';
 import { OBS_LEVELS, normOld } from '../core/oldwire';
@@ -46,6 +46,14 @@ import type { WeakKind, WeakPt } from '../core/weak';
 export interface State extends Store {
   sel: string | null;
   sync?: number;
+  full?: Full;
+}
+
+export type FullKind = 'projects' | 'lines' | 'apps' | 'rooms';
+
+export interface Full {
+  what: FullKind;
+  n: number;
 }
 
 export type MeasField = 'zs' | 'ins' | 'leak' | 'rcd';
@@ -204,7 +212,7 @@ export function init(store: Store): State {
   return { ...store, sel: firstId(p) };
 }
 
-export function reducer(s: State, a: Action): State {
+function reduce(s: State, a: Action): State {
   const p = cur(s);
   switch (a.t) {
     case 'select':
@@ -756,3 +764,25 @@ export function reducer(s: State, a: Action): State {
 }
 
 export { normProject };
+
+const grew = (now: unknown[] | undefined, was: unknown[] | undefined, max: number): boolean => (now?.length ?? 0) > max && (now?.length ?? 0) > (was?.length ?? 0);
+
+const appsGrew = (now: { id: string; apps: unknown[] }[] | undefined, was: { id: string; apps: unknown[] }[] | undefined): boolean =>
+  now !== was && !!now?.some(x => x.apps.length > MAX_APPS && grew(x.apps, was?.find(y => y.id === x.id)?.apps, MAX_APPS));
+
+function overflow(was: State, now: State): FullKind | null {
+  if (grew(now.list, was.list, MAX_PROJECTS)) return 'projects';
+  const a = was.list.find(x => x.id === now.cur);
+  const b = now.list.find(x => x.id === now.cur);
+  if (!a || !b || a === b) return null;
+  if (grew(b.lines, a.lines, MAX_LINES)) return 'lines';
+  if (grew(b.rooms, a.rooms, MAX_ROOMS)) return 'rooms';
+  return appsGrew(b.lines, a.lines) || appsGrew(b.rooms, a.rooms) ? 'apps' : null;
+}
+
+export function reducer(s: State, a: Action): State {
+  const next = reduce(s, a);
+  if (a.t === 'hydrate' || a.t === 'sync') return next;
+  const what = overflow(s, next);
+  return what ? { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } } : next;
+}
