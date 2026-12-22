@@ -28,7 +28,7 @@ import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 import '../../styles/kpis.css';
 
-export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onPrint?: (m: PrintMode) => void }) {
+export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
   const [pick, setPick] = useState(false);
   const marked = p.opt?.length ?? 0;
@@ -87,7 +87,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
           </SumCard>
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">
-          <TierSettings p={p} dispatch={dispatch} book={book} />
+          <TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} />
           <ShareBlock p={p} kind="estimate" />
         </section>
         <ClientNotes a={a} skip={skip} />

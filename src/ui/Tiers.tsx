@@ -8,6 +8,7 @@ import { fmt } from '../core/format';
 import { useLib } from '../store/LibContext';
 import type { PriceBook } from '../core/refprices';
 import { Button, Field } from './kit';
+import { IconCompare } from './Icons';
 import { Tip } from './common';
 import { toastOk } from './toast';
 import { dropSet } from '../core/deal';
@@ -66,7 +67,7 @@ export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; c
   );
 }
 
-export function TierSettings({ p, dispatch, book }: { p: Project; dispatch: (a: Action) => void; book: PriceBook }) {
+export function TierSettings({ p, dispatch, book, onCompare }: { p: Project; dispatch: (a: Action) => void; book: PriceBook; onCompare: () => void }) {
   const { lib, dispatch: libDispatch } = useLib();
   const list = useMemo(() => tierEstimates(p, book.prices, book.labor, lib.tiers.markup, dropSet(p.deal)), [p, book.prices, book.labor, lib.tiers.markup]);
   const [pick, setPick] = useState<TierId>('base');
@@ -85,7 +86,10 @@ export function TierSettings({ p, dispatch, book }: { p: Project; dispatch: (a: 
       </div>
       {list.length < 2 && <p className="muted">В проекте уже включена вся дополнительная защита, поэтому вариант один. Задайте наценку, чтобы варианты отличались классом аппаратов.</p>}
       <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" />
-      {changes.length > 0 && <Button variant="tonal" size="sm" onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
+      <div className="tier-act">
+        {changes.length > 0 && <Button variant="tonal" size="sm" onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
+        <Button size="sm" onClick={onCompare}><IconCompare />Сравнить состав щитка</Button>
+      </div>
       <label className="tier-on">
         <input type="checkbox" checked={lib.tiers.on} onChange={e => libDispatch({ t: 'tiersOn', on: e.target.checked })} />
         <span>Показывать варианты в ссылке для клиента</span>

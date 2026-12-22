@@ -2,7 +2,7 @@ import { IconCart, IconCheck, IconDown, IconList, IconPanel, IconTools } from '.
 import { MenuButton } from '../ui/MenuButton';
 import type { MenuGroup } from '../ui/MenuButton';
 import { useScrollHide } from '../ui/useScrollHide';
-import { helpItems, toolItems } from './drawerItems';
+import { toolGroups } from './drawerItems';
 import type { DrawerItem } from './drawerItems';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppTabsProps } from './types';
@@ -14,10 +14,7 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
   const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
   const fresh = !!nav.whatsNew;
-  const groups = (): MenuGroup[] => [
-    { id: 'tools', items: toolItems(nav).map(item) },
-    { id: 'help', items: helpItems(nav).map(item) }
-  ];
+  const groups = (): MenuGroup[] => toolGroups(nav).map(g => ({ ...g, items: g.items.map(item) }));
   return (
     <nav className={'tabs' + (hide ? ' hide' : '')} aria-label="Разделы" data-tour="reports">
       <button className="tab" type="button" onClick={onGroups} aria-current={at('groups')}>

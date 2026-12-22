@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, toolsGo } from './util';
+import { dlg, openNetwork, toolsGo } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -19,9 +19,22 @@ describe('поиск неисправности и подключение к с�
     expect(within(d).getByRole('button', { name: 'Печать заключения' })).not.toBeDisabled();
   });
 
-  it('просит включить «Частный дом» для квартиры', async () => {
+  it('открывает подключение частного дома из «Параметров сети», у квартиры его нет', () => {
     render(<App />);
-    toolsGo('Подключение к сети');
+    openNetwork();
+    const net = dlg('Параметры сети');
+    expect(within(net).queryByRole('button', { name: /^Подключение к сети/ })).toBeNull();
+    fireEvent.click(within(net).getByRole('radio', { name: 'Частный дом' }));
+    fireEvent.click(within(net).getByRole('button', { name: /^Подключение к сети/ }));
+    expect(within(dlg('Подключение к сети')).getByRole('list', { name: 'Шаги подключения' })).toBeTruthy();
+  });
+
+  it('просит включить «Частный дом» для квартиры', async () => {
+    const { GridSheet } = await import('../../ui/GridSheet');
+    const { calcAll } = await import('../../core/calc');
+    const { sampleProject } = await import('../../core/project');
+    const p = sampleProject();
+    render(<GridSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} onPrint={() => undefined} onNet={() => undefined} />);
     const d = dlg('Подключение к сети');
     expect(within(d).getByRole('button', { name: 'Включить «Частный дом»' })).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Шаги подключения' })).toBeTruthy();

@@ -24,6 +24,7 @@
 .tier-perks{margin:0;padding:0 0 0 var(--s-4);display:grid;gap:var(--s-0-5);color:var(--ink-2)}
 .tier-warn{justify-self:start;padding:var(--s-0-5) var(--s-2);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-xs)}
 .tier-set{margin:var(--s-6) 0 var(--s-3)}
+.tier-act{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:0 0 var(--s-3)}
 .tier-on{display:flex;gap:var(--s-2);align-items:center;cursor:pointer}
 .tier-mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2);margin:var(--s-3) 0 0;padding:0;border:0}
 .tier-mk legend{grid-column:1/-1;padding:0;margin-bottom:var(--s-1);font-size:var(--t-sm);color:var(--ink-2)}

@@ -63,7 +63,8 @@ export const rowNo = (n: number): HTMLElement => {
 };
 
 export const openCompare = async () => {
-  toolsGo('Сравнить');
+  click(document.querySelector('nav.tabs') as HTMLElement, /^\|Смета/);
+  click(dlg('Смета'), 'Сравнить состав щитка');
   await Promise.resolve();
 };
 

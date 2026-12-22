@@ -226,7 +226,6 @@ export function App() {
   const openNet = useStable(() => setSheet(APP_SHEET.NETWORK));
   const openOld = useStable(() => setSheet(APP_SHEET.OLD_WIRING));
   const openCall = useStable(() => setSheet(APP_SHEET.CALL));
-  const openGrid = useStable(() => setSheet(APP_SHEET.GRID));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
   const openWeak = useStable(() => setSheet(APP_SHEET.WEAK));
   const openNorms = useStable(() => setSheet(APP_SHEET.NORMS));
@@ -297,18 +296,12 @@ export function App() {
     library: () => setSheet(APP_SHEET.LIBRARY),
     tour: tour.startTour,
     whatsNew: tour.fresh ? tour.openFresh : undefined,
-    rooms: openRooms,
     plan: openPlan,
     oldWiring: openOld,
     call: openCall,
-    grid: openGrid,
-    compare: () => setSheet(APP_SHEET.COMPARE),
-    floor: openFloor,
-    weak: openWeak,
     quote: openQuote,
-    norms: openNorms,
-    shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openCall, openGrid, openFloor, openWeak, openQuote, openNorms]);
+    norms: openNorms
+  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openPlan, openNew, openOld, openCall, openQuote, openNorms]);
   const { sheetNav } = tour;
   const signing = useAccountDialog() !== null;
   const tourOpen = tour.tourOpen && !(tour.first && signing);
@@ -453,7 +446,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>

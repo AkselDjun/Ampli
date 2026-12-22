@@ -17,9 +17,11 @@ const section = async (page: Page, name: string, tab?: string): Promise<void> =>
 };
 
 const TOOLS: Record<string, string> = {
-  'Собрать группы из комнат': 'Комнаты',
   'Прикинуть цену': 'Прикинуть цену',
-  'Сравнить варианты': 'Сравнить',
+};
+
+const ADD: Record<string, string> = {
+  'Собрать группы из комнат': 'Из комнат',
   'Тёплый пол': 'Тёплый пол',
   'Слаботочка: интернет, ТВ, камеры': 'Слаботочка',
 };
@@ -33,6 +35,17 @@ export const go = async (page: Page, to: string): Promise<void> => {
   }
   if (TOOLS[to]) {
     await toolsGo(page, TOOLS[to]);
+    return;
+  }
+  if (ADD[to]) {
+    await page.locator('nav.tabs').getByRole('button', { name: /^Группы/ }).click();
+    await page.getByRole('button', { name: 'Добавить группу', exact: true }).locator('visible=true').first().click();
+    await page.getByRole('menuitem', { name: ADD[to] }).click();
+    return;
+  }
+  if (to === 'Сравнить варианты') {
+    await section(page, 'Смета');
+    await page.getByRole('dialog', { name: 'Смета' }).getByRole('button', { name: 'Сравнить состав щитка' }).click();
     return;
   }
   if (to === 'Печать отчёта' || to === 'Печать отчёта в PDF') {

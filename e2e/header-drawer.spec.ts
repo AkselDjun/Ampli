@@ -42,6 +42,7 @@ test('на телефоне разделы внизу, «Ещё» открыва
   await toolsButton(page).click();
   const menu = page.getByRole('menu', { name: /^Инструменты/ });
   await expect(menu).toBeVisible();
+  expect(await menu.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   const m = (await menu.boundingBox())!;
   expect(m.x).toBeLessThanOrEqual(1);
   expect(Math.round(m.y + m.height)).toBeGreaterThanOrEqual(vp.height - 1);
@@ -66,9 +67,21 @@ test('панель закрывается щелчком мимо и возвр�
 
 test('инструмент из меню «Инструменты» открывает своё окно', async ({ page }) => {
   await start(page);
-  await toolsGo(page, 'Тёплый пол');
+  await toolsGo(page, 'Прикинуть цену');
   await expect(page.getByRole('menu', { name: /^Инструменты/ })).toBeHidden();
-  await expect(page.getByRole('dialog', { name: 'Тёплый пол' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Прикинуть цену' })).toBeVisible();
+});
+
+test('из «Сметы» открываются сравнение и закупка, стрелка возвращает в «Смету»', async ({ page }) => {
+  await start(page);
+  await tabs(page).getByRole('button', { name: /^Смета/ }).click();
+  const estimate = page.getByRole('dialog', { name: 'Смета' });
+  for (const [button, title] of [['Сравнить состав щитка', 'Сравнение вариантов'], ['Где купить', 'Где купить']]) {
+    await estimate.getByRole('button', { name: button, exact: true }).click();
+    await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'Назад: Смета' }).click();
+    await expect(estimate).toBeVisible();
+  }
 });
 
 for (const scheme of ['light', 'dark'] as const) {

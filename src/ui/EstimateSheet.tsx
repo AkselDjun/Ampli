@@ -7,7 +7,7 @@ import type { PrintMode } from './WorkSheet';
 import '../styles/report.css';
 
 export function EstimateSheet({
-  open, onClose, p, a, onPrint, onShop, dispatch
+  open, onClose, p, a, onPrint, onShop, onCompare, dispatch
 }: {
   open: boolean;
   onClose: () => void;
@@ -16,6 +16,7 @@ export function EstimateSheet({
   dispatch: (x: Action) => void;
   onPrint: (m: PrintMode) => void;
   onShop: () => void;
+  onCompare: () => void;
 }) {
   const empty = !a.rows.some(x => x.r.In);
   return (
@@ -25,7 +26,7 @@ export function EstimateSheet({
         <Button variant="primary" disabled={empty} onClick={() => onPrint('report')}>Печать / PDF</Button>
       </>
     )}>
-      <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} onPrint={onPrint} />
+      <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} onCompare={onCompare} onPrint={onPrint} />
     </Sheet>
   );
 }

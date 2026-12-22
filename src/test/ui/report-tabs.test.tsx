@@ -80,7 +80,7 @@ describe('calculation, scheme and estimate sections', () => {
 
   it('blocks printing of an empty estimate', () => {
     const { p, a } = blank();
-    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} />);
+    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} onCompare={() => undefined} />);
     expect(r.getByText('Добавьте группу с приборами, чтобы напечатать смету')).toBeTruthy();
     expect((r.getByRole('button', { name: 'Печать / PDF' }) as HTMLButtonElement).disabled).toBe(true);
   });
