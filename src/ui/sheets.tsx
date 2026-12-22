@@ -310,7 +310,7 @@ export function ProjectsSheet({
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
         <Button variant="primary" onClick={onNew}>+ Новый проект</Button>
       </>
-    )} tip="Проекты хранятся только в этом браузере. Чтобы перенести проект на другое устройство, сохраните его в файл или отправьте ссылкой. Раз в неделю сохраняйте резервную копию всех проектов.">
+    )} tip="Проекты хранятся в этом браузере. На другом устройстве они откроются через аккаунт, файл или ссылку. Раз в неделю сохраняйте резервную копию всех проектов.">
       <ProjectsHub list={state.list} cur={state.cur} now={now} last={last} dispatch={dispatch} go={go} />
       <input
         className="pj-file"

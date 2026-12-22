@@ -1,0 +1,67 @@
+interface Value { integerValue?: string; stringValue?: string; booleanValue?: boolean; timestampValue?: string; referenceValue?: string }
+interface Doc { name: string; fields: Record<string, Value>; updateTime: string }
+interface Write { delete?: string; update?: { name: string; fields: Record<string, Value> }; currentDocument?: { exists?: boolean; updateTime?: string } }
+interface Query { from: unknown[]; where?: { fieldFilter: { value: Value } }; startAt?: { values: Value[] }; limit: number }
+interface Body { structuredQuery?: Query; writes?: Write[] }
+
+export interface Answer { status: number; json: unknown }
+
+export interface FakeFirestore {
+  docs: Map<string, Doc>;
+  fail: Answer | null;
+  handle: (url: string, body: Body | null) => Answer;
+}
+
+const no = (status: number, code: string): Answer => ({ status, json: { error: { code: status, status: code } } });
+const atOf = (d: Doc): string => d.fields.at.timestampValue ?? '';
+
+export function fakeFirestore(): FakeFirestore {
+  const docs = new Map<string, Doc>();
+  let clock = Date.parse('2026-12-22T12:00:00Z');
+  const db: FakeFirestore = {
+    docs,
+    fail: null,
+    handle: (url, body) => {
+      if (db.fail) return db.fail;
+      const { pathname } = new URL(url);
+      const path = decodeURIComponent(pathname).replace('/v1/', '');
+      if (path.endsWith(':runQuery') && body?.structuredQuery) {
+        const q = body.structuredQuery;
+        const home = path.replace(':runQuery', '') + '/projects/';
+        const since = q.where?.fieldFilter.value.timestampValue ?? '';
+        const [at, ref] = q.startAt?.values ?? [];
+        const rows = [...docs.values()]
+          .filter(d => d.name.startsWith(home) && (!since || Date.parse(atOf(d)) > Date.parse(since)))
+          .sort((a, b) => atOf(a).localeCompare(atOf(b)) || a.name.localeCompare(b.name))
+          .filter(d => !at || atOf(d) > (at.timestampValue ?? '') || (atOf(d) === at.timestampValue && d.name > (ref.referenceValue ?? '')))
+          .slice(0, q.limit);
+        return { status: 200, json: rows.length ? rows.map(document => ({ document })) : [{ readTime: '' }] };
+      }
+      if (path.endsWith(':commit') && body?.writes) {
+        for (const w of body.writes) {
+          if (w.delete) {
+            docs.delete(w.delete);
+            continue;
+          }
+          if (!w.update) return no(400, 'INVALID_ARGUMENT');
+          const was = docs.get(w.update.name);
+          if (w.currentDocument?.exists === false && was) return no(409, 'ALREADY_EXISTS');
+          if (w.currentDocument?.updateTime && was?.updateTime !== w.currentDocument.updateTime) return no(400, 'FAILED_PRECONDITION');
+          clock += 1000;
+          const at = new Date(clock).toISOString();
+          docs.set(w.update.name, { name: w.update.name, updateTime: at, fields: { ...w.update.fields, at: { timestampValue: at } } });
+        }
+        return { status: 200, json: {} };
+      }
+      if (path.endsWith('/projects')) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
+      const doc = docs.get(path);
+      return doc ? { status: 200, json: doc } : no(404, 'NOT_FOUND');
+    }
+  };
+  return db;
+}
+
+export const fetchFrom = (db: FakeFirestore) => (url: string, init?: { body?: string }): Promise<Response> => {
+  const { status, json } = db.handle(url, init?.body ? JSON.parse(init.body) as Body : null);
+  return Promise.resolve(new Response(JSON.stringify(json), { status }));
+};

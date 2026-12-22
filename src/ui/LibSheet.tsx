@@ -17,6 +17,7 @@ import { useNow } from './now';
 import { useTextSize } from './textSize';
 import type { TextSize } from './textSize';
 import { ACCOUNT_ON, useAccount } from './account';
+import { CloudLine } from './CloudLine';
 import { STATS_ID } from './statsId';
 import { setStatsChoice, useStatsChoice } from './stats';
 import type { StatsChoice } from './stats';
@@ -54,7 +55,7 @@ const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
   { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
   { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
-  ...(ACCOUNT_ON ? [{ id: 'account' as const, title: 'Аккаунт', group: 'Приложение', lead: 'Аккаунт необязателен: расчёт и документы работают без него. Проекты пока хранятся только на этом устройстве, вход их не переносит.' }] : []),
+  ...(ACCOUNT_ON ? [{ id: 'account' as const, title: 'Аккаунт', group: 'Приложение', lead: 'С аккаунтом проекты открываются на всех ваших устройствах. Расчёт и документы работают и без него.' }] : []),
   { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом. Проекты переносятся резервной копией в «Проектах».' },
   { id: 'app', title: 'Вид и версия', group: 'Приложение', lead: 'Тема и размер хранятся на этом устройстве.' }
 ];
@@ -595,6 +596,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
           {cur === 'account' && (
             <Card title={account || 'Вход не выполнен'} sub={account ? 'Вы вошли на этом устройстве' : 'По почте и паролю или через Google'}>
               <div className="md-pad"><a className={buttonClass(account ? 'default' : 'primary', 'md', 'md-acc')} href="./account.html">{account ? 'Управлять аккаунтом' : 'Войти или создать аккаунт'}</a></div>
+              <CloudLine offer={false} />
             </Card>
           )}
           {cur === 'move' && <Move lib={lib} dispatch={dispatch} />}

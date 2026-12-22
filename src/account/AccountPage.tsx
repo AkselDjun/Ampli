@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { emailErr } from '../core/limits';
-import { clearConsent, hasConsent, saveAccount, saveConsent } from '../ui/account';
+import { clearConsent, hasConsent, saveAccount, saveConsent, useCloudOn } from '../ui/account';
+import { saveCloud } from '../store/cloudstate';
+import { CloudCard } from './CloudCard';
 import { Button, Field, Pill } from '../ui/kit';
 import { leave, prepareGoogle, refresh, remove, resetPassword, sendVerify, signIn, signInGoogle, signUp, watch } from './auth';
 import type { Account } from './auth';
@@ -15,8 +17,8 @@ type Bad = 'email' | 'pass' | 'consent' | '';
 const FIELD: Record<Exclude<Bad, ''>, string> = { email: 'acEmail', pass: 'acPass', consent: 'acConsent' };
 const TITLE: Record<Mode, string> = { in: 'Вход в Ampli', up: 'Новый аккаунт', reset: 'Восстановление пароля' };
 const LEAD: Record<Mode, string> = {
-  in: 'Проекты пока остаются на этом устройстве, вход их не переносит.',
-  up: 'Хватит почты и пароля. Проекты пока остаются на этом устройстве, аккаунт их не переносит.',
+  in: 'Проекты из аккаунта откроются на этом устройстве, когда вы это разрешите.',
+  up: 'С аккаунтом проекты открываются и на телефоне, и на компьютере.',
   reset: 'Пришлём на почту ссылку, по которой можно задать новый пароль.'
 };
 const DO: Record<Mode, string> = { in: 'Войти', up: 'Создать аккаунт', reset: 'Отправить письмо' };
@@ -163,6 +165,7 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
   const [bad, setBad] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const on = useCloudOn();
   const [pass, setPass] = useState('');
   const head = useRef<HTMLHeadingElement>(null);
   const ask = useRef<HTMLHeadingElement>(null);
@@ -193,7 +196,8 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
     void run(async () => {
       await remove(pass);
       clearConsent();
-      onGone('Аккаунт удалён. Проекты остались на этом устройстве.');
+      saveCloud(null);
+      onGone('Аккаунт и проекты в нём удалены. Проекты на этом устройстве остались.');
     }, '');
   };
   const alert = <div role="alert">{bad && <p className="ac-msg bad">{bad}</p>}</div>;
@@ -218,8 +222,8 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
       )}
       {!removing && alert}
       <div role="status">{note && <p className="ac-msg">{note}</p>}</div>
-      <a className="btn primary ac-go" href="./">Перейти к проектам</a>
-      <p className="ac-lead">Проекты пока остаются на этом устройстве, вход их не переносит. На другое устройство их переносит резервная копия в «Проектах».</p>
+      <CloudCard account={account} />
+      <a className={'btn ac-go' + (on ? ' primary' : '')} href="./">Перейти к проектам</a>
       <dl className="ac-facts"><div><dt>Способ входа</dt><dd>{[account.google && 'Google', account.password && 'почта и пароль'].filter(Boolean).join(', ')}</dd></div></dl>
       <div className="ac-rows">
         {account.password && <Button variant="ghost" disabled={busy} onClick={() => void run(() => resetPassword(account.email), 'Ссылка для смены пароля отправлена на ' + account.email + '.')}>Сменить пароль</Button>}
@@ -236,7 +240,7 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
       {removing && (
         <form className="ac-del" onSubmit={drop} noValidate>
           <h2 ref={ask} tabIndex={-1}>Удалить аккаунт?</h2>
-          <p>Почта, имя и способ входа удалятся, вернуть их нельзя. Проекты на этом устройстве останутся.</p>
+          <p>Почта, имя, способ входа и проекты в аккаунте удалятся, вернуть их нельзя. Проекты на ваших устройствах останутся.</p>
           {account.password
             ? <><input type="email" autoComplete="username" value={account.email} readOnly hidden /><Password id="acDelPass" label="Пароль для подтверждения" value={pass} onChange={setPass} /></>
             : <p>Для подтверждения откроется окно Google.</p>}

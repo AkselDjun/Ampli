@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = 'dist/assets';
-const budget = { js: 100 * 1024, css: 28 * 1024, initial: 200 * 1024, total: 597 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 60 * 1024 };
+const budget = { js: 100 * 1024, css: 28 * 1024, initial: 201 * 1024, total: 599 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 60 * 1024 };
 
 const html = readFileSync('dist/index.html', 'utf8');
 const initialFiles = new Set(
@@ -18,7 +18,7 @@ const appRefs = new Set([...html.matchAll(/(?:src|href)="\.\/assets\/([^"]+\.(?:
 const calcOnly = new Set([...calcRefs].filter(f => !appRefs.has(f)));
 
 const refsOf = file => (existsSync(file) ? [...readFileSync(file, 'utf8').matchAll(/(?:src|href)="\.\/assets\/([^"]+\.(?:js|css))"/g)].map(m => m[1]) : []);
-const accountOnly = new Set(['dist/account.html', 'dist/privacy.html'].flatMap(refsOf).filter(f => !appRefs.has(f) && !calcRefs.has(f)));
+const accountOnly = new Set(['dist/account.html', 'dist/privacy.html', 'dist/sync.html'].flatMap(refsOf).filter(f => !appRefs.has(f) && !calcRefs.has(f)));
 
 const kb = n => `${(n / 1024).toFixed(1)} kB`;
 const rows = readdirSync(dir)

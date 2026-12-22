@@ -7,6 +7,7 @@ import { nid } from '../core/ids';
 import { photoUrl, putPhoto } from '../store/photos';
 import { scalePhoto } from './photoScale';
 import { IconCamera, IconTrash } from './Icons';
+import { cloudOn } from './account';
 import { Seg } from './common';
 import { Button, IconButton } from './kit';
 
@@ -92,7 +93,7 @@ export function PhotoStrip({
           {photos.map(ph => (
             <li key={ph.id}>
               <div className="ph-img">
-                {urls[ph.id] ? <img src={urls[ph.id]} alt={PHOTO_TAG_LABEL[ph.tag]} /> : <span className="muted">…</span>}
+                {urls[ph.id] ? <img src={urls[ph.id]} alt={PHOTO_TAG_LABEL[ph.tag]} /> : <span className="muted">{cloudOn() ? 'Фото на другом устройстве' : '…'}</span>}
                 <span className="ph-tag">{PHOTO_TAG_LABEL[ph.tag]}</span>
                 <IconButton className="ph-del" label="Удалить фото" tip="Удалить фото" onClick={() => del(ph.id)}><IconTrash /></IconButton>
               </div>

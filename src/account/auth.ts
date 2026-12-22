@@ -1,10 +1,12 @@
-import { initializeApp } from 'firebase/app';
 import {
-  EmailAuthProvider, GoogleAuthProvider, browserLocalPersistence, browserPopupRedirectResolver, createUserWithEmailAndPassword, deleteUser,
-  inMemoryPersistence, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup,
+  EmailAuthProvider, GoogleAuthProvider, browserPopupRedirectResolver, createUserWithEmailAndPassword, deleteUser,
+  inMemoryPersistence, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup,
   sendEmailVerification, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut
 } from 'firebase/auth';
 import type { Auth, User } from 'firebase/auth';
+import { app, auth } from './session';
+import { CloudError, pull, wipe } from '../cloud/rest';
+import type { Who } from '../cloud/rest';
 
 export interface Account {
   id: string;
@@ -15,18 +17,7 @@ export interface Account {
   google: boolean;
 }
 
-let made: Auth | null = null;
 let popup: Auth | null = null;
-
-const app = (name?: string) => initializeApp({ apiKey: import.meta.env.VITE_FIREBASE_API_KEY, authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN }, name);
-
-const auth = (): Auth => {
-  if (!made) {
-    made = initializeAuth(app(), { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
-    made.languageCode = 'ru';
-  }
-  return made;
-};
 
 export const prepareGoogle = (): Auth => {
   if (!popup) {
@@ -53,6 +44,11 @@ const user = (): User => {
   const u = auth().currentUser;
   if (!u) throw Object.assign(new Error('signed out'), { code: 'auth/user-token-expired' });
   return u;
+};
+
+const who = async (fresh = false): Promise<Who> => {
+  const u = user();
+  return { uid: u.uid, token: await u.getIdToken(fresh) };
 };
 
 export const watch = (f: (a: Account | null) => void): (() => void) => onAuthStateChanged(auth(), u => f(u ? view(u) : null));
@@ -91,5 +87,14 @@ export const remove = async (password: string): Promise<void> => {
   const u = user();
   if (view(u).password) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email ?? '', password));
   else await reauthenticateWithPopup(u, google(), browserPopupRedirectResolver);
+  await wipe(await who()).catch((e: unknown) => {
+    if (!(e instanceof CloudError) || e.code !== 'missing') throw e;
+  });
   await deleteUser(u);
+};
+
+export const checkCloud = async (): Promise<string> => {
+  const me = await who(true);
+  await pull(me, new Date().toISOString());
+  return me.uid;
 };

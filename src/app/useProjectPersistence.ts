@@ -21,11 +21,13 @@ const FULL_TEXT = 'Не удалось сохранить изменения: в
 
 export interface Persistence {
   saveStatus: SaveStatus;
+  ready: boolean;
   onSaved: (ok: boolean) => void;
 }
 
 export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boot: Boot; state: State; dispatch: Dispatch<Action>; viewOnly: boolean }): Persistence {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
+  const [ready, setReady] = useState(false);
   const saveFail = useRef(false);
   const mounted = useRef(true);
   const disk = useRef({ full: false, idb: true, order: boot.order, prev: boot.source === 'empty' ? ([] as Project[]) : boot.list });
@@ -103,10 +105,12 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
         }
         if (complete) gcPhotos(referencedPhotoIds(mergeLists(latest.current.list, stored, [])), before).catch(() => undefined);
         dispatch({ t: 'hydrate', projects: stored, order: d.order, replace: boot.source === 'empty' });
+        setReady(true);
       })
       .catch(() => {
         d.idb = false;
         if (legacy) d.full = true;
+        setReady(true);
       });
   }, [boot, dispatch, commit, onConflict]);
 
@@ -240,5 +244,5 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     };
   }, [flush]);
 
-  return { saveStatus, onSaved };
+  return { saveStatus, ready, onSaved };
 }

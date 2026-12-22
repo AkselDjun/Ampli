@@ -17,6 +17,8 @@ import type { ProjFilter, ProjSort } from '../core/projlist';
 import { ArmButton, Sheet, Tip } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
 import { ShareBlock } from './ShareBlock';
+import { CloudLine } from './CloudLine';
+import { useCloudOn } from './account';
 import { Button, Field, Kpi, KpiStrip } from './kit';
 import { MenuButton } from './MenuButton';
 import type { MenuGroup } from './MenuButton';
@@ -216,6 +218,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
   const [sel, setSel] = useState<string>(cur);
   const [card, setCard] = useState<string | null>(null);
   const [del, setDel] = useState<Project | null>(null);
+  const cloud = useCloudOn();
   const counts = useMemo(() => filterCounts(list, now), [list, now]);
   const sum = useMemo(() => projSummary(list, now), [list, now]);
   const f: ProjFilter = counts[filter] > 0 || filter === 'all' ? filter : 'all';
@@ -266,6 +269,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
           <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
           <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
         </KpiStrip>
+        <CloudLine offer={list.some(p => !p.sample)} />
         <div className="pjh-chips" role="group" aria-label="Показать проекты">
           {chips.map(x => (
             <button key={x} type="button" className={'chip pjh-chip' + (STAGE_FILTERS.includes(x) ? ' st' + x.slice(1) : '') + (x === 'due' ? ' due' : '')} aria-pressed={x === f} onClick={() => setFilter(x)}>
@@ -319,7 +323,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
             <Button variant="danger" onClick={() => { dispatch({ t: 'delProject', id: del.id }); setDel(null); }}><IconTrash />Удалить проект</Button>
           </>
         )}>
-          {del && <p className="pjh-del">«{del.name || 'Без названия'}» исчезнет с этого устройства вместе с фото и замерами. Если проект может понадобиться, уберите его в архив или сохраните файлом.</p>}
+          {del && <p className="pjh-del">«{del.name || 'Без названия'}» исчезнет {cloud ? 'со всех устройств с вашим аккаунтом' : 'с этого устройства'} вместе с фото и замерами. Если проект может понадобиться, уберите его в архив или сохраните файлом.</p>}
         </Sheet>
         </>,
         document.body

@@ -5,6 +5,8 @@ const fb = vi.hoisted(() => ({
   createUserWithEmailAndPassword: vi.fn(), deleteUser: vi.fn(), onAuthStateChanged: vi.fn(), reauthenticateWithCredential: vi.fn(), reauthenticateWithPopup: vi.fn(),
   sendEmailVerification: vi.fn(), sendPasswordResetEmail: vi.fn(), signInWithEmailAndPassword: vi.fn(), signInWithPopup: vi.fn(), signInWithCredential: vi.fn(), signOut: vi.fn()
 }));
+const cloud = vi.hoisted(() => ({ wipe: vi.fn(), pull: vi.fn() }));
+vi.mock('../../cloud/rest', async load => ({ ...(await load<typeof import('../../cloud/rest')>()), ...cloud }));
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/auth', () => ({
   ...fb,
@@ -15,11 +17,12 @@ vi.mock('firebase/auth', () => ({
 }));
 
 import * as api from '../../account/auth';
+import { CloudError } from '../../cloud/rest';
 
-const person = (...by: string[]) => ({ uid: 'u1', email: 'ivan@mail.by', displayName: null, emailVerified: false, providerData: by.map(providerId => ({ providerId })), reload: vi.fn() });
+const person = (...by: string[]) => ({ uid: 'u1', email: 'ivan@mail.by', displayName: null, emailVerified: false, providerData: by.map(providerId => ({ providerId })), reload: vi.fn(), getIdToken: vi.fn().mockResolvedValue('t') });
 
 beforeEach(() => {
-  Object.values(fb).forEach(f => f.mockReset().mockResolvedValue(undefined));
+  Object.values({ ...fb, ...cloud }).forEach(f => f.mockReset().mockResolvedValue(undefined));
   state.auth.currentUser = null;
 });
 
@@ -83,5 +86,23 @@ describe('sign-in service', () => {
     await api.remove('');
     expect(fb.reauthenticateWithPopup).toHaveBeenCalledOnce();
     expect(fb.deleteUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('empties the cloud before the account is gone', async () => {
+    state.auth.currentUser = person('password');
+    cloud.wipe.mockRejectedValueOnce(new CloudError('offline'));
+    await expect(api.remove('good')).rejects.toMatchObject({ code: 'offline' });
+    expect(fb.deleteUser).not.toHaveBeenCalled();
+    cloud.wipe.mockRejectedValueOnce(new CloudError('missing'));
+    await api.remove('good');
+    expect(cloud.wipe).toHaveBeenCalledWith({ uid: 'u1', token: 't' });
+    expect(fb.deleteUser).toHaveBeenCalledOnce();
+  });
+
+  it('checks the cloud before projects are sent there', async () => {
+    state.auth.currentUser = person('password');
+    await expect(api.checkCloud()).resolves.toBe('u1');
+    cloud.pull.mockRejectedValue(new CloudError('denied'));
+    await expect(api.checkCloud()).rejects.toMatchObject({ code: 'denied' });
   });
 });
