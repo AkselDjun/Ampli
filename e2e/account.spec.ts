@@ -64,7 +64,7 @@ test('регистрация, вход в «Моих данных», выход 
   const net = await firebase(page);
   await open(page);
   expect([...net.hosts]).toEqual([]);
-  await page.getByRole('button', { name: 'Создать аккаунт' }).click();
+  await page.getByRole('radio', { name: 'Регистрация' }).check();
   await page.getByLabel('Почта').fill('ivan@mail.by');
   await password(page).fill('long-enough-1');
   await page.getByRole('button', { name: 'Создать аккаунт' }).click();
@@ -98,6 +98,21 @@ test('регистрация, вход в «Моих данных», выход 
   expect(net.csp).toEqual([]);
 });
 
+test('первый запуск и шапка ведут к регистрации и входу', async ({ page }) => {
+  await firebase(page);
+  await page.addInitScript(() => {
+    if (window === window.top && location.protocol !== 'about:') localStorage.setItem('ampli-stats', 'no');
+  });
+  await page.goto('/');
+  const hello = page.getByRole('dialog', { name: 'Добро пожаловать в Ampli' });
+  await hello.getByRole('link', { name: 'Создать аккаунт' }).click();
+  await expect(title(page, 'Новый аккаунт')).toBeVisible();
+  await page.getByRole('link', { name: 'К проектам' }).click();
+  await hello.getByRole('button', { name: /Посмотреть пример/ }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Войти' }).click();
+  await expect(title(page, 'Вход в Ampli')).toBeVisible();
+});
+
 test('окно Google запрашивается только после согласия', async ({ page }) => {
   const net = await firebase(page);
   await open(page);
@@ -129,11 +144,11 @@ for (const theme of ['light', 'dark']) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     };
     await check();
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
+    await page.getByRole('radio', { name: 'Регистрация' }).check();
     await page.getByRole('button', { name: 'Создать аккаунт' }).click();
     await expect(page.getByText('Введите почту')).toBeVisible();
     await check();
-    await page.getByRole('button', { name: 'Войти в свой аккаунт' }).click();
+    await page.getByRole('radio', { name: 'Вход' }).check();
     await page.getByLabel('Почта').fill('ivan@mail.by');
     await password(page).fill('nope');
     await page.getByRole('button', { name: 'Войти' }).click();

@@ -129,7 +129,7 @@ export default defineConfig({
         ...Object.fromEntries(['index', 'cable', 'drop', 'loop', 'power', 'leak', 'wire'].map(n => ['calc-' + n, 'calc/' + n + '.html']))
       },
       output: {
-        codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }, { name: 'base', test: /src[\\/](core[\\/](zonelist|norms|format|ids|weak|floor|protection|templates|oldwire|limits|traces|stage|project|crypto|market))\.ts$/ }] }
+        codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }, { name: 'base', test: /src[\\/](ui[\\/]account|core[\\/](zonelist|norms|format|ids|weak|floor|protection|templates|oldwire|limits|traces|stage|project|crypto|market|links))\.ts$/ }] }
       }
     }
   },

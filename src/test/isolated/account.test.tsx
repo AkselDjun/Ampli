@@ -96,7 +96,7 @@ describe('signing in', () => {
 describe('a new account', () => {
   const fill = (pass: string) => {
     start(null);
-    fireEvent.click(button('Создать аккаунт'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Регистрация' }));
     type('Почта', 'ivan@mail.by');
     type('Пароль', pass);
   };
@@ -132,6 +132,24 @@ describe('a new account', () => {
   });
 });
 
+describe('the first choice', () => {
+  it('opens registration by the #new address', () => {
+    window.location.hash = '#new';
+    start(null);
+    expect(screen.getByRole('radio', { name: 'Регистрация' })).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Новый аккаунт' })).toBeInTheDocument();
+    window.location.hash = '';
+  });
+
+  it('keeps the keyboard on the switch', () => {
+    start(null);
+    const up = screen.getByRole('radio', { name: 'Регистрация' });
+    up.focus();
+    fireEvent.click(up);
+    expect(up).toHaveFocus();
+  });
+});
+
 describe('a forgotten password', () => {
   it('does not tell whether the account exists', async () => {
     start(null);
@@ -140,7 +158,7 @@ describe('a forgotten password', () => {
     type('Почта', 'ivan@mail.by');
     fireEvent.click(button('Отправить письмо'));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Если аккаунт с почтой ivan@mail.by есть'));
-    fireEvent.click(button('Войти в свой аккаунт'));
+    fireEvent.click(button('Вернуться ко входу'));
     expect(screen.getByRole('heading', { name: 'Вход в Ampli' })).toHaveFocus();
   });
 });
@@ -210,10 +228,22 @@ it('gives an unknown error a code to report', () => {
   expect(authError('x')).toBe('Не получилось. Попробуйте ещё раз.');
 });
 
+it('offers to create an account on the first run until the person is signed in', async () => {
+  const { Onboarding } = await import('../../ui/Onboarding');
+  render(<Onboarding first onScene={() => undefined} onClose={() => undefined} />);
+  expect(screen.getByRole('link', { name: 'Создать аккаунт' })).toHaveAttribute('href', './account.html#new');
+  act(() => {
+    saveAccount('ivan@mail.by');
+    fireEvent(window, new Event('storage'));
+  });
+  expect(screen.queryByRole('link', { name: 'Создать аккаунт' })).toBeNull();
+});
+
 it('shows the account in «Мои данные»', async () => {
   saveAccount('ivan@mail.by');
   const { App } = await import('../../ui/App');
   render(<App />);
+  expect(screen.queryByRole('link', { name: 'Войти' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /^Мои данные/ }));
   await act(async () => { await new Promise(r => setTimeout(r, 30)); });
   click(dlg('Мои данные'), /\|Аккаунт/);
@@ -223,4 +253,5 @@ it('shows the account in «Мои данные»', async () => {
     fireEvent(window, new Event('storage'));
   });
   expect(screen.getByRole('link', { name: 'Войти или создать аккаунт' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Войти' })).toHaveAttribute('href', './account.html');
 });

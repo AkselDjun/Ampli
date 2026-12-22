@@ -2,17 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { emailErr } from '../core/limits';
 import { clearConsent, hasConsent, saveAccount, saveConsent } from '../ui/account';
-import { Button, Field } from '../ui/kit';
+import { Button, Field, Pill } from '../ui/kit';
 import { leave, prepareGoogle, refresh, remove, resetPassword, sendVerify, signIn, signInGoogle, signUp, watch } from './auth';
 import type { Account } from './auth';
 import { PASSWORD_MIN, authError } from './errors';
 import googleLogo from './google.svg';
+import { PanelArt } from './PanelArt';
 
 type Mode = 'in' | 'up' | 'reset';
 type Bad = 'email' | 'pass' | 'consent' | '';
 
 const FIELD: Record<Exclude<Bad, ''>, string> = { email: 'acEmail', pass: 'acPass', consent: 'acConsent' };
 const TITLE: Record<Mode, string> = { in: 'Вход в Ampli', up: 'Новый аккаунт', reset: 'Восстановление пароля' };
+const LEAD: Record<Mode, string> = {
+  in: 'Проекты пока остаются на этом устройстве, вход их не переносит.',
+  up: 'Хватит почты и пароля. Проекты пока остаются на этом устройстве, аккаунт их не переносит.',
+  reset: 'Пришлём на почту ссылку, по которой можно задать новый пароль.'
+};
 const DO: Record<Mode, string> = { in: 'Войти', up: 'Создать аккаунт', reset: 'Отправить письмо' };
 const WAIT: Record<Mode, string> = { in: 'Входим…', up: 'Создаём…', reset: 'Отправляем…' };
 
@@ -23,7 +29,7 @@ function Password({ id, label, value, onChange, fresh, bad, hint }: { id: string
     <Field id={id} label={label}>
       <span className="ac-pass">
         <input id={id} name={fresh ? 'new-password' : 'current-password'} type={shown ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required minLength={fresh ? PASSWORD_MIN : undefined} autoCapitalize="none" spellCheck={false} value={value} onChange={e => onChange(e.target.value)} aria-invalid={!!bad} aria-describedby={about || undefined} />
-        <Button variant="quiet" aria-pressed={shown} aria-label="Показать пароль" onClick={() => setShown(s => !s)}>{shown ? 'Скрыть' : 'Показать'}</Button>
+        <Button variant="quiet" size="sm" aria-pressed={shown} aria-label="Показать пароль" onClick={() => setShown(s => !s)}>{shown ? 'Скрыть' : 'Показать'}</Button>
       </span>
       {hint && <small id={id + 'Hint'}>{hint}</small>}
       {bad && <small id={id + 'Err'} className="f-err">{bad}</small>}
@@ -32,7 +38,7 @@ function Password({ id, label, value, onChange, fresh, bad, hint }: { id: string
 }
 
 function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSent: (ok: boolean) => void }) {
-  const [mode, setMode] = useState<Mode>('in');
+  const [mode, setMode] = useState<Mode>(() => (window.location.hash.endsWith('#new') ? 'up' : 'in'));
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [agreed, setAgreed] = useState(hasConsent);
@@ -54,13 +60,13 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
   const askConsent = !known && (mode === 'up' || asked);
   const at = (k: Bad): string => (bad.at === k ? bad.text : '');
 
-  const turn = (m: Mode) => {
+  const turn = (m: Mode, move = true) => {
     setMode(m);
     setPass('');
     setAsked(false);
     setBad({ at: '', text: '' });
     setNote('');
-    head.current?.focus();
+    if (move) head.current?.focus();
   };
   const stop = (k: Bad, text: string): void => {
     setBad({ at: k, text });
@@ -108,8 +114,18 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
 
   return (
     <>
+      {mode !== 'reset' && (
+        <div className="seg" role="radiogroup" aria-label="Вход или регистрация" data-n="2">
+          {(['in', 'up'] as const).map(m => (
+            <label key={m}>
+              <input type="radio" name="acMode" value={m} checked={mode === m} onChange={() => turn(m, false)} />
+              <span>{m === 'in' ? 'Вход' : 'Регистрация'}</span>
+            </label>
+          ))}
+        </div>
+      )}
       <h1 ref={head} tabIndex={-1}>{TITLE[mode]}</h1>
-      <p className="ac-lead">{mode === 'reset' ? 'Пришлём на почту ссылку, по которой можно задать новый пароль.' : 'Аккаунт необязателен. Проекты пока хранятся только на этом устройстве, вход их не переносит.'}</p>
+      <p className="ac-lead">{LEAD[mode]}</p>
       <form onSubmit={submit} noValidate aria-busy={!!busy}>
         {mode !== 'reset' && (
           <>
@@ -136,11 +152,8 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
         <div role="status">{note && <p className="ac-msg">{note}</p>}</div>
         <Button type="submit" variant="primary" disabled={!!busy}>{busy === 'mail' ? WAIT[mode] : DO[mode]}</Button>
       </form>
-      <div className="ac-alt">
-        {mode === 'in' && <Button variant="ghost" onClick={() => turn('up')}>Создать аккаунт</Button>}
-        {mode === 'in' && <Button variant="quiet" onClick={() => turn('reset')}>Забыли пароль?</Button>}
-        {mode !== 'in' && <Button variant="ghost" onClick={() => turn('in')}>Войти в свой аккаунт</Button>}
-      </div>
+      {mode === 'in' && <Button variant="ghost" className="ac-alt" onClick={() => turn('reset')}>Забыли пароль?</Button>}
+      {mode === 'reset' && <Button variant="ghost" className="ac-alt" onClick={() => turn('in')}>Вернуться ко входу</Button>}
     </>
   );
 }
@@ -189,12 +202,14 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
   return (
     <>
       <h1 ref={head} tabIndex={-1}>Аккаунт</h1>
-      <dl className="ac-facts">
-        {account.name && <div><dt>Имя</dt><dd>{account.name}</dd></div>}
-        <div><dt>Почта</dt><dd>{account.email}</dd></div>
-        <div><dt>Вход</dt><dd>{[account.google && 'Google', account.password && 'почта и пароль'].filter(Boolean).join(', ')}</dd></div>
-      </dl>
-      <p className="ac-lead">Проекты пока хранятся только на этом устройстве, вход их не переносит. Для переноса сохраните резервную копию в «Проектах».</p>
+      <div className="ac-id">
+        <span className="ac-av" aria-hidden="true">{(account.name || account.email).slice(0, 1).toUpperCase()}</span>
+        <div>
+          {account.name && <b>{account.name}</b>}
+          <span>{account.email}</span>
+          <Pill tone={account.verified ? 'ok' : 'warn'}>{account.verified ? 'Почта подтверждена' : 'Почта не подтверждена'}</Pill>
+        </div>
+      </div>
       {!account.verified && (
         <div className="ac-msg warn">
           <p>{first}</p>
@@ -204,9 +219,11 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
       {!removing && alert}
       <div role="status">{note && <p className="ac-msg">{note}</p>}</div>
       <a className="btn primary ac-go" href="./">Перейти к проектам</a>
-      <div className="ac-acts">
-        {account.password && <Button disabled={busy} onClick={() => void run(() => resetPassword(account.email), 'Ссылка для смены пароля отправлена на ' + account.email + '.')}>Сменить пароль</Button>}
-        <Button disabled={busy} onClick={() => void run(async () => {
+      <p className="ac-lead">Проекты пока остаются на этом устройстве, вход их не переносит. На другое устройство их переносит резервная копия в «Проектах».</p>
+      <dl className="ac-facts"><div><dt>Способ входа</dt><dd>{[account.google && 'Google', account.password && 'почта и пароль'].filter(Boolean).join(', ')}</dd></div></dl>
+      <div className="ac-rows">
+        {account.password && <Button variant="ghost" disabled={busy} onClick={() => void run(() => resetPassword(account.email), 'Ссылка для смены пароля отправлена на ' + account.email + '.')}>Сменить пароль</Button>}
+        <Button variant="ghost" disabled={busy} onClick={() => void run(async () => {
           await leave();
           onGone('Вы вышли из аккаунта. Проекты остались на этом устройстве.');
         }, '')}>Выйти</Button>
@@ -266,8 +283,14 @@ export function AccountPage() {
       window.removeEventListener('focus', look);
     };
   }, [id, verified]);
-  if (account === undefined) return <p className="ac-wait" role="status">Проверяем вход…</p>;
-  return account
-    ? <Profile key={account.id} account={account} focus={moved} sent={sent} onGone={setGone} />
-    : <SignForm key={gone} gone={gone} focus={moved} onSent={setSent} />;
+  return (
+    <>
+      <PanelArt live={!!account} />
+      <div className="ac-main">
+        {account === undefined && <p className="ac-wait" role="status">Проверяем вход…</p>}
+        {account && <Profile key={account.id} account={account} focus={moved} sent={sent} onGone={setGone} />}
+        {account === null && <SignForm key={gone} gone={gone} focus={moved} onSent={setSent} />}
+      </div>
+    </>
+  );
 }

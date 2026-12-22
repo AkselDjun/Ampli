@@ -30,6 +30,8 @@
 .ab-me>img{object-fit:contain;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 @media (--mouse){.ab-me:hover>span:first-child,.ab-me:hover>svg,.ab-me:hover>img{box-shadow:0 0 0 2px var(--accent)}}
 .me-dot{position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+.ab-in{flex:none;display:inline-flex;align-items:center;text-decoration:none}
+@media (--upto-380){.ab-in{display:none}}
 .ab-edit{display:none;align-items:center;gap:var(--s-2);height:100%}
 .ab-back{display:inline-flex;align-items:center;gap:var(--s-0-5);height:44px;padding:0 var(--s-2) 0 0;margin-left:calc(-1 * var(--s-1-5));border:0;background:none;color:var(--accent);font:inherit;font-weight:500;cursor:pointer;border-radius:var(--r-s)}
 .ab-back svg{width:22px;height:22px}

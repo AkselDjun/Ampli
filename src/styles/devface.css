@@ -1,0 +1,43 @@
+.face{display:block;width:100%;height:100%;overflow:visible;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.f-body{fill:var(--pn-f-body)}
+.f-tm{fill:var(--pn-f-tm)}
+.f-win{fill:var(--pn-f-win)}
+.f-scr{fill:var(--pn-f-scr);stroke:var(--pn-f-x);stroke-width:.35}
+.f-hi{fill:var(--pn-f-scr-hi);opacity:.85}
+.f-x{fill:none;stroke:var(--pn-f-x);stroke-width:.7;stroke-linecap:round}
+.f-gr{stroke:var(--pn-f-gr);stroke-width:.5}
+.f-face{fill:var(--pn-f-face)}
+.f-bev{stroke:var(--pn-f-scr-hi);stroke-width:.6}
+.f-shade{fill:var(--pn-f-edge);opacity:.08}
+.f-edge{fill:none;stroke:var(--pn-f-edge);stroke-width:.5}
+.f-lb{fill:var(--pn-f-ink);font-weight:700;letter-spacing:-.02em}
+.f-sb{fill:var(--pn-f-ink-2);font-weight:600}
+.f-st{fill:var(--pn-f-on);transition:fill var(--dur-pop)}
+.f-st.off,.f-flag.off{fill:var(--pn-f-off)}
+.f-well{fill:var(--pn-f-well)}
+.f-lvg{transition:transform var(--dur-pop) var(--ease-pop)}
+.face.dead .f-lvg{transform:translateY(8.6px)}
+.mini .face.dead .f-lvg{transform:translateY(6.2px)}
+.f-lv{fill:var(--pn-f-lv)}
+.k-in .f-lv{fill:var(--pn-f-lv-in)}
+.k-uzo .f-lv,.k-rcd .f-lv{fill:var(--pn-f-lv-rcd)}
+.f-lv.warn{fill:var(--pn-f-lv-warn)}
+.f-lv.bad{fill:var(--pn-f-lv-bad)}
+.f-lvhi{fill:var(--pn-f-scr-hi);opacity:.35}
+.f-grip{stroke:var(--pn-f-well);stroke-width:.45;opacity:.55}
+.f-test{fill:var(--pn-f-test);stroke:var(--pn-f-edge);stroke-width:.3}
+.f-tt,.f-tyt,.f-pht{fill:var(--pn-f-ink);font-weight:700}
+.f-ty,.f-box{fill:none;stroke:var(--pn-f-ink);stroke-width:.4}
+.f-arc{fill:var(--hw-arc)}
+.f-arct{fill:var(--pn-f-face);font-weight:700}
+.f-ph{fill:var(--pn-f-face);stroke-width:.6}
+.f-ph.p-L1{stroke:var(--pn-l1)}
+.f-ph.p-L2{stroke:var(--pn-l2)}
+.f-ph.p-L3,.f-ph.p-3{stroke:var(--pn-l3)}
+.f-lcd{fill:var(--pn-f-lcd)}
+.f-lcdt{fill:var(--pn-f-lcd-ink);font-weight:700;letter-spacing:.04em}
+.f-lcdt.off{opacity:.4}
+.f-knob{fill:var(--pn-f-scr);stroke:var(--pn-f-x);stroke-width:.4}
+.f-cart{fill:var(--pn-f-cart)}
+.f-flag{fill:var(--pn-f-off)}
+.f-flag.km{fill:var(--pn-f-on)}
