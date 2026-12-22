@@ -43,7 +43,7 @@ export function AsmRails({ a, asm }: { a: Calc; asm: Assembly }) {
             </ol>
             {r.combs.map(c => (
               <p key={c.from + c.devs[0]} className="asm-comb">
-                <b>Гребёнка {c.poles}</b> на {devWord(c.devs.length)} ({c.mods} мод.) от {c.from}: {c.devs.join(', ')}
+                <b>Гребёнка {c.poles} {c.amps} А</b> на {devWord(c.devs.length)} ({c.mods} мод.) от {c.from}: {c.devs.join(', ')}
               </p>
             ))}
           </li>

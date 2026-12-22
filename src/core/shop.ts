@@ -58,6 +58,8 @@ export function parseAttrs(raw: string): Attrs {
     a.kind = 'comb';
     const pm = fold(s).match(/(?:^|[^a-z0-9])([1-4])\s?p(?![a-z])/);
     if (pm) a.poles = pm[1];
+    const am = s.match(/(\d{2,3})\s*[аa](?![а-яa-z])/);
+    if (am) a.amp = Number(am[1]);
     return a;
   }
   if (/ншви|наконечник/.test(s)) {
@@ -152,7 +154,7 @@ export function matches(want: Attrs, got: Attrs): boolean {
   if (want.kind === 'cable') return want.cores === got.cores && want.sect === got.sect && (!want.brand || !got.brand || want.brand === got.brand);
   if (want.kind === 'board') return got.modules >= want.modules && got.modules > 0;
   if (want.kind === 'bus') return want.bus === got.bus;
-  if (want.kind === 'comb') return !want.poles || !got.poles || want.poles === got.poles;
+  if (want.kind === 'comb') return (!want.poles || !got.poles || want.poles === got.poles) && (!want.amp || !got.amp || got.amp >= want.amp);
   if (want.kind === 'wire' || want.kind === 'ferrule') return !!got.sect && want.sect === got.sect;
   if (want.kind === 'tube' || want.kind === 'duct') return !!got.size && want.size === got.size;
   if (want.kind === 'spd') return !want.spd12 || !!got.spd12;
@@ -184,7 +186,7 @@ export function shopQuery(item: SpecItem): string {
   if (w.kind === 'breaker') return 'Автоматический выключатель ' + w.poles + 'P ' + w.curve + w.amp;
   if (w.kind === 'rcbo') return 'Дифавтомат ' + w.poles + 'P ' + w.curve + w.amp + (w.ma ? ' ' + w.ma + ' мА' : '') + (w.typeA ? ' тип A' : '');
   if (w.kind === 'rcd') return 'УЗО ' + (w.poles ? w.poles + 'P ' : '') + w.amp + 'А ' + w.ma + ' мА' + (w.typeA ? ' тип A' : '');
-  if (w.kind === 'comb') return 'Шина соединительная гребёнка ' + w.poles + 'P';
+  if (w.kind === 'comb') return 'Шина соединительная гребёнка ' + w.poles + 'P' + (w.amp ? ' ' + w.amp + 'А' : '');
   if (w.kind === 'ferrule') return 'Наконечник НШВИ ' + fs(w.sect) + ' мм²';
   if (w.kind === 'wire') return 'Провод ПуГВ ' + fs(w.sect) + ' мм²';
   if (w.kind === 'tube') return 'Труба гофрированная ПВХ' + (w.size ? ' ' + w.size + ' мм' : '');

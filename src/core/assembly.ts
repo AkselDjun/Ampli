@@ -2,6 +2,7 @@ import { layout } from './calc';
 import { fs } from './format';
 import { ROWLEN } from './norms';
 import { cableName } from './protection';
+import { COMB_AMPS, breakerN, busNote, combAmps, withN } from './busbars';
 import type { Calc, Device, Row } from './types';
 
 export type Core = 'L' | 'L1' | 'L2' | 'L3' | 'N' | 'PE';
@@ -20,6 +21,7 @@ export interface AsmComb {
   from: string;
   devs: string[];
   mods: number;
+  amps: number;
 }
 
 export interface AsmRail {
@@ -137,6 +139,11 @@ export function assembly(a: Calc): Assembly {
     const u = a.rows[i].r.uzo;
     return u !== null && a.uzos[u] ? uzoRef(a.uzos[u].zone) : src;
   };
+  const phaseSum = (rows: Row[]): number => {
+    const sums = new Map<Core, number>();
+    rows.forEach(x => phaseOf(x).forEach(p => sums.set(p, (sums.get(p) ?? 0) + (x.r.In ?? 0))));
+    return Math.max(...sums.values());
+  };
   const rails: AsmRail[] = [];
   a.devs.forEach((d, k) => {
     const s = slots[k];
@@ -151,14 +158,14 @@ export function assembly(a: Calc): Assembly {
     if (!from) return;
     const last = runs[runs.length - 1];
     const prev = a.devs[k - 1];
-    if (last && last.from === from && last.rail === slots[k].row && prev && feederOf(prev) === from) last.devs.push(d);
+    if (last && !withN(d) && !withN(last.devs[0]) && last.from === from && last.rail === slots[k].row && prev && feederOf(prev) === from) last.devs.push(d);
     else runs.push({ rail: slots[k].row, from, devs: [d] });
   });
   const split = new Set<string>();
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   runs.forEach(r => {
-    if (seen.has(r.from)) split.add(r.from);
-    seen.add(r.from);
+    if ((seen.get(r.from) ?? r.rail) !== r.rail) split.add(r.from);
+    seen.set(r.from, r.rail);
   });
   runs.forEach(run => {
     const rows = run.devs.map(d => a.rows[rowOf.get(d.lid as string) as number]);
@@ -168,7 +175,7 @@ export function assembly(a: Calc): Assembly {
     const firstRow = rows[0];
     if (run.devs.length > 1) {
       const poles: AsmComb['poles'] = wide ? (rcbo ? '4P' : '3P') : (rcbo ? '2P' : '1P');
-      rails[run.rail].combs.push({ poles, from: run.from, devs: rows.map(x => g(a.rows.indexOf(x))), mods: run.devs.reduce((s, d) => s + d.mod, 0) });
+      rails[run.rail].combs.push({ poles, from: run.from, devs: rows.map(x => g(a.rows.indexOf(x))), mods: run.devs.reduce((s, d) => s + d.mod, 0), amps: combAmps(Math.min(a.inIn ?? Infinity, phaseSum(rows))) });
     }
     const cores: Core[] = wide ? [...PHASES] : three ? phaseOf(firstRow) : ['L'];
     if (rcbo) cores.push('N');
@@ -211,6 +218,7 @@ export function assembly(a: Calc): Assembly {
       ferrule: 'НШВИ ' + fs(x.r.S as number) + ' мм²'
     };
     if (three) out.phase = x.r.three ? 'L1, L2, L3' : x.l.phase === '3' ? 'L1' : x.l.phase;
+    if (breakerN(x.r)) out.n = 'на автомат ' + g(i);
     return out;
   });
   const buses: AsmBus[] = [];
@@ -226,6 +234,12 @@ export function assembly(a: Calc): Assembly {
   if (a.uzos.length > 1 || (a.uzos.length && mainTerms.some(t => /^Г\d/.test(t)))) notes.push('Шины N разных УЗО между собой не соединяйте и N группы подключайте только к шине своего УЗО: общий ноль после УЗО вызывает ложные отключения.');
   if (three && lines.some(l => l.phase && l.phase !== 'L1, L2, L3') && rails.some(r => r.combs.some(cb => cb.poles === '3P' || cb.poles === '4P'))) notes.push('На трёхфазной гребёнке фаза однополюсного автомата задаётся его местом: ставьте автомат так, чтобы фаза совпала со столбцом «Фаза» в таблице групп.');
   split.forEach(f => notes.push('Автоматы после ' + f + ' стоят в двух рядах: второй ряд питайте отдельной перемычкой от ' + f + ', гребёнку между рядами не тяните.'));
+  const own = live.filter(({ x }) => breakerN(x.r)).map(({ i }) => g(i));
+  if (own.length) notes.push('Полюс N есть у ' + (own.length > 1 ? 'автоматов ' : 'автомата ') + own.join(', ') + ': на общую гребёнку с однополюсными такой автомат не ставьте, иначе фаза попадёт на зажим N. Фазу подайте перемычкой, N возьмите с шины N, а N группы подключите к нижнему зажиму автомата.');
+  const heavy = rails.some(r => r.combs.some(cb => cb.amps > COMB_AMPS[0]));
+  if (heavy) notes.push('Гребёнка на ' + COMB_AMPS[0] + ' А здесь не подойдёт: вводной автомат пропустит больше. Возьмите гребёнку на ' + COMB_AMPS[1] + ' А там, где это указано.');
+  const thick = busNote(Math.max(a.inS ?? 0, ...live.map(({ x }) => x.r.S as number)));
+  if (thick) notes.push(thick);
   if (c.house) notes.push('Частный дом: PEN кабеля ввода разделяют на PE и N один раз, на вводе, перемычкой между шинами PE и N. После разделения шины N и PE не соединяют.');
   if (a.prio) notes.push('Реле приоритета: силовые контакты контактора ставят после автомата отключаемой группы, катушку питают через контакт реле приоритета.');
   if (a.devs.some(d => d.kind === 'spd')) notes.push('Провода УЗИП до шин N и PE делайте как можно короче и без петель, сечение берите по паспорту УЗИП.');

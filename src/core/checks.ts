@@ -47,6 +47,8 @@ export function checksOf(a: Calc): Check[] {
   if (kzBad.length) out.push({ k: 'bad', t: 'Короткое замыкание: автомат может не отключить ' + kzBad.map(x => groupNo(a.rows.indexOf(x))).join(', ') + ' за 0,4 с. Сократите линию.', groups: kzBad.map(x => x.l.id) });
   else if (act.length && !kzNo.length) out.push({ k: 'ok', t: 'Короткое замыкание в конце каждой линии отключается за 0,4 с (ТКП 339-2022, п. 4.3.5.4). Петля питающей сети ' + fmt(c.zs, 2) + ' Ом: если её не замеряли, замерьте на вводе или уточните у энергоснабжающей организации.' });
   else if (kzNo.length) out.push({ k: 'warn', t: 'Короткое замыкание не проверено для ' + kzNo.map(x => groupNo(a.rows.indexOf(x))).join(', ') + ': не задана длина.', groups: kzNo.map(x => x.l.id) });
+  if (a.devs.length && !a.fits && !c.haveBox) out.push({ k: 'info', t: 'Место в щитке: аппараты с запасом 20 % не помещаются в один корпус на ' + a.size + ' мод. Нужен второй корпус, в спецификации он уже учтён.' });
+  else if (a.devs.length && c.haveBox) out.push({ k: 'info', t: 'Место в щитке: аппаратам с запасом 20 % нужен корпус не меньше ' + a.size + ' мод. Проверьте, что уже стоящий не меньше.' });
   out.push(...houseChecks(a));
   const gr = a.rows.filter(x => !x.r.empty && x.r.status !== 'ok' && !kzBad.includes(x));
   if (gr.length) out.push({ k: gr.some(x => x.r.status === 'bad') ? 'bad' : 'warn', t: 'Замечания в ' + plural(gr.length, ['группе', 'группах', 'группах']) + ' ' + gr.map(x => groupNo(a.rows.indexOf(x))).join(', ') + '. Подробности в карточке группы.', groups: gr.map(x => x.l.id) });
@@ -84,6 +86,7 @@ export interface AdviceTopic {
 const TOPICS: [RegExp, string][] = [
   [/^(Петля по замеру|Одинаковая петля)/, 'Замер петли расходится с расчётом'],
   [/^Автомат загружен/, 'Загрузка автомата выше 90 %'],
+  [/^Клеммы/, 'Жила и клеммы'],
   [/^УЗО типа A/, 'УЗО типа A для электроники'],
   [/^Автомат не меньше/, 'Автомат не меньше 16 А'],
   [/^Линия электроплиты/, 'Линия электроплиты меньше 32 А'],

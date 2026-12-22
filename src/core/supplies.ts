@@ -1,3 +1,4 @@
+import { COMB_AMPS } from './busbars';
 import type { Calc, SpecItem } from './types';
 import { fs } from './format';
 import { assembly, jumperS } from './assembly';
@@ -48,7 +49,7 @@ export function supplySpec(a: Calc): SpecItem[] {
   const railsOf = new Map<string, number>();
   rails.forEach(r => r.combs.forEach(cb => railsOf.set(cb.from, (railsOf.get(cb.from) ?? 0) + 1)));
   rails.forEach(r => r.combs.forEach(cb => {
-    const k = 'Шина соединительная (гребёнка) ' + cb.poles;
+    const k = 'Шина соединительная (гребёнка) ' + cb.poles + (cb.amps > COMB_AMPS[0] ? ' ' + cb.amps + ' А' : '');
     const where = (cb.from.startsWith('УЗО') ? 'под ' + cb.from : 'питание групп от ' + (FEED_OF[cb.from] ?? cb.from)) + ((railsOf.get(cb.from) ?? 0) > 1 ? ', ряд ' + r.n : '');
     combs.set(k, [...(combs.get(k) ?? []), where]);
   }));

@@ -1,3 +1,4 @@
+import { plugNote, terminalTip } from './compat';
 import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, Uzo, UzoSet } from './types';
 import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
@@ -186,6 +187,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   const kzOk = (k: number): boolean => len === 0 || netShort || shortCircuit(SECTIONS[k], len, c.zs) >= r.ikNeed;
   while (!kzOk(i) && i < SECTIONS.length - 1) i++;
   r.S = SECTIONS[i];
+  const noFit = i > afterDrop && l.type !== 'power' && r.S > 4;
   r.drop = dropAt(i);
   r.ik = len === 0 ? 0 : shortCircuit(r.S, len, c.zs);
   const zm = pn(l.meas?.zs, 0);
@@ -200,7 +202,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   }
   if (i > afterDrop) {
     r.status = 'warn';
-    r.notes.push('Сечение увеличено до ' + fs(r.S) + ' мм², чтобы автомат отключил короткое замыкание за ' + fs(KZ_TIME) + ' с.' + (l.type !== 'power' && r.S > 4 ? ' Такой кабель не заходит в клеммы розеток и выключателей: сократите линию' + (curve !== 'B' ? ' или возьмите автомат с кривой B' : '') + '.' : ''));
+    r.notes.push('Сечение увеличено до ' + fs(r.S) + ' мм², чтобы автомат отключил короткое замыкание за ' + fs(KZ_TIME) + ' с.' + (noFit ? ' Такой кабель не заходит в клеммы розеток и выключателей: сократите линию' + (curve !== 'B' ? ' или возьмите автомат с кривой B' : '') + '.' : ''));
   }
   if (netShort && r.ikSrc !== 'meas') {
     r.status = 'bad';
@@ -253,6 +255,13 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     r.status = 'bad';
     r.notes.push('Падение напряжения выше допустимого даже на сечении 35 мм². Сократите линию.');
   }
+  const plug = l.type === 'socket' && plugNote(live, a => appVA(a) / Math.max(1, Math.round(pn(a.n, 1))) / 230);
+  if (plug) {
+    r.status = r.status === 'bad' ? 'bad' : 'warn';
+    r.notes.push(plug);
+  }
+  const term = noFit ? '' : terminalTip(l.type, r.S);
+  if (term) r.tips.push(term);
   r.load = r.In ? I / r.In : 0;
   if (r.load > LOAD_WARN) r.tips.push('Автомат загружен на ' + fmt(r.load * 100, 0) + ' %. В плотно собранном щитке автоматы нагреваются и могут отключаться раньше номинала: задайте запас по автомату в параметрах сети.');
   const plain = STD.find(x => x >= Math.max(I * c.margin, t.minIn));

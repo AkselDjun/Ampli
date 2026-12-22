@@ -1,4 +1,5 @@
 import type { Device, Row } from './types';
+import { withN } from './busbars';
 
 const isLoad = (d: Device): boolean => d.kind === 'mcb' || d.kind === 'rcd' || d.kind === 'uzo' || (d.kind === 'prio' && d.sub !== 'приоритет');
 
@@ -68,6 +69,7 @@ export function outage(devs: Device[], dead: ReadonlySet<number>, rows: readonly
 const feederKey = (devs: Device[], i: number): string | null => {
   const d = devs[i];
   if (d.kind !== 'mcb' && d.kind !== 'rcd') return null;
+  if (withN(d)) return 'n' + i;
   const u = uzoOf(devs, i);
   return u >= 0 ? 'u' + u : 'src';
 };
