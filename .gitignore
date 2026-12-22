@@ -1,5 +1,12 @@
 node_modules
 dist
+dist-stats
+.firebase
+firebase-debug.log
+*service-account*.json
+*firebase-adminsdk*.json
+.env
+.env.*
 coverage
 test-results
 playwright-report

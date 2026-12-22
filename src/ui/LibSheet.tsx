@@ -16,6 +16,9 @@ import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useTextSize } from './textSize';
 import type { TextSize } from './textSize';
+import { STATS_ID } from './statsId';
+import { setStatsChoice, useStatsChoice } from './stats';
+import type { StatsChoice } from './stats';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
 import { Button, Meter, MoneyInput, Pill } from './kit';
@@ -508,6 +511,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
   const now = useNow();
   const [theme, setTheme] = useTheme();
   const [size, setSize] = useTextSize();
+  const stats = useStatsChoice();
   const [sec, setSec] = useState<Sec | null>(null);
   const main = useRef<HTMLHeadingElement>(null);
   const steps = profileSteps(b);
@@ -596,6 +600,11 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
               {PWA_ENABLED && (
                 <Card title="Работа без интернета" sub="Расчёт, замеры и документы работают без сети. Нужен интернет для поиска в магазинах и первой загрузки чтения подписей с фото">
                   <div className="md-pad md-install"><InstallBlock /></div>
+                </Card>
+              )}
+              {STATS_ID && (
+                <Card title="Статистика использования" sub="Google Analytics считает, какие разделы открывают и что печатают. Проекты, адреса, цены и реквизиты не отправляются">
+                  <div className="md-pad"><Seg<StatsChoice> name="stats" label="Статистика использования" value={stats ?? 'no'} onChange={setStatsChoice} items={[['yes', 'Разрешена'], ['no', 'Отключена']]} /></div>
                 </Card>
               )}
               <Card title="О программе">

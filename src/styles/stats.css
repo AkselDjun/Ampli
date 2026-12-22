@@ -1,0 +1,10 @@
+@import './media.css';
+
+@layer components{
+  .stats-ask{position:fixed;z-index:var(--z-fab);left:var(--s-4);bottom:var(--s-4);display:grid;gap:var(--s-2);width:min(380px,calc(100vw - 32px));padding:var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--sh-2);font-size:var(--t-sm);line-height:1.4}
+  .stats-ask p{margin:0}
+  .stats-ask-a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-2);margin-top:var(--s-1)}
+  html:has(.sheet:not([hidden])) .stats-ask,html:has(#app[data-view="edit"]) .stats-ask{display:none}
+  @media (--tablet){#app .stats-ask{bottom:calc(144px + env(safe-area-inset-bottom,0px))}}
+  @media print{.stats-ask{display:none}}
+}

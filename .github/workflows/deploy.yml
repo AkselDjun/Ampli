@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: hosting
   cancel-in-progress: true
 
 jobs:
@@ -23,28 +23,35 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ inputs.ref || github.sha }}
+    secrets: inherit
 
-  pages:
+  hosting:
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  deploy:
-    needs: pages
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Publish to Firebase Hosting
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase.json
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret in Settings, Secrets and variables, Actions"
+            exit 1
+          fi
+          (umask 077 && printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          project=$(jq -er .project_id "$GOOGLE_APPLICATION_CREDENTIALS")
+          npx --yes firebase-tools@16.0.1 deploy --only hosting --project "$project" --non-interactive
+          echo "https://$project.web.app" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/firebase.json"
