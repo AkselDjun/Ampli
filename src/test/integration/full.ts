@@ -20,7 +20,7 @@ export const LINE_KEYS = {
 
 export const APP_KEYS = { id: 1, name: 1, w: 1, n: 1, br: 1, m: 1, cos: 1, alt: 1 } satisfies Record<keyof Appliance, 1>;
 export const MEAS_KEYS = { zs: 1, ins: 1, leak: 1, rcd: 1 } satisfies Record<keyof Meas, 1>;
-export const PHOTO_KEYS = { id: 1, tag: 1, line: 1, note: 1, at: 1, traces: 1 } satisfies Record<keyof Photo, 1>;
+export const PHOTO_KEYS = { id: 1, tag: 1, line: 1, note: 1, at: 1, traces: 1, ref: 1 } satisfies Record<keyof Photo, 1>;
 export const ROOM_KEYS = { id: 1, name: 1, kitchen: 1, apps: 1 } satisfies Record<keyof Room, 1>;
 export const ROOM_APP_KEYS = { id: 1, name: 1, w: 1, n: 1, tag: 1 } satisfies Record<keyof RoomApp, 1>;
 export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1 } satisfies Record<keyof FloorRoom, 1>;
@@ -80,7 +80,7 @@ function raw(): Project {
       { id: 'r2', name: 'Котельная', apps: [{ id: 'r2-1', name: 'Котёл', w: 6000, n: 1, tag: 'p' }] }
     ],
     photos: [
-      { id: 'ph-wall', tag: 'wall', line: ids[0], note: 'Стена в гостиной', at: T, traces: [{ pts: [0, 0, 500, 0, 500, 800], note: 'от коробки вниз' }] },
+      { id: 'ph-wall', tag: 'wall', line: ids[0], note: 'Стена в гостиной', at: T, traces: [{ pts: [0, 0, 500, 0, 500, 800], note: 'от коробки вниз' }], ref: { pts: [600, 200, 800, 210, 805, 900, 595, 890], w: 800, h: 2000, up: 0, side: 1500 } },
       { id: 'ph-plate', tag: 'plate', line: ids[2], note: '', at: T + 60_000 },
       { id: 'ph-old', tag: 'old', line: 'o1', note: 'Коробка над дверью', at: T + 90_000 }
     ],

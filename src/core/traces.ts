@@ -1,4 +1,4 @@
-import type { Line, Photo, Trace } from './types';
+import type { Line, Photo, Trace, WallRef } from './types';
 
 export const TRACE_MAX = 12;
 export const TRACE_PTS_MAX = 40;
@@ -19,6 +19,23 @@ export function normTraces(x: unknown): Trace[] {
     if (out.length >= TRACE_MAX) break;
   }
   return out;
+}
+
+export const REF_MM_MIN = 10;
+export const REF_MM_MAX = 20000;
+
+export function normRef(x: unknown): WallRef | undefined {
+  const r = (x && typeof x === 'object' ? x : {}) as Partial<WallRef>;
+  const mm = (v: unknown, min: number): number | undefined => (typeof v === 'number' && v >= min && v <= REF_MM_MAX ? Math.round(v) : undefined);
+  const w = mm(r.w, REF_MM_MIN);
+  const h = mm(r.h, REF_MM_MIN);
+  if (!w || !h || !Array.isArray(r.pts) || r.pts.length !== 8 || !r.pts.every(v => typeof v === 'number' && isFinite(v))) return undefined;
+  const up = mm(r.up, 0);
+  const side = mm(r.side, 0);
+  return {
+    pts: r.pts.map(v => Math.max(0, Math.min(TRACE_GRID, Math.round(v * 10) / 10))), w, h,
+    ...(up === undefined ? {} : { up }), ...(side === undefined ? {} : { side })
+  };
 }
 
 export function snapPoint(prev: [number, number] | null, x: number, y: number, square: boolean): [number, number] {

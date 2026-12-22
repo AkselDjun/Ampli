@@ -1,5 +1,5 @@
 import type { Line, Photo, PhotoTag } from './types';
-import { normTraces } from './traces';
+import { normRef, normTraces } from './traces';
 
 export const PHOTO_TAGS: [PhotoTag, string][] = [
   ['before', 'До'],
@@ -26,7 +26,8 @@ export function normPhotos(x: unknown): Photo[] {
   for (const o of x as Partial<Photo>[]) {
     if (!o || typeof o.id !== 'string' || !o.id || !(o.tag && o.tag in PHOTO_TAG_LABEL) || typeof o.line !== 'string' || !o.line) continue;
     const traces = o.tag === 'wall' ? normTraces(o.traces) : [];
-    out.push({ id: o.id, tag: o.tag, line: o.line as string, note: String(o.note ?? '').slice(0, 120), at: Number(o.at) || 0, ...(traces.length ? { traces } : {}) });
+    const ref = o.tag === 'wall' ? normRef(o.ref) : undefined;
+    out.push({ id: o.id, tag: o.tag, line: o.line as string, note: String(o.note ?? '').slice(0, 120), at: Number(o.at) || 0, ...(traces.length ? { traces } : {}), ...(ref ? { ref } : {}) });
     if (out.length >= PHOTO_LIMIT) break;
   }
   return out;

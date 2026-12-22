@@ -48,7 +48,7 @@ describe('этап проекта', () => {
     await user.click(screen.getByRole('menuitem', { name: /^Монтаж/ }));
     const start = stored().list[0].acts.start;
     expect(start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(screen.getByRole('status')).toHaveTextContent('Этап: Монтаж. В актах: начало работ ' + start.split('-').reverse().join('.'));
+    expect(document.querySelector('.toast-zone[role="status"]')).toHaveTextContent('Этап: Монтаж. В актах: начало работ ' + start.split('-').reverse().join('.'));
   });
 
   it('у примера этапа нет', () => {
