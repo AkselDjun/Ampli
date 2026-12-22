@@ -93,12 +93,4 @@ describe('выбор защиты группы в карточке', () => {
     const s2 = reducer(s1, { t: 'lineProt', id, prot: 'rcd' });
     expect('prot' in cur(s2).lines[0]).toBe(false);
   });
-
-  it('копия и вынесенная группа сохраняют защиту', () => {
-    const p = { ...sampleProject(), cfg: cfg({ prot: 'rcd' }) };
-    const id = p.lines[0].id;
-    const s1 = reducer(init({ cur: p.id, list: [p] }), { t: 'lineProt', id, prot: 'rcbo' });
-    const s2 = reducer(s1, { t: 'dupLine', id });
-    expect(cur(s2).lines[1].prot).toBe('rcbo');
-  });
 });

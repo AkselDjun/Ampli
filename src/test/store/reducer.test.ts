@@ -65,42 +65,19 @@ describe('lines', () => {
     s = run(s, { t: 'select', id: last }, { t: 'delLine', id: last });
     expect(s.sel).toBe(lines(s)[lines(s).length - 1].id);
   });
-  it('deletes and copies a line by id without changing the selection', () => {
+  it('deletes a line by id without changing the selection', () => {
     let s = mk();
     const sel = s.sel;
     const other = lines(s)[3];
-    s = run(s, { t: 'dupLine', id: other.id });
-    expect(s.sel).toBe(sel);
-    expect(lines(s)[4].name).toBe(other.name + ' (копия)');
     s = run(s, { t: 'delLine', id: other.id });
     expect(s.sel).toBe(sel);
     expect(lines(s).some(l => l.id === other.id)).toBe(false);
   });
   it('deleting the last line leaves null selection', () => {
-    let s = Array.from({ length: 14 }).reduce<State>(x => reducer(x, { t: 'delLine', id: x.sel as string }), mk());
+    const s = Array.from({ length: 14 }).reduce<State>(x => reducer(x, { t: 'delLine', id: x.sel as string }), mk());
     expect(lines(s)).toHaveLength(0);
     expect(s.sel).toBeNull();
     expect(reducer(s, { t: 'delLine', id: 'none' })).toBe(s);
-    s = run(s, { t: 'dupLine', id: 'none' });
-    expect(lines(s)).toHaveLength(0);
-  });
-  it('duplicates a line next to the original without measurements', () => {
-    let s = mk();
-    const id = s.sel as string;
-    s = run(s, { t: 'lineMeas', id, field: 'zs', value: '0.4' });
-    const src = selLine(s);
-    s = run(s, { t: 'dupLine', id });
-    expect(lines(s)[1].name).toBe(src.name + ' (копия)');
-    expect(lines(s)[1].meas).toBeUndefined();
-    expect(lines(s)[1].id).not.toBe(src.id);
-    expect(lines(s)[1].apps[0].id).not.toBe(src.apps[0].id);
-    expect(s.sel).toBe(lines(s)[1].id);
-  });
-  it('duplicates unnamed lines and balances on three phase', () => {
-    let s = mk(3);
-    const id = s.sel as string;
-    s = run(s, { t: 'lineField', id, field: 'name', value: '' }, { t: 'dupLine', id });
-    expect(lines(s)[1].name).toBe('Без названия (копия)');
   });
   it('edits line fields', () => {
     let s = mk();

@@ -121,10 +121,8 @@
 .row>.st svg{width:18px;height:18px}
 .row-du .bad{color:var(--bad);font-weight:600}
 
-.swipe-bg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 var(--s-5);font-weight:600;color:var(--accent-ink)}
-.sw-copy,.sw-del{opacity:0}
-.row-wrap.sw-r .swipe-bg{background:var(--ok)}
-.row-wrap.sw-r .sw-copy{opacity:1}
+.swipe-bg{position:absolute;inset:0;display:flex;justify-content:flex-end;align-items:center;padding:0 var(--s-5);font-weight:600;color:var(--accent-ink)}
+.sw-del{opacity:0}
 .row-wrap.sw-l .swipe-bg{background:var(--bad)}
 .row-wrap.sw-l .sw-del{opacity:1}
 .row-act{position:absolute;top:50%;right:var(--s-2);transform:translateY(-50%);z-index:var(--z-local-2);display:none;gap:var(--s-0-5)}
