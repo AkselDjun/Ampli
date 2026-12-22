@@ -81,3 +81,22 @@ describe('residual-current device marks on stickers', () => {
     expect(cells.every(c => !c.rcd)).toBe(true);
   });
 });
+
+describe('сечение по диаметру: крайние значения', () => {
+  it('берёт 2,5 мм² для неизвестного сечения и не считает сопротивление без замера', () => {
+    const r = wireCalc({ d: 1.78, n: 1, nom: 3 });
+    expect(r.rMax).toBe(WIRE_RMAX[2.5]);
+    expect(r.rKm).toBeNull();
+    expect(r.rOk).toBeNull();
+    expect(wireCalc({ d: 1.78, n: 1, nom: 2.5, len: Number.NaN, ohm: 1 }).rKm).toBeNull();
+    expect(wireCalc({ d: 1.78, n: 1, nom: 2.5, len: 1, ohm: Number.NaN }).rKm).toBeNull();
+  });
+
+  it('ограничивает диаметр и число проволок и проверяет сопротивление', () => {
+    expect(wireCalc({ d: -1, n: 0, nom: 2.5 }).S).toBe(0);
+    const bad = wireCalc({ d: 1.78, n: 1, nom: 2.5, len: 1, ohm: 0.009 });
+    expect(bad.rKm).toBeCloseTo(9, 5);
+    expect(bad.rOk).toBe(false);
+    expect(wireCalc({ d: 1.78, n: 1, nom: 2.5, len: 2, ohm: 0.014 }).rOk).toBe(true);
+  });
+});

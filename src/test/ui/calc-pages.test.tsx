@@ -83,4 +83,19 @@ describe('calculator pages', () => {
     expect(out().className).toContain('bad');
     expect(out().textContent).toContain('не проходит по сопротивлению');
   });
+
+  it('сечение по диаметру: в пределах погрешности, по сопротивлению в норме и без диаметра', () => {
+    const C = CALCS.wire;
+    render(<C />);
+    fireEvent.change(field(/Диаметр жилы без изоляции/), { target: { value: '1,72' } });
+    expect(out().textContent).toContain('Разница в пределах точности');
+    fireEvent.change(field(/Длина отрезка/), { target: { value: '100' } });
+    fireEvent.change(field(/Сопротивление жилы/), { target: { value: '0,7' } });
+    expect(out().textContent).toContain('в норме');
+    fireEvent.change(field(/Диаметр жилы без изоляции/), { target: { value: '2' } });
+    expect(out().textContent).toContain('не меньше заявленного');
+    expect(out().textContent).toContain('Кабель похож на заявленный');
+    fireEvent.change(field(/Диаметр жилы без изоляции/), { target: { value: '' } });
+    expect(out().textContent).toContain('Введите диаметр жилы');
+  });
 });

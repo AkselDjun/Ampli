@@ -50,3 +50,42 @@ describe('печать вызова, обращения в РЭС и компл�
     unmount();
   });
 });
+
+describe('печать без заполненных данных', () => {
+  it('оставляет места для ручного заполнения в квартире без вызова и ТУ', async () => {
+    const { PrintDoc } = await import('../../ui/PrintDoc');
+    const { calcAll } = await import('../../core/calc');
+    const { sampleProject } = await import('../../core/project');
+    const p = { ...sampleProject(), client: '', address: '' };
+    const a = calcAll(p.lines, p.cfg);
+    const { container, unmount } = render(<><PrintDoc p={{ ...p, call: { sym: 'off' } }} a={a} mode="call" /><PrintDoc p={p} a={a} mode="res" /><PrintDoc p={p} a={a} mode="gegn" /></>);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Причина не установлена');
+    expect(text).toContain('не проверена');
+    expect(text).toContain('однофазная, 230 В');
+    expect(text).toContain('№ ________');
+    expect(text).toContain('TN-C-S');
+    expect(text).toContain('Категория по надёжности');
+    unmount();
+  });
+});
+
+describe('текст заявки для магазина', () => {
+  it('копирует список позиций, а без буфера обмена показывает текст в уведомлении', async () => {
+    const { waitFor } = await import('@testing-library/react');
+    const { click, toastText } = await import('./util');
+    const write = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    render(<App />);
+    click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
+    click(dlg('Смета'), 'Где купить');
+    const d = dlg('Где купить');
+    fireEvent.click(within(d).getByRole('button', { name: 'Текст заявки' }));
+    await waitFor(() => expect(toastText()).toContain('Заявка скопирована'));
+    expect(String((write.mock.calls[0] as unknown[])[0])).toContain('Прошу собрать заказ');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('нет доступа')) }, configurable: true });
+    fireEvent.click(within(d).getByRole('button', { name: 'Текст заявки' }));
+    await waitFor(() => expect(toastText()).toContain('Прошу собрать заказ'));
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+  });
+});
