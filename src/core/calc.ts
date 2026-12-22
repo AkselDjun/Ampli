@@ -2,7 +2,7 @@ import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, Uzo, UzoSet } from './types';
 import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
 import { isWalls } from './walls';
-import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
+import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
@@ -257,6 +257,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
   if (r.load > LOAD_WARN) r.tips.push('Автомат загружен на ' + fmt(r.load * 100, 0) + ' %. В плотно собранном щитке автоматы нагреваются и могут отключаться раньше номинала: задайте запас по автомату в параметрах сети.');
   const plain = STD.find(x => x >= Math.max(I * c.margin, t.minIn));
   if (longMin && plain !== undefined && plain < LONG_MIN_IN) r.tips.push('Автомат не меньше ' + LONG_MIN_IN + ' А для стиральной, сушильной и посудомоечной машины, водонагревателя: длительная нагрузка с нагревателем.');
+  if (!c.house && r.In && r.In < STOVE_MIN_IN && live.some(a => isStove(a.name))) r.tips.push('Линия электроплиты в квартире: розетка и автомат нужны не меньше ' + STOVE_MIN_IN + ' А, сейчас ' + r.In + ' А (СН 4.04.01-2019, п. 11.19). Номинал меняется в разделе «Аппарат».');
   if (r.rcd && r.ma === 10 && r.In > RCD10_MAX_IN) {
     r.status = r.status === 'bad' ? 'bad' : 'warn';
     r.notes.push((r.rcbo ? 'Дифавтоматы' : 'УЗО') + ' на 10 мА выпускаются на ток до ' + RCD10_MAX_IN + ' А, а группе нужен автомат ' + r.In + ' А. Разделите нагрузку на несколько групп' + (c.supply === 3 && l.type === 'power' && !three ? ' или переведите прибор на трёхфазную группу' : '') + '.');
