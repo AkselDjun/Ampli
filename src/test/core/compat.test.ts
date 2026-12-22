@@ -40,7 +40,7 @@ describe('жила и клеммы', () => {
     const r = calcAll([socket('Розетки', 3000, 70)], cfg()).rows[0].r;
     expect(r.S as number).toBeGreaterThan(2.5);
     const tip = r.tips.find(t => t.startsWith('Клеммы'));
-    expect(tip).toContain('2×2,5 мм²');
+    expect(tip).toContain('до 2,5 мм²');
     expect(tipTopic(tip as string)).toBe('Жила и клеммы');
   });
   it('молчит при 2,5 мм² и у силовой группы', () => {
@@ -52,7 +52,7 @@ describe('жила и клеммы', () => {
   it('предупреждает о жиле толще 25 мм² у автомата группы', () => {
     const r = calcAll([inKitchen(mkLine('Гараж', 'power', 200, [['Станок', 11000, 1]]))], cfg()).rows[0].r;
     expect(r.S).toBe(35);
-    expect(r.tips.some(t => t.startsWith('Клеммы модульного'))).toBe(true);
+    expect(r.tips.some(t => t.startsWith('Клеммы автомата'))).toBe(true);
   });
   it('подсказывает шину крупнее, если жила толще 16 мм²', () => {
     const a = calcAll([inKitchen(mkLine('Гараж', 'power', 110, [['Станок', 11000, 1]]))], cfg());

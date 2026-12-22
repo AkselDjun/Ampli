@@ -1,5 +1,5 @@
 import type { Device, Row } from './types';
-import { withN } from './compat';
+import { withN } from './busbars';
 
 const isLoad = (d: Device): boolean => d.kind === 'mcb' || d.kind === 'rcd' || d.kind === 'uzo' || (d.kind === 'prio' && d.sub !== 'приоритет');
 

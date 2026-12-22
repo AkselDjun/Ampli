@@ -1,4 +1,4 @@
-import { breakerN, withN } from './compat';
+import { breakerN, withN } from './busbars';
 import { assembly } from './assembly';
 import type { Core } from './assembly';
 import { layout } from './calc';

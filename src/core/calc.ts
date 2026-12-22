@@ -255,12 +255,12 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     r.status = 'bad';
     r.notes.push('Падение напряжения выше допустимого даже на сечении 35 мм². Сократите линию.');
   }
-  const plug = plugNote(l.type, live, a => appVA(a) / Math.max(1, Math.round(pn(a.n, 1))) / 230);
+  const plug = l.type === 'socket' && plugNote(live, a => appVA(a) / Math.max(1, Math.round(pn(a.n, 1))) / 230);
   if (plug) {
     r.status = r.status === 'bad' ? 'bad' : 'warn';
     r.notes.push(plug);
   }
-  const term = noFit ? null : terminalTip(l.type, r.S, r.In);
+  const term = noFit ? '' : terminalTip(l.type, r.S);
   if (term) r.tips.push(term);
   r.load = r.In ? I / r.In : 0;
   if (r.load > LOAD_WARN) r.tips.push('Автомат загружен на ' + fmt(r.load * 100, 0) + ' %. В плотно собранном щитке автоматы нагреваются и могут отключаться раньше номинала: задайте запас по автомату в параметрах сети.');

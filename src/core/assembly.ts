@@ -2,7 +2,7 @@ import { layout } from './calc';
 import { fs } from './format';
 import { ROWLEN } from './norms';
 import { cableName } from './protection';
-import { COMB_AMPS, breakerN, busNote, combAmps, withN } from './compat';
+import { COMB_AMPS, breakerN, busNote, combAmps, withN } from './busbars';
 import type { Calc, Device, Row } from './types';
 
 export type Core = 'L' | 'L1' | 'L2' | 'L3' | 'N' | 'PE';

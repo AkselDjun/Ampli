@@ -1,4 +1,4 @@
-import { COMB_AMPS } from './compat';
+import { COMB_AMPS } from './busbars';
 import type { Calc, SpecItem } from './types';
 import { fs } from './format';
 import { assembly, jumperS } from './assembly';
