@@ -64,11 +64,9 @@ describe('usage statistics', () => {
     render(<StatsAsk page="panel/meas" ask />);
     fireEvent.click(screen.getByRole('button', { name: 'Разрешить' }));
     const sent = openFrame();
-    expect(sent[0][0]).toBe('config');
-    expect(sent[0][2]).toMatchObject({ send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
-    expect(events(sent)[0][1]).toBe('page_view');
-    expect(events(sent)[0][2]).toMatchObject({ page_title: 'Щиток: meas' });
-    expect(String(events(sent)[0][2]?.page_location)).toMatch(/\/panel\/meas$/);
+    expect(sent.map(m => m[0])).toEqual(['set', 'config']);
+    expect(sent[1][2]).toMatchObject({ page_title: 'Щиток: meas', allow_google_signals: false, allow_ad_personalization_signals: false });
+    expect(String(sent[1][2]?.page_location)).toMatch(/\/panel\/meas$/);
     expect(JSON.stringify(sent)).not.toMatch(/secret|Иванова|#/);
   });
 
@@ -78,9 +76,9 @@ describe('usage statistics', () => {
     const sent = openFrame();
     rerender(<StatsAsk page="groups" ask stage={{ id: 'b', n: 2 }} />);
     rerender(<StatsAsk page="groups" ask stage={{ id: 'b', n: 3 }} print="gegn+a3" />);
-    expect(events(sent).map(m => m[1])).toEqual(['page_view', 'print_document', 'project_stage']);
-    expect(events(sent)[1][2]).toMatchObject({ kind: 'gegn+a3' });
-    expect(events(sent)[2][2]).toMatchObject({ stage: 3 });
+    expect(events(sent).map(m => m[1])).toEqual(['print_document', 'project_stage']);
+    expect(events(sent)[0][2]).toMatchObject({ kind: 'gegn+a3' });
+    expect(events(sent)[1][2]).toMatchObject({ stage: 3 });
   });
 
   it('stops and removes its cookies when switched off', () => {
@@ -115,6 +113,7 @@ describe('usage statistics', () => {
   it('has a readable title for every section', () => {
     setStatsChoice('yes');
     const ids = [...Object.values(APP_SHEET), ...Object.values(APP_VIEW)];
+    trackPage('groups');
     ids.forEach(trackPage);
     const titles = events(openFrame()).map(m => String(m[2]?.page_title));
     expect(titles).toHaveLength(ids.length);

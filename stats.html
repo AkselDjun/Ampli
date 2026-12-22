@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Ampli</title>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}addEventListener('message',function(e){if(e.source===parent&&e.origin===location.origin&&Array.isArray(e.data))gtag.apply(null,e.data)});gtag('js',new Date());gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'})</script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=%VITE_STATS_ID%"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}addEventListener('message',function(e){if(e.source!==parent||e.origin!==location.origin||!Array.isArray(e.data))return;gtag.apply(null,e.data);if(e.data[0]==='config'){var p=e.data[2];document.title=p.page_title;history.replaceState(null,'',p.page_location);Object.defineProperty(document,'referrer',{value:p.page_referrer});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(e.data[1]);document.head.append(s)}});gtag('js',new Date());gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'})</script>
 </head>
 <body></body>
 </html>

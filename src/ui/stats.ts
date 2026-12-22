@@ -88,7 +88,9 @@ function start(page: string): void {
   });
   el.src = siteRoot() + 'stats.html';
   frame = el;
-  post(['config', STATS_ID, { ...pageParams(page), send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false }]);
+  const params = { ...pageParams(page), app_version: APP_VERSION, allow_google_signals: false, allow_ad_personalization_signals: false };
+  post(['set', params]);
+  post(['config', STATS_ID, params]);
   document.body.append(el);
 }
 
@@ -110,7 +112,10 @@ export const statsAllowed = (): boolean => !!STATS_ID && choice === 'yes';
 
 export function trackPage(page: string): void {
   if (!statsAllowed()) return;
-  if (!frame) start(page);
+  if (!frame) {
+    start(page);
+    return;
+  }
   const params = pageParams(page);
   post(['set', params]);
   post(['event', 'page_view', { ...params, app_version: APP_VERSION }]);

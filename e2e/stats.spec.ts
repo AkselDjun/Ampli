@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const STUB = `(() => {
+  const first = { page_title: document.title, page_location: location.href, page_referrer: document.referrer };
   const send = a => fetch('https://region1.google-analytics.com/g/collect', { method: 'POST', mode: 'no-cors', body: JSON.stringify([...a]) });
   const old = window.dataLayer.slice();
   window.dataLayer.push = a => send(a);
   old.forEach(send);
+  send(['event', 'page_view', first]);
 })()`;
 
 const listen = async (page: Page): Promise<{ scripts: string[]; hits: string[] }> => {
@@ -56,6 +58,7 @@ test('после согласия уходят только названия р�
   const csp = await start(page);
   await ask(page).getByRole('button', { name: 'Разрешить' }).click();
   await expect.poll(() => net.hits.filter(h => h.includes('"page_view"')).length).toBe(1);
+  expect(net.hits.join()).toContain('"page_view",{"page_title":"Группы"');
   await page.locator('nav.tabs').getByRole('button', { name: /^Смета/ }).click();
   await expect.poll(() => net.hits.some(h => h.includes('"page_title":"Смета"') && h.includes('"page_view"'))).toBe(true);
   expect(net.scripts).toHaveLength(1);

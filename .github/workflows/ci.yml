@@ -63,7 +63,8 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_STATS_ID: ${{ secrets.FIREBASE_MEASUREMENT_ID }}
+          VITE_STATS_ID: ${{ secrets.FIREBASE_MEASUREMENT_ID || vars.FIREBASE_MEASUREMENT_ID }}
+          VITE_SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}
       - run: npm run size
       - uses: actions/upload-artifact@v7
         with:

@@ -16,6 +16,15 @@ const compiler = { ...preset, rolldown: { ...preset.rolldown, applyToEnvironment
 const STATS_ID = process.env.VITE_STATS_ID ?? '';
 if (STATS_ID && !/^G-[A-Z0-9]+$/.test(STATS_ID)) throw new Error('VITE_STATS_ID must look like G-XXXXXXXXXX');
 
+const SITE_URL = (process.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
+if (SITE_URL && !/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(SITE_URL)) throw new Error('VITE_SITE_URL must look like https://example.com');
+process.env.VITE_SITE_URL = SITE_URL;
+
+const canonical = (): Plugin => ({
+  name: 'ampli-canonical',
+  transformIndexHtml: { order: 'pre', handler: html => (SITE_URL ? html : html.replace(/<link rel="canonical"[^>]*>\n?/, '')) }
+});
+
 const sha = (s: string): string => "'sha256-" + createHash('sha256').update(s).digest('base64') + "'";
 
 const csp = (): Plugin => ({
@@ -114,6 +123,7 @@ export default defineConfig({
     }
   },
   plugins: [
+    canonical(),
     csp(),
     ocrAssets(),
     react(),
