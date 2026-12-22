@@ -12,6 +12,7 @@ import { useLib } from '../store/LibContext';
 import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { toast, toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
+import { CoilCuts } from './CoilCuts';
 import { IconOut } from './Icons';
 import '../styles/shop.css';
 
@@ -160,7 +161,7 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
         <span className="foot-st">Найдено цен: <b>{matched}</b> из {rows.length}. Итого: <b>{fmt(total, 2)}{BYN}</b></span>
         <Button variant="primary" onClick={apply} disabled={!matched}>Подставить в смету</Button>
       </>
-    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={setTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'lists', label: 'Прайсы' + (lists.length ? ' (' + lists.length + ')' : '') }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху. Цены берутся только из ваших прайсов, приложение их не угадывает.">
+    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={setTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы' + (lists.length ? ' (' + lists.length + ')' : '') }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху. Цены берутся только из ваших прайсов, приложение их не угадывает.">
       <TabPanel scope="shop" id="lists" cur={tab}>
       <h3 className="sec-t">Прайсы поставщиков</h3>
       <div className="data-row">
@@ -188,6 +189,9 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
           ))}
         </ul>
       )}
+      </TabPanel>
+      <TabPanel scope="shop" id="cut" cur={tab} lazy>
+        <CoilCuts a={a} />
       </TabPanel>
       <TabPanel scope="shop" id="buy" cur={tab}>
       <div className="shop-top">
