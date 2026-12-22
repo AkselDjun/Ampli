@@ -60,6 +60,14 @@ export interface Trace {
   note: string;
 }
 
+export interface WallRef {
+  pts: number[];
+  w: number;
+  h: number;
+  up?: number;
+  side?: number;
+}
+
 export interface Photo {
   id: string;
   tag: PhotoTag;
@@ -67,6 +75,7 @@ export interface Photo {
   note: string;
   at: number;
   traces?: Trace[];
+  ref?: WallRef;
 }
 
 export interface Proto {

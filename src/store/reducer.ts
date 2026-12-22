@@ -1,12 +1,12 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Acts, Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace } from '../core/types';
+import type { Acts, Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
 import type { Deal } from '../core/deal';
 import { normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
 import { setSign } from '../core/signs';
 import { snapshot } from '../core/sent';
 import { PHOTO_LIMIT } from '../core/photos';
-import { normTraces } from '../core/traces';
+import { normRef, normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS, koDefault } from '../core/norms';
@@ -81,7 +81,7 @@ export type Action =
   | { t: 'photoAdd'; photo: Photo }
   | { t: 'photoDel'; id: string }
   | { t: 'photoNote'; id: string; value: string }
-  | { t: 'photoTraces'; id: string; traces: Trace[] }
+  | { t: 'photoTraces'; id: string; traces: Trace[]; ref?: WallRef }
   | { t: 'addApps'; line: string; apps: { name: string; w: number; n: number; m?: number }[] }
   | { t: 'lineField'; id: string; field: 'name' | 'zone' | 'len' | 'sockets' | 'perSocket'; value: string | number }
   | { t: 'lineType'; id: string; type: LineType }
@@ -248,6 +248,7 @@ function reduce(s: State, a: Action): State {
       return patch(s, q => ({ ...q, photos: (q.photos ?? []).filter(ph => ph.id !== a.id) }));
     case 'photoTraces': {
       const traces = normTraces(a.traces);
+      const ref = normRef(a.ref);
       return patch(s, q => ({
         ...q,
         photos: (q.photos ?? []).map(ph => {
@@ -255,6 +256,8 @@ function reduce(s: State, a: Action): State {
           const next: Photo = { ...ph };
           if (traces.length) next.traces = traces;
           else delete next.traces;
+          if (ref) next.ref = ref;
+          else delete next.ref;
           return next;
         })
       }));

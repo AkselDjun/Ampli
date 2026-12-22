@@ -605,7 +605,7 @@ export function Editor({
               onAdd={photo => dispatch({ t: 'photoAdd', photo })}
               onDel={id => dispatch({ t: 'photoDel', id })}
               onNote={(id, value) => dispatch({ t: 'photoNote', id, value })}
-              onTraces={(id, traces) => dispatch({ t: 'photoTraces', id, traces })}
+              onTraces={(id, traces, ref) => dispatch({ t: 'photoTraces', id, traces, ref })}
             />
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import type { Photo, PhotoTag, Trace } from '../core/types';
+import type { Photo, PhotoTag, Trace, WallRef } from '../core/types';
 import { TraceSheet } from './parts';
 import { toastBad, toastOk } from './toast';
 import { PHOTO_LIMIT, PHOTO_TAGS, PHOTO_TAG_LABEL } from '../core/photos';
@@ -38,7 +38,7 @@ export function PhotoStrip({
   onAdd: (p: Photo) => void;
   onDel: (id: string) => void;
   onNote: (id: string, v: string) => void;
-  onTraces?: (id: string, traces: Trace[]) => void;
+  onTraces?: (id: string, traces: Trace[], ref?: WallRef) => void;
   name: string;
 }) {
   const account = useAccount();
@@ -110,7 +110,7 @@ export function PhotoStrip({
       )}
       {marking && onTraces && urls[marking.id] && (
         <Suspense fallback={null}>
-          <TraceSheet photo={marking} url={urls[marking.id]} onSave={tr => onTraces(marking.id, tr)} onClose={() => setMark(null)} />
+          <TraceSheet photo={marking} url={urls[marking.id]} onSave={(tr, ref) => onTraces(marking.id, tr, ref)} onClose={() => setMark(null)} />
         </Suspense>
       )}
     </div>

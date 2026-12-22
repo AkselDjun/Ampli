@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import type { Calc, Project } from '../core/types';
+import type { Trace, Photo, Calc, Project } from '../core/types';
 import { dfmt, fmt, fs, plural, pn, ymd } from '../core/format';
 import { ROWLEN, STATUS } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
@@ -18,7 +18,8 @@ import type { PrintMode } from './WorkSheet';
 import { CHECK_ITEMS } from '../core/checklist';
 import { PHOTO_TAG_LABEL, actPhotos, groupPhotos, photoCaption } from '../core/photos';
 import { wallCaption, wallPhotos } from '../core/traces';
-import { TraceNums, TraceOverlay } from './TraceOverlay';
+import { refText } from '../core/wallsize';
+import { RefShape, TraceNums, TraceOverlay, TraceSizes } from './TraceOverlay';
 import { usePhotoUrls } from './PhotoStrip';
 import { PassportDoc } from './Passport';
 import { DrawingA3, drawCode } from './DrawingA3';
@@ -339,6 +340,20 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
   );
 }
 
+function TraceItem({ t, ph }: { t: Trace; ph: Photo }) {
+  return (
+    <li>
+      {t.note || (ph.ref ? 'привязка по фото' : 'привязка не указана')}
+      <TraceSizes t={t} wall={ph.ref} />
+    </li>
+  );
+}
+
+function RefNote({ ph }: { ph: Photo }) {
+  if (ph.tag !== 'wall' || !ph.ref || !ph.traces?.length) return null;
+  return <p className="pd-note">Размеры посчитаны по фото, они приблизительные. Эталон обведён пунктиром: {refText(ph.ref)}. Перед сверлением проверьте место искателем проводки.</p>;
+}
+
 function ActAppendix({ p }: { p: Project }) {
   const list = actPhotos(p.photos, p.lines);
   const urls = usePhotoUrls(list.map(x => x.ph.id));
@@ -351,6 +366,7 @@ function ActAppendix({ p }: { p: Project }) {
         <figure key={ph.id} className="wd-wall act-ph">
           <div className="wd-img">
             {urls[ph.id] && <img src={urls[ph.id]} alt={'Фото ' + (i + 1)} />}
+            {ph.tag === 'wall' && <RefShape pts={ph.ref?.pts} />}
             {ph.tag === 'wall' && <TraceOverlay traces={ph.traces ?? []} />}
             {ph.tag === 'wall' && <TraceNums traces={ph.traces ?? []} />}
           </div>
@@ -359,9 +375,10 @@ function ActAppendix({ p }: { p: Project }) {
           </figcaption>
           {ph.tag === 'wall' && (ph.traces ?? []).length > 0 && (
             <ol className="wd-list">
-              {(ph.traces ?? []).map((t, k) => <li key={k}>{t.note || 'привязка не указана'}</li>)}
+              {(ph.traces ?? []).map((t, k) => <TraceItem key={k} t={t} ph={ph} />)}
             </ol>
           )}
+          <RefNote ph={ph} />
         </figure>
       ))}
     </section>
@@ -380,15 +397,17 @@ function WiringDoc({ p }: { p: Project }) {
         <figure key={ph.id} className="wd-wall">
           <div className="wd-img">
             {urls[ph.id] && <img src={urls[ph.id]} alt={wallCaption(ph, p.lines)} />}
+            <RefShape pts={ph.ref?.pts} />
             <TraceOverlay traces={ph.traces ?? []} />
             <TraceNums traces={ph.traces ?? []} />
           </div>
           <figcaption>{wallCaption(ph, p.lines)}</figcaption>
           {ph.traces?.length ? (
             <ol className="wd-list">
-              {ph.traces.map((t, i) => <li key={i}>{t.note || 'привязка не указана'}</li>)}
+              {ph.traces.map((t, i) => <TraceItem key={i} t={t} ph={ph} />)}
             </ol>
           ) : <p className="pd-note">Трассы на этом фото не размечены.</p>}
+          <RefNote ph={ph} />
         </figure>
       ))}
       <p className="pd-note">Не сверлите и не штробите стены над трассами и рядом с ними. Положение трасс показано по фото, размеры из привязок проверяйте рулеткой или детектором проводки.</p>
