@@ -15,7 +15,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CompareSheet, Editor, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -202,6 +202,8 @@ export function App() {
   const openProj = useStable(() => setSheet(APP_SHEET.PROJECTS));
   const openNet = useStable(() => setSheet(APP_SHEET.NETWORK));
   const openOld = useStable(() => setSheet(APP_SHEET.OLD_WIRING));
+  const openCall = useStable(() => setSheet(APP_SHEET.CALL));
+  const openGrid = useStable(() => setSheet(APP_SHEET.GRID));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
   const openWeak = useStable(() => setSheet(APP_SHEET.WEAK));
   const openQuote = useStable(() => setSheet(APP_SHEET.QUOTE));
@@ -271,12 +273,14 @@ export function App() {
     rooms: openRooms,
     plan: openPlan,
     oldWiring: openOld,
+    call: openCall,
+    grid: openGrid,
     compare: () => setSheet(APP_SHEET.COMPARE),
     floor: openFloor,
     weak: openWeak,
     quote: openQuote,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openFloor, openWeak, openQuote]);
+  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openCall, openGrid, openFloor, openWeak, openQuote]);
   const { tourOpen, sheetNav } = tour;
   const tab = (v: AppView) => {
     setView(v);
@@ -400,10 +404,12 @@ export function App() {
         </main>
 
         <SheetNavContext.Provider value={sheetNav}>
-        <Hold open={sheet === APP_SHEET.NETWORK}><NetSheet key={pk} open={sheet === APP_SHEET.NETWORK} onClose={closeSheet} p={p} dispatch={dispatch} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} /></Hold>
+        <Hold open={sheet === APP_SHEET.NETWORK}><NetSheet key={pk} open={sheet === APP_SHEET.NETWORK} onClose={closeSheet} p={p} dispatch={dispatch} onOld={() => pushSheet(APP_SHEET.OLD_WIRING)} oldLabel={oldLabel} onGrid={() => pushSheet(APP_SHEET.GRID)} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
+        <Hold open={sheet === APP_SHEET.CALL}><CallSheet key={pk} open={sheet === APP_SHEET.CALL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
+        <Hold open={sheet === APP_SHEET.GRID}><GridSheet key={pk} open={sheet === APP_SHEET.GRID} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} onNet={() => pushSheet(APP_SHEET.NETWORK)} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} /></Hold>

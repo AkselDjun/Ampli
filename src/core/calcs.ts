@@ -4,7 +4,7 @@ import { defaultCfg, mkLine } from './templates';
 import { LEAK_FRACTION, LEAK_PER_A_MA, LEAK_PER_M_MA, RHO, SECTIONS, STD, TRIP_MULT, TYPES } from './norms';
 import { newProject } from './project';
 
-export type CalcId = 'cable' | 'drop' | 'loop' | 'power' | 'leak';
+export type CalcId = 'cable' | 'drop' | 'loop' | 'power' | 'leak' | 'wire';
 
 export interface CalcPage {
   id: CalcId;
@@ -18,7 +18,8 @@ export const CALC_PAGES: CalcPage[] = [
   { id: 'drop', title: 'Потеря напряжения в кабеле', lead: 'Сколько процентов напряжения теряется на линии заданной длины и сечения и укладывается ли это в норму.', norm: 'СН 4.04.01-2019, п. 9.14: 3 % для освещения, 5 % для остальных' },
   { id: 'loop', title: 'Петля фаза-нуль и ток короткого замыкания', lead: 'Ток однофазного замыкания в конце линии и отключит ли его автомат за 0,4 с.', norm: 'ТКП 339-2022, п. 4.3.5.4, п. 4.4.28.5' },
   { id: 'power', title: 'Ток по мощности и мощность по току', lead: 'Перевод киловатт в амперы и обратно для одной и трёх фаз с учётом cos φ.', norm: 'I = P / (U · cos φ); для трёх фаз I = P / (√3 · 400 · cos φ)' },
-  { id: 'leak', title: 'Ток утечки на УЗО', lead: 'Оценка фонового тока утечки линии и проверка, что он не больше трети уставки УЗО.', norm: 'СН 4.04.01-2019, п. 16.3.7' }
+  { id: 'leak', title: 'Ток утечки на УЗО', lead: 'Оценка фонового тока утечки линии и проверка, что он не больше трети уставки УЗО.', norm: 'СН 4.04.01-2019, п. 16.3.7' },
+  { id: 'wire', title: 'Сечение кабеля по диаметру жилы', lead: 'Настоящее сечение жилы по замеру штангенциркулем и проверка сопротивления жилы, если кабель кажется тоньше заявленного.', norm: 'ГОСТ 22483-2012, табл. 1 и 2: наибольшее сопротивление медной жилы при 20 °C' }
 ];
 
 export const VOLT_1 = 230;
@@ -142,3 +143,40 @@ export function leakCalc(x: LeakIn): LeakOut {
 }
 
 export const isCalcId = (v: unknown): v is CalcId => CALC_PAGES.some(p => p.id === v);
+
+export const WIRE_RMAX: Record<number, number> = { 1.5: 12.1, 2.5: 7.41, 4: 4.61, 6: 3.08, 10: 1.83, 16: 1.15, 25: 0.727, 35: 0.524 };
+export const WIRE_SECTIONS = Object.keys(WIRE_RMAX).map(Number).sort((p, q) => p - q);
+export const WIRE_OK = 3;
+export const WIRE_TOL = 8;
+
+export interface WireIn {
+  d: number;
+  n: number;
+  nom: number;
+  len?: number;
+  ohm?: number;
+}
+
+export interface WireOut {
+  S: number;
+  dNom: number;
+  short: number;
+  level: 'ok' | 'tol' | 'low';
+  rMax: number;
+  rKm: number | null;
+  rOk: boolean | null;
+}
+
+export function wireCalc(x: WireIn): WireOut {
+  const d = clamp(x.d, 0, 20);
+  const n = Math.round(clamp(x.n, 1, 500));
+  const nom = WIRE_RMAX[x.nom] ? x.nom : 2.5;
+  const S = n * Math.PI * d * d / 4;
+  const short = (1 - S / nom) * 100;
+  const level = short <= WIRE_OK ? 'ok' : short <= WIRE_TOL ? 'tol' : 'low';
+  const rMax = WIRE_RMAX[nom];
+  const len = x.len !== undefined && Number.isFinite(x.len) ? x.len : 0;
+  const ohm = x.ohm !== undefined && Number.isFinite(x.ohm) ? x.ohm : 0;
+  const rKm = len > 0 && ohm > 0 ? ohm / len * 1000 : null;
+  return { S, dNom: Math.sqrt(4 * nom / (n * Math.PI)), short, level, rMax, rKm, rOk: rKm === null ? null : rKm <= rMax };
+}

@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, archived: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -92,6 +92,8 @@ function raw(): Project {
     extras: [{ id: 'x1', name: 'Перенос розетки на кухне', qty: 2, unit: 'шт', price: 18 }],
     orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['01 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
     walk: { pts: { [ids[0] + ':0:x']: { s: 'move', note: 'на 30 см левее' } }, adds: ['Розетка у дивана'], checks: { tags: true, ins: true }, signs: { client: SIGN } },
+    call: { sym: 'rcd', date: '2026-11-20', lines: { [ids[0]]: { m: 'app', app: 'Чайник', ins: '0.3', leak: '4' } }, causes: ['app', 'wet'], done: 'Заменён чайник, коробка просушена' },
+    grid: { res: 'Минский РЭС', tuNo: '12/345', tuDate: '2026-10-01', tuKw: '15', cat: 'III', done: { ask: true, bal: true } },
     signs: { client: SIGN, master: SIGN, at: T + 7200_000 },
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [

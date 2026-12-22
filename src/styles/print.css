@@ -74,6 +74,7 @@
   .printdoc .k-light .stk-top,.printdoc .stk-k.k-light{background:var(--print-light);color:var(--print-ink)}
   .printdoc .k-power .stk-top,.printdoc .stk-k.k-power{background:var(--print-power);color:var(--print-paper)}
   .printdoc .stk-k{display:inline-flex;align-items:center;gap:1.5mm;padding:0.8mm 2mm;border-radius:1mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .printdoc .stk-u{font-size:6.5pt;font-weight:600;color:var(--print-rcd)}
   .printdoc .stk-free{justify-content:center;color:var(--print-line)}
   .printdoc .stk-free small{margin:0;font-weight:400}
 

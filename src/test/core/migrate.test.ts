@@ -134,3 +134,14 @@ describe('schema 7: project archive', () => {
     expect(p?.archived).toBe(1765000000000);
   });
 });
+
+describe('schema 8: service call and house connection', () => {
+  it('opens a schema 7 project unchanged and keeps the call and the connection through normalisation', () => {
+    const p7 = { ...v1(), schema: 7, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p7)).toEqual(p7);
+    const p = normProject({ ...p7, call: { sym: 'rcd', lines: { a: { m: 'trip', ins: '0.2' } } }, grid: { tuNo: '7', done: { ask: true, x: true } } });
+    expect(p?.schema).toBe(SCHEMA);
+    expect(p?.call).toEqual({ sym: 'rcd', lines: { a: { m: 'trip', ins: '0.2' } } });
+    expect(p?.grid).toEqual({ tuNo: '7', done: { ask: true } });
+  });
+});

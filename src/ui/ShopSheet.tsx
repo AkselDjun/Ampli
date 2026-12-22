@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { Calc } from '../core/types';
 import { fmt } from '../core/format';
 import { buildSpec } from '../core/spec';
-import { OWN_SHOPS_MAX, SHOPS, bestOffers, searchUrl, shopQuery, shopSite } from '../core/shop';
+import { OWN_SHOPS_MAX, SHOPS, bestOffers, orderText, searchUrl, shopQuery, shopSite } from '../core/shop';
 import { cityOf } from '../core/market';
 import type { Offer } from '../core/shop';
 import { MAX_FILE, PriceTooBig, parsePriceFile } from '../core/pricelist';
@@ -10,7 +10,7 @@ import { MAX_LISTS, addList, loadLists, saveLists } from '../store/pricelists';
 import type { PriceList } from '../store/pricelists';
 import { useLib } from '../store/LibContext';
 import { Sheet, TabPanel, Tabs, Tip } from './common';
-import { toastBad, toastOk, toastUndo } from './toast';
+import { toast, toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
 import { IconOut } from './Icons';
 import '../styles/shop.css';
@@ -81,6 +81,16 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
   const total = rows.reduce((s, r) => s + (r.chosen && r.item.n !== null ? r.chosen.price * r.item.n : 0), 0);
   const matched = rows.filter(r => r.chosen).length;
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
+  const order = orderText(items);
+  const copyOrder = async () => {
+    try {
+      await navigator.clipboard.writeText(order);
+      toastOk('Заявка скопирована: ' + items.filter(x => x.n === null || x.n > 0).length + ' поз. Отправьте её менеджеру магазина');
+    } catch (e) {
+      void e;
+      toast(order);
+    }
+  };
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
@@ -182,6 +192,10 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
       <TabPanel scope="shop" id="buy" cur={tab}>
       <div className="shop-top">
         <h3 className="sec-t">Что купить</h3>
+        <span className="shop-order">
+          <Button variant="tonal" size="sm" disabled={!order} onClick={copyOrder}>Текст заявки</Button>
+          <Tip label="Что в заявке">Список позиций с количеством для менеджера магазина: без цен, адреса и данных заказчика. Вставьте его в Viber, Telegram или почту.</Tip>
+        </span>
         <label className="shop-where">
           <span>Искать</span>
           <select value={shop ? shopId : ALL} onChange={e => pickShop(e.target.value)}>

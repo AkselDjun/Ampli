@@ -11,11 +11,27 @@ export interface StkCell {
   nm: string;
   sub: string;
   mod: number;
+  rcd?: string;
+  grp?: string;
 }
 
 const FIXED: Device['kind'][] = ['in', 'uzo', 'spd', 'vr', 'prio'];
 
-function cellOf(a: Calc, d: Device): StkCell {
+export function groupRange(idx: readonly number[]): string {
+  const xs = [...idx].sort((p, q) => p - q);
+  const out: string[] = [];
+  for (let i = 0; i < xs.length; i++) {
+    let j = i;
+    while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
+    out.push(j > i + 1 ? 'Г' + (xs[i] + 1) + '–Г' + (xs[j] + 1) : j === i + 1 ? 'Г' + (xs[i] + 1) + ', Г' + (xs[j] + 1) : 'Г' + (xs[i] + 1));
+    i = j;
+  }
+  return out.join(', ');
+}
+
+const rcdMarks = (a: Calc): boolean => a.uzos.length > 1 || (a.uzos.length === 1 && a.rows.some(x => !x.r.empty && !!x.r.In && x.r.uzo === null));
+
+function cellOf(a: Calc, d: Device, marks: boolean, uzoNo: number): StkCell {
   const fixed = FIXED.includes(d.kind);
   const g = fixed ? '' : d.sub.split(' ')[0];
   const line = g ? a.rows[Number(g.slice(1)) - 1] : undefined;
@@ -32,16 +48,25 @@ function cellOf(a: Calc, d: Device): StkCell {
         : d.kind === 'vr' ? (vrContactor(d) ? 'КМ' : 'Реле U')
           : d.kind === 'prio' ? d.label : g;
   const sub = d.label + (d.ma && d.kind !== 'mcb' ? ' ' + d.ma + 'мА' : '');
-  return { k, no, nm, sub, mod: d.mod };
+  const cell: StkCell = { k, no, nm, sub, mod: d.mod };
+  if (d.kind === 'uzo') {
+    const u = a.uzos[uzoNo];
+    if (marks) cell.no = 'УЗО ' + (uzoNo + 1);
+    if (u) cell.grp = groupRange(u.groups);
+  } else if (marks && line && line.r.uzo !== null) cell.rcd = 'УЗО ' + (line.r.uzo + 1);
+  return cell;
 }
 
 export function stickerRows(a: Calc): StkCell[][] {
   const rl = ROWLEN[a.size];
   const slots = layout(a.devs, rl);
   const rows: StkCell[][] = [[]];
+  const marks = rcdMarks(a);
+  let uzoNo = -1;
   a.devs.forEach((d, i) => {
+    if (d.kind === 'uzo') uzoNo++;
     while (rows.length <= slots[i].row) rows.push([]);
-    rows[slots[i].row].push(cellOf(a, d));
+    rows[slots[i].row].push(cellOf(a, d, marks, uzoNo));
   });
   return rows;
 }

@@ -21,7 +21,8 @@ function drawCell(g: CanvasRenderingContext2D, c: StkCell, x: number, w: number,
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const top = c.no;
-  const body = c.nm || c.sub;
+  const name = c.nm || c.sub;
+  const body = c.rcd ? c.rcd + (name ? ' · ' + name : '') : c.grp ? (name ? name + ' · ' : '') + c.grp : name;
   if (!two) {
     fit(g, top + ' ' + body, max, Math.round(h * 0.6), 600, family);
     g.fillText(top + (body ? ' ' + body : ''), mid, h / 2, max);
