@@ -6,7 +6,7 @@ export const SWIPE_TRIGGER = 80;
 export const SWIPE_MAX = 120;
 const LOCK = 10;
 
-export function useSwipe(onLeft: () => void, onRight: () => void) {
+export function useSwipe(onLeft: () => void) {
   const [dx, setDx] = useState(0);
   const st = useRef<{ x: number; y: number; id: number; lock: 'h' | 'v' | null } | null>(null);
   const moved = useRef(false);
@@ -40,7 +40,7 @@ export function useSwipe(onLeft: () => void, onRight: () => void) {
           }
         } else return;
       }
-      setDx(Math.max(-SWIPE_MAX, Math.min(SWIPE_MAX, ddx)));
+      setDx(Math.max(-SWIPE_MAX, Math.min(0, ddx)));
     },
     onPointerUp: () => {
       const s = st.current;
@@ -51,9 +51,6 @@ export function useSwipe(onLeft: () => void, onRight: () => void) {
       if (v <= -SWIPE_TRIGGER) {
         haptic(20);
         onLeft();
-      } else if (v >= SWIPE_TRIGGER) {
-        haptic();
-        onRight();
       }
     },
     onPointerCancel: reset,

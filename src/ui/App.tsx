@@ -156,10 +156,6 @@ export function App() {
   const pick = useStable((id: string) => { dispatch({ t: 'select', id }); goEdit(); });
   const selectLine = useStable((id: string) => dispatch({ t: 'select', id }));
   const openGroup = useStable((id: string) => { setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
-  const copyLine = useStable((id: string) => {
-    dispatch({ t: 'dupLine', id });
-    toastOk('Создана копия группы');
-  });
   const deleteLine = useStable((id: string) => {
     dispatch({ t: 'delLine', id });
     toastOk('Группа удалена');
@@ -352,7 +348,6 @@ export function App() {
             sel={state.sel}
             onSelect={pick}
             onAdd={addGroup}
-            onCopy={copyLine}
             onDelete={deleteLine}
             onFix={fixLine}
             onRenumber={renumber}

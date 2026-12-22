@@ -621,7 +621,6 @@ export function Editor({
         )}
         </div>
         <div className="ed-end">
-          <Button onClick={() => { dispatch({ t: 'dupLine', id: l.id }); toastOk('Создана копия группы'); }} aria-label="Копировать группу">Копировать</Button>
           <ArmButton variant="danger" label="Удалить группу" armedLabel="Нажмите ещё раз, чтобы удалить" onRun={() => { dispatch({ t: 'delLine', id: l.id }); onDeleted(); toastOk('Группа удалена'); }} />
         </div>
       </div>

@@ -56,11 +56,4 @@ describe('заметки к группе', () => {
     for (let i = 0; i < NOTES_MAX + 5; i++) s = run(s, { t: 'noteAdd', line: id, text: 'n' + i });
     expect(cur(s).lines[0].notes).toHaveLength(NOTES_MAX);
   });
-
-  it('копия группы без заметок', () => {
-    const s0 = mk();
-    const id = cur(s0).lines[0].id;
-    const s = run(s0, { t: 'noteAdd', line: id, text: 'a' }, { t: 'dupLine', id });
-    expect(cur(s).lines[1].notes).toBeUndefined();
-  });
 });

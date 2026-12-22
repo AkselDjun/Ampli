@@ -52,7 +52,6 @@ export type Action =
   | { t: 'delLine'; id: string }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
-  | { t: 'dupLine'; id: string }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
   | { t: 'noteAdd'; line: string; text: string }
   | { t: 'noteToggle'; line: string; id: string }
@@ -279,18 +278,6 @@ export function reducer(s: State, a: Action): State {
       const [m] = lines.splice(from, 1);
       lines.splice(to, 0, m);
       return patch(s, q => ({ ...q, lines }));
-    }
-    case 'dupLine': {
-      const i = p.lines.findIndex(l => l.id === a.id);
-      if (i < 0) return s;
-      const src = p.lines[i];
-      const cp: Line = { ...src, id: nid(), name: (src.name || 'Без названия') + ' (копия)', apps: src.apps.map(x => ({ ...x, id: nid() })), meas: undefined, notes: undefined };
-      const lines = [...p.lines];
-      lines.splice(i + 1, 0, cp);
-      let next = patch(s, q => ({ ...q, lines }));
-      if (s.sel === src.id) next = { ...next, sel: cp.id };
-      if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
-      return next;
     }
     case 'addApps':
       return patchLine(s, a.line, l => autoName({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));

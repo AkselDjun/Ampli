@@ -6,7 +6,7 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, fs, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconCopy, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { showsStage, stageOf } from '../core/stage';
@@ -56,7 +56,6 @@ type RowProps = {
   three: boolean;
   sel: boolean;
   onSelect: (id: string) => void;
-  onCopy: (id: string) => void;
   onDelete: (id: string) => void;
   onFix: (id: string, act: FixAct) => void;
   chg?: boolean;
@@ -64,19 +63,18 @@ type RowProps = {
 };
 
 const sameRow = (a: RowProps, b: RowProps): boolean =>
-  a.i === b.i && a.three === b.three && a.sel === b.sel && a.hot === b.hot && a.tour === b.tour && a.onHot === b.onHot && a.onSelect === b.onSelect && a.onCopy === b.onCopy && a.onDelete === b.onDelete && a.onFix === b.onFix && a.chg === b.chg && a.notes === b.notes && a.x.l === b.x.l && same(a.x.r, b.x.r) && same(a.c, b.c);
+  a.i === b.i && a.three === b.three && a.sel === b.sel && a.hot === b.hot && a.tour === b.tour && a.onHot === b.onHot && a.onSelect === b.onSelect && a.onDelete === b.onDelete && a.onFix === b.onFix && a.chg === b.chg && a.notes === b.notes && a.x.l === b.x.l && same(a.x.r, b.x.r) && same(a.c, b.c);
 
 const GroupRow = memo(function GroupRow({
-  x, i, three, sel, hot, tour, onHot, onSelect, onCopy, onDelete, chg, notes
+  x, i, three, sel, hot, tour, onHot, onSelect, onDelete, chg, notes
 }: RowProps) {
-  const { dx, handlers } = useSwipe(() => onDelete(x.l.id), () => onCopy(x.l.id));
+  const { dx, handlers } = useSwipe(() => onDelete(x.l.id));
   const st = x.r.empty ? 'ok' : x.r.status;
   const tip = !x.r.empty && x.r.status === 'ok' && x.r.tips.length > 0;
   const load = x.r.In ? Math.round(x.r.I / x.r.In * 100) : null;
   return (
-    <div className={'row-wrap' + (dx > 0 ? ' sw-r' : (dx < 0 ? ' sw-l' : ''))} data-tour={tour ? 'group' : undefined}>
+    <div className={'row-wrap' + (dx < 0 ? ' sw-l' : '')} data-tour={tour ? 'group' : undefined}>
       <div className="swipe-bg" aria-hidden="true">
-        <span className="sw-copy">Копия</span>
         <span className="sw-del">Удалить</span>
       </div>
       <button
@@ -109,7 +107,6 @@ const GroupRow = memo(function GroupRow({
         <span className={'st ' + st + (tip ? ' tip' : '')} data-tip={tip ? 'Норма, есть совет' : STATUS[st]}>{x.r.empty ? null : (tip ? <IconInfo /> : ST_IC[st])}<span className="vh">{x.r.empty ? '' : ', ' + (tip ? 'норма, есть совет' : STATUS[st])}</span></span>
       </button>
       <div className="row-act">
-        <button type="button" className="ra-b" tabIndex={-1} aria-label={'Копировать группу ' + no2(i)} data-tip="Копировать" onClick={() => onCopy(x.l.id)}><IconCopy /></button>
         <button type="button" className="ra-b del" tabIndex={-1} aria-label={'Удалить группу ' + no2(i)} data-tip="Удалить" onClick={() => onDelete(x.l.id)}><IconTrash /></button>
       </div>
     </div>
@@ -117,14 +114,13 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onCopy, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined
 }: {
   onTodo?: () => void;
   onRenumber?: () => void;
   onPanel?: () => void;
   onStage?: (n: number) => void;
   onStageAct?: (a: StageAct) => void;
-  onCopy: (id: string) => void;
   onDelete: (id: string) => void;
   onFix: (id: string, act: FixAct) => void;
   p: Project;
@@ -237,7 +233,7 @@ export const GroupList = memo(function GroupList({
   };
   const rowOf = (i: number) => {
     const x = a.rows[i];
-    return <GroupRow key={x.l.id} x={x} i={i} c={c} three={three} sel={x.l.id === sel} hot={x.l.id === hot} tour={i === 0} onHot={onHot} onSelect={onSelect} onCopy={onCopy} onDelete={onDelete} onFix={onFix} chg={showChg && chg.has(x.l.id)} notes={openNotes(x.l.notes)} />;
+    return <GroupRow key={x.l.id} x={x} i={i} c={c} three={three} sel={x.l.id === sel} hot={x.l.id === hot} tour={i === 0} onHot={onHot} onSelect={onSelect} onDelete={onDelete} onFix={onFix} chg={showChg && chg.has(x.l.id)} notes={openNotes(x.l.notes)} />;
   };
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">

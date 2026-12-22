@@ -162,11 +162,9 @@ describe('Editor', () => {
     expect(ed().querySelector('.ed-empty')?.textContent).toContain('Добавьте приборы');
   });
 
-  it('duplicates a group', () => {
+  it('has no copy button', () => {
     boot();
-    const n = rows().length;
-    click(ed(), 'Копировать группу');
-    expect(rows().length).toBe(n + 1);
+    expect(ed().querySelector('[aria-label="Копировать группу"]')).toBeNull();
   });
 
 });

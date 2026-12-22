@@ -39,8 +39,8 @@ const swipe = (el: Element, from: number, to: number) => {
   up(el, to);
 };
 
-function Harness({ onLeft, onRight, onClick }: { onLeft: () => void; onRight: () => void; onClick: () => void }) {
-  const { dx, handlers } = useSwipe(onLeft, onRight);
+function Harness({ onLeft, onClick }: { onLeft: () => void; onClick: () => void }) {
+  const { dx, handlers } = useSwipe(onLeft);
   return (
     <div>
       <button type="button" data-testid="t" onClick={onClick} {...handlers}>x</button>
@@ -51,10 +51,9 @@ function Harness({ onLeft, onRight, onClick }: { onLeft: () => void; onRight: ()
 
 const harness = () => {
   const onLeft = vi.fn();
-  const onRight = vi.fn();
   const onClick = vi.fn();
-  render(<Harness onLeft={onLeft} onRight={onRight} onClick={onClick} />);
-  return { onLeft, onRight, onClick, t: screen.getByTestId('t'), dx: () => screen.getByTestId('dx').textContent };
+  render(<Harness onLeft={onLeft} onClick={onClick} />);
+  return { onLeft, onClick, t: screen.getByTestId('t'), dx: () => screen.getByTestId('dx').textContent };
 };
 
 describe('useSwipe', () => {
@@ -69,17 +68,18 @@ describe('useSwipe', () => {
     expect(h.dx()).toBe('-80');
     up(h.t, 120);
     expect(h.onLeft).toHaveBeenCalledTimes(1);
-    expect(h.onRight).not.toHaveBeenCalled();
     expect(h.dx()).toBe('0');
     fireEvent.click(h.t);
     expect(h.onClick).not.toHaveBeenCalled();
     fireEvent.click(h.t);
     expect(h.onClick).toHaveBeenCalledTimes(1);
   });
-  it('right swipe past the trigger fires onRight', () => {
+  it('right swipe does nothing and keeps the row in place', () => {
     const h = harness();
-    swipe(h.t, 50, 150);
-    expect(h.onRight).toHaveBeenCalledTimes(1);
+    down(h.t, 50);
+    move(h.t, 150);
+    expect(h.dx()).toBe('0');
+    up(h.t, 150);
     expect(h.onLeft).not.toHaveBeenCalled();
   });
   it('a swipe below the trigger fires nothing but still suppresses the click', () => {
@@ -89,7 +89,6 @@ describe('useSwipe', () => {
     expect(h.dx()).toBe('-50');
     up(h.t, 150);
     expect(h.onLeft).not.toHaveBeenCalled();
-    expect(h.onRight).not.toHaveBeenCalled();
     expect(h.dx()).toBe('0');
     fireEvent.click(h.t);
     expect(h.onClick).not.toHaveBeenCalled();
@@ -129,7 +128,6 @@ describe('useSwipe', () => {
     expect(h.dx()).toBe('0');
     up(h.t, 195);
     expect(h.onLeft).not.toHaveBeenCalled();
-    expect(h.onRight).not.toHaveBeenCalled();
     fireEvent.click(h.t);
     expect(h.onClick).toHaveBeenCalledTimes(1);
   });
@@ -139,9 +137,9 @@ describe('useSwipe', () => {
     move(h.t, 20);
     expect(h.dx()).toBe('-120');
     move(h.t, 900);
-    expect(h.dx()).toBe('120');
+    expect(h.dx()).toBe('0');
     up(h.t, 900);
-    expect(h.onRight).toHaveBeenCalledTimes(1);
+    expect(h.onLeft).not.toHaveBeenCalled();
   });
   it('pointercancel resets', () => {
     const h = harness();
@@ -297,7 +295,7 @@ describe('GroupList', () => {
   const props = (p: Project) => {
     const h = {
       onSelect: vi.fn(), onAdd: vi.fn(), onOpenProj: vi.fn(), onOpenNet: vi.fn(), onOpenOld: vi.fn(), oldLabel: '', onRooms: vi.fn(), onBlank: vi.fn(),
-      onCopy: vi.fn(), onDelete: vi.fn(), onFix: vi.fn()
+      onDelete: vi.fn(), onFix: vi.fn()
     };
     return { h, el: <GroupList p={p} a={calcAll(p.lines, p.cfg)} sel={p.lines[0]?.id ?? null} {...h} /> };
   };
@@ -548,14 +546,12 @@ describe('App flows', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Группа удалена');
     expect(within(screen.getByRole('status')).queryByRole('button', { name: 'Отменить' })).toBeNull();
   });
-  it('swipe right copies a group', () => {
+  it('swipe right leaves the groups as they are', () => {
     render(<App />);
     const n0 = rowsOf().length;
     swipe(rowsOf()[0], 50, 200);
-    expect(rowsOf().length).toBe(n0 + 1);
-    expect(rowsOf()[1].querySelector('.row-name')?.textContent).toContain('(копия)');
-    expect(screen.getByRole('status')).toHaveTextContent('Создана копия группы');
-    expect(within(screen.getByRole('status')).queryByRole('button', { name: 'Отменить' })).toBeNull();
+    expect(rowsOf().length).toBe(n0);
+    expect(document.querySelector('.row-wrap.sw-r')).toBeNull();
   });
   it('a short drag does not change anything and does not select the row', () => {
     wide(false);
@@ -571,17 +567,17 @@ describe('App flows', () => {
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
     expect(r.style.transform).toBe('');
   });
-  it('swipe marks the wrapper with the direction while dragging', () => {
+  it('swipe marks the wrapper only while dragging left', () => {
     render(<App />);
     const r = rowsOf()[0];
     down(r, 200);
     move(r, 150);
     expect(r.closest('.row-wrap')).toHaveClass('sw-l');
     move(r, 250);
-    expect(r.closest('.row-wrap')).toHaveClass('sw-r');
+    expect(r.closest('.row-wrap')).not.toHaveClass('sw-l');
+    expect(r.closest('.row-wrap')?.className).toBe('row-wrap');
     fireEvent.pointerCancel(r, pt('touch', 250));
     expect(r.closest('.row-wrap')).not.toHaveClass('sw-l');
-    expect(r.closest('.row-wrap')).not.toHaveClass('sw-r');
   });
   it('the editor fix bar shortens the selected line', async () => {
     wide(true);
@@ -628,17 +624,15 @@ describe('App flows', () => {
 });
 
 describe('row action buttons', () => {
-  it('copy and delete buttons act on the chosen group', async () => {
+  it('delete button acts on the chosen group and there is no copy button', async () => {
     const user = userEvent.setup();
     wide(true);
     seed(proj([mkLine('Первая', 'socket', 10, [['Чайник', 1000, 1]]), mkLine('Вторая', 'light', 10, [['Лампа', 60, 1]])]));
     render(<App />);
     expect(rowsOf()).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: 'Копировать группу 02' }));
-    expect(rowsOf()).toHaveLength(3);
-    expect(screen.getByText('Создана копия группы')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Копировать группу/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Удалить группу 01' }));
-    expect(rowsOf()).toHaveLength(2);
+    expect(rowsOf()).toHaveLength(1);
     expect(rowsOf()[0].textContent).not.toContain('Первая');
     expect(screen.getByText('Группа удалена')).toBeTruthy();
     expect(within(document.querySelector('.toast') as HTMLElement).queryByRole('button', { name: 'Отменить' })).toBeNull();
@@ -648,7 +642,6 @@ describe('row action buttons', () => {
     seed(proj([mkLine('А', 'socket', 10, [['Чайник', 1000, 1]]), mkLine('Б', 'light', 10, [['Лампа', 60, 1]])]));
     render(<App />);
     ['01', '02'].forEach(g => {
-      expect(screen.getByRole('button', { name: 'Копировать группу ' + g })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Удалить группу ' + g })).toBeTruthy();
     });
   });

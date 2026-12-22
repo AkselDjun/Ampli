@@ -34,7 +34,7 @@ describe('App', () => {
     expect(screen.getByRole('textbox', { name: 'Нагрузка на розетку, Вт' })).toHaveValue('300');
   });
 
-  it('adds, duplicates and deletes groups on a narrow screen', async () => {
+  it('adds and deletes groups on a narrow screen', async () => {
     wide(false);
     const user = userEvent.setup();
     render(<App />);
@@ -43,15 +43,12 @@ describe('App', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Освещение' }));
     expect(rowsOf().length).toBe(n0 + 1);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
-    await user.click(screen.getByRole('button', { name: 'Копировать группу' }));
-    expect(rowsOf().length).toBe(n0 + 2);
-    expect(document.querySelector('.ab-title')?.textContent).toMatch(/^Группа \d+$/);
-    expect((document.querySelector('.ed-name') as HTMLInputElement).value).toContain('копия');
+    expect(screen.queryByRole('button', { name: 'Копировать группу' })).toBeNull();
     const del = screen.getByRole('button', { name: 'Удалить группу' });
     await user.click(del);
     expect(del).toHaveTextContent('Нажмите ещё раз, чтобы удалить');
     await user.click(del);
-    expect(rowsOf().length).toBe(n0 + 1);
+    expect(rowsOf().length).toBe(n0);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'groups');
   });
 
