@@ -79,7 +79,7 @@ test('old links to the assembly and measurements open the board section', async 
   await expect.poll(() => hash(page)).toBe('#panel/steps');
   await page.goto('/#work/meas');
   await expect(title(page)).toHaveText('Щиток');
-  await expect(page.getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('dialog', { name: 'Щиток' }).getByRole('tab', { name: /^Замеры/ })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => hash(page)).toBe('#panel/meas');
 });
 
@@ -93,6 +93,6 @@ test('old report links open the estimate and the acceptance tabs', async ({ page
   await expect(page.getByRole('tab', { name: 'Схема А3' })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => hash(page)).toBe('#work/scheme');
   await page.goto('/#report/groups');
-  await expect(page.getByRole('tab', { name: 'Расчёт' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('dialog', { name: 'Приёмка' }).getByRole('tab', { name: 'Расчёт' })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => hash(page)).toBe('#work/calc');
 });

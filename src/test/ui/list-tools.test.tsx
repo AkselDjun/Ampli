@@ -64,7 +64,7 @@ describe('отбор, порядок и выбор групп', () => {
     await user.click(screen.getByRole('menuitem', { name: 'По току' }));
     expect(within(bar()).getByRole('button', { name: 'Порядок групп: по току' })).toBeInTheDocument();
     const zone = document.querySelectorAll('.zone-b')[1];
-    const cur = Array.from(zone.querySelectorAll('.row-sub span:nth-child(3)')).map(x => parseFloat((x.textContent ?? '').replace(',', '.')));
+    const cur = Array.from(zone.querySelectorAll('.row-i')).map(x => parseFloat((x.textContent ?? '').replace(',', '.')));
     expect(cur).toEqual([...cur].sort((a, b) => b - a));
     expect(names()).not.toEqual(before);
     expect([...names()].sort()).toEqual([...before].sort());

@@ -107,13 +107,13 @@ describe('board, stickers, drawing and report', () => {
 });
 
 describe('editor', () => {
-  it('names RCD type A in the result tile', () => {
+  it('names RCD type A in the card header', () => {
     wide(true);
     const p = proj();
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[1]);
-    expect(screen.getByText('дифавтомат 30 мА, тип A')).toBeTruthy();
+    expect(screen.getByText(/дифавтомат 30 мА, тип A$/)).toBeTruthy();
     expect(Array.from(document.querySelectorAll('.col-edit .notes li.tip-n')).map(li => li.textContent).join(' ')).toContain('УЗО типа A');
   });
 });

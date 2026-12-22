@@ -8,12 +8,7 @@ import { wide } from './util';
 
 const ed = () => document.querySelector('[aria-label="Редактор группы"]') as HTMLElement;
 
-const folds = (): string[] => Array.from(ed().querySelectorAll('.fold-in > .why-t')).map(x => x.firstElementChild?.textContent ?? '');
-
-const extras = (): HTMLElement | null => {
-  const b = Array.from(ed().querySelectorAll<HTMLElement>('.fold-in > .why-t')).find(x => x.firstElementChild?.textContent === 'Дополнительно');
-  return b ? (b.nextElementSibling as HTMLElement) : null;
-};
+const line = (): HTMLElement => document.getElementById('ed-tp-line') as HTMLElement;
 
 const labels = (el: HTMLElement): string[] => Array.from(el.querySelectorAll('.lbl')).map(x => x.textContent ?? '');
 
@@ -33,28 +28,19 @@ const open = (name: string) => {
 };
 
 describe('group editor extras section', () => {
-  it('holds only the protection choice for a lighting group when the room sits next to the length', () => {
+  it('shows no conditions for a lighting group and adds them with the group type', () => {
     wide(true);
     seed('rcd');
     render(<App />);
     open('Свет кухни');
-    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки', 'Уже стоит, в смету не входит']);
-    expect(folds()).toContain('Замеры и фото');
+    expect(labels(line())).not.toContain('Условия');
+    expect(labels(line())).toContain('Защита от утечки');
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
-  });
-
-  it('appears again when the group type gets its own fields', () => {
-    wide(true);
-    seed('rcd');
-    render(<App />);
-    open('Свет кухни');
     fireEvent.click(ed().querySelector('input[name^="t-"][value="socket"]') as HTMLElement);
-    const b = extras();
-    expect(b).not.toBeNull();
-    expect(labels(b as HTMLElement)).toEqual(['Защита от утечки', 'Условия', 'Уже стоит, в смету не входит']);
+    expect(labels(line())).toContain('Условия');
   });
 
-  it('never opens empty in any group type, protection or object', () => {
+  it('shows one room field and the protection choice in any group type, protection or object', () => {
     for (const prot of ['rcd', 'rcbo']) {
       for (const obj of ['', 'house']) {
         for (const name of ['Свет кухни', 'Розетки кухни', 'Плита']) {
@@ -64,21 +50,20 @@ describe('group editor extras section', () => {
           seed(prot, obj);
           const { unmount } = render(<App />);
           open(name);
-          const b = extras();
-          expect(b).not.toBeNull();
-          expect(labels(b as HTMLElement)[0]).toBe('Защита от утечки');
+          expect(labels(line()).filter(x => x === 'Помещение')).toHaveLength(1);
+          expect(labels(line())).toContain('Защита от утечки');
           unmount();
         }
       }
     }
   });
 
-  it('keeps the room, relay and conditions inside for a power group with per-group RCBO', () => {
+  it('keeps the relay, conditions and installed parts for a power group with per-group RCBO', () => {
     wide(true);
     seed('rcbo');
     render(<App />);
     open('Плита');
-    expect(labels(extras() as HTMLElement)).toEqual(['Защита от утечки', 'Помещение', 'Реле приоритета нагрузки', 'Условия', 'Уже стоит, в смету не входит']);
+    for (const t of ['Реле приоритета нагрузки', 'Условия', 'Уже стоит, в смету не входит']) expect(labels(line())).toContain(t);
   });
 
   it('moves one group from the room RCD to its own RCBO and back', () => {
@@ -90,11 +75,11 @@ describe('group editor extras section', () => {
     fireEvent.click(ed().querySelector('input[name^="pt-"][value="rcbo"]') as HTMLElement);
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).toBeNull();
     expect(ed().querySelector('[aria-label="Помещение группы"]')).not.toBeNull();
-    expect(ed().textContent).toContain('свой дифавтомат');
+    expect(ed().querySelector('.ed-sub')?.textContent).toContain('дифавтомат 30');
     expect(ed().textContent).toMatch(/дифавтомат 30\u00a0?\s?мА|дифавтомат 30 мА/);
     fireEvent.click(ed().querySelector('input[name^="pt-"][value="rcd"]') as HTMLElement);
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
-    expect(ed().textContent).not.toContain('свой дифавтомат');
+    expect(ed().querySelector('.ed-sub')?.textContent).toContain('УЗО 30');
   });
 
   it('marks the group device and cable as already installed', () => {
@@ -108,6 +93,5 @@ describe('group editor extras section', () => {
     fireEvent.click(cab);
     expect(dev.checked).toBe(true);
     expect(cab.checked).toBe(true);
-    expect(extras()?.previousElementSibling?.textContent).toContain('уже стоит: аппарат и кабель');
   });
 });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
+import { editorTab } from './editor';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -47,6 +48,7 @@ test('расценка работы с запятой, набранная с к�
 test('пустая длина группы считается ошибкой, как длина 0', async ({ page }) => {
   await page.goto('/');
   await openGroup(page, '01');
+  await editorTab(page, 'Линия и аппарат');
   const len = page.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
   await len.fill('0');
   await len.blur();
@@ -59,18 +61,21 @@ test('пустая длина группы считается ошибкой, к
 test('поле длины группы называется для экранного диктора так же, как подпись на экране', async ({ page }) => {
   await page.goto('/');
   await openGroup(page, '01');
+  await editorTab(page, 'Линия и аппарат');
   await expect(page.getByText('Длина до распредкоробки, м')).toBeVisible();
   await expect(page.getByRole('textbox', { name: /^Длина до распредкоробки/ })).toBeVisible();
 });
 
-test('у группы, изменённой после сметы, в строке видны автомат, сечение и длина, а не многоточие', async ({ page }) => {
+test('у группы, изменённой после сметы, в строке видны отметка, ток и автомат целиком', async ({ page }) => {
   await openHouseSample(page);
   const changed = page.getByRole('region', { name: 'Группы линий' }).getByRole('button', { name: /^Группа 17/ });
   await expect(changed).toHaveAccessibleName(/изменено после отправки сметы/);
-  const meta = changed.getByText(/^C20 · 2,5/);
-  await meta.scrollIntoViewIfNeeded();
-  const cut = await meta.evaluate(e => e.scrollWidth > e.clientWidth + 1);
-  expect(cut).toBe(false);
+  await changed.scrollIntoViewIfNeeded();
+  for (const part of ['.row-mk.was', '.row-i', '.row-in']) {
+    await expect(changed.locator(part), part).toBeVisible();
+    expect(await changed.locator(part).evaluate(e => e.getBoundingClientRect().right <= e.closest('.row')!.getBoundingClientRect().right), part).toBe(true);
+  }
+  await expect(changed.locator('.row-in')).toHaveText('C20');
 });
 
 test('на планшете в портрете поля замеров выбранной группы видны без прокрутки, как на телефоне', async ({ page, isMobile }) => {

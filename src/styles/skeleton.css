@@ -11,17 +11,15 @@
 .sk-w5{width:70%}
 .sk-w6{width:100%}
 .sk-ed>*,.sk-side>*,.sk-home,.sk-cp{animation:sk-in var(--dur) var(--ease-out) var(--dur-fast) backwards}
-.sk-top{align-content:start;gap:var(--s-3);min-height:258px;padding:var(--s-3-5)}
+.sk-top{display:grid;align-content:start;gap:var(--s-3);min-height:210px;padding:var(--s-4)}
 .sk-head,.sk-chips,.sk-row,.sk-kv{display:flex;align-items:center;gap:var(--s-2)}
 .sk-head .sk-num{width:55%}
 .sk-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-4) var(--s-3);padding-top:var(--s-2);border-top:1px solid var(--line-soft)}
 .sk-c{display:grid;gap:var(--s-2)}
 .sk-c:nth-child(-n+2){grid-column:span 2}
-.sk-set{min-height:239px;align-content:space-around}
+.sk-tabs{display:flex;align-items:center;gap:var(--s-4);min-height:44px;padding:0 var(--s-4);border-bottom:1px solid var(--line-soft)}
+.sk-set{display:grid;min-height:300px;padding:var(--s-4);align-content:start}
 .sk-row{justify-content:space-between;min-height:48px}
-.sk-apps{min-height:320px;align-content:start}
-.sk-fields{display:flex;gap:var(--s-2)}
-.sk-fields .sk-field{flex:1 1 0}
 .sk-side{display:contents}
 .sk-box .box-h{justify-content:space-between}
 .sk-body{display:grid;align-content:start;gap:var(--s-3);padding:var(--s-3)}

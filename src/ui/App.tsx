@@ -73,7 +73,6 @@ export function App() {
   const wide = useMedia(BP.desktop);
   const beside = useMedia(BP.aboveTablet);
   const threeCols = useMedia(BP.wide);
-  const [whyOpen, setWhyOpen] = useState(false);
   const scrollPos = useRef(0);
   const p = cur(state);
   const { lines: pLines, cfg: pCfg, weak: pWeak, floor: pFloor } = p;
@@ -113,7 +112,6 @@ export function App() {
   if (viewOf !== state.cur) {
     setViewOf(state.cur);
     setView(APP_VIEW.GROUPS);
-    setWhyOpen(false);
     setHot(null);
     loc.resetTabs(sheet);
   }
@@ -419,8 +417,7 @@ export function App() {
               idx={idx}
               a={a}
               dispatch={dispatch}
-              whyOpen={whyOpen}
-              setWhyOpen={setWhyOpen}
+              onPick={pick}
               onDelete={id => { deleteLine(id); if (!mediaMatches(BP.desktop)) goBack(); }}
               photos={p.photos ?? []}
               sent={stageOf(p) > 0 ? p.sent : undefined}

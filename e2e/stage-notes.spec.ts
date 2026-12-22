@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { closeDrawer, setStage, stagePill } from './drawer';
+import { editorTab } from './editor';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -12,7 +13,8 @@ const ownProject = async (page: Page) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
   await page.goto('/');
   await page.locator('.rows .row').nth(1).click();
-  const len = page.locator('#editor input[inputmode="decimal"]').first();
+  await editorTab(page, 'Линия и аппарат');
+  const len = page.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
   await len.fill('30');
   await len.press('Tab');
   const back = page.locator('.ab-back');
@@ -28,7 +30,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await ownProject(page);
       await setStage(page, 'Расчёт', /^Смета отправлена/);
       await page.locator('.rows .row').nth(2).click();
-      await page.getByRole('button', { name: /^Заметки/ }).click();
+      await editorTab(page, 'Заметки');
       await page.getByRole('textbox', { name: 'Новая заметка' }).fill('Проверить коробку');
       await page.getByRole('textbox', { name: 'Новая заметка' }).press('Enter');
       await expect(page.getByRole('checkbox', { name: 'Проверить коробку' })).toBeVisible();

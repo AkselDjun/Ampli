@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setStage } from './drawer';
 import { go } from './nav';
+import { editorTab } from './editor';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -13,7 +14,8 @@ const ownProject = async (page: Page) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
   await page.goto('/');
   await page.locator('.rows .row').nth(1).click();
-  const len = page.locator('#editor input[inputmode="decimal"]').first();
+  await editorTab(page, 'Линия и аппарат');
+  const len = page.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
   await len.fill('30');
   await len.press('Tab');
   const back = page.locator('.ab-back');

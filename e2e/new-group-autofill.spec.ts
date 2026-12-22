@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editorTab } from './editor';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -15,10 +16,14 @@ test('новая группа берёт помещение выбранной �
   const ed = page.getByRole('region', { name: 'Редактор группы' });
 
   await addGroup(page, 'Розетки');
+  await editorTab(page, 'Линия и аппарат');
   await ed.getByRole('combobox', { name: /^Помещение/ }).fill('Постирочная');
+  await editorTab(page, 'Приборы');
   await addGroup(page, 'Розетки');
   await expect(page.getByRole('status').filter({ hasText: 'Добавлена группа' })).toContainText('Добавлена группа: Розетки · Постирочная');
+  await editorTab(page, 'Линия и аппарат');
   await expect(ed.getByRole('combobox', { name: /^Помещение/ })).toHaveValue('Постирочная');
+  await editorTab(page, 'Приборы');
 
   await ed.getByRole('searchbox', { name: 'Найти прибор' }).fill('Водонагр');
   await ed.getByRole('list', { name: 'Найденные приборы' }).getByRole('button', { name: /Водонагреватель/ }).click();
