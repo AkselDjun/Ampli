@@ -8,6 +8,7 @@ import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
 import type { FloorRoom } from './floor';
 import { floorCalc } from './floor';
+import { measHints } from './measure';
 import { houseCalc, houseDrop, houseTips } from './house';
 import { evNotes } from './ev';
 import { inPoles, spdName, spdType } from './protection';
@@ -454,6 +455,7 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
   const c = cfgN(cfg, ex.at);
   const { rows, uzos } = planUzos(lines, c);
   if (c.house) rows.forEach(x => { if (!x.r.empty) houseTips(x.l, x.r.tips); });
+  measHints(rows, c);
   const sumInst = rows.reduce((s, x) => s + x.r.pInst, 0);
   const sumD = rows.reduce((s, x) => s + x.r.pd, 0);
   const prio = prioPlan(rows);

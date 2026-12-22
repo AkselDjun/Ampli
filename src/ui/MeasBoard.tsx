@@ -193,6 +193,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
             {r.leak !== null && <span>Утечка до {fmt(r.leakLim, 1)} мА</span>}
             {r.rcdT !== null && <span>УЗО до {fmt(r.rcdLim, 0)} мс</span>}
           </div>
+          {x.r.measTip && <p className="pm-tip" role="note"><b>Замер расходится с расчётом</b>{x.r.measTip}</p>}
           <div className="pm-nav">
             {at > 0 && <Button onClick={() => go(at - 1)}>← {noOf(order[at - 1])}</Button>}
             <Button variant="primary" disabled={at >= order.length - 1} onClick={() => go(at + 1)}>{at < order.length - 1 ? 'Дальше: ' + noOf(order[at + 1]) : 'Последняя группа'} →</Button>

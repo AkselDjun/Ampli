@@ -204,6 +204,8 @@ button.bd-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .bd-fold>summary{display:flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;cursor:pointer}
 @media (--desktop){.bd-fold>summary{display:none}}
 @media (--narrow){.bd-help summary{min-height:44px;padding-block:0}}
+.pm-tip{margin:0;padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--warn-soft);font-size:var(--t-sm);color:var(--ink)}
+.pm-tip b{display:block}
 .pm-norm{font-size:var(--t-xs);color:var(--ink-2)}
 .pm-norm.ok{color:var(--ok)}
 .pm-norm.bad{color:var(--bad);font-weight:600}
