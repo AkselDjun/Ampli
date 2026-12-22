@@ -77,8 +77,8 @@ for (const scheme of ['light', 'dark'] as const) {
       test.setTimeout(60000);
       await known(page, true);
       for (const hash of ['', '#panel/meas', '#estimate', '#work/walk']) {
+        await page.goto('about:blank');
         await page.goto('/' + hash);
-        await page.reload();
         await expect(page.locator('.rows .row').first()).toBeAttached();
         if (hash) await expect(page.getByRole('dialog').locator('.ks').first()).toBeVisible();
         expect(await sideways(page), hash).toBeLessThanOrEqual(1);
