@@ -178,9 +178,10 @@ describe('small calculation honesty', () => {
     expect(r.tips.join(' ')).toContain('Запас по автомату ×1,25 не помещается');
   });
 
-  it('names the long line relaxation of the drop limit as an assumption', () => {
+  it('names the clause behind the long line relaxation of the drop limit', () => {
     const x = assumptions(cfgN(cfg())).find(a => a.name === 'Потеря напряжения на линиях длиннее 100 м')!;
-    expect(x.basis).toBe('practice');
+    expect(x.basis).toBe('norm');
+    expect(x.source).toContain('п. 9.14');
     expect(x.value).toContain('0,005 %');
   });
 

@@ -17,7 +17,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
+import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, FloorSheet, LibSheet, NetSheet, OldSheet, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -229,6 +229,7 @@ export function App() {
   const openGrid = useStable(() => setSheet(APP_SHEET.GRID));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
   const openWeak = useStable(() => setSheet(APP_SHEET.WEAK));
+  const openNorms = useStable(() => setSheet(APP_SHEET.NORMS));
   const openQuote = useStable(() => setSheet(APP_SHEET.QUOTE));
   const openRooms = useStable(() => setSheet(APP_SHEET.ROOMS));
   const [planGas, setPlanGas] = useState(false);
@@ -305,8 +306,9 @@ export function App() {
     floor: openFloor,
     weak: openWeak,
     quote: openQuote,
+    norms: openNorms,
     shop: () => setSheet(APP_SHEET.SHOP)
-  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openCall, openGrid, openFloor, openWeak, openQuote]);
+  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openCall, openGrid, openFloor, openWeak, openQuote, openNorms]);
   const { sheetNav } = tour;
   const signing = useAccountDialog() !== null;
   const tourOpen = tour.tourOpen && !(tour.first && signing);
@@ -441,6 +443,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
+        <Hold open={sheet === APP_SHEET.NORMS}><NormSheet open={sheet === APP_SHEET.NORMS} onClose={closeSheet} a={a} onGroup={openGroup} /></Hold>
         <Hold open={sheet === APP_SHEET.CALL}><CallSheet key={pk} open={sheet === APP_SHEET.CALL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.GRID}><GridSheet key={pk} open={sheet === APP_SHEET.GRID} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} onNet={() => pushSheet(APP_SHEET.NETWORK)} /></Hold>
         <Hold open={sheet === APP_SHEET.OLD_WIRING}><OldSheet key={pk} open={sheet === APP_SHEET.OLD_WIRING} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>

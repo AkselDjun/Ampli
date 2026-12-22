@@ -120,12 +120,14 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
             .then(away => gcPhotos(referencedPhotoIds([...kept, ...away]), before))
             .catch(() => undefined);
         }
+        if (!mounted.current) return;
         dispatch({ t: 'hydrate', projects: stored, order: d.order, replace: boot.source === 'empty' });
         setReady(true);
       })
       .catch(() => {
         d.idb = false;
         if (legacy) d.full = true;
+        if (!mounted.current) return;
         const partial = !legacy && d.order.length > 1;
         if (partial) toast('Не удалось открыть хранилище браузера. Сейчас виден только текущий проект, остальные вернутся после перезагрузки', { tone: 'bad', label: 'Перезагрузить', run: () => window.location.reload() });
         setReady(!partial);
