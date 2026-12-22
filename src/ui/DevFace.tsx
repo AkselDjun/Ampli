@@ -60,7 +60,7 @@ export const DevFace = memo(function DevFace({ d, sub, dead, ty, icu, mini = fal
       <rect className="f-face" x={0.5} y={th} width={w - 1} height={H - th * 2} rx={1} />
       <path className="f-bev" d={'M1.4 ' + (th + 0.5) + 'H' + (w - 1.4)} />
       <rect className="f-shade" x={0.5} y={H - th - 6} width={w - 1} height={6} />
-      <text className="f-lb" x={cx} y={ly} textAnchor="middle" fontSize={mini ? (n > 1 || d.label.length < 4 ? 9 : 7.4) : (n > 1 || d.label.length < 4 ? 5.4 : 4.6)}>{d.label}</text>
+      <text className="f-lb" x={cx} y={ly} textAnchor="middle" fontSize={mini ? (n > 1 || d.label.length < 3 ? 9 : 7.4) : (n > 1 || d.label.length < 4 ? 5.4 : 4.6)}>{d.label}</text>
       {special === 'lcd' && !mini && (
         <>
           <rect className="f-lcd" x={cx - Math.min(13, w / 2 - 2.5)} y={well.y} width={Math.min(26, w - 5)} height={9} rx={1} />

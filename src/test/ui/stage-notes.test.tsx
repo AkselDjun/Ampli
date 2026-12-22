@@ -70,7 +70,7 @@ describe('этап проекта', () => {
     const name = stored().list[0].lines[2].name;
     const chip = within(filters()).getByRole('button', { name: /^Изменено/ });
     expect(chip.querySelector('b')).toHaveTextContent('1');
-    expect(rows().filter(r => r.querySelector('.row-mk.chg')).map(r => r.querySelector('.row-name')?.textContent)).toEqual([name]);
+    expect(rows().filter(r => r.querySelector('.row-mk.was')).map(r => r.querySelector('.row-name')?.textContent)).toEqual([name]);
     await user.click(chip);
     expect(rows()).toHaveLength(1);
     await user.click(rows()[0]);

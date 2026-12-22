@@ -67,7 +67,7 @@ test('у группы, изменённой после сметы, в строк
   await openHouseSample(page);
   const changed = page.getByRole('region', { name: 'Группы линий' }).getByRole('button', { name: /^Группа 17/ });
   await expect(changed).toHaveAccessibleName(/изменено после отправки сметы/);
-  const meta = changed.getByText(/^3Ф · C20 · 2,5/);
+  const meta = changed.getByText(/^C20 · 2,5/);
   await meta.scrollIntoViewIfNeeded();
   const cut = await meta.evaluate(e => e.scrollWidth > e.clientWidth + 1);
   expect(cut).toBe(false);

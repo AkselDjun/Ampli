@@ -35,15 +35,14 @@ const ST_IC = { ok: <IconStOk />, warn: <IconStWarn />, bad: <IconStBad /> };
 
 export const no2 = groupNo;
 
-function rowMeta(x: Row, three: boolean): string {
+function rowMeta(x: Row, three: boolean): JSX.Element {
   const { l, r } = x;
-  if (r.empty) return 'нет приборов';
-  const parts: string[] = [];
-  if (three) parts.push(r.three ? '3Ф' : l.phase);
-  if (r.In) parts.push(r.curve + r.In);
-  if (r.S) parts.push(fs(r.S) + NB + 'мм²');
-  parts.push(fmt(r.len, 0) + NB + 'м');
-  return parts.join(' · ');
+  if (r.empty) return <>нет приборов</>;
+  const rest: string[] = [];
+  if (r.S) rest.push(fs(r.S) + NB + 'мм²');
+  if (three) rest.push(r.three ? '3Ф' : l.phase);
+  rest.push(fmt(r.len, 0) + NB + 'м');
+  return <>{r.In && <><b className="row-in">{r.curve + r.In}</b> · </>}{rest.join(' · ')}</>;
 }
 
 type RowProps = {
@@ -92,7 +91,7 @@ const GroupRow = memo(function GroupRow({
           <span className="row-name">{x.l.name || 'Без названия'}</span>
           <span className="row-sub">
             <span className="row-meta">{rowMeta(x, three)}{!x.r.empty && <span className="row-du-s"> · ΔU {fmt(x.r.drop, 1)}{NB}%</span>}</span>
-            {chg && <span className="row-mk chg" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
+            {chg && <span className="row-mk was" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
             {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
           </span>
           {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ transform: 'scaleX(' + Math.min(100, load) / 100 + ')' }} /></span>}

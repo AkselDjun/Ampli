@@ -371,7 +371,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     const k = lid ? lids.indexOf(lid) : -1;
     const n = lid ? idx.get(lid) ?? -1 : -1;
     const t = lid ? typeOf.get(lid) : undefined;
-    const txt = n >= 0 ? groupNo(n) : (d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' || d.kind === 'rcd' ? (d.zone || 'УЗО') : (vrContactor(d) ? 'KM' : (EXTRA[d.kind]?.[0] ?? ''))));
+    const txt = mini && d.kind === 'uzo' ? 'УЗО' : mini && d.kind === 'prio' ? (prioContactor(d) ? 'KM' : 'Реле') : n >= 0 ? groupNo(n) : (d.kind === 'in' ? 'Ввод' : (d.kind === 'uzo' || d.kind === 'rcd' ? (d.zone || 'УЗО') : (vrContactor(d) ? 'KM' : (EXTRA[d.kind]?.[0] ?? ''))));
     const isRel = rel.has(i);
     const row = n >= 0 ? a.rows[n] : undefined;
     const u = d.kind === 'uzo' ? a.uzos.find(z => z.zone === d.zone) : undefined;
