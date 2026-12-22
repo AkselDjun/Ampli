@@ -19,6 +19,7 @@ export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
   [APP_SHEET.PLAN]: 'Черновик по фото или описанию',
   [APP_SHEET.NEW_PROJECT]: 'Новый проект',
   [APP_SHEET.QUOTE]: 'Прикинуть цену',
+  [APP_SHEET.NORMS]: 'Вопрос по нормам',
   [APP_SHEET.CALL]: 'Поиск неисправности',
   [APP_SHEET.GRID]: 'Подключение к сети'
 };

@@ -1,0 +1,16 @@
+@import './media.css';
+.sheet[data-kind=dialog] .sheet-panel:has(.nq){width:min(640px,100%)}
+.nq{display:grid;gap:var(--s-3)}
+.nq-st{margin:0;font-size:var(--t-sm);color:var(--ink-2)}
+.nq-l,.nq-d{list-style:none;margin:0;padding:0}
+.nq-l{border-block:1px solid var(--line)}
+.nq-l>li+li{border-top:1px solid var(--line)}
+.nq-d{display:grid;gap:var(--s-2)}
+.nq-c>summary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s-1) var(--s-3);padding:var(--s-3) 0;cursor:pointer}
+.nq-q{font-weight:500}
+.nq-src{font-size:var(--t-xs);color:var(--ink-2)}
+.nq-b{display:grid;gap:var(--s-2);padding-bottom:var(--s-4)}
+.nq-a,.nq-n,.nq-ch{margin:0}
+.nq-a{max-width:65ch;line-height:1.5}
+.nq-n{font-size:var(--t-sm)}
+.nq-g{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);font-size:var(--t-sm)}

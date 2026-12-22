@@ -74,6 +74,7 @@ export const Summary = part(() => import('./Side').then(m => m.Summary));
 export const Editor = part(() => import('./Editor').then(m => m.Editor));
 export const FloorSheet = part(() => import('./FloorSheet').then(m => m.FloorSheet));
 export const WeakSheet = part(() => import('./WeakSheet').then(m => m.WeakSheet));
+export const NormSheet = part(() => import('./NormSheet').then(m => m.NormSheet));
 export const QuoteSheet = part(() => import('./QuoteSheet').then(m => m.QuoteSheet));
 export const OldSheet = part(() => import('./OldWiring').then(m => m.OldSheet));
 export const CallSheet = part(() => import('./CallSheet').then(m => m.CallSheet));

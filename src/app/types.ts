@@ -25,6 +25,7 @@ export const APP_SHEET = {
   PLAN: 'plan',
   NEW_PROJECT: 'new',
   QUOTE: 'quote',
+  NORMS: 'norms',
   CALL: 'call',
   GRID: 'grid'
 } as const;
@@ -66,6 +67,7 @@ export interface NavActions {
   floor: () => void;
   weak: () => void;
   quote: () => void;
+  norms: () => void;
   shop: () => void;
 }
 
