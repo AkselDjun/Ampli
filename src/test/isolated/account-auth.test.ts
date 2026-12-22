@@ -5,7 +5,7 @@ const fb = vi.hoisted(() => ({
   createUserWithEmailAndPassword: vi.fn(), deleteUser: vi.fn(), onAuthStateChanged: vi.fn(), reauthenticateWithCredential: vi.fn(), reauthenticateWithPopup: vi.fn(),
   sendEmailVerification: vi.fn(), sendPasswordResetEmail: vi.fn(), signInWithEmailAndPassword: vi.fn(), signInWithPopup: vi.fn(), signInWithCredential: vi.fn(), signOut: vi.fn()
 }));
-const cloud = vi.hoisted(() => ({ wipe: vi.fn(), pull: vi.fn() }));
+const cloud = vi.hoisted(() => ({ wipe: vi.fn() }));
 vi.mock('../../cloud/rest', async load => ({ ...(await load<typeof import('../../cloud/rest')>()), ...cloud }));
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/auth', () => ({
@@ -97,12 +97,5 @@ describe('sign-in service', () => {
     await api.remove('good');
     expect(cloud.wipe).toHaveBeenCalledWith({ uid: 'u1', token: 't' });
     expect(fb.deleteUser).toHaveBeenCalledOnce();
-  });
-
-  it('checks the cloud before projects are sent there', async () => {
-    state.auth.currentUser = person('password');
-    await expect(api.checkCloud()).resolves.toBe('u1');
-    cloud.pull.mockRejectedValue(new CloudError('denied'));
-    await expect(api.checkCloud()).rejects.toMatchObject({ code: 'denied' });
   });
 });

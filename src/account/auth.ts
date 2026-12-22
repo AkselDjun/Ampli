@@ -5,7 +5,7 @@ import {
 } from 'firebase/auth';
 import type { Auth, User } from 'firebase/auth';
 import { app, auth } from './session';
-import { CloudError, pull, wipe } from '../cloud/rest';
+import { CloudError, wipe } from '../cloud/rest';
 import type { Who } from '../cloud/rest';
 
 export interface Account {
@@ -46,9 +46,9 @@ const user = (): User => {
   return u;
 };
 
-const who = async (fresh = false): Promise<Who> => {
+const who = async (): Promise<Who> => {
   const u = user();
-  return { uid: u.uid, token: await u.getIdToken(fresh) };
+  return { uid: u.uid, token: await u.getIdToken() };
 };
 
 export const watch = (f: (a: Account | null) => void): (() => void) => onAuthStateChanged(auth(), u => f(u ? view(u) : null));
@@ -91,10 +91,4 @@ export const remove = async (password: string): Promise<void> => {
     if (!(e instanceof CloudError) || e.code !== 'missing') throw e;
   });
   await deleteUser(u);
-};
-
-export const checkCloud = async (): Promise<string> => {
-  const me = await who(true);
-  await pull(me, new Date().toISOString());
-  return me.uid;
 };

@@ -92,6 +92,8 @@ describe('the line about the account', () => {
     act(() => setCloudView({ phase: 'signed-out' }));
     expect(screen.getByText(/Вы не вошли в аккаунт/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Войти' })).toBeVisible();
+    act(() => setCloudView({ phase: 'unverified' }));
+    expect(screen.getByText(/Подтвердите почту/)).toBeVisible();
     expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2 })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
   });
 });

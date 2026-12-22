@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AskMessage } from '../../cloud/protocol';
 
-const api = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn(), user: null as null | { uid: string; getIdToken: () => Promise<string> } }));
+const api = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn(), user: null as null | { uid: string; emailVerified?: boolean; reload?: () => Promise<void>; getIdToken?: (fresh: boolean) => Promise<string>; getIdTokenResult: () => Promise<{ token: string; claims: { email_verified: boolean } }> } }));
 vi.mock('../../cloud/rest', async load => ({ ...(await load<typeof import('../../cloud/rest')>()), pull: api.pull, push: api.push }));
 vi.mock('../../account/session', () => ({ auth: () => ({ authStateReady: () => Promise.resolve(), get currentUser() { return api.user; } }) }));
 
@@ -17,7 +17,7 @@ beforeEach(() => {
   api.pull.mockReset();
   api.push.mockReset();
   parent.postMessage.mockReset();
-  api.user = { uid: 'u1', getIdToken: () => Promise.resolve('t') };
+  api.user = { uid: 'u1', getIdTokenResult: () => Promise.resolve({ token: 't', claims: { email_verified: true } }) };
 });
 afterEach(() => vi.useRealTimers());
 
@@ -38,12 +38,21 @@ it('answers only the application itself and only for the signed-in person', asyn
   await code(5, 'denied');
   say({ n: 6, do: 'push', uid: 'u1' });
   await code(6, 'failed');
-  api.user = { uid: 'u1', getIdToken: () => Promise.reject(Object.assign(new Error('x'), { code: 'auth/network-request-failed' })) };
+  api.user = { uid: 'u1', getIdTokenResult: () => Promise.reject(Object.assign(new Error('x'), { code: 'auth/network-request-failed' })) };
   say({ n: 7, do: 'push', uid: 'u1' });
   await code(7, 'offline');
-  api.user = { uid: 'u1', getIdToken: () => Promise.reject(new Error('x')) };
+  api.user = { uid: 'u1', getIdTokenResult: () => Promise.reject(new Error('x')) };
   say({ n: 8, do: 'push', uid: 'u1' });
   await code(8, 'signed-out');
+  const old = { token: 'old', claims: { email_verified: false } };
+  const u = { uid: 'u1', emailVerified: false, reload: vi.fn(() => Promise.resolve()), getIdToken: vi.fn(() => Promise.resolve('new')), getIdTokenResult: () => Promise.resolve(old) };
+  api.user = u;
+  say({ n: 9, do: 'pull', uid: 'u1', since: '' });
+  await code(9, 'unverified');
+  u.reload.mockImplementation(async () => { u.emailVerified = true; });
+  say({ n: 10, do: 'pull', uid: 'u1', since: 'y' });
+  await vi.waitFor(() => expect(api.pull).toHaveBeenLastCalledWith({ uid: 'u1', token: 'new' }, 'y'));
+  expect(u.getIdToken).toHaveBeenCalledWith(true);
   vi.unstubAllGlobals();
 });
 

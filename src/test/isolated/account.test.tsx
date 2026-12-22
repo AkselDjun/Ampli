@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Account } from '../../account/auth';
 
 const api = vi.hoisted(() => ({
-  watch: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signInGoogle: vi.fn(), prepareGoogle: vi.fn(), resetPassword: vi.fn(), sendVerify: vi.fn(), refresh: vi.fn(), leave: vi.fn(), remove: vi.fn(), checkCloud: vi.fn()
+  watch: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signInGoogle: vi.fn(), prepareGoogle: vi.fn(), resetPassword: vi.fn(), sendVerify: vi.fn(), refresh: vi.fn(), leave: vi.fn(), remove: vi.fn()
 }));
 vi.mock('../../account/auth', () => api);
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
-import { readCloud } from '../../store/cloudstate';
+import { freshCloud } from '../../core/cloudtypes';
+import { readCloud, saveCloud } from '../../store/cloudstate';
 import { AccountPage } from '../../account/AccountPage';
 import { authError } from '../../account/errors';
 import { ACCOUNT_KEY, CONSENT_KEY, hasConsent, saveAccount, saveConsent } from '../../ui/account';
@@ -260,33 +261,56 @@ it('shows the account in «Мои данные»', async () => {
 describe('projects on every device', () => {
   const READY: Account = { ...MAIL, verified: true };
 
-  it('asks to confirm the mail first', () => {
-    start(MAIL);
-    expect(screen.getByRole('region', { name: 'Проекты на всех устройствах' })).toHaveTextContent('Сначала подтвердите почту');
+  const region = () => screen.getByRole('region', { name: 'Проекты на всех устройствах' });
+  const enter = (a: Account) => {
+    start(null);
+    act(() => tell(a));
+  };
+
+  it('starts by itself after signing in, even before the mail is confirmed', () => {
+    enter(MAIL);
+    expect(readCloud()).toEqual(freshCloud('u1'));
+    expect(region()).toHaveTextContent('как только вы подтвердите почту');
     expect(screen.queryByRole('button', { name: 'Включить' })).toBeNull();
+    act(() => tell(READY));
+    expect(region()).toHaveTextContent('Включено');
   });
 
-  it('turns on only with consent and can be turned off', async () => {
-    api.checkCloud.mockResolvedValue('u1');
+  it('keeps what is already synced when the same person signs in again', () => {
+    saveCloud({ ...freshCloud('u1'), base: { a: 5 } });
+    enter(READY);
+    expect(readCloud()?.base).toEqual({ a: 5 });
+  });
+
+  it('does not send projects of one account to another without asking', () => {
+    saveCloud({ ...freshCloud('u1'), base: { a: 5 } });
+    enter(GOOGLE);
+    expect(readCloud()?.uid).toBe('u1');
+    expect(region()).toHaveTextContent('сохранялись в другой аккаунт');
+    fireEvent.click(button('Включить'));
+    expect(readCloud()).toEqual(freshCloud('u2'));
+  });
+
+  it('stays off after the person turned it off, until asked', () => {
+    enter(READY);
+    fireEvent.click(button('Выключить на этом устройстве'));
+    expect(readCloud()).toBeNull();
+    act(() => tell(null));
+    act(() => tell(READY));
+    expect(readCloud()).toBeNull();
+    act(() => tell(null));
+    act(() => tell(GOOGLE));
+    expect(readCloud()).toBeNull();
+    act(() => tell(null));
+    act(() => tell(READY));
+    fireEvent.click(button('Включить'));
+    expect(readCloud()?.uid).toBe('u1');
+    expect(hasConsent()).toBe(true);
+  });
+
+  it('does not start for someone who was signed in before', () => {
     start(READY);
-    fireEvent.click(button('Включить'));
-    expect(screen.getByText(/Без согласия проекты в аккаунт не отправляются/)).toBeVisible();
-    expect(screen.getByRole('checkbox')).toHaveFocus();
-    expect(api.checkCloud).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(button('Включить'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Выключить на этом устройстве' }));
+    expect(readCloud()).toBeNull();
     expect(button('Включить')).toBeVisible();
-    expect(readCloud()).toBeNull();
-    expect(localStorage.getItem('ampli-sync-consent')).toMatch(/^2026-12-22 /);
-  });
-
-  it('stays off when the cloud does not answer', async () => {
-    api.checkCloud.mockRejectedValue(fail('missing'));
-    start(READY);
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(button('Включить'));
-    await waitFor(() => expect(screen.getAllByRole('alert').map(x => x.textContent).join()).toContain('ещё не включено на сервере'));
-    expect(readCloud()).toBeNull();
   });
 });

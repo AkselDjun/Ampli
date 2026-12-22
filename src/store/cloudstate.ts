@@ -1,12 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { CloudState } from '../core/cloudtypes';
-import { normCloud } from '../core/cloudtypes';
-import { CLOUD_KEY } from './cloudkey';
+import { freshCloud, normCloud } from '../core/cloudtypes';
+import { CLOUD_KEY, CLOUD_OFF_KEY } from './cloudkey';
 
-export const CLOUD_CONSENT_KEY = 'ampli-sync-consent';
-export const CLOUD_CONSENT_VERSION = '2026-12-22';
-
-export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'other-tab' | 'conflict' | 'error';
+export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'unverified' | 'other-tab' | 'conflict' | 'error';
 
 export interface CloudView {
   phase: CloudPhase;
@@ -33,12 +30,47 @@ export function saveCloud(s: CloudState | null): void {
   }
 }
 
-export function saveCloudConsent(at: number = Date.now()): void {
+const readOff = (): string => {
   try {
-    localStorage.setItem(CLOUD_CONSENT_KEY, CLOUD_CONSENT_VERSION + ' ' + new Date(at).toISOString());
+    return localStorage.getItem(CLOUD_OFF_KEY) ?? '';
+  } catch (e) {
+    void e;
+    return '';
+  }
+};
+
+const saveOff = (uid: string): void => {
+  try {
+    if (uid) localStorage.setItem(CLOUD_OFF_KEY, uid);
+    else localStorage.removeItem(CLOUD_OFF_KEY);
   } catch (e) {
     void e;
   }
+};
+
+const tell = (): void => {
+  window.dispatchEvent(new StorageEvent('storage'));
+};
+
+export const cloudOwner = (): string => readCloud()?.uid ?? readOff();
+
+export function startCloud(uid: string, asked = false): void {
+  if (readCloud()?.uid === uid || (!asked && cloudOwner())) return;
+  saveOff('');
+  saveCloud(freshCloud(uid));
+  tell();
+}
+
+export function stopCloud(uid: string): void {
+  saveCloud(null);
+  saveOff(uid);
+  tell();
+}
+
+export function forgetCloud(): void {
+  saveCloud(null);
+  saveOff('');
+  tell();
 }
 
 const subs = new Set<() => void>();

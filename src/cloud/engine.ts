@@ -123,7 +123,7 @@ export function createEngine(io: EngineIo): Engine {
     } catch (e) {
       if (stopped) return;
       const code = e instanceof Halt ? e.code : 'failed';
-      io.view({ phase: code === 'offline' ? 'offline' : code === 'signed-out' ? 'signed-out' : 'error' });
+      io.view({ phase: code === 'offline' || code === 'signed-out' || code === 'unverified' ? code : 'error' });
     }
   };
 
