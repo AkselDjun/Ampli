@@ -36,6 +36,18 @@ export function subscribeToast(f: () => void): () => void {
   };
 }
 
+export function toastWhenFree(...a: Parameters<typeof toast>): void {
+  if (!cur) {
+    toast(...a);
+    return;
+  }
+  const stop = subscribeToast(() => {
+    if (cur) return;
+    stop();
+    queueMicrotask(() => toastWhenFree(...a));
+  });
+}
+
 export const currentToast = (): ToastMsg | null => cur;
 
 export const toastLife = (t: ToastMsg): number => (t.run ? 8000 : (t.tone === 'bad' ? 7000 : 4500));

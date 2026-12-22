@@ -49,6 +49,8 @@ const OCR: Record<string, string> = {
   'rus.traineddata.gz': join(pkgDir('@tesseract.js-data/rus'), '4.0.0_best_int/rus.traineddata.gz')
 };
 
+const OCR_VERSION = (need('tesseract.js/package.json') as { version: string }).version;
+
 const ocrAssets = (): Plugin => {
   const serve = (server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) => {
     server.middlewares.use((req, res, next) => {
@@ -69,6 +71,15 @@ const ocrAssets = (): Plugin => {
   };
 };
 
+const up = (path: string): string => '../'.repeat(path.split('/').filter(Boolean).length - 1) || './';
+
+const nestedManifest = (): Plugin => ({
+  name: 'ampli-nested-manifest',
+  enforce: 'post',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (html, ctx) => html.replace('href="./manifest.webmanifest"', 'href="' + up(ctx.path) + 'manifest.webmanifest"') }
+});
+
 const preloadFont = (match: RegExp): Plugin => ({
   name: 'ampli-preload-font',
   apply: 'build',
@@ -77,7 +88,7 @@ const preloadFont = (match: RegExp): Plugin => ({
     handler(html, ctx) {
       const font = Object.keys(ctx.bundle ?? {}).find(f => match.test(f));
       if (!font) return html;
-      return html.replace('</title>', '</title>\n<link rel="preload" href="./' + font + '" as="font" type="font/woff2" crossorigin>');
+      return html.replace('</title>', '</title>\n<link rel="preload" href="' + up(ctx.path) + font + '" as="font" type="font/woff2" crossorigin>');
     }
   }
 });
@@ -132,10 +143,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/\/calc\//],
+        runtimeCaching: [{
+          urlPattern: /\/ocr\/[^/]+$/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'workbox-ocr-' + OCR_VERSION, cacheableResponse: { statuses: [200] } }
+        }],
         cleanupOutdatedCaches: true
       }
-    })
+    }),
+    nestedManifest()
   ],
   test: {
     environment: 'happy-dom',

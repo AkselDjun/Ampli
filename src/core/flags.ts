@@ -1,1 +1,1 @@
-export const PWA_ENABLED = false;
+export const PWA_ENABLED = true;

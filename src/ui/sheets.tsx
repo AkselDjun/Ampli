@@ -1,4 +1,3 @@
-import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Calc, Project } from '../core/types';
@@ -7,15 +6,14 @@ import { cfgN } from '../core/calc';
 import { BOX_NAME, IN_CABLE } from '../core/norms';
 import { fmt, fs, plural } from '../core/format';
 import { exportBackup } from './download';
-import { IconChev, IconDownload, IconPlug, IconWire } from './Icons';
+import { IconChev, IconPlug, IconWire } from './Icons';
 import { GRID_STEPS, gridStarted, gridSteps } from '../core/grid';
 import { normProject } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
-import { DoneFoot, Err, errAttrs, Sheet, Tip } from './common';
+import { DoneFoot, Err, errAttrs, Sheet } from './common';
 import { toastBad, toastOk } from './toast';
 import { saveProjectFile } from './projectFile';
-import { IOS_STEPS, install, usePwa } from './pwa';
 import { PWA_ENABLED } from '../core/flags';
 import { PowerFitBlock } from './PowerFit';
 import { useLib } from '../store/LibContext';
@@ -338,27 +336,5 @@ export function ProjectsSheet({
         document.body
       )}
     </Sheet>
-  );
-}
-
-export function InstallBlock() {
-  const s = usePwa();
-  let body: JSX.Element | null = null;
-  if (!PWA_ENABLED) return null;
-  if (s.standalone) body = <p className="muted">Ampli установлен на это устройство и работает без интернета.</p>;
-  else if (s.can) {
-    body = (
-      <div className="data-row">
-        <Button onClick={() => { void install(); }}><IconDownload /> Установить приложение</Button>
-        <Tip>Ampli откроется с экрана устройства как обычное приложение и будет работать без интернета. Проекты останутся на этом устройстве.</Tip>
-      </div>
-    );
-  } else if (s.ios) body = <p className="muted">На iPhone и iPad Ampli можно добавить на экран «Домой», тогда он работает без интернета. {IOS_STEPS}</p>;
-  if (!body) return null;
-  return (
-    <>
-      <h3 className="sec-t">Приложение</h3>
-      {body}
-    </>
   );
 }
