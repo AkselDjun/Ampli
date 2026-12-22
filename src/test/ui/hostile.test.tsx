@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { BOOT_KEY } from '../../store/storage';
 import { sampleProject } from '../../core/project';
 import { scalePhoto, PHOTO_MAX_BYTES } from '../../ui/photoScale';
-import { scaleLogo, LOGO_MAX_BYTES } from '../../ui/logo';
+import { scaleStamp, STAMP_MAX_BYTES } from '../../ui/stampImage';
 import { MAX_FILE } from '../../core/pricelist';
 import { click, dlg, toastText } from './util';
 
@@ -45,8 +45,8 @@ describe('oversized uploads', () => {
   it('refuses a photo file over the limit before decoding', async () => {
     await expect(scalePhoto(big(PHOTO_MAX_BYTES + 1, 'image/jpeg'))).rejects.toThrow('too large');
   });
-  it('refuses a logo file over the limit before reading', async () => {
-    await expect(scaleLogo(big(LOGO_MAX_BYTES + 1, 'image/png'))).rejects.toThrow('too large');
+  it('refuses a stamp file over the limit before reading', async () => {
+    await expect(scaleStamp(big(STAMP_MAX_BYTES + 1, 'image/png'))).rejects.toThrow('too large');
   });
   it('refuses a price list over the limit without reading it', async () => {
     render(<App />);

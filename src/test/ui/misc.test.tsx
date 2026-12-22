@@ -3,7 +3,7 @@ import { render, fireEvent, act, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { LIB_KEY } from '../../store/lib';
 import { byLabel, change, click, dlg, isOpen, openMeas, wide, toastText, openProjects, openCompare } from './util';
-import { fitSize, scaleLogo, LOGO_MAX_H, LOGO_MAX_W } from '../../ui/logo';
+import { fitSize, scaleStamp, STAMP_MAX_H, STAMP_MAX_W } from '../../ui/stampImage';
 import { Brand, IconBack } from '../../ui/Icons';
 import { stored } from '../stored';
 
@@ -157,8 +157,8 @@ describe('LibSheet', () => {
   it('shows empty states and edits brand, with price clearing disabled', () => {
     render(<App />);
     const d = openLib();
-    expect(d.textContent).toContain('Заполнено 0 из 7');
-    expect(d.textContent).toContain('нет логотипа');
+    expect(d.textContent).toContain('Заполнено 0 из 6');
+    expect(d.textContent).toContain('нет подписи');
     fireEvent.click(within(d).getByRole('radio', { name: 'Юрлицо' }));
     change(d.querySelector('#mdCo') as HTMLElement, 'ООО «Ампер»');
     change(d.querySelector('#mdName') as HTMLElement, 'Сидоров Пётр ');
@@ -174,7 +174,7 @@ describe('LibSheet', () => {
     change(d.querySelector('#mdIban') as HTMLElement, 'BY13NBRB3600900000002Z00AB00');
     expect((d.querySelector('#mdIban') as HTMLInputElement).value).toBe('BY13 NBRB 3600 9000 0000 2Z00 AB00');
     expect(d.querySelector('.md-paper')?.textContent).toContain('ООО «Ампер» (Сидоров Пётр)');
-    expect(d.textContent).toContain('Заполнено 3 из 7');
+    expect(d.textContent).toContain('Заполнено 3 из 6');
     click(d, /\|Заполнить: адрес/);
     expect(document.activeElement).toBe(d.querySelector('#mdAddr'));
     click(d, /\|Цены и наценки/);
@@ -269,7 +269,7 @@ describe('LibSheet', () => {
     expect(lib().brand.tools).toEqual([]);
   });
 
-  it('uploads, replaces and removes a logo', async () => {
+  it('uploads, replaces and removes a stamp', async () => {
     class FR {
       onload: (() => void) | null = null;
       onerror: (() => void) | null = null;
@@ -292,35 +292,32 @@ describe('LibSheet', () => {
     openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     const d = dlg('Мои данные');
-    click(d, /\|Подпись, печать, логотип/);
-    click(d, 'Загрузить логотип');
+    click(d, /\|Подпись и печать/);
+    click(d, 'Загрузить печать');
     const input = Array.from(d.querySelectorAll<HTMLInputElement>('input[type="file"]')).pop() as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'l.png', { type: 'image/png' })] } });
     await act(async () => { await new Promise(r => setTimeout(r, 30)); });
-    expect(lib().brand.logo).toBe('data:image/png;base64,BBBB');
-    expect(d.querySelector('.md-logo-box img[alt="Логотип"]')).toBeTruthy();
-    expect(d.querySelector('img.md-av')).toBeTruthy();
-    act(() => { window.dispatchEvent(new Event('beforeprint')); });
-    expect(document.querySelector('.printdoc .pd-brand img')).toBeTruthy();
-    click(d, 'Заменить логотип');
+    expect(lib().brand.stamp).toBe('data:image/png;base64,BBBB');
+    expect(d.querySelector('.md-img-box img[alt="Ваша печать"]')).toBeTruthy();
+    click(d, 'Заменить печать');
     fireEvent.change(input, { target: { files: [new File(['x'], 'l.txt', { type: 'text/plain' })] } });
     await act(async () => { await new Promise(r => setTimeout(r, 30)); });
     expect(toastText()).toContain('Не удалось');
     fireEvent.change(input, { target: { files: [] } });
-    click(d, 'Убрать логотип');
-    expect(lib().brand.logo).toBe('');
+    click(d, 'Убрать печать');
+    expect(lib().brand.stamp).toBe('');
     vi.unstubAllGlobals();
   });
 });
 
-describe('logo', () => {
+describe('stamp image', () => {
   it('fits sizes', () => {
     expect(fitSize(0, 5)).toEqual({ w: 0, h: 0 });
     expect(fitSize(5, -1)).toEqual({ w: 0, h: 0 });
     expect(fitSize(100, 50)).toEqual({ w: 100, h: 50 });
-    expect(fitSize(480, 100)).toEqual({ w: LOGO_MAX_W, h: 50 });
-    expect(fitSize(100, 600)).toEqual({ w: 20, h: LOGO_MAX_H });
-    expect(fitSize(10000, 1)).toEqual({ w: LOGO_MAX_W, h: 1 });
+    expect(fitSize(480, 100)).toEqual({ w: STAMP_MAX_W, h: 50 });
+    expect(fitSize(100, 600)).toEqual({ w: 20, h: STAMP_MAX_H });
+    expect(fitSize(10000, 1)).toEqual({ w: STAMP_MAX_W, h: 1 });
   });
 
   const stub = (opts: { frErr?: boolean; imgErr?: boolean; ctx?: boolean }) => {
@@ -346,14 +343,14 @@ describe('logo', () => {
 
   it('scales, and rejects on each failure', async () => {
     stub({});
-    await expect(scaleLogo(img)).resolves.toBe('data:image/png;base64,Z');
-    await expect(scaleLogo(new File(['x'], 'a.txt', { type: 'text/plain' }))).rejects.toThrow('not an image');
+    await expect(scaleStamp(img)).resolves.toBe('data:image/png;base64,Z');
+    await expect(scaleStamp(new File(['x'], 'a.txt', { type: 'text/plain' }))).rejects.toThrow('not an image');
     stub({ frErr: true });
-    await expect(scaleLogo(img)).rejects.toThrow('read failed');
+    await expect(scaleStamp(img)).rejects.toThrow('read failed');
     stub({ imgErr: true });
-    await expect(scaleLogo(img)).rejects.toThrow('decode failed');
+    await expect(scaleStamp(img)).rejects.toThrow('decode failed');
     stub({ ctx: false });
-    await expect(scaleLogo(img)).rejects.toThrow('no canvas');
+    await expect(scaleStamp(img)).rejects.toThrow('no canvas');
     vi.unstubAllGlobals();
   });
 });

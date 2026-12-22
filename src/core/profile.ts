@@ -22,7 +22,6 @@ export interface Profile {
   iban: string;
   bank: string;
   bic: string;
-  logo: string;
   sign: string;
   stamp: string;
   tools: Tool[];
@@ -31,7 +30,7 @@ export interface Profile {
   recheck: number;
 }
 
-export type ProfileField = Exclude<keyof Profile, 'kind' | 'logo' | 'sign' | 'stamp' | 'tools' | 'warranty' | 'recheck'>;
+export type ProfileField = Exclude<keyof Profile, 'kind' | 'sign' | 'stamp' | 'tools' | 'warranty' | 'recheck'>;
 
 export const EXEC_KINDS: ExecKind[] = ['self', 'ip', 'org'];
 
@@ -56,7 +55,7 @@ export const TOOLS_MAX = 10;
 export const WARRANTY_MAX = 120;
 export const RECHECK_YEARS_MAX = 10;
 
-export const emptyProfile = (): Profile => ({ kind: 'ip', name: '', post: '', company: '', unp: '', phone: '', email: '', msg: '', address: '', iban: '', bank: '', bic: '', logo: '', sign: '', stamp: '', tools: [], measBy: '', warranty: 12, recheck: 0 });
+export const emptyProfile = (): Profile => ({ kind: 'ip', name: '', post: '', company: '', unp: '', phone: '', email: '', msg: '', address: '', iban: '', bank: '', bic: '', sign: '', stamp: '', tools: [], measBy: '', warranty: 12, recheck: 0 });
 
 const LOOK = 'АВЕКМНОРСТ';
 const LAT = 'ABEKMHOPCT';
@@ -177,14 +176,12 @@ function fromOld(x: Record<string, unknown>): Profile {
 export function normProfile(v: unknown): Profile {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return emptyProfile();
   const x = v as Record<string, unknown>;
-  const logo = img(x.logo);
-  if (!('kind' in x) && ('signer' in x || 'contacts' in x || 'company' in x)) return { ...fromOld(x), logo, ...normExtra(x) };
+  if (!('kind' in x) && ('signer' in x || 'contacts' in x || 'company' in x)) return { ...fromOld(x), ...normExtra(x) };
   const p = emptyProfile();
   if (EXEC_KINDS.includes(x.kind as ExecKind)) p.kind = x.kind as ExecKind;
   for (const k of Object.keys(PROFILE_MAX) as ProfileField[]) p[k] = str(x[k], PROFILE_MAX[k]);
   p.unp = normUnp(p.unp).slice(0, PROFILE_MAX.unp);
   p.iban = normIban(p.iban).slice(0, PROFILE_MAX.iban);
-  p.logo = logo;
   return { ...p, ...normExtra(x) };
 }
 
@@ -226,7 +223,7 @@ export function execInPerson(p: Profile): string {
   return who ? ' (' + who + ')' : '';
 }
 
-export type StepId = 'who' | 'unp' | 'contacts' | 'address' | 'logo' | 'sign' | 'tool';
+export type StepId = 'who' | 'unp' | 'contacts' | 'address' | 'sign' | 'tool';
 
 export interface Step {
   id: StepId;
@@ -247,7 +244,6 @@ export function profileSteps(p: Profile): Step[] {
   out.push(
     { id: 'contacts', label: 'Телефон или почта', done: !!(p.phone.trim() || p.email.trim()) },
     { id: 'address', label: 'Адрес', done: !!p.address.trim() },
-    { id: 'logo', label: 'Логотип', done: !!p.logo },
     { id: 'sign', label: 'Подпись', done: !!p.sign },
     { id: 'tool', label: 'Прибор для замеров', done: p.tools.length > 0 }
   );

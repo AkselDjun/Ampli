@@ -1,7 +1,11 @@
 import type { Project } from '../core/types';
 import type { CloudState } from '../core/cloudtypes';
+import { freshCloud } from '../core/cloudtypes';
 import { applyCloud, dropLost, noteDeleted, planPull, planPush } from '../core/cloudsync';
 import type { CloudView } from '../store/cloudstate';
+import { newest } from '../store/shelf';
+import type { Shelf } from '../store/shelf';
+import type { Person } from '../account/person';
 import type { CloudCode, Pulled } from './rest';
 import type { Port } from './port';
 
@@ -11,6 +15,10 @@ export interface EngineIo {
   save: (s: CloudState) => void;
   apply: (n: number, from: Project[], list: Project[]) => void;
   empty: () => Project;
+  sample: () => Project;
+  me: (p: Person) => void;
+  own: { read: (uid: string) => string[]; save: (uid: string, ids: string[]) => void };
+  shelf: { get: (uid: string) => Promise<Shelf | null>; put: (uid: string, s: Shelf) => Promise<void>; drop: (uid: string) => Promise<void> };
   view: (v: Partial<CloudView>) => void;
   clash: (names: string[]) => void;
   now: () => number;
@@ -45,6 +53,7 @@ export function createEngine(io: EngineIo): Engine {
   let running: Promise<void> | null = null;
   let again = false;
   let stopped = false;
+  let settled = '';
 
   const state = (): CloudState => {
     const s = stopped ? null : io.read();
@@ -64,6 +73,46 @@ export function createEngine(io: EngineIo): Engine {
       waiting = { n, done };
       io.apply(n, latest, list);
     });
+  };
+
+  const owned = (): void => {
+    if (settled) io.own.save(settled, latest.filter(p => !p.sample).map(p => p.id));
+  };
+
+  const arrange = async (uid: string): Promise<void> => {
+    if (settled === uid && io.read()?.uid === uid) return;
+    settled = '';
+    const mine = await io.shelf.get(uid);
+    const was = io.read();
+    if (was?.uid !== uid) {
+      const next = mine?.state ?? freshCloud(uid);
+      if (was) {
+        const ids = [...new Set([...io.own.read(was.uid), ...Object.keys(was.base), ...Object.keys(was.sent)])];
+        await io.shelf.put(was.uid, { state: was, list: latest.filter(p => !p.sample && ids.includes(p.id)) });
+        io.save({ ...next, away: [...was.away, { uid: was.uid, ids }].filter(a => a.uid !== uid) });
+      } else io.save(next);
+    }
+    for (let i = 0; i < ROUNDS; i++) {
+      const { away } = state();
+      const from = latest;
+      const out: Project[] = [];
+      for (const a of away) {
+        const theirs = from.filter(p => !p.sample && a.ids.includes(p.id));
+        if (theirs.length) await io.shelf.put(a.uid, { state: null, list: theirs });
+        out.push(...theirs);
+      }
+      if (from !== latest) continue;
+      const stay = from.filter(p => !out.includes(p));
+      const back = mine?.list ?? [];
+      const list = newest(back.length && stay.every(p => p.sample) ? [] : stay, back);
+      if ((out.length || back.length) && !(await settle(list.length ? list : [io.sample()]))) continue;
+      io.save({ ...state(), away: [] });
+      if (mine) await io.shelf.drop(uid);
+      settled = uid;
+      owned();
+      return;
+    }
+    throw new Halt('busy');
   };
 
   const round = async (full: boolean): Promise<'done' | 'again' | 'full'> => {
@@ -116,6 +165,10 @@ export function createEngine(io: EngineIo): Engine {
   const work = async (): Promise<void> => {
     io.view({ phase: 'busy' });
     try {
+      const me = await ask<Person | null>({ do: 'who' });
+      if (!me) throw new Halt('signed-out');
+      io.me(me);
+      await arrange(me.id);
       let mode: 'done' | 'again' | 'full' = 'again';
       for (let i = 0; i < ROUNDS && mode !== 'done'; i++) mode = await round(mode === 'full');
       if (stopped) return;
@@ -132,14 +185,17 @@ export function createEngine(io: EngineIo): Engine {
       const before = latest;
       latest = list;
       const ours = n !== undefined && n !== applied;
-      if (ours) applied = n;
-      else if (before.length) {
+      if (ours) {
+        applied = n;
+        next = Math.max(next, n);
+      } else if (before.length) {
         const s = io.read();
         if (s) {
           const marked = noteDeleted(s, before.map(p => p.id), list.map(p => p.id));
           if (marked !== s) io.save(marked);
         }
       }
+      owned();
       if (!waiting) return;
       const w = waiting;
       if (n === w.n || list !== before) {

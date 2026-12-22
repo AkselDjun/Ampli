@@ -39,7 +39,7 @@ describe('normLib', () => {
     expect(l.brand.kind).toBe('org');
     expect(l.brand.msg).toHaveLength(80);
     expect(l.brand.name).toHaveLength(80);
-    expect(l.brand.logo).toBe('data:image/png;base64,AAA');
+    expect(l.brand).not.toHaveProperty('logo');
     expect(normLib({ brand: { logo: 'http://x/y.png' } }).brand).toEqual(emptyBrand());
     expect(normLib({ brand: { logo: 5, company: null } }).brand).toEqual(emptyBrand());
     expect(normLib({ brand: 'x' }).brand).toEqual(emptyBrand());
@@ -93,13 +93,13 @@ describe('libReducer', () => {
     l = libReducer(libReducer(l, { t: 'price', name: 'c', value: '1' }), { t: 'clearPrices' });
     expect(l.prices).toEqual({});
   });
-  it('updates brand and logo', () => {
+  it('updates brand and fills only empty fields from the account', () => {
     let l = libReducer(base, { t: 'brand', field: 'company', value: 'ООО' });
     l = libReducer(l, { t: 'brand', field: 'phone', value: 'tel' });
     l = libReducer(l, { t: 'brand', field: 'name', value: 'Иванов ' });
     l = libReducer(l, { t: 'execKind', kind: 'org' });
-    l = libReducer(l, { t: 'logo', value: 'data:image/png;base64,A' });
-    expect(l.brand).toEqual({ ...emptyProfile(), kind: 'org', company: 'ООО', phone: 'tel', name: 'Иванов ', logo: 'data:image/png;base64,A' });
+    l = libReducer(l, { t: 'fromAccount', name: 'Другой Человек', email: 'ivan@mail.by', phone: '' });
+    expect(l.brand).toEqual({ ...emptyProfile(), kind: 'org', company: 'ООО', phone: 'tel', name: 'Иванов ', email: 'ivan@mail.by' });
   });
   it('keeps the signature, stamp, instruments and defaults of my data', () => {
     const PNG = 'data:image/png;base64,iVBORw0KGgo=';

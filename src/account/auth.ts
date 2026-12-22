@@ -1,17 +1,16 @@
 import {
   EmailAuthProvider, GoogleAuthProvider, browserPopupRedirectResolver, createUserWithEmailAndPassword, deleteUser,
   inMemoryPersistence, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup,
-  sendEmailVerification, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut
+  sendEmailVerification, sendPasswordResetEmail, signInWithCredential, updateProfile, signInWithEmailAndPassword, signInWithPopup, signOut
 } from 'firebase/auth';
 import type { Auth, User } from 'firebase/auth';
+import { personOf } from './person';
+import type { Person } from './person';
 import { app, auth } from './session';
 import { CloudError, wipe } from '../cloud/rest';
 import type { Who } from '../cloud/rest';
 
-export interface Account {
-  id: string;
-  email: string;
-  name: string;
+export interface Account extends Person {
   verified: boolean;
   password: boolean;
   google: boolean;
@@ -37,7 +36,7 @@ const back = () => ({ url: new URL('./account.html', window.location.href).href 
 
 const view = (u: User): Account => {
   const by = u.providerData.map(p => p.providerId);
-  return { id: u.uid, email: u.email ?? '', name: u.displayName ?? '', verified: u.emailVerified, password: by.includes('password'), google: by.includes('google.com') };
+  return { ...personOf(u), verified: u.emailVerified, password: by.includes('password'), google: by.includes('google.com') };
 };
 
 const user = (): User => {
@@ -57,8 +56,9 @@ export const signIn = async (email: string, password: string): Promise<void> => 
   await signInWithEmailAndPassword(auth(), email, password);
 };
 
-export const signUp = async (email: string, password: string): Promise<boolean> => {
+export const signUp = async (email: string, password: string, name = ''): Promise<boolean> => {
   const { user: u } = await createUserWithEmailAndPassword(auth(), email, password);
+  if (name) await updateProfile(u, { displayName: name }).catch(() => undefined);
   return sendEmailVerification(u, back()).then(() => true, () => false);
 };
 

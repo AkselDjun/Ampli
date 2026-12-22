@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { FrameLocator, Page } from '@playwright/test';
 import { fakeFirestore } from '../src/test/firestore';
 import type { FakeFirestore } from '../src/test/firestore';
 
@@ -54,88 +54,121 @@ const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestor
   return net;
 };
 
-const open = async (page: Page, theme = 'light') => {
+const open = async (page: Page, theme = 'light', at = '/#account') => {
   await page.addInitScript(t => {
     if (window !== window.top || location.protocol === 'about:') return;
     localStorage.setItem('ampli-onboarding-v1', 'done');
     localStorage.setItem('ampli-stats', 'no');
     localStorage.setItem('ampli-theme', t);
   }, theme);
-  await page.goto('/account.html');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goto(at);
 };
 
-const title = (page: Page, name: string) => page.getByRole('heading', { name, exact: true, level: 1 });
-const password = (page: Page) => page.getByLabel('Пароль', { exact: true });
+const form = (page: Page): FrameLocator => page.frameLocator('iframe[src*="account.html"]');
+const box = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+const password = (page: Page) => form(page).getByLabel('Пароль', { exact: true });
+const enter = async (page: Page, mail: string, pass: string) => {
+  await form(page).getByLabel('Почта').fill(mail);
+  await password(page).fill(pass);
+  await form(page).getByRole('button', { name: 'Войти', exact: true }).click();
+};
+const mine = (page: Page) => page.getByRole('button', { name: /^Мои данные/ });
+const ACCOUNT = { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: true };
+const ownProject = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'Создать свой проект' }).first().click();
+  const d = page.getByRole('dialog', { name: 'Новый проект' });
+  await d.getByRole('radio', { name: /Вручную/ }).check({ force: true });
+  await d.getByLabel(/Название/).fill(name);
+  await d.getByRole('button', { name: /Создать/ }).click();
+};
 
-test('регистрация, вход в «Моих данных», выход и удаление аккаунта', async ({ page }) => {
+test('регистрация, данные из аккаунта, выход и удаление', async ({ page }) => {
   const net = await firebase(page);
-  await open(page);
+  await open(page, 'light', '/account.html#new');
+  await expect(box(page, 'Новый аккаунт')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
   expect([...net.hosts]).toEqual([]);
-  await page.getByRole('radio', { name: 'Регистрация' }).check();
-  await page.getByLabel('Почта').fill('ivan@mail.by');
-  await password(page).fill('long-enough-1');
-  await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-  await expect(page.getByRole('checkbox')).toBeFocused();
+  const f = form(page);
+  await f.getByLabel('Фамилия, имя, отчество').fill('Иванов Иван');
+  await f.getByLabel('Почта').fill(ACCOUNT.mail);
+  await password(page).fill(ACCOUNT.pass);
+  await f.getByRole('button', { name: 'Создать аккаунт' }).click();
+  await expect(f.getByRole('checkbox')).toBeFocused();
   expect(net.saved).toBeNull();
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-  await expect(title(page, 'Аккаунт')).toBeFocused();
+  await f.getByRole('checkbox').check();
+  await f.getByRole('button', { name: 'Создать аккаунт' }).click();
+  await expect(box(page, 'Аккаунт')).toBeVisible();
+  await expect(f.getByText(/Подтвердите почту/)).toBeVisible();
   expect(net.letters).toEqual(['VERIFY_EMAIL']);
+  await page.keyboard.press('Escape');
+  await expect(box(page, 'Аккаунт')).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Перейти к проектам' }).click();
-  await page.getByRole('button', { name: /^Мои данные/ }).click();
+  await mine(page).click();
   const my = page.getByRole('dialog', { name: 'Мои данные' });
-  await my.getByRole('button', { name: /^Аккаунт/ }).click();
-  await my.getByRole('link', { name: 'Управлять аккаунтом' }).click();
+  await expect(my.getByText(ACCOUNT.mail).first()).toBeVisible();
+  await my.getByRole('button', { name: 'Аккаунт', exact: true }).click();
+  await f.getByRole('button', { name: 'Выйти' }).click();
+  await expect(f.getByRole('status')).toContainText('Проекты остались на этом устройстве');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(box(page, 'Аккаунт')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Выйти' }).click();
-  await expect(page.getByRole('status')).toContainText('Проекты остались на этом устройстве');
-  await page.getByLabel('Почта').fill('ivan@mail.by');
-  await password(page).fill('long-enough-1');
-  await password(page).press('Enter');
-  await expect(title(page, 'Аккаунт')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Удалить аккаунт' }).click();
-  await page.getByLabel('Пароль для подтверждения').fill('long-enough-1');
-  await page.getByRole('button', { name: 'Удалить навсегда' }).click();
-  await expect(page.getByRole('status')).toContainText('Аккаунт и проекты в нём удалены');
+  await f.getByRole('button', { name: 'Удалить аккаунт' }).click();
+  await f.getByLabel('Пароль для подтверждения').fill(ACCOUNT.pass);
+  await f.getByRole('button', { name: 'Удалить навсегда' }).click();
+  await expect(f.getByRole('status')).toContainText('Аккаунт и проекты в нём удалены');
   expect(net.saved).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('ampli-account'))).toBeNull();
-  expect([...net.hosts].filter(h => h !== 'apis.google.com').sort()).toEqual(['firestore.googleapis.com', 'identitytoolkit.googleapis.com']);
+  expect([...net.hosts].filter(h => h !== 'apis.google.com' && h !== 'securetoken.googleapis.com').sort()).toEqual(['firestore.googleapis.com', 'identitytoolkit.googleapis.com']);
   expect(net.csp).toEqual([]);
 });
 
-test('первый запуск и шапка ведут к регистрации и входу', async ({ page }) => {
-  await firebase(page);
+test('первый запуск и шапка открывают окно входа', async ({ page }) => {
+  await firebase(page, { ...ACCOUNT });
   await page.addInitScript(() => {
     if (window === window.top && location.protocol !== 'about:') localStorage.setItem('ampli-stats', 'no');
   });
   await page.goto('/');
   const hello = page.getByRole('dialog', { name: 'Добро пожаловать в Ampli' });
-  await hello.getByRole('link', { name: 'Создать аккаунт' }).click();
-  await expect(title(page, 'Новый аккаунт')).toBeVisible();
-  await page.getByRole('link', { name: 'К проектам' }).click();
+  await hello.getByRole('button', { name: 'Создать аккаунт' }).click();
+  await expect(box(page, 'Новый аккаунт')).toBeVisible();
+  await box(page, 'Новый аккаунт').getByRole('button', { name: /Закрыть/ }).click();
   await hello.getByRole('button', { name: /Посмотреть пример/ }).click();
-  await page.getByRole('banner').getByRole('link', { name: 'Войти' }).click();
-  await expect(title(page, 'Вход в Ampli')).toBeVisible();
+  await page.getByRole('banner').getByRole('button', { name: 'Войти' }).click();
+  await expect(box(page, 'Вход в Ampli')).toBeVisible();
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await expect(page.locator('iframe[src*="account.html"]')).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Войти' })).toHaveCount(0);
+});
+
+test('клавиша Tab ходит по окну входа и не уходит под него', async ({ page }) => {
+  await firebase(page);
+  await open(page);
+  await expect(form(page).getByLabel('Почта')).toBeVisible();
+  const close = box(page, 'Вход в Ampli').getByRole('button', { name: /Закрыть/ });
+  await close.focus();
+  await page.keyboard.press('Tab');
+  await expect(form(page).getByRole('radio', { name: 'Вход' })).toBeFocused();
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(form(page).getByRole('radio', { name: 'Вход' })).toBeFocused();
 });
 
 test('окно Google запрашивается только после согласия', async ({ page }) => {
   const net = await firebase(page);
   await open(page);
-  const google = page.getByRole('button', { name: 'Продолжить с Google' });
-  await google.click();
-  await expect(page.getByRole('checkbox')).toBeFocused();
+  const f = form(page);
+  await f.getByRole('button', { name: 'Продолжить с Google' }).click();
+  await expect(f.getByRole('checkbox')).toBeFocused();
   expect([...net.hosts]).toEqual([]);
-  await page.getByRole('checkbox').check();
+  await f.getByRole('checkbox').check();
   await expect.poll(() => [...net.hosts]).toEqual(['apis.google.com']);
 });
 
 test('приложение без входа не обращается к Firebase', async ({ page }) => {
   const net = await firebase(page);
-  await open(page);
-  await page.goto('/');
+  await open(page, 'light', '/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
   await page.waitForTimeout(500);
   expect([...net.hosts]).toEqual([]);
@@ -144,61 +177,53 @@ test('приложение без входа не обращается к Fireba
 });
 
 for (const theme of ['light', 'dark']) {
-  test('доступность входа, регистрации, аккаунта и страницы о данных: ' + theme, async ({ page }) => {
-    await firebase(page, { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: false });
-    await open(page, theme);
-    const check = async () => {
+  for (const width of [320, 390, 1366]) {
+    test('доступность окна входа: ' + theme + ', ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: width < 700 ? 740 : 860 });
+      await firebase(page, { ...ACCOUNT, verified: false });
+      await open(page, theme);
+      const f = form(page);
+      await expect(f.getByLabel('Почта')).toBeVisible();
+      const check = async () => {
+        await page.waitForTimeout(250);
+        expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
+        expect(await f.locator('html').evaluate(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+      };
+      await check();
+      await f.getByRole('radio', { name: 'Регистрация' }).check();
+      await f.getByRole('button', { name: 'Создать аккаунт' }).click();
+      await expect(f.getByText('Введите почту')).toBeVisible();
+      await check();
+      await f.getByRole('radio', { name: 'Вход' }).check();
+      await enter(page, ACCOUNT.mail, 'nope');
+      await expect(f.getByRole('alert')).toContainText('не подходят');
+      await check();
+      await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+      await f.getByRole('button', { name: 'Удалить аккаунт' }).click();
+      await check();
+      await page.goto('/privacy.html');
       expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    };
-    await check();
-    await page.getByRole('radio', { name: 'Регистрация' }).check();
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-    await expect(page.getByText('Введите почту')).toBeVisible();
-    await check();
-    await page.getByRole('radio', { name: 'Вход' }).check();
-    await page.getByLabel('Почта').fill('ivan@mail.by');
-    await password(page).fill('nope');
-    await page.getByRole('button', { name: 'Войти' }).click();
-    await expect(page.getByRole('alert')).toContainText('не подходят');
-    await check();
-    await password(page).fill('long-enough-1');
-    await page.getByRole('button', { name: 'Войти' }).click();
-    await page.getByRole('button', { name: 'Удалить аккаунт' }).click();
-    await check();
-    await page.goto('/privacy.html');
-    await check();
-  });
+    });
+  }
 }
 
-test('проекты открываются на втором устройстве сразу после входа', async ({ page, browser }) => {
+test('проекты, созданные до аккаунта, открываются на втором устройстве', async ({ page, browser }) => {
   const db = fakeFirestore();
-  const saved = { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: true };
-  const enter = async (p: Page) => {
-    const net = await firebase(p, { ...saved }, db);
-    await open(p);
-    await p.getByLabel('Почта').fill(saved.mail);
-    await password(p).fill(saved.pass);
-    await p.getByRole('button', { name: 'Войти', exact: true }).click();
-    await expect(p.getByRole('button', { name: 'Выключить на этом устройстве' })).toBeVisible();
-    expect((await new AxeBuilder({ page: p }).analyze()).violations).toEqual([]);
-    await p.getByRole('link', { name: 'Перейти к проектам' }).click();
-    return net;
-  };
   await page.setViewportSize({ width: 1366, height: 860 });
-  const first = await enter(page);
-  expect(db.docs.size).toBe(0);
-  await page.getByRole('button', { name: 'Создать свой проект' }).first().click();
-  const box = page.getByRole('dialog', { name: 'Новый проект' });
-  await box.getByRole('radio', { name: /Вручную/ }).check({ force: true });
-  await box.getByLabel(/Название/).fill('Дом Ивановых');
-  await box.getByRole('button', { name: /Создать/ }).click();
+  const first = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.getByRole('banner').getByRole('button', { name: 'Войти' }).click();
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
   await expect.poll(() => db.docs.size, { timeout: 15_000 }).toBe(1);
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   const phone = await context.newPage();
-  const second = await enter(phone);
+  const second = await firebase(phone, { ...ACCOUNT }, db);
+  await open(phone);
+  await enter(phone, ACCOUNT.mail, ACCOUNT.pass);
   await expect(phone.getByText('Дом Ивановых').first()).toBeVisible();
+  await expect(phone.getByRole('button', { name: /Включить$|Выключить на этом/ })).toHaveCount(0);
   expect([...first.csp, ...second.csp]).toEqual([]);
   await context.close();
 });

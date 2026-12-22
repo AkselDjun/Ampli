@@ -1,10 +1,15 @@
-import { useSyncExternalStore } from 'react';
-import { CLOUD_KEY } from '../store/cloudkey';
+import { useMemo, useSyncExternalStore } from 'react';
+
+export interface AccountInfo {
+  email: string;
+  name: string;
+  phone: string;
+}
 
 export const ACCOUNT_ON: boolean = !!import.meta.env.VITE_FIREBASE_API_KEY;
 export const ACCOUNT_KEY = 'ampli-account';
 export const CONSENT_KEY = 'ampli-account-consent';
-export const CONSENT_VERSION = '2026-12-22-2';
+export const CONSENT_VERSION = '2026-12-22-3';
 
 const get = (key: string): string => {
   try {
@@ -24,8 +29,30 @@ const put = (key: string, value: string): void => {
   }
 };
 
-export const readAccount = (): string => get(ACCOUNT_KEY);
-export const saveAccount = (label: string): void => put(ACCOUNT_KEY, label);
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+const parse = (raw: string): AccountInfo | null => {
+  if (!raw) return null;
+  try {
+    const { email, name, phone } = JSON.parse(raw) as Partial<Record<keyof AccountInfo, unknown>>;
+    return { email: text(email), name: text(name), phone: text(phone) };
+  } catch (e) {
+    void e;
+    return { email: raw, name: '', phone: '' };
+  }
+};
+
+const raw = (): string => get(ACCOUNT_KEY);
+
+export const readAccount = (): AccountInfo | null => parse(raw());
+
+export function saveAccount(a: AccountInfo | null): void {
+  const next = a ? JSON.stringify({ email: a.email, name: a.name, phone: a.phone }) : '';
+  if (next === raw()) return;
+  put(ACCOUNT_KEY, next);
+  window.dispatchEvent(new Event('storage'));
+}
+
 export const hasConsent = (): boolean => get(CONSENT_KEY).startsWith(CONSENT_VERSION);
 export const saveConsent = (at: number = Date.now()): void => put(CONSENT_KEY, CONSENT_VERSION + ' ' + new Date(at).toISOString());
 export const clearConsent = (): void => put(CONSENT_KEY, '');
@@ -39,7 +66,7 @@ const subscribe = (f: () => void) => {
   };
 };
 
-export const useAccount = (): string => useSyncExternalStore(subscribe, readAccount, () => '');
-
-export const cloudOn = (): boolean => ACCOUNT_ON && !!get(CLOUD_KEY);
-export const useCloudOn = (): boolean => useSyncExternalStore(subscribe, cloudOn, () => false);
+export function useAccount(): AccountInfo | null {
+  const now = useSyncExternalStore(subscribe, raw, () => '');
+  return useMemo(() => parse(now), [now]);
+}

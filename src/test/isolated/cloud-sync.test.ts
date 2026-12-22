@@ -7,6 +7,8 @@ import type { Engine } from '../../cloud/engine';
 import type { CloudAsk, CloudReply } from '../../cloud/protocol';
 import { CloudError, projectOf, pull, push, wipe } from '../../cloud/rest';
 import { freshCloud } from '../../core/cloudtypes';
+import { newest } from '../../store/shelf';
+import type { Shelf } from '../../store/shelf';
 import type { CloudState } from '../../core/cloudtypes';
 import { SCHEMA } from '../../core/migrate';
 import { newProject } from '../../core/project';
@@ -24,10 +26,10 @@ let time = 1000;
 
 const make = (id: string, name = id): Project => ({ ...newProject(blank(), name), id, updated: ++time, sample: false });
 
-interface Device { e: Engine; state: State; cloud: CloudState | null; view: Partial<CloudView>; clash: string[]; before: ((m: CloudAsk) => CloudReply | undefined) | null; after: ((m: CloudAsk) => CloudReply | undefined) | null; act: (a: Parameters<typeof reducer>[1]) => void; names: () => string[] }
+interface Device { who: string | null; own: { uid: string; ids: string[] }; shelf: Map<string, Shelf>; e: Engine; state: State; cloud: CloudState | null; view: Partial<CloudView>; clash: string[]; before: ((m: CloudAsk) => CloudReply | undefined) | null; after: ((m: CloudAsk) => CloudReply | undefined) | null; act: (a: Parameters<typeof reducer>[1]) => void; names: () => string[] }
 
 const device = (list: Project[]): Device => {
-  const d = { state: { list, cur: list[0].id, sel: null }, cloud: freshCloud('u1'), view: {}, clash: [], before: null, after: null } as unknown as Device;
+  const d = { state: { list, cur: list[0].id, sel: null }, cloud: freshCloud('u1'), who: 'u1', own: { uid: '', ids: [] }, shelf: new Map(), view: {}, clash: [], before: null, after: null } as unknown as Device;
   d.act = a => {
     const next = reducer(d.state, a);
     if (next === d.state) return;
@@ -41,7 +43,8 @@ const device = (list: Project[]): Device => {
         const early = d.before?.(m);
         if (early) return early;
         try {
-          const value = m.do === 'pull' ? await pull({ ...WHO, uid: m.uid }, m.since) : await push({ ...WHO, uid: m.uid }, m.item);
+          if (m.do === 'who') return { ok: true, value: d.who === null ? null : { id: d.who, email: d.who + '@mail.by', name: '', phone: '' } };
+          const value = m.do === 'pull' ? await pull({ token: 't', uid: m.uid }, m.since) : await push({ ...WHO, uid: m.uid }, m.item);
           return d.after?.(m) ?? { ok: true, value };
         } catch (e) {
           return { ok: false, code: e instanceof CloudError ? e.code : 'failed' };
@@ -53,6 +56,14 @@ const device = (list: Project[]): Device => {
     save: s => { d.cloud = s; },
     apply: (n, from, next) => { queueMicrotask(() => d.act({ t: 'sync', n, from, list: next })); },
     empty: () => make('new', 'Новый проект'),
+    sample: () => ({ ...make('sample', 'Пример'), sample: true }),
+    me: () => undefined,
+    own: { read: uid => (d.own.uid === uid ? d.own.ids : []), save: (uid, ids) => { d.own = { uid, ids }; } },
+    shelf: {
+      get: async uid => d.shelf.get(uid) ?? null,
+      put: async (uid, s) => { d.shelf.set(uid, { state: s.state ?? d.shelf.get(uid)?.state ?? null, list: newest(s.list, d.shelf.get(uid)?.list ?? []) }); },
+      drop: async uid => { d.shelf.delete(uid); }
+    },
     view: v => { d.view = { ...d.view, ...v }; },
     clash: names => { d.clash.push(...names); },
     now: () => 7
@@ -195,6 +206,61 @@ describe('two devices', () => {
   });
 });
 
+describe('signing in on one device', () => {
+  const kept = (uid: string) => [...db.docs].filter(([k]) => k.includes('/' + uid + '/')).length;
+
+  it('takes everything made before the account and keeps it on the other device', async () => {
+    const a = device([make('a', 'Дом'), make('b', 'Дача')]);
+    a.cloud = null;
+    await a.e.run();
+    expect(a.cloud).toMatchObject({ uid: 'u1', away: [] });
+    const b = device([{ ...make('s'), sample: true }]);
+    b.cloud = null;
+    await b.e.run();
+    expect(b.names()).toEqual(['Дача', 'Дом']);
+  });
+
+  it('never mixes the projects of two accounts and brings them back', async () => {
+    const a = device([make('a', 'Дом')]);
+    await a.e.run();
+    rename(a, 'a', 'Дом 2');
+    a.who = 'u2';
+    await a.e.run();
+    expect(a.names()).toEqual(['Пример']);
+    expect(kept('u2')).toBe(0);
+    a.act({ t: 'addProject', content: blank(), name: 'Склад' });
+    await a.e.run();
+    expect(kept('u2')).toBe(1);
+    a.who = 'u1';
+    await a.e.run();
+    expect(a.names()).toEqual(['Дом 2']);
+    expect(kept('u1')).toBe(1);
+    const b = device([{ ...make('s'), sample: true }]);
+    await b.e.run();
+    expect(b.names()).toEqual(['Дом 2']);
+  });
+
+  it('gives projects without an owner to the next account', async () => {
+    const a = device([make('a', 'Дом'), make('free', 'Гараж')]);
+    a.cloud = { ...freshCloud('u1'), base: { a: 1 } };
+    a.who = 'u2';
+    await a.e.run();
+    expect(a.names()).toEqual(['Гараж']);
+    expect(a.shelf.get('u1')?.list.map(p => p.name)).toEqual(['Дом']);
+  });
+
+  it('finishes a switch that was cut short, even for a third person', async () => {
+    const a = device([make('a', 'Дом')]);
+    a.cloud = { ...freshCloud('u2'), away: [{ uid: 'u1', ids: ['a'] }] };
+    a.who = 'u3';
+    await a.e.run();
+    expect(a.names()).toEqual(['Пример']);
+    expect(a.shelf.get('u1')?.list.map(p => p.name)).toEqual(['Дом']);
+    expect(a.cloud).toMatchObject({ uid: 'u3', away: [] });
+    expect(db.docs.size).toBe(0);
+  });
+});
+
 describe('trouble', () => {
   it.each([
     [{ status: 401, json: {} }, 'signed-out'],
@@ -228,13 +294,13 @@ describe('trouble', () => {
     expect(a.names()).toEqual(['Дом']);
   });
 
-  it('does nothing after it was switched off or stopped', async () => {
+  it('does nothing without a signed-in person or after it was stopped', async () => {
     const a = device([make('a')]);
-    a.cloud = null;
+    a.who = null;
     await a.e.run();
     expect(a.view.phase).toBe('signed-out');
     expect(db.docs.size).toBe(0);
-    a.cloud = freshCloud('u1');
+    a.who = 'u1';
     a.view = {};
     a.e.stop();
     await a.e.run();

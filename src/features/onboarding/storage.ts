@@ -24,23 +24,6 @@ export function onboardingPending(): boolean {
   return read(ONBOARDING_KEY) !== 'done';
 }
 
-export function holdStart(): void {
-  try {
-    sessionStorage.setItem(ONBOARDING_KEY, 'start');
-  } catch (e) {
-    void e;
-  }
-}
-
-export function startHeld(): boolean {
-  try {
-    return sessionStorage.getItem(ONBOARDING_KEY) === 'start';
-  } catch (e) {
-    void e;
-    return false;
-  }
-}
-
 export function markOnboardingDone(): void {
   write(ONBOARDING_KEY, 'done');
   markFreshSeen();

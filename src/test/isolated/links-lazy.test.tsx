@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -43,6 +43,7 @@ describe('links open before the compression code is loaded', () => {
   it('clears an estimate view when the hash leaves without loading the codec', async () => {
     const { codec, App } = await fresh();
     render(<App />);
+    await act(async () => { await new Promise(r => setTimeout(r, 50)); });
     window.location.hash = '#other';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(codec.getCodec()).toBeNull();

@@ -72,10 +72,9 @@ function BrandHead() {
   const title = execTitle(b);
   const contacts = execContacts(b);
   const reqs = execReqs(b).filter(r => !r.startsWith('р/с '));
-  if (!title && !contacts && !b.logo && !reqs.length) return null;
+  if (!title && !contacts && !reqs.length) return null;
   return (
     <div className="pd-brand">
-      {b.logo && <img src={b.logo} alt="" />}
       <div>
         {title && <b>{title}</b>}
         {reqs.length > 0 && <span>{reqs.join(', ')}</span>}

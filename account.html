@@ -7,10 +7,9 @@
 <meta name="robots" content="noindex">
 <title>Аккаунт · Ampli</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<script>try{var t=localStorage.getItem('ampli-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('ampli-size')==='l')document.documentElement.dataset.size='l'}catch(e){}</script>
+<script>if(self===top)location.replace('./#account'+(location.hash==='#new'?'/new':''));try{var t=localStorage.getItem('ampli-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('ampli-size')==='l')document.documentElement.dataset.size='l'}catch(e){}</script>
 </head>
 <body>
-<header class="ac-top"><a class="ac-logo" href="./">Ampli</a><a href="./">К проектам</a></header>
 <main class="ac"><div id="account"><noscript><p>Для входа включите JavaScript в браузере.</p></noscript></div></main>
 <script type="module" src="/src/account/main.tsx"></script>
 </body>

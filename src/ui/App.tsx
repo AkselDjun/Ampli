@@ -33,7 +33,7 @@ import { snapshot } from '../core/sent';
 import { ACCEPT_STAGE, WORK_STAGE, actsForStage, actsOf, ruDate } from '../core/acts';
 import type { FixAct } from '../core/fixes';
 import type { CheckFix } from '../core/checks';
-import { onboardingPending, startHeld } from '../features/onboarding/storage';
+import { markOnboardingDone, onboardingPending } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
 import type { AppSheet, AppView, NavActions } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
@@ -48,6 +48,8 @@ import { useTour } from '../app/useTour';
 import { usePrint } from '../app/usePrint';
 import { StatsSlot } from './StatsSlot';
 import { CloudSlot } from './CloudSlot';
+import { AccountSlot } from './AccountSlot';
+import { useAccountDialog } from './accountDialog';
 import { BP, mediaMatches, useMedia } from './media';
 
 export function App() {
@@ -55,7 +57,7 @@ export function App() {
   const [state, dispatch] = useReducer(reducer, boot, init);
   const [lib, libDispatch] = useReducer(libReducer, undefined, loadLib);
   const [view, setView] = useState<AppView>(APP_VIEW.GROUPS);
-  const [tourAtStart] = useState(() => (boot.source === 'empty' || startHeld()) && !readLocation().link && onboardingPending());
+  const [tourAtStart] = useState(() => boot.source === 'empty' && !readLocation().link && onboardingPending());
   const loc = useAppLocation({ bootSheet: !tourAtStart });
   const { sheet, setSheet, pushSheet, openSheet, tabOf, setTab, incoming, shared, owner } = loc;
   const pk = state.cur;
@@ -292,7 +294,14 @@ export function App() {
     quote: openQuote,
     shop: () => setSheet(APP_SHEET.SHOP)
   }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openRooms, openPlan, openNew, openOld, openCall, openGrid, openFloor, openWeak, openQuote]);
-  const { tourOpen, sheetNav } = tour;
+  const { sheetNav } = tour;
+  const signing = useAccountDialog() !== null;
+  const tourOpen = tour.tourOpen && !(tour.first && signing);
+  const onEntered = useStable(() => {
+    if (!tour.tourOpen || !tour.first) return;
+    markOnboardingDone();
+    tour.closeTour();
+  });
   const tab = (v: AppView) => {
     setView(v);
     window.scrollTo(0, 0);
@@ -433,8 +442,9 @@ export function App() {
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />
-        <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !incoming && !loc.locked} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
+        <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !signing && !incoming && !loc.locked} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
         <CloudSlot ready={ready && !viewOnly} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} />
+        <AccountSlot onEntered={onEntered} />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>

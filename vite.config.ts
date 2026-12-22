@@ -172,7 +172,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/\/calc\//, /\/__\//, /\/(account|privacy)(\.html)?$/],
+        navigateFallbackDenylist: [/\/calc\//, /\/__\//, /\/(account|privacy|sync)(\.html)?$/],
         runtimeCaching: [{
           urlPattern: /\/ocr\/[^/]+$/,
           handler: 'CacheFirst',

@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { auth } from '../account/session';
+import { personOf } from '../account/person';
 import { CloudError, pull, push } from './rest';
 import type { AskMessage, CloudReply } from './protocol';
 
@@ -15,6 +16,7 @@ const answer = async (m: AskMessage): Promise<CloudReply> => {
   try {
     await auth().authStateReady();
     const u = auth().currentUser;
+    if (m.do === 'who') return { ok: true, value: u && personOf(u) };
     if (!u || u.uid !== m.uid) return { ok: false, code: 'signed-out' };
     const token = await tokenOf(u).catch((e: unknown) => {
       if (e instanceof CloudError) throw e;

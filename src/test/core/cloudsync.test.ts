@@ -132,5 +132,6 @@ describe('sending', () => {
 it('reads only a well-formed saved state', () => {
   expect(normCloud(null)).toBeNull();
   expect(normCloud({ uid: '' })).toBeNull();
-  expect(normCloud({ uid: 'u', base: { a: 1, b: 'x' }, del: ['a', 2] })).toEqual({ uid: 'u', since: '', base: { a: 1 }, sent: {}, del: ['a'] });
+  expect(normCloud({ uid: 'u', base: { a: 1, b: 'x' }, del: ['a', 2] })).toEqual({ uid: 'u', since: '', base: { a: 1 }, sent: {}, del: ['a'], away: [] });
+  expect(normCloud({ uid: 'u', away: [{ uid: 'x', ids: ['a', 3] }, { ids: [] }, null] })?.away).toEqual([{ uid: 'x', ids: ['a'] }]);
 });

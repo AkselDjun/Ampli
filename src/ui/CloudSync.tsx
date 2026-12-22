@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react';
 import type { Dispatch } from 'react';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
-import { newProject } from '../core/project';
+import { newProject, sampleProject } from '../core/project';
 import { blank } from '../core/templates';
 import { plural } from '../core/format';
-import { readCloud, saveCloud, setCloudView } from '../store/cloudstate';
+import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudView } from '../store/cloudstate';
+import { dropShelf, getShelf, putShelf } from '../store/shelf';
+import { saveAccount } from './account';
 import { createEngine } from '../cloud/engine';
 import type { Engine } from '../cloud/engine';
 import { openPort } from '../cloud/port';
@@ -29,7 +31,7 @@ const tellClash = (names: string[]): void => toast(names.length === 1
 const alone = (run: () => Promise<void>): Promise<boolean> =>
   (navigator.locks as LockManager | undefined | null)
     ? new Promise(done => {
-      void navigator.locks.request('ampli-sync', { ifAvailable: true }, async lock => {
+      void navigator.locks.request(SYNC_LOCK, { ifAvailable: true }, async lock => {
         done(!!lock);
         if (lock) await run();
       }).catch(() => done(false));
@@ -66,6 +68,10 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
           save: saveCloud,
           apply: (n, from, next) => dispatch({ t: 'sync', n, from, list: next }),
           empty: () => newProject(blank(), 'Новый проект'),
+          sample: sampleProject,
+          me: saveAccount,
+          own: { read: readOwn, save: saveOwn },
+          shelf: { get: getShelf, put: putShelf, drop: dropShelf },
           view: setCloudView,
           clash: tellClash,
           now: Date.now

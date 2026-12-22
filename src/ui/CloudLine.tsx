@@ -1,8 +1,9 @@
 import type { CloudView } from '../store/cloudstate';
-import { useCloudView } from '../store/cloudstate';
+import { readCloud, useCloudView } from '../store/cloudstate';
 import { plural } from '../core/format';
 import '../styles/cloudline.css';
-import { ACCOUNT_ON, useAccount, useCloudOn } from './account';
+import { ACCOUNT_ON, useAccount } from './account';
+import { openAccount } from './accountDialog';
 
 const time = (at: number): string => new Date(at).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
 
@@ -25,16 +26,17 @@ export const cloudText = (v: CloudView): string => [
   v.held > 0 && v.held + ' ' + plural(v.held, ['проект сохранён', 'проекта сохранены', 'проектов сохранены']) + ' в новой версии Ampli. Обновите страницу, чтобы открыть'
 ].filter(Boolean).join('. ');
 
+export const cloudBad = (v: CloudView): boolean => v.phase === 'error' || v.phase === 'signed-out' || v.phase === 'unverified' || v.phase === 'conflict' || v.big.length > 0 || v.held > 0;
+
 export function CloudLine({ offer }: { offer: boolean }) {
-  const on = useCloudOn();
   const account = useAccount();
   const v = useCloudView();
-  if (!ACCOUNT_ON || (!on && !offer)) return null;
-  const bad = v.phase === 'error' || v.phase === 'signed-out' || v.phase === 'unverified' || v.phase === 'conflict' || v.big.length > 0 || v.held > 0;
+  if (!ACCOUNT_ON || (!account && !offer)) return null;
+  const out = v.phase === 'signed-out' || (!account && !!readCloud());
   return (
-    <p className={'cloud-line' + (on && bad ? ' warn' : '')}>
-      <span>{on ? cloudText(v) : 'Эти проекты есть только на этом устройстве. С аккаунтом они откроются и на другом телефоне или компьютере'}</span>
-      <a href={account || on ? './account.html' : './account.html#new'}>{on ? (v.phase === 'signed-out' ? 'Войти' : 'Аккаунт') : account ? 'Включить' : 'Создать аккаунт'}</a>
+    <p className={'cloud-line' + (account && cloudBad(v) ? ' warn' : '')}>
+      <span>{account ? cloudText(v) : out ? TEXT['signed-out'] : 'Эти проекты есть только на этом устройстве. С аккаунтом они откроются и на другом телефоне или компьютере'}</span>
+      <button type="button" className="link" onClick={() => openAccount(account || out ? 'in' : 'up')}>{out ? 'Войти' : account ? 'Аккаунт' : 'Создать аккаунт'}</button>
     </p>
   );
 }

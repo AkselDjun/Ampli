@@ -24,7 +24,7 @@ test('реквизиты исполнителя заполняются один 
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();
   const d = await openMyData(page);
-  await expect(d.getByText('Заполнено 0 из 7')).toBeVisible();
+  await expect(d.getByText('Заполнено 0 из 6')).toBeVisible();
   await d.getByRole('button', { name: /^Заполнить: ФИО/ }).click();
   await expect(d.getByLabel('ФИО', { exact: true })).toBeFocused();
   await d.getByRole('radio', { name: 'Юрлицо' }).check();
@@ -41,7 +41,7 @@ test('реквизиты исполнителя заполняются один 
   await expect(d.getByLabel('Расчётный счёт')).toHaveValue('BY13 NBRB 3600 9000 0000 2Z00 AB00');
   await expect(d.getByText('Акты, протокол, заключение').locator('..')).toContainText('готово');
   if (isMobile) await d.getByRole('button', { name: 'Все разделы' }).click();
-  await expect(d.getByText('Заполнено 4 из 7')).toBeVisible();
+  await expect(d.getByText('Заполнено 4 из 6')).toBeVisible();
   await d.getByRole('button', { name: 'Готово' }).click();
 
   await page.goto('/#work/docs');
@@ -207,7 +207,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const d = await openMyData(page);
     const scan = async () => (await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '));
     expect(await scan()).toEqual([]);
-    for (const name of ['Исполнитель и реквизиты', 'Подпись, печать, логотип', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Вид и версия']) {
+    for (const name of ['Исполнитель и реквизиты', 'Подпись и печать', 'Замеры и гарантия', 'Новые проекты', 'Цены и наценки', 'Шаблоны и магазины', 'Перенос и копия', 'Вид и версия']) {
       if (isMobile && name !== 'Исполнитель и реквизиты') await d.getByRole('button', { name: 'Все разделы' }).click();
       await d.getByRole('button', { name: new RegExp('^' + name) }).click();
       await expect(d.getByRole('heading', { name, level: 3 })).toBeFocused();

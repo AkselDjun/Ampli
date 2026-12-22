@@ -3,13 +3,14 @@ import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as 
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { ACCOUNT_ON, useAccount } from './account';
+import { openAccount } from './accountDialog';
 import { plural } from '../core/format';
 import { IconBolt, IconBulb, IconCamera, IconCheck, IconChev, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconNet, IconPanel, IconPlug, IconRooms, IconShare, IconSocket, IconTools, IconUser } from './Icons';
 import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
 import { useMedia } from './media';
 import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
 import { ONBOARDING_CHAPTERS, ONBOARDING_STEPS } from '../features/onboarding/steps';
-import { holdStart, markOnboardingDone, markSectionHint, saveStep, savedStep } from '../features/onboarding/storage';
+import { markOnboardingDone, markSectionHint, saveStep, savedStep } from '../features/onboarding/storage';
 import { EDGE, NARROW, needsScroll, placeCard, spotBox } from '../features/onboarding/placement';
 import type { Box, CardPlace } from '../features/onboarding/placement';
 
@@ -291,7 +292,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
             </button>
           </div>
           <button type="button" className="link tour-learn" onClick={next}>{'Пройти обучение · ' + minutesFor(total) + ' мин'}</button>
-          {ACCOUNT_ON && !account && <p className="tour-acc"><a className="link" href="./account.html#new" onClick={holdStart}>Создать аккаунт</a> или <a className="link" href="./account.html" onClick={holdStart}>войти</a></p>}
+          {ACCOUNT_ON && !account && <p className="tour-acc"><button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
         </section>
       )}
 
