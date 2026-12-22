@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import type { FrameLocator, Page } from '@playwright/test';
+import type { FrameLocator, Page, Route } from '@playwright/test';
 import { fakeFirestore } from '../src/test/firestore';
 import type { FakeFirestore } from '../src/test/firestore';
 
@@ -163,13 +163,13 @@ test('выйти и убрать проекты: последняя правка
   expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
 
   await page.context().setOffline(true);
-  await page.context().route('https://firestore.googleapis.com/**', r => r.abort());
+  const cut = (r: Route) => r.abort();
+  await page.context().route('https://firestore.googleapis.com/**', cut);
   await ask.getByRole('button', { name: 'Выйти и убрать' }).click();
   await expect(ask.getByRole('alert')).toContainText('Проекты остались на устройстве');
   expect(await stored(page)).toContain('Дом Ивановых');
-  await page.context().unroute('https://firestore.googleapis.com/**');
+  await page.context().unroute('https://firestore.googleapis.com/**', cut);
   await page.context().setOffline(false);
-  await firebase(page, { ...ACCOUNT }, db);
 
   await ask.getByRole('button', { name: 'Выйти и убрать' }).click();
   await expect(page.getByText(/Проекты убраны с этого устройства/)).toBeVisible({ timeout: 15_000 });
