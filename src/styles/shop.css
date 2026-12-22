@@ -21,3 +21,12 @@
 .shop-own[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
 .shop-own-add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-bottom:var(--s-2)}
 .shop-own-add input{flex:1 1 200px;min-width:0;width:auto}
+.coil-size{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);margin-bottom:var(--s-3)}
+.coil-size .seg{flex:0 1 280px}
+.coil{display:grid;gap:var(--s-1);padding-top:var(--s-2);border-top:1px solid var(--line)}
+.coil-h{display:flex;justify-content:space-between;gap:var(--s-3);margin:0;font-size:var(--t-sm)}
+.coil-h .muted{font-size:inherit}
+.coil-cuts{display:grid;gap:var(--s-1);margin:0;padding:0;list-style:none;font-size:var(--t-sm)}
+.coil-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s-2);align-items:baseline}
+.coil-cuts li>.mono:first-child{color:var(--ink-2)}
+.coil-nm{overflow-wrap:anywhere}
