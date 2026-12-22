@@ -43,6 +43,7 @@ for (const width of [320, 390, 820, 1024, 1440]) {
   test(`карточка сети не выходит за экран на ${width} px`, async ({ page, isMobile }) => {
     test.skip(isMobile !== width < 761, 'ширина другого профиля');
     await page.setViewportSize({ width, height: 860 });
+    await page.evaluate(() => { document.body.style.letterSpacing = '.02em'; });
     await row(page).click();
     await card(page).getByRole('radio', { name: 'Дом' }).check();
     await card(page).getByRole('textbox', { name: 'Выделенная мощность, кВт' }).fill('5');
