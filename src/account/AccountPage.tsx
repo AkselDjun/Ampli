@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { emailErr } from '../core/limits';
-import { clearConsent, hasConsent, saveAccount, saveConsent, useCloudOn } from '../ui/account';
-import { forgetCloud, startCloud } from '../store/cloudstate';
-import { CloudCard } from './CloudCard';
+import { PROFILE_MAX } from '../core/profile';
+import { clearConsent, hasConsent, readAccount, saveAccount, saveConsent } from '../ui/account';
+import { SYNC_LOCK, forgetCloud } from '../store/cloudstate';
+import { tellHost } from './host';
 import { Button, Field, Pill } from '../ui/kit';
 import { leave, prepareGoogle, refresh, remove, resetPassword, sendVerify, signIn, signInGoogle, signUp, watch } from './auth';
 import type { Account } from './auth';
@@ -22,6 +23,12 @@ const LEAD: Record<Mode, string> = {
   reset: 'Пришлём на почту ссылку, по которой можно задать новый пароль.'
 };
 const DO: Record<Mode, string> = { in: 'Войти', up: 'Создать аккаунт', reset: 'Отправить письмо' };
+async function alone(job: () => Promise<void>): Promise<void> {
+  const locks = navigator.locks as LockManager | undefined | null;
+  if (locks) await locks.request(SYNC_LOCK, job);
+  else await job();
+}
+
 const WAIT: Record<Mode, string> = { in: 'Входим…', up: 'Создаём…', reset: 'Отправляем…' };
 
 function Password({ id, label, value, onChange, fresh, bad, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; fresh?: boolean; bad?: string; hint?: string }) {
@@ -39,9 +46,10 @@ function Password({ id, label, value, onChange, fresh, bad, hint }: { id: string
   );
 }
 
-function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSent: (ok: boolean) => void }) {
+function SignForm({ gone, onSent }: { gone: string; onSent: (ok: boolean) => void }) {
   const [mode, setMode] = useState<Mode>(() => (window.location.hash.endsWith('#new') ? 'up' : 'in'));
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [pass, setPass] = useState('');
   const [agreed, setAgreed] = useState(hasConsent);
   const [asked, setAsked] = useState(false);
@@ -50,15 +58,14 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
   const [busy, setBusy] = useState<'' | 'mail' | 'google'>('');
   const [known] = useState(hasConsent);
   const head = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (focus) head.current?.focus();
-  }, [focus]);
+  useEffect(() => head.current?.focus(), []);
   useEffect(() => {
     if (bad.at) document.getElementById(FIELD[bad.at])?.focus();
   }, [bad]);
   useEffect(() => {
     if (agreed) prepareGoogle();
   }, [agreed]);
+  useEffect(() => tellHost({ title: TITLE[mode] }), [mode]);
   const askConsent = !known && (mode === 'up' || asked);
   const at = (k: Bad): string => (bad.at === k ? bad.text : '');
 
@@ -108,7 +115,7 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
     if (!pass) return stop('pass', 'Введите пароль');
     if (mode === 'in') return void run('mail', () => signIn(mail, pass));
     if (pass.length < PASSWORD_MIN) return stop('pass', 'Нужно не меньше ' + PASSWORD_MIN + ' знаков, сейчас ' + pass.length);
-    if (consent()) void run('mail', async () => onSent(await signUp(mail, pass)));
+    if (consent()) void run('mail', async () => onSent(await signUp(mail, pass, name.trim())));
   };
   const byGoogle = () => {
     if (consent()) void run('google', signInGoogle);
@@ -135,6 +142,12 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
             <p className="ac-or"><span>или по почте</span></p>
           </>
         )}
+        {mode === 'up' && (
+          <Field id="acName" label="Фамилия, имя, отчество">
+            <input id="acName" name="name" autoComplete="name" maxLength={PROFILE_MAX.name} value={name} onChange={e => setName(e.target.value)} aria-describedby="acNameHint" />
+            <small id="acNameHint">По желанию, для смет и актов</small>
+          </Field>
+        )}
         <Field id="acEmail" label="Почта">
           <input id="acEmail" name="email" type="email" autoComplete="username" required spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} aria-invalid={!!at('email')} aria-describedby={at('email') ? 'acEmailErr' : undefined} />
           {at('email') && <small id="acEmailErr" className="f-err">{at('email')}</small>}
@@ -160,18 +173,16 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
   );
 }
 
-function Profile({ account, focus, sent, onGone }: { account: Account; focus: boolean; sent: boolean | null; onGone: (text: string) => void }) {
+function Profile({ account, sent, onGone }: { account: Account; sent: boolean | null; onGone: (text: string) => void }) {
   const [note, setNote] = useState('');
   const [bad, setBad] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const on = useCloudOn();
   const [pass, setPass] = useState('');
   const head = useRef<HTMLHeadingElement>(null);
   const ask = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (focus) head.current?.focus();
-  }, [focus]);
+  useEffect(() => head.current?.focus(), []);
+  useEffect(() => tellHost({ title: 'Аккаунт' }), []);
   useEffect(() => {
     if (removing) ask.current?.focus();
   }, [removing]);
@@ -194,7 +205,14 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
       return;
     }
     void run(async () => {
-      await remove(pass);
+      const was = readAccount();
+      saveAccount(null);
+      try {
+        await alone(() => remove(pass));
+      } catch (e) {
+        saveAccount(was);
+        throw e;
+      }
       clearConsent();
       forgetCloud();
       onGone('Аккаунт и проекты в нём удалены. Проекты на этом устройстве остались.');
@@ -222,8 +240,7 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
       )}
       {!removing && alert}
       <div role="status">{note && <p className="ac-msg">{note}</p>}</div>
-      <CloudCard account={account} />
-      <a className={'btn ac-go' + (on ? ' primary' : '')} href="./">Перейти к проектам</a>
+      {account.verified && <p className="ac-lead">Проекты сами сохраняются в аккаунт. На другом телефоне или компьютере войдите в него, и они откроются там.</p>}
       <dl className="ac-facts"><div><dt>Способ входа</dt><dd>{[account.google && 'Google', account.password && 'почта и пароль'].filter(Boolean).join(', ')}</dd></div></dl>
       <div className="ac-rows">
         {account.password && <Button variant="ghost" disabled={busy} onClick={() => void run(() => resetPassword(account.email), 'Ссылка для смены пароля отправлена на ' + account.email + '.')}>Сменить пароль</Button>}
@@ -264,18 +281,16 @@ export function AccountPage() {
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [sent, setSent] = useState<boolean | null>(null);
   const [gone, setGone] = useState('');
-  const [moved, setMoved] = useState(false);
   const seen = useRef(false);
   const id = account?.id;
   const verified = account?.verified;
   useEffect(() => watch(a => {
     if (seen.current) {
-      setMoved(true);
-      if (a) startCloud(a.id);
+      if (a) tellHost({ entered: a.verified });
     }
     seen.current = true;
     setAccount(a);
-    saveAccount(a ? a.email || a.name : '');
+    saveAccount(a);
     if (a) setGone('');
   }), []);
   useEffect(() => {
@@ -295,8 +310,15 @@ export function AccountPage() {
       <PanelArt live={!!account} />
       <div className="ac-main">
         {account === undefined && <p className="ac-wait" role="status">Проверяем вход…</p>}
-        {account && <Profile key={account.id} account={account} focus={moved} sent={sent} onGone={setGone} />}
-        {account === null && <SignForm key={gone} gone={gone} focus={moved} onSent={setSent} />}
+        {account && <Profile key={account.id} account={account} sent={sent} onGone={setGone} />}
+        {account === null && <SignForm key={gone} gone={gone} onSent={ok => {
+          setSent(ok);
+          void refresh().then(a => {
+            if (!a) return;
+            setAccount(a);
+            saveAccount(a);
+          }, () => undefined);
+        }} />}
       </div>
     </>
   );

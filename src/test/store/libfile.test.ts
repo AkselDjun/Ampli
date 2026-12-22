@@ -52,12 +52,11 @@ describe('My data file', () => {
     const prices = Object.fromEntries(Array.from({ length: 6000 }, (_, k) => ['П' + k, k]));
     const tpl = { id: 'x'.repeat(500), name: 'Т', cfg: { ...defaultCfg(), evil: '<script>' }, lines: [{ ...mkLine('Свет', 'light', 10, [['Люстра', 100, 1]]), evil: 1 }] };
     const l = readLibFile({ app: 'ampli', kind: MYDATA_KIND, lib: {
-      brand: { kind: 'ip', name: 'Петров', logo: 'data:text/html,<script>alert(1)</script>', stamp: big, sign: 'javascript:alert(1)' },
+      brand: { kind: 'ip', name: 'Петров', stamp: big, sign: 'javascript:alert(1)' },
       prices: { ...prices, ['К'.repeat(201)]: 1 },
       templates: [tpl, { name: 'без групп' }, null],
       shops: ['javascript:alert(1)', 'https://evil.by/path?q=1']
     } }) as ReturnType<typeof emptyLib>;
-    expect(l.brand.logo).toBe('');
     expect(l.brand.stamp).toBe('');
     expect(l.brand.sign).toBe('');
     expect(Object.keys(l.prices).length).toBeLessThanOrEqual(5000);

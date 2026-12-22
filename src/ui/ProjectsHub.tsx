@@ -18,7 +18,7 @@ import { ArmButton, Sheet, Tip } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
 import { ShareBlock } from './ShareBlock';
 import { CloudLine } from './CloudLine';
-import { useCloudOn } from './account';
+import { useAccount } from './account';
 import { Button, Field, Kpi, KpiStrip } from './kit';
 import { MenuButton } from './MenuButton';
 import type { MenuGroup } from './MenuButton';
@@ -218,7 +218,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
   const [sel, setSel] = useState<string>(cur);
   const [card, setCard] = useState<string | null>(null);
   const [del, setDel] = useState<Project | null>(null);
-  const cloud = useCloudOn();
+  const cloud = !!useAccount();
   const counts = useMemo(() => filterCounts(list, now), [list, now]);
   const sum = useMemo(() => projSummary(list, now), [list, now]);
   const f: ProjFilter = counts[filter] > 0 || filter === 'all' ? filter : 'all';

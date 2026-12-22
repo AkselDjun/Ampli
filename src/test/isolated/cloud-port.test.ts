@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AskMessage } from '../../cloud/protocol';
 
-const api = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn(), user: null as null | { uid: string; emailVerified?: boolean; reload?: () => Promise<void>; getIdToken?: (fresh: boolean) => Promise<string>; getIdTokenResult: () => Promise<{ token: string; claims: { email_verified: boolean } }> } }));
+const api = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn(), user: null as null | { uid: string; email?: string; displayName?: string; phoneNumber?: null; providerData?: object[]; emailVerified?: boolean; reload?: () => Promise<void>; getIdToken?: (fresh: boolean) => Promise<string>; getIdTokenResult: () => Promise<{ token: string; claims: { email_verified: boolean } }> } }));
 vi.mock('../../cloud/rest', async load => ({ ...(await load<typeof import('../../cloud/rest')>()), pull: api.pull, push: api.push }));
 vi.mock('../../account/session', () => ({ auth: () => ({ authStateReady: () => Promise.resolve(), get currentUser() { return api.user; } }) }));
 
@@ -17,13 +17,15 @@ beforeEach(() => {
   api.pull.mockReset();
   api.push.mockReset();
   parent.postMessage.mockReset();
-  api.user = { uid: 'u1', getIdTokenResult: () => Promise.resolve({ token: 't', claims: { email_verified: true } }) };
+  api.user = { uid: 'u1', email: 'ivan@mail.by', displayName: 'Иван Иванов', phoneNumber: null, providerData: [{ providerId: 'google.com', displayName: 'Иван Иванов', phoneNumber: null }], getIdTokenResult: () => Promise.resolve({ token: 't', claims: { email_verified: true } }) };
 });
 afterEach(() => vi.useRealTimers());
 
 it('answers only the application itself and only for the signed-in person', async () => {
   vi.stubGlobal('parent', parent);
   serve();
+  say({ n: 0, do: 'who' });
+  await vi.waitFor(() => expect(parent.postMessage).toHaveBeenCalledWith({ ok: true, value: { id: 'u1', email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' }, n: 0 }, origin));
   api.pull.mockResolvedValue({ docs: [], at: '' });
   say({ n: 1, do: 'pull', uid: 'u1', since: '' }, parent, 'https://evil.example');
   say({ n: 2, do: 'pull', uid: 'u1', since: '' }, {});

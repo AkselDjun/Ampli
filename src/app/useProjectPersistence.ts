@@ -8,6 +8,7 @@ import type { Boot } from '../store/storage';
 import { gcPhotos, photoKeys } from '../store/photos';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
 import { toast, toastBad, toastOk } from '../ui/toast';
+import { ACCOUNT_ON } from '../ui/account';
 import { exportBackup } from '../ui/download';
 import type { SaveStatus } from './types';
 import { useStable } from '../ui/hold';
@@ -103,7 +104,12 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
               else if (legacy) d.prev = stored;
             });
         }
-        if (complete) gcPhotos(referencedPhotoIds(mergeLists(latest.current.list, stored, [])), before).catch(() => undefined);
+        if (complete) {
+          const kept = mergeLists(latest.current.list, stored, []);
+          (ACCOUNT_ON ? import('../store/shelf').then(m => m.shelved()) : Promise.resolve([]))
+            .then(away => gcPhotos(referencedPhotoIds([...kept, ...away]), before))
+            .catch(() => undefined);
+        }
         dispatch({ t: 'hydrate', projects: stored, order: d.order, replace: boot.source === 'empty' });
         setReady(true);
       })

@@ -11,19 +11,22 @@ import { useLib } from '../store/LibContext';
 import type { LibAction } from '../store/lib';
 import { ArmButton, DoneFoot, Err, Seg, Sheet, errAttrs } from './common';
 import { DATE_MAX, DATE_MIN, bicErr, dateErr, emailErr, fieldErr, phoneErr } from '../core/limits';
-import { scaleLogo } from './logo';
+import { scaleStamp } from './stampImage';
 import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useTextSize } from './textSize';
 import type { TextSize } from './textSize';
 import { ACCOUNT_ON, useAccount } from './account';
-import { CloudLine } from './CloudLine';
+import type { AccountInfo } from './account';
+import { openAccount } from './accountDialog';
+import { useCloudView } from '../store/cloudstate';
+import { cloudBad, cloudText } from './CloudLine';
 import { STATS_ID } from './statsId';
 import { setStatsChoice, useStatsChoice } from './stats';
 import type { StatsChoice } from './stats';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
-import { Button, Meter, MoneyInput, Pill, buttonClass } from './kit';
+import { Button, Meter, MoneyInput, Pill } from './kit';
 import type { Tone } from './kit';
 import { APP_VERSION, NORMS_CHECKED, normsEdition } from '../core/version';
 import { CHANGELOG_URL } from './release';
@@ -44,27 +47,26 @@ import { MAX_IMPORT_BYTES } from '../store/backup';
 import { download } from './download';
 import '../styles/mydata.css';
 
-type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'account' | 'move' | 'app';
+type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'move' | 'app';
 
 const PRICE_ROWS = 50;
 
 const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'exec', title: 'Исполнитель и реквизиты', group: 'Для документов', lead: 'Печатаются в шапке сметы, актов, протокола и паспорта, а название и контакты видит клиент по ссылке на смету. В новых проектах поле «Исполнитель» заполнится само.' },
-  { id: 'kit', title: 'Подпись, печать, логотип', group: 'Для документов', lead: 'Подпись и печать встают в акты, протокол и заключение проекта по кнопке «Моя подпись» в «Приёмке → Документы». Логотип стоит в шапке отчёта, сметы, актов и протокола.' },
+  { id: 'kit', title: 'Подпись и печать', group: 'Для документов', lead: 'Подпись и печать встают в акты, протокол и заключение проекта по кнопке «Моя подпись» в «Приёмке → Документы».' },
   { id: 'meas', title: 'Замеры и гарантия', group: 'Для документов', lead: 'Прибор, «Измерения выполнил», гарантия и повторная проверка подставляются в каждый новый проект. Прибор с истёкшей поверкой не подставляется, а в проверке комплекта он помечается.' },
   { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
   { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
   { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
-  ...(ACCOUNT_ON ? [{ id: 'account' as const, title: 'Аккаунт', group: 'Приложение', lead: 'С аккаунтом проекты открываются на всех ваших устройствах. Расчёт и документы работают и без него.' }] : []),
   { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом. Проекты переносятся резервной копией в «Проектах».' },
   { id: 'app', title: 'Вид и версия', group: 'Приложение', lead: 'Тема и размер хранятся на этом устройстве.' }
 ];
 
-const STEP_SEC: Record<StepId, [Sec, string]> = { who: ['exec', 'mdName'], unp: ['exec', 'mdUnp'], contacts: ['exec', 'mdPhone'], address: ['exec', 'mdAddr'], logo: ['kit', 'mdLogo'], sign: ['kit', 'mdSign'], tool: ['meas', 'mdToolAdd'] };
+const STEP_SEC: Record<StepId, [Sec, string]> = { who: ['exec', 'mdName'], unp: ['exec', 'mdUnp'], contacts: ['exec', 'mdPhone'], address: ['exec', 'mdAddr'], sign: ['kit', 'mdSign'], tool: ['meas', 'mdToolAdd'] };
 
-const LOW: Record<StepId, string> = { who: 'ФИО', unp: 'УНП', contacts: 'телефон или почта', address: 'адрес', logo: 'логотип', sign: 'подпись', tool: 'прибор для замеров' };
+const LOW: Record<StepId, string> = { who: 'ФИО', unp: 'УНП', contacts: 'телефон или почта', address: 'адрес', sign: 'подпись', tool: 'прибор для замеров' };
 
-const SHORT: Record<StepId, string> = { who: 'нет ФИО', unp: 'нет УНП', contacts: 'нет контактов', address: 'нет адреса', logo: 'нет логотипа', sign: 'нет подписи', tool: 'нет прибора' };
+const SHORT: Record<StepId, string> = { who: 'нет ФИО', unp: 'нет УНП', contacts: 'нет контактов', address: 'нет адреса', sign: 'нет подписи', tool: 'нет прибора' };
 
 function Row({ id, label, hint, err, children }: { id: string; label: string; hint?: string; err?: string; children: ReactNode }) {
   return (
@@ -211,7 +213,10 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
 function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) {
   const unpBad = b.unp.length === 9 && !unpValid(b.unp);
   const ibanBad = b.iban.length >= 28 && !ibanValid(b.iban);
+  const account = useAccount();
+  const from = (f: 'name' | 'email' | 'phone'): string => (account?.[f] && account[f] === b[f] ? 'Из аккаунта' : '');
   const phoneE = phoneErr(b.phone);
+  const nameHint = [b.kind === 'org' && 'Подписывает акты', from('name') && 'Из аккаунта, проверьте перед печатью'].filter(Boolean).join('. ');
   const mailE = emailErr(b.email);
   const bicE = bicErr(b.bic);
   return (
@@ -222,14 +227,14 @@ function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
           <Seg<ExecKind> name="mdKind" labelledBy="mdKindL" value={b.kind} onChange={k => dispatch({ t: 'execKind', kind: k })} items={EXEC_KINDS.map(k => [k, EXEC_KIND_LABEL[k]])} />
         </div>
         {b.kind === 'org' && <Row id="mdCo" label="Название организации"><Text id="mdCo" f="company" b={b} dispatch={dispatch} auto="organization" ph="ООО «Ток»" /></Row>}
-        <Row id="mdName" label={b.kind === 'org' ? 'ФИО представителя' : 'ФИО'} hint={b.kind === 'org' ? 'Подписывает акты' : undefined}><Text id="mdName" f="name" b={b} dispatch={dispatch} auto="name" ph="Ковалёв Андрей Сергеевич" hint={b.kind === 'org'} /></Row>
+        <Row id="mdName" label={b.kind === 'org' ? 'ФИО представителя' : 'ФИО'} hint={nameHint || undefined}><Text id="mdName" f="name" b={b} dispatch={dispatch} auto="name" ph="Ковалёв Андрей Сергеевич" hint={!!nameHint} /></Row>
         <Row id="mdPost" label="Должность" hint="Печатается рядом с подписью"><Text id="mdPost" f="post" b={b} dispatch={dispatch} auto="organization-title" ph={b.kind === 'org' ? 'Директор' : 'Электромонтажник'} hint /></Row>
         {b.kind === 'ip' && <Row id="mdCo" label="Название для документов" hint="Если пусто, напечатается «ИП» и ФИО"><Text id="mdCo" f="company" b={b} dispatch={dispatch} auto="organization" hint /></Row>}
         {b.kind !== 'self' && <Row id="mdUnp" label="УНП" hint="9 знаков" err={unpBad ? 'УНП не проходит проверку: сверьте цифры со свидетельством' : undefined}><Text id="mdUnp" f="unp" b={b} dispatch={dispatch} mono ph="190000000" err={unpBad} hint /></Row>}
       </Card>
       <Card title="Контакты" sub="Клиент увидит их в ссылке на смету">
-        <Row id="mdPhone" label="Телефон"><Text id="mdPhone" f="phone" b={b} dispatch={dispatch} type="tel" auto="tel" ph="+375 29 000-00-00" err={!!phoneE} /><Err e={phoneE} id="mdPhoneE" /></Row>
-        <Row id="mdMail" label="Почта"><Text id="mdMail" f="email" b={b} dispatch={dispatch} type="email" auto="email" ph="name@mail.by" err={!!mailE} /><Err e={mailE} id="mdMailE" /></Row>
+        <Row id="mdPhone" label="Телефон" hint={from('phone') || undefined}><Text id="mdPhone" f="phone" b={b} dispatch={dispatch} type="tel" auto="tel" ph="+375 29 000-00-00" err={!!phoneE} hint={!!from('phone')} /><Err e={phoneE} id="mdPhoneE" /></Row>
+        <Row id="mdMail" label="Почта" hint={from('email') || undefined}><Text id="mdMail" f="email" b={b} dispatch={dispatch} type="email" auto="email" ph="name@mail.by" err={!!mailE} hint={!!from('email')} /><Err e={mailE} id="mdMailE" /></Row>
         <Row id="mdMsg" label="Сайт или мессенджер"><Text id="mdMsg" f="msg" b={b} dispatch={dispatch} ph="@telegram или сайт" /></Row>
         <Row id="mdAddr" label="Адрес"><Text id="mdAddr" f="address" b={b} dispatch={dispatch} auto="street-address" ph="г. Минск, ул. …" /></Row>
       </Card>
@@ -248,9 +253,9 @@ function ImgCard({ id, title, sub, alt, value, empty, pick, replace, drop, done,
   const file = useRef<HTMLInputElement>(null);
   return (
     <Card title={title} sub={sub}>
-      <div className="md-logo">
-        <div className="md-logo-box">{value ? <img src={value} alt={alt} /> : <span>{empty}</span>}</div>
-        <div className="md-logo-a">
+      <div className="md-img">
+        <div className="md-img-box">{value ? <img src={value} alt={alt} /> : <span>{empty}</span>}</div>
+        <div className="md-img-a">
           <Button id={id} variant={value ? 'default' : 'tonal'} onClick={() => file.current?.click()}>{value ? replace : pick}</Button>
           {value && <Button variant="ghost" onClick={() => { onSet(''); toastOk(dropped); }}>{drop}</Button>}
         </div>
@@ -265,7 +270,7 @@ function ImgCard({ id, title, sub, alt, value, empty, pick, replace, drop, done,
             const f = e.target.files && e.target.files[0];
             const input = e.target;
             if (!f) return;
-            scaleLogo(f).then(
+            scaleStamp(f).then(
               v => { onSet(v); toastOk(done); },
               (er: unknown) => toastBad(er instanceof Error && er.message === 'too large' ? 'Файл больше 10 МБ. Выберите файл поменьше.' : 'Не удалось прочитать изображение. Подойдёт PNG, JPG или SVG.')
             );
@@ -282,9 +287,9 @@ function Kit({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) 
   return (
     <>
       <Card title="Подпись" sub="Распишитесь пальцем или мышью один раз">
-        <div className="md-logo">
-          <div className="md-logo-box md-sign-box">{b.sign ? <img src={b.sign} alt="Ваша подпись" /> : <span>Нет подписи</span>}</div>
-          <div className="md-logo-a">
+        <div className="md-img">
+          <div className="md-img-box md-sign-box">{b.sign ? <img src={b.sign} alt="Ваша подпись" /> : <span>Нет подписи</span>}</div>
+          <div className="md-img-a">
             <Button id="mdSign" variant={b.sign ? 'default' : 'tonal'} onClick={() => setPad(true)}>{b.sign ? 'Расписаться заново' : 'Расписаться'}</Button>
             {b.sign && <Button variant="ghost" onClick={() => { dispatch({ t: 'brandImg', field: 'sign', value: '' }); toastOk('Подпись убрана'); }}>Убрать подпись</Button>}
           </div>
@@ -292,7 +297,6 @@ function Kit({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) 
       </Card>
       {pad && <SignPad role="master" open onClose={() => setPad(false)} onSave={img => { dispatch({ t: 'brandImg', field: 'sign', value: img }); setPad(false); toastOk('Подпись сохранена'); }} />}
       <ImgCard id="mdStamp" title="Печать" sub="По желанию. Фото оттиска на белом фоне" alt="Ваша печать" value={b.stamp} empty="Нет печати" pick="Загрузить печать" replace="Заменить печать" drop="Убрать печать" done="Печать загружена, она встанет рядом с подписью" dropped="Печать убрана" onSet={v => dispatch({ t: 'brandImg', field: 'stamp', value: v })} />
-      <ImgCard id="mdLogo" title="Логотип" sub="PNG, JPG или SVG до 10 МБ" alt="Логотип" value={b.logo} empty="Нет логотипа" pick="Загрузить логотип" replace="Заменить логотип" drop="Убрать логотип" done="Логотип загружен, он появится в отчётах" dropped="Логотип убран" onSet={v => dispatch({ t: 'logo', value: v })} />
     </>
   );
 }
@@ -464,6 +468,17 @@ function TplShops({ templates, shops, dispatch }: { templates: UserTpl[]; shops:
   );
 }
 
+function AccountRow({ account }: { account: AccountInfo | null }) {
+  const v = useCloudView();
+  const lost = v.phase === 'signed-out';
+  return (
+    <div className={'md-acc' + (account && cloudBad(v) ? ' warn' : '')}>
+      <span>{account ? <><b>{account.email}</b><br />{cloudText(v)}</> : 'Войдите, чтобы проекты открывались на всех ваших устройствах, а имя и почта подставились сюда сами'}</span>
+      <Button size="sm" variant={account && !lost ? 'default' : 'primary'} onClick={() => openAccount('in')}>{account && !lost ? 'Аккаунт' : 'Войти'}</Button>
+    </div>
+  );
+}
+
 function Miss({ on, children }: { on: boolean; children: ReactNode }) {
   return on ? <span className="md-miss">{children}</span> : <>{children}</>;
 }
@@ -480,7 +495,6 @@ function Preview({ b }: { b: Profile }) {
       <p className="md-prev-s">Шапка и подписи акта сдачи-приёмки. Пустые места подсвечены.</p>
       <div className="md-paper" aria-hidden="true">
         <div className="md-ph">
-          {b.logo ? <img src={b.logo} alt="" /> : <span className="md-ph-l md-miss">Логотип</span>}
           <div>
             <b><Miss on={!title}>{title || 'Название или ФИО'}</Miss></b>
             {(reqs.length > 0 || unpMiss) && <span>{unpMiss && <Miss on>УНП</Miss>}{unpMiss && reqs.length > 0 ? ', ' : ''}{reqs.join(', ')}</span>}
@@ -529,7 +543,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
       const miss = left.find(s => STEP_SEC[s.id][0] === id);
       if (miss) return { text: SHORT[miss.id], warn: true };
       if (id === 'exec') return { text: [EXEC_KIND_LABEL[b.kind], b.phone].filter(Boolean).join(', ') };
-      if (id === 'kit') return { text: b.stamp ? 'подпись, печать, логотип' : 'подпись и логотип' };
+      if (id === 'kit') return { text: b.stamp ? 'подпись и печать' : 'подпись' };
       const bad = b.tools.filter(t => toolState(t, today) === 'expired').length;
       if (bad) return { text: 'поверка истекла: ' + bad, warn: true };
       return { text: b.tools.length + ' ' + plural(b.tools.length, ['прибор', 'прибора', 'приборов']) + ', гарантия ' + b.warranty + ' мес.' };
@@ -537,7 +551,6 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
     if (id === 'defs') return { text: defsSummary(lib.defs) };
     if (id === 'prices') return { text: nPrices + ' ' + plural(nPrices, ['цена', 'цены', 'цен']) + ', работ ' + Object.keys(lib.labor).length };
     if (id === 'tpl') return { text: lib.templates.length + ' ' + plural(lib.templates.length, ['шаблон', 'шаблона', 'шаблонов']) + ', ' + lib.shops.length + ' ' + plural(lib.shops.length, ['магазин', 'магазина', 'магазинов']) };
-    if (id === 'account') return { text: account || 'вход не выполнен' };
     if (id === 'move') return { text: 'файл профиля' };
     return { text: THEME_LABEL[theme] + ', версия ' + APP_VERSION };
   };
@@ -554,13 +567,14 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
   const who = execTitle(b);
   const groups = [...new Set(SECS.map(s => s.group))];
   return (
-    <Sheet open={open} onClose={onClose} title="Мои данные" kind="screen" tip="Реквизиты, логотип, шаблоны и цены хранятся на этом устройстве и сами подставляются во все сметы и документы." footer={<DoneFoot onDone={onClose} status="Хранится на этом устройстве" />}>
+    <Sheet open={open} onClose={onClose} title="Мои данные" kind="screen" tip="Реквизиты, шаблоны и цены хранятся на этом устройстве и сами подставляются во все сметы и документы." footer={<DoneFoot onDone={onClose} status="Хранится на этом устройстве" />}>
       <div className="md" data-open={sec ? '1' : '0'}>
         <nav className="md-nav" aria-label="Разделы">
           <div className="md-who">
-            {b.logo ? <img className="md-av" src={b.logo} alt="" /> : <span className="md-av" aria-hidden="true">{execInitials(b) || 'Я'}</span>}
+            <span className="md-av" aria-hidden="true">{execInitials(b) || account?.email.slice(0, 1).toUpperCase() || 'Я'}</span>
             <div><b>{who || 'Исполнитель не указан'}</b><span>{execContacts(b) || 'Заполните реквизиты один раз для всех документов'}</span></div>
           </div>
+          {ACCOUNT_ON && <AccountRow account={account} />}
           <Meter done={done} total={steps.length} label={'Заполнено ' + done + ' из ' + steps.length} />
           <p className="md-prog">{left.length ? 'Заполнено ' + done + ' из ' + steps.length + '. Осталось: ' + left.map(s => s.id === 'who' && b.kind === 'org' ? 'название' : LOW[s.id]).join(', ') : 'Всё для документов заполнено'}</p>
           {next && <Button variant="tonal" className="md-next" onClick={() => go(...STEP_SEC[next.id])}>Заполнить: {next.id === 'who' && b.kind === 'org' ? 'название' : LOW[next.id]}</Button>}
@@ -593,12 +607,6 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
           {cur === 'defs' && <Defs d={lib.defs} dispatch={dispatch} />}
           {cur === 'prices' && <Prices prices={lib.prices} labor={lib.labor} markup={lib.tiers.markup} dispatch={dispatch} />}
           {cur === 'tpl' && <TplShops templates={lib.templates} shops={lib.shops} dispatch={dispatch} />}
-          {cur === 'account' && (
-            <Card title={account || 'Вход не выполнен'} sub={account ? 'Вы вошли на этом устройстве' : 'По почте и паролю или через Google'}>
-              <div className="md-pad"><a className={buttonClass(account ? 'default' : 'primary', 'md', 'md-acc')} href="./account.html">{account ? 'Управлять аккаунтом' : 'Войти или создать аккаунт'}</a></div>
-              <CloudLine offer={false} />
-            </Card>
-          )}
           {cur === 'move' && <Move lib={lib} dispatch={dispatch} />}
           {cur === 'app' && (
             <>

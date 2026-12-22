@@ -127,7 +127,7 @@ export type LibAction =
   | { t: 'toolAdd'; name?: string }
   | { t: 'toolSet'; id: string; field: Exclude<keyof Tool, 'id'>; value: string }
   | { t: 'toolDel'; id: string }
-  | { t: 'logo'; value: string }
+  | { t: 'fromAccount'; name: string; email: string; phone: string }
   | { t: 'tiersOn'; on: boolean }
   | { t: 'tierMarkup'; i: 0 | 1 | 2; value: string }
   | { t: 'shopAdd'; site: string }
@@ -206,8 +206,10 @@ export function libReducer(l: Lib, a: LibAction): Lib {
     }
     case 'toolDel':
       return { ...l, brand: { ...l.brand, tools: l.brand.tools.filter(t => t.id !== a.id) } };
-    case 'logo':
-      return { ...l, brand: { ...l.brand, logo: a.value } };
+    case 'fromAccount': {
+      const fill = (f: 'name' | 'email' | 'phone') => l.brand[f] || profileValue(f, a[f]);
+      return { ...l, brand: { ...l.brand, name: fill('name'), email: fill('email'), phone: fill('phone') } };
+    }
     case 'tiersOn':
       return { ...l, tiers: { ...l.tiers, on: a.on } };
     case 'tierMarkup': {

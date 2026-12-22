@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import type { CloudState } from '../core/cloudtypes';
-import { freshCloud, normCloud } from '../core/cloudtypes';
-import { CLOUD_KEY, CLOUD_OFF_KEY } from './cloudkey';
+import { normCloud } from '../core/cloudtypes';
+
+export const CLOUD_KEY = 'ampli-sync';
+export const SYNC_LOCK = 'ampli-sync';
+export const OWN_KEY = 'ampli-sync-own';
 
 export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'unverified' | 'other-tab' | 'conflict' | 'error';
 
@@ -30,47 +33,31 @@ export function saveCloud(s: CloudState | null): void {
   }
 }
 
-const readOff = (): string => {
+export function readOwn(uid: string): string[] {
   try {
-    return localStorage.getItem(CLOUD_OFF_KEY) ?? '';
+    const o = JSON.parse(localStorage.getItem(OWN_KEY) ?? 'null') as { uid?: unknown; ids?: unknown } | null;
+    return o?.uid === uid && Array.isArray(o.ids) ? o.ids.filter((id): id is string => typeof id === 'string') : [];
   } catch (e) {
     void e;
-    return '';
+    return [];
   }
-};
-
-const saveOff = (uid: string): void => {
-  try {
-    if (uid) localStorage.setItem(CLOUD_OFF_KEY, uid);
-    else localStorage.removeItem(CLOUD_OFF_KEY);
-  } catch (e) {
-    void e;
-  }
-};
-
-const tell = (): void => {
-  window.dispatchEvent(new StorageEvent('storage'));
-};
-
-export const cloudOwner = (): string => readCloud()?.uid ?? readOff();
-
-export function startCloud(uid: string, asked = false): void {
-  if (readCloud()?.uid === uid || (!asked && cloudOwner())) return;
-  saveOff('');
-  saveCloud(freshCloud(uid));
-  tell();
 }
 
-export function stopCloud(uid: string): void {
-  saveCloud(null);
-  saveOff(uid);
-  tell();
+export function saveOwn(uid: string, ids: string[]): void {
+  try {
+    localStorage.setItem(OWN_KEY, JSON.stringify({ uid, ids }));
+  } catch (e) {
+    void e;
+  }
 }
 
 export function forgetCloud(): void {
   saveCloud(null);
-  saveOff('');
-  tell();
+  try {
+    localStorage.removeItem(OWN_KEY);
+  } catch (e) {
+    void e;
+  }
 }
 
 const subs = new Set<() => void>();

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ auth: { currentUser: null as unknown, languageCode: '' } }));
 const fb = vi.hoisted(() => ({
   createUserWithEmailAndPassword: vi.fn(), deleteUser: vi.fn(), onAuthStateChanged: vi.fn(), reauthenticateWithCredential: vi.fn(), reauthenticateWithPopup: vi.fn(),
-  sendEmailVerification: vi.fn(), sendPasswordResetEmail: vi.fn(), signInWithEmailAndPassword: vi.fn(), signInWithPopup: vi.fn(), signInWithCredential: vi.fn(), signOut: vi.fn()
+  sendEmailVerification: vi.fn(), sendPasswordResetEmail: vi.fn(), signInWithEmailAndPassword: vi.fn(), signInWithPopup: vi.fn(), signInWithCredential: vi.fn(), signOut: vi.fn(), updateProfile: vi.fn()
 }));
 const cloud = vi.hoisted(() => ({ wipe: vi.fn() }));
 vi.mock('../../cloud/rest', async load => ({ ...(await load<typeof import('../../cloud/rest')>()), ...cloud }));
@@ -19,7 +19,7 @@ vi.mock('firebase/auth', () => ({
 import * as api from '../../account/auth';
 import { CloudError } from '../../cloud/rest';
 
-const person = (...by: string[]) => ({ uid: 'u1', email: 'ivan@mail.by', displayName: null, emailVerified: false, providerData: by.map(providerId => ({ providerId })), reload: vi.fn(), getIdToken: vi.fn().mockResolvedValue('t') });
+const person = (...by: string[]) => ({ uid: 'u1', email: 'ivan@mail.by', displayName: null, phoneNumber: null, emailVerified: false, providerData: by.map(providerId => ({ providerId, displayName: null, phoneNumber: null })), reload: vi.fn(), getIdToken: vi.fn().mockResolvedValue('t') });
 
 beforeEach(() => {
   Object.values({ ...fb, ...cloud }).forEach(f => f.mockReset().mockResolvedValue(undefined));
@@ -34,13 +34,14 @@ describe('sign-in service', () => {
       f(null);
     });
     api.watch(a => seen.push(a));
-    expect(seen).toEqual([{ id: 'u1', email: 'ivan@mail.by', name: '', verified: false, password: true, google: true }, null]);
+    expect(seen).toEqual([{ id: 'u1', email: 'ivan@mail.by', name: '', phone: '', verified: false, password: true, google: true }, null]);
     expect(state.auth.languageCode).toBe('ru');
   });
 
   it('keeps the new account when the letter fails', async () => {
     fb.createUserWithEmailAndPassword.mockResolvedValue({ user: person('password') });
-    await expect(api.signUp('ivan@mail.by', 'long-enough-1')).resolves.toBe(true);
+    await expect(api.signUp('ivan@mail.by', 'long-enough-1', 'Иванов Иван')).resolves.toBe(true);
+    expect(fb.updateProfile).toHaveBeenCalledWith(expect.anything(), { displayName: 'Иванов Иван' });
     fb.sendEmailVerification.mockRejectedValue(new Error('x'));
     await expect(api.signUp('ivan@mail.by', 'long-enough-1')).resolves.toBe(false);
   });

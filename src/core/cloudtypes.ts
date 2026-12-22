@@ -4,6 +4,12 @@ export interface CloudState {
   base: Record<string, number>;
   sent: Record<string, number>;
   del: string[];
+  away: Away[];
+}
+
+export interface Away {
+  uid: string;
+  ids: string[];
 }
 
 export interface CloudDoc {
@@ -17,9 +23,16 @@ export interface PushItem extends CloudDoc {
   base: number | null;
 }
 
-export const freshCloud = (uid: string): CloudState => ({ uid, since: '', base: {}, sent: {}, del: [] });
+export const freshCloud = (uid: string): CloudState => ({ uid, since: '', base: {}, sent: {}, del: [], away: [] });
 
 const numbers = (o: unknown): Record<string, number> => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter((e): e is [string, number] => typeof e[1] === 'number'));
+
+const strings = (o: unknown): string[] => (Array.isArray(o) ? o.filter((id): id is string => typeof id === 'string') : []);
+
+const normAway = (o: unknown): Away | null => {
+  const x = (o && typeof o === 'object' ? o : {}) as Partial<Record<keyof Away, unknown>>;
+  return typeof x.uid === 'string' && x.uid ? { uid: x.uid, ids: strings(x.ids) } : null;
+};
 
 export function normCloud(o: unknown): CloudState | null {
   if (!o || typeof o !== 'object') return null;
@@ -30,6 +43,7 @@ export function normCloud(o: unknown): CloudState | null {
     since: typeof x.since === 'string' ? x.since : '',
     base: numbers(x.base),
     sent: numbers(x.sent),
-    del: Array.isArray(x.del) ? x.del.filter((id): id is string => typeof id === 'string') : []
+    del: strings(x.del),
+    away: Array.isArray(x.away) ? x.away.map(normAway).filter(a => a !== null) : []
   };
 }

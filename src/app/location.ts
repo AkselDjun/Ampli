@@ -13,6 +13,7 @@ export interface AppLocation {
   link?: AppLink;
   sheet?: AppSheet;
   tab?: string;
+  account?: 'in' | 'up';
 }
 
 const READERS: [LinkKind, (hash: string) => string | null][] = [
@@ -27,6 +28,7 @@ export function parseLocation(hash: string): AppLocation {
     const data = read(hash);
     if (data) return { link: { kind, data } };
   }
+  if (hash === '#account' || hash === '#account/new') return { account: hash === '#account' ? 'in' : 'up' };
   const s = readSheetHash(hash);
   if (!s) return {};
   return s.tab ? { sheet: s.sheet, tab: s.tab } : { sheet: s.sheet };

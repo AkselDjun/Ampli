@@ -40,13 +40,13 @@ describe('normProfile', () => {
     expect(normProfile('x')).toEqual(emptyProfile());
     expect(normProfile({ logo: 'http://x/y.png', kind: 'boss' })).toEqual(emptyProfile());
   });
-  it('limits lengths and keeps only image logos', () => {
+  it('limits lengths and drops the old logo', () => {
     const p = normProfile({ kind: 'org', name: 'n'.repeat(200), company: 'c'.repeat(200), unp: '1'.repeat(40), logo: 'data:image/png;base64,AAA' });
     expect(p.kind).toBe('org');
     expect(p.name).toHaveLength(80);
     expect(p.company).toHaveLength(120);
     expect(p.unp).toHaveLength(9);
-    expect(p.logo).toBe('data:image/png;base64,AAA');
+    expect(p).not.toHaveProperty('logo');
   });
   it('moves the three old fields into the new ones', () => {
     const p = normProfile({ company: 'ООО «Ток»', contacts: '+375 29 123-45-67, tok@mail.by, @tok_el', signer: 'Иванов Иван Иванович, директор', logo: '' });
@@ -95,9 +95,9 @@ describe('names in documents', () => {
 describe('profile progress', () => {
   it('counts what documents need', () => {
     const empty = profileSteps(me());
-    expect(empty.map(s => s.id)).toEqual(['who', 'unp', 'contacts', 'address', 'logo', 'sign', 'tool']);
+    expect(empty.map(s => s.id)).toEqual(['who', 'unp', 'contacts', 'address', 'sign', 'tool']);
     expect(empty.every(s => !s.done)).toBe(true);
-    const full = profileSteps(me({ kind: 'ip', name: 'К', unp: '200988541', phone: '1', address: 'Минск', logo: 'data:image/png;base64,A', sign: PNG, tools: [{ id: 't', name: 'MI 3125', serial: '1', until: '2099-01-01' }] }));
+    const full = profileSteps(me({ kind: 'ip', name: 'К', unp: '200988541', phone: '1', address: 'Минск', sign: PNG, tools: [{ id: 't', name: 'MI 3125', serial: '1', until: '2099-01-01' }] }));
     expect(full.every(s => s.done)).toBe(true);
     expect(profileSteps(me({ kind: 'self' })).map(s => s.id)).not.toContain('unp');
     expect(profileSteps(me({ unp: '200988542' })).find(s => s.id === 'unp')?.done).toBe(false);

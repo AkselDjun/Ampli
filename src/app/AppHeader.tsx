@@ -1,8 +1,9 @@
 import { Brand, IconBack, IconDown, IconTick, IconUser } from '../ui/Icons';
 import { useLib } from '../store/LibContext';
 import { execInitials, execTitle, profileBasicsMissing } from '../core/profile';
-import { Button, buttonClass } from '../ui/kit';
+import { Button } from '../ui/kit';
 import { ACCOUNT_ON, useAccount } from '../ui/account';
+import { openAccount } from '../ui/accountDialog';
 import { netLine } from '../core/netline';
 import type { AppHeaderProps } from './types';
 
@@ -12,10 +13,10 @@ export function AppHeader({ name, nav, selected, selectedIndex, saveStatus, calc
   const title = name || 'Без названия';
   const net = netLine(calc.c);
   const { lib } = useLib();
-  const me = execTitle(lib.brand);
-  const ini = execInitials(lib.brand);
-  const missing = profileBasicsMissing(lib.brand);
   const account = useAccount();
+  const me = execTitle(lib.brand) || account?.email;
+  const ini = execInitials(lib.brand) || account?.email.slice(0, 1).toUpperCase();
+  const missing = profileBasicsMissing(lib.brand);
   const bad = saveStatus === 'error' || saveStatus === 'conflict';
   return (
     <header className="appbar">
@@ -39,9 +40,9 @@ export function AppHeader({ name, nav, selected, selectedIndex, saveStatus, calc
           {tabs}
           <span className="grow" />
           <span className={'save-indicator' + (bad ? ' bad' : '') + (saveStatus === 'saved' ? ' ok' : '')} aria-live="polite"><IconTick wait={saveStatus === 'saving'} /><span className="save-t">{SAVE[saveStatus]}</span></span>
-          {ACCOUNT_ON && !account && <a className={buttonClass('tonal', 'sm', 'ab-in')} href="./account.html">Войти</a>}
+          {ACCOUNT_ON && !account && <Button variant="tonal" size="sm" className="ab-in" onClick={() => openAccount('in')}>Войти</Button>}
           <button type="button" className={'ab-me' + (ini ? '' : ' empty')} aria-label={'Мои данные' + (me ? ': ' + me : '') + (missing ? ', заполните реквизиты' : '')} data-tip={missing ? 'Мои данные: заполните реквизиты' : 'Мои данные'} onClick={nav.library}>
-            {lib.brand.logo ? <img src={lib.brand.logo} alt="" /> : ini ? <span aria-hidden="true">{ini}</span> : <IconUser />}
+            {ini ? <span aria-hidden="true">{ini}</span> : <IconUser />}
             {missing && <span className="me-dot" aria-hidden="true" />}
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Account } from '../../account/auth';
 
 const api = vi.hoisted(() => ({
@@ -8,15 +8,14 @@ const api = vi.hoisted(() => ({
 vi.mock('../../account/auth', () => api);
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
-import { freshCloud } from '../../core/cloudtypes';
-import { readCloud, saveCloud } from '../../store/cloudstate';
 import { AccountPage } from '../../account/AccountPage';
 import { authError } from '../../account/errors';
 import { ACCOUNT_KEY, CONSENT_KEY, hasConsent, saveAccount, saveConsent } from '../../ui/account';
+import { closeAccount } from '../../ui/accountDialog';
 import { click, dlg } from '../ui/util';
 
-const MAIL: Account = { id: 'u1', email: 'ivan@mail.by', name: '', verified: false, password: true, google: false };
-const GOOGLE: Account = { id: 'u2', email: 'ivan@gmail.com', name: 'Иван', verified: true, password: false, google: true };
+const MAIL: Account = { id: 'u1', email: 'ivan@mail.by', name: '', phone: '', verified: false, password: true, google: false };
+const GOOGLE: Account = { id: 'u2', email: 'ivan@gmail.com', name: 'Иванов Иван', phone: '', verified: true, password: false, google: true };
 
 let tell: (a: Account | null) => void;
 const fail = (code: string) => Object.assign(new Error(code), { code });
@@ -27,6 +26,7 @@ const start = (a: Account | null) => {
   act(() => tell(a));
 };
 
+afterEach(() => act(closeAccount));
 beforeEach(() => {
   Object.values(api).forEach(f => f.mockReset().mockResolvedValue(undefined));
   api.signUp.mockResolvedValue(true);
@@ -105,6 +105,7 @@ describe('a new account', () => {
 
   it('needs a long password and consent', async () => {
     fill('short');
+    type(/Фамилия/, ' Иванов Иван ');
     fireEvent.click(button('Создать аккаунт'));
     expect(screen.getByLabelText('Пароль')).toHaveAccessibleDescription(/Нужно не меньше 8 знаков, сейчас 5/);
     type('Пароль', 'long-enough-1');
@@ -113,7 +114,7 @@ describe('a new account', () => {
     expect(api.signUp).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(button('Создать аккаунт'));
-    await waitFor(() => expect(api.signUp).toHaveBeenCalledWith('ivan@mail.by', 'long-enough-1'));
+    await waitFor(() => expect(api.signUp).toHaveBeenCalledWith('ivan@mail.by', 'long-enough-1', 'Иванов Иван'));
   });
 
   it('says so when the confirmation letter was not sent', async () => {
@@ -166,9 +167,9 @@ describe('a forgotten password', () => {
 });
 
 describe('the account itself', () => {
-  it('remembers only the mail for the application', () => {
+  it('remembers only the contacts for the application', () => {
     start(MAIL);
-    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('ivan@mail.by');
+    expect(JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? '')).toEqual({ email: 'ivan@mail.by', name: '', phone: '' });
     act(() => tell(null));
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
   });
@@ -209,10 +210,12 @@ describe('the account itself', () => {
     type('Пароль для подтверждения', 'bad');
     fireEvent.click(button('Удалить навсегда'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Пароль не подходит'));
+    expect(localStorage.getItem(ACCOUNT_KEY)).toContain('ivan@mail.by');
     type('Пароль для подтверждения', 'long-enough-1');
     fireEvent.click(button('Удалить навсегда'));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Аккаунт и проекты в нём удалены'));
     expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
   });
 
   it('lets the person keep the account', () => {
@@ -230,87 +233,68 @@ it('gives an unknown error a code to report', () => {
   expect(authError('x')).toBe('Не получилось. Попробуйте ещё раз.');
 });
 
-it('offers to create an account on the first run until the person is signed in', async () => {
-  const { Onboarding } = await import('../../ui/Onboarding');
-  render(<Onboarding first onScene={() => undefined} onClose={() => undefined} />);
-  expect(screen.getByRole('link', { name: 'Создать аккаунт' })).toHaveAttribute('href', './account.html#new');
-  act(() => {
-    saveAccount('ivan@mail.by');
-    fireEvent(window, new Event('storage'));
+const settle = () => act(async () => { await new Promise(r => setTimeout(r, 60)); });
+const ME = { email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' };
+const frame = () => document.querySelector<HTMLIFrameElement>('iframe[src*="account.html"]');
+const fromFrame = (m: object, source: unknown = frame()?.contentWindow, origin = window.location.origin) => act(() => { window.dispatchEvent(new MessageEvent('message', { data: { from: 'account', ...m }, source: source as Window, origin })); });
+
+describe('the window inside the application', () => {
+  it('opens over the first run and closes both after signing in', async () => {
+    localStorage.removeItem('ampli-onboarding-v1');
+    localStorage.removeItem('ampli-v1');
+    const { App } = await import('../../ui/App');
+    render(<App />);
+    await settle();
+    fireEvent.click(await screen.findByRole('button', { name: 'Создать аккаунт' }));
+    await settle();
+    expect(frame()?.getAttribute('src')).toBe('./account.html#new');
+    fromFrame({ title: 'Новый аккаунт' });
+    expect(screen.getByRole('dialog', { name: 'Новый аккаунт' })).toBeVisible();
+    fromFrame({ height: 420 });
+    expect(frame()).toHaveAttribute('height', '420');
+    fromFrame({ close: true }, {});
+    fromFrame({ close: true }, frame()?.contentWindow, 'https://evil.example');
+    expect(frame()).not.toBeNull();
+    act(() => saveAccount(ME));
+    fromFrame({ entered: true });
+    await settle();
+    expect(frame()).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Добро пожаловать в Ampli' })).toBeNull();
+    expect(screen.getByText(/Вы вошли: ivan@mail\.by/)).toBeInTheDocument();
   });
-  expect(screen.queryByRole('link', { name: 'Создать аккаунт' })).toBeNull();
+
+  it('opens by the address, stays for an unconfirmed mail and closes from inside', async () => {
+    window.location.hash = '#account/new';
+    const { App } = await import('../../ui/App');
+    render(<App />);
+    await settle();
+    expect(frame()?.getAttribute('src')).toBe('./account.html#new');
+    expect(window.location.hash).toBe('');
+    fromFrame({ entered: false });
+    expect(frame()).not.toBeNull();
+    fromFrame({ close: true });
+    await settle();
+    expect(frame()).toBeNull();
+  });
 });
 
-it('shows the account in «Мои данные»', async () => {
-  saveAccount('ivan@mail.by');
+it('fills «Мои данные» from the account without touching what is there', async () => {
+  localStorage.setItem('ampli-lib-v1', JSON.stringify({ brand: { kind: 'ip', name: '', email: 'work@tok.by' } }));
+  saveAccount(ME);
   const { App } = await import('../../ui/App');
   render(<App />);
-  expect(screen.queryByRole('link', { name: 'Войти' })).toBeNull();
+  await settle();
+  expect(screen.queryByRole('button', { name: 'Войти' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /^Мои данные/ }));
-  await act(async () => { await new Promise(r => setTimeout(r, 30)); });
-  click(dlg('Мои данные'), /\|Аккаунт/);
-  expect(screen.getByRole('link', { name: 'Управлять аккаунтом' })).toHaveAttribute('href', './account.html');
-  act(() => {
-    saveAccount('');
-    fireEvent(window, new Event('storage'));
-  });
-  expect(screen.getByRole('link', { name: 'Войти или создать аккаунт' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Войти' })).toHaveAttribute('href', './account.html');
-});
-
-describe('projects on every device', () => {
-  const READY: Account = { ...MAIL, verified: true };
-
-  const region = () => screen.getByRole('region', { name: 'Проекты на всех устройствах' });
-  const enter = (a: Account) => {
-    start(null);
-    act(() => tell(a));
-  };
-
-  it('starts by itself after signing in, even before the mail is confirmed', () => {
-    enter(MAIL);
-    expect(readCloud()).toEqual(freshCloud('u1'));
-    expect(region()).toHaveTextContent('как только вы подтвердите почту');
-    expect(screen.queryByRole('button', { name: 'Включить' })).toBeNull();
-    act(() => tell(READY));
-    expect(region()).toHaveTextContent('Включено');
-  });
-
-  it('keeps what is already synced when the same person signs in again', () => {
-    saveCloud({ ...freshCloud('u1'), base: { a: 5 } });
-    enter(READY);
-    expect(readCloud()?.base).toEqual({ a: 5 });
-  });
-
-  it('does not send projects of one account to another without asking', () => {
-    saveCloud({ ...freshCloud('u1'), base: { a: 5 } });
-    enter(GOOGLE);
-    expect(readCloud()?.uid).toBe('u1');
-    expect(region()).toHaveTextContent('сохранялись в другой аккаунт');
-    fireEvent.click(button('Включить'));
-    expect(readCloud()).toEqual(freshCloud('u2'));
-  });
-
-  it('stays off after the person turned it off, until asked', () => {
-    enter(READY);
-    fireEvent.click(button('Выключить на этом устройстве'));
-    expect(readCloud()).toBeNull();
-    act(() => tell(null));
-    act(() => tell(READY));
-    expect(readCloud()).toBeNull();
-    act(() => tell(null));
-    act(() => tell(GOOGLE));
-    expect(readCloud()).toBeNull();
-    act(() => tell(null));
-    act(() => tell(READY));
-    fireEvent.click(button('Включить'));
-    expect(readCloud()?.uid).toBe('u1');
-    expect(hasConsent()).toBe(true);
-  });
-
-  it('does not start for someone who was signed in before', () => {
-    start(READY);
-    expect(readCloud()).toBeNull();
-    expect(button('Включить')).toBeVisible();
-  });
+  await settle();
+  const d = dlg('Мои данные');
+  expect(d.querySelector('#mdName')).toHaveValue('Иванов Иван');
+  expect(d.querySelector('#mdName')).toHaveAccessibleDescription(/Из аккаунта, проверьте перед печатью/);
+  expect(d.querySelector('#mdMail')).toHaveValue('work@tok.by');
+  expect(d.querySelector('.md-acc')).toHaveTextContent('ivan@mail.by');
+  click(d, 'Аккаунт');
+  await settle();
+  expect(frame()?.getAttribute('src')).toBe('./account.html');
+  act(() => saveAccount(null));
+  expect(d.querySelector('.md-acc')).toHaveTextContent('Войдите');
 });
