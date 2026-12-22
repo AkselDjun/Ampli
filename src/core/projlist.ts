@@ -6,9 +6,9 @@ import { STAGES, stageNext, stageOf } from './stage';
 import { recheckLabel, recheckState } from './recheck';
 import { ruDate } from './acts';
 import { dfmt } from './format';
-export { normArchived } from './project';
+import { normImpact } from './normdiff';
 
-export const PROJ_FILTERS = ['all', 'work', 's0', 's1', 's2', 's3', 's4', 'due', 'archive'] as const;
+export const PROJ_FILTERS = ['all', 'work', 's0', 's1', 's2', 's3', 's4', 'due', 'norms', 'archive'] as const;
 export type ProjFilter = typeof PROJ_FILTERS[number];
 
 export const PROJ_SORTS = ['recent', 'stage', 'sum', 'name'] as const;
@@ -61,6 +61,7 @@ export function matchFilter(p: Project, f: ProjFilter, now: number): boolean {
   if (f === 'all') return true;
   if (f === 'work') return !p.sample && stageOf(p) < STAGES.length - 1;
   if (f === 'due') return isDue(p, now);
+  if (f === 'norms') return normImpact(p, now).length > 0;
   return stageOf(p) === Number(f.slice(1));
 }
 

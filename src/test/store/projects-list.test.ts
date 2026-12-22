@@ -30,6 +30,16 @@ describe('данные объекта из списка проектов', () =>
   });
 });
 
+describe('учтённая редакция норм', () => {
+  it('запоминается у выбранного проекта', () => {
+    const s0 = mk();
+    const s1 = run(s0, { t: 'normsOk', id: s0.list[1].id, at: 1796590800000 });
+    expect(s1.list[1].normsOk).toBe(1796590800000);
+    expect(s1.list[0]).toBe(s0.list[0]);
+    expect(run(s0, { t: 'normsOk', id: 'нет', at: 1 })).toBe(s0);
+  });
+});
+
 describe('архив', () => {
   it('убирает проект в архив и возвращает обратно', () => {
     const s0 = mk();

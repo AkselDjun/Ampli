@@ -3,12 +3,13 @@ import type { Project } from '../core/types';
 import type { Assumption, Basis } from '../core/assumptions';
 import { BASIS_LABEL, assumptions } from '../core/assumptions';
 import { cfgN, lineRcd } from '../core/calc';
+import { deliveredAt } from '../core/stage';
 import { isEvLine } from '../core/ev';
 import { hasSocketLoad } from '../core/gensock';
 import { DataTable } from './kit';
 
 export function assumptionsOf(p: Project): Assumption[] {
-  const cfg = cfgN(p.cfg);
+  const cfg = cfgN(p.cfg, deliveredAt(p));
   return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, cfg.uzoSet), typ: p.lines.filter(l => l.lenTyp && l.apps.length > 0).length });
 }
 
