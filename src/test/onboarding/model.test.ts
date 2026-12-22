@@ -191,7 +191,7 @@ describe('what is new in the tour', () => {
   it('tells about every feature of December in the step where it lives', () => {
     expect(byId('group').text).toMatch(/Новая группа сама берёт помещение/);
     expect(byId('editor').text).toMatch(/насоса.*кривую C/);
-    expect(byId('editor').tip).toMatch(/«Аппарате».*«Дополнительно»/);
+    expect(byId('editor').tip).toMatch(/«Линия и аппарат»/);
     expect(byId('rooms').text).toMatch(/планировки/);
     expect(byId('rooms').tip).toMatch(/Прикинуть цену/);
     expect(byId('walk').text).toMatch(/До штукатурки.*дополнительные работы/);

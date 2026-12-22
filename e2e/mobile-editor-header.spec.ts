@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { editorTab } from './editor';
 
 for (const width of [320, 360, 390]) {
   test.describe(`editor header at ${width} px`, () => {
@@ -10,6 +11,7 @@ for (const width of [320, 360, 390]) {
       await page.goto('/');
       await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
       await expect(page.locator('#editor .ed-res')).toBeVisible();
+      await editorTab(page, 'Линия и аппарат');
       await page.evaluate(() => window.scrollTo(0, 900));
       const mini = page.locator('.ed-mini');
       await expect(mini).toBeVisible();
@@ -51,6 +53,7 @@ test.describe('editor header with wider glyphs at 360 px', () => {
     await page.addStyleTag({ content: '*{letter-spacing:.6px !important}' });
     await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
     await expect(page.locator('#editor .ed-res')).toBeVisible();
+    await editorTab(page, 'Линия и аппарат');
     await page.evaluate(() => window.scrollTo(0, 900));
     const mini = page.locator('.ed-mini');
     await expect(mini).toBeVisible();

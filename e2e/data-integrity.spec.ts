@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { go } from './nav';
+import { editorTab } from './editor';
 
 const openProjects = async (page: Page) => {
   await go(page, 'Проекты');
@@ -219,8 +220,7 @@ test('restores group photos and wiring traces from a backup in a clean browser c
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
   const openPhotos = async (p: Page) => {
     await p.locator('.rows .row').first().click();
-    const fold = p.getByRole('button', { name: /Замеры и фото/ });
-    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+    await editorTab(p, 'Замеры');
   };
 
   await page.goto('/');

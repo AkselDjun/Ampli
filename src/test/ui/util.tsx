@@ -100,3 +100,11 @@ export const toolsGo = (text: string | RegExp) => click(openTools(), text);
 export const openProjects = () => drawerGo('Все проекты');
 
 export const openNetwork = () => drawerGo('Изменить параметры сети');
+
+export const edTab = (name: string): HTMLElement => {
+  const ed = document.querySelector('#editor') as HTMLElement;
+  const b = Array.from(ed.querySelectorAll<HTMLElement>('[role="tab"]')).find(x => x.firstChild?.textContent === name);
+  if (!b) throw new Error('no tab ' + name);
+  fireEvent.click(b);
+  return document.getElementById(b.getAttribute('aria-controls') as string) as HTMLElement;
+};

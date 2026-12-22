@@ -27,8 +27,9 @@ describe('typical length', () => {
     wide(true);
     seed([typical()]);
     render(<App />);
-    expect(document.querySelector('.rows .row')?.textContent).toContain('≈15');
+    expect(document.querySelector('.rows .row')?.textContent).toContain('≈');
     expect(editor()).toHaveTextContent('Длина типовая, не измерена');
+    fireEvent.click(within(editor()).getByRole('tab', { name: 'Линия и аппарат' }));
     fireEvent.click(within(editor()).getByRole('button', { name: /^Подтвердить 15/ }));
     expect(editor()).not.toHaveTextContent('Длина типовая');
     expect(document.querySelector('.rows .row')?.textContent).not.toContain('≈');

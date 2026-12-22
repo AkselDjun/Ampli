@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { editorTab } from './editor';
 
 type Pt = [number, number];
 const WALL = { w: 3600, h: 2700 };
@@ -35,8 +36,7 @@ test('measures a cable run on a slanted wall photo by a door of known size', asy
   });
   await page.goto('/');
   await page.locator('.rows .row').first().click();
-  const fold = page.getByRole('button', { name: /Замеры и фото/ });
-  if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+  await editorTab(page, 'Замеры');
   await page.getByRole('radio', { name: 'Стена' }).check();
   await page.getByTestId('photo-input-line').setInputFiles({ name: 'wall.png', mimeType: 'image/png', buffer: shot.buffer });
   await page.getByRole('button', { name: 'Разметить трассы' }).click();

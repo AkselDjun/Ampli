@@ -23,12 +23,21 @@
 .cp-next p b{font-weight:600}
 .cp-next .btn{flex:none}
 .cp-sample{margin:0;font-size:var(--t-sm);color:var(--ink-2);line-height:1.4}
-@media (--desktop) and (max-width:1299px){
+@media (--desktop) and (max-width:1199px){
   .ks.cp{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
   .cp .ks-c{padding:var(--s-3)}
   .cp .ks-v{font-size:var(--t-l)}
   .cp-ring{width:44px;height:44px}
   .cp-next{flex-wrap:wrap;gap:var(--s-2)}
+}
+@media (--wide){
+  .ks.cp{grid-template-columns:subgrid}
+  .cp .ks-row{gap:var(--s-2-5)}
+}
+@media (--wide) and (max-width:1799px){
+  .cp .ks-c:nth-child(2),.cp .ks-c:nth-child(3){padding-inline:var(--s-3) 0}
+  .cp .ks-v{font-size:var(--t-l)}
+  .cp-ring{width:44px;height:44px}
 }
 
 .todo .box-h{gap:var(--s-1-5)}

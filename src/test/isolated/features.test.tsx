@@ -8,7 +8,7 @@ import { PHOTO_LIMIT } from '../../core/photos';
 import type { Photo, Project } from '../../core/types';
 import { download } from '../../ui/download';
 import { scalePhoto } from '../../ui/photoScale';
-import { byLabel, change, click, dlg, wide, toastText } from '../ui/util';
+import { byLabel, change, click, dlg, edTab, wide, toastText } from '../ui/util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -72,7 +72,7 @@ describe('photos', () => {
     vi.mocked(scalePhoto).mockResolvedValue(blob());
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     boot();
-    click(ed(), /Замеры и фото/);
+    edTab('Замеры');
     expect(strip().querySelector('.photo-list')).toBeNull();
     fireEvent.click(within(strip()).getByRole('button', { name: /Фото/ }));
     fireEvent.click(strip().querySelector('input[name="ptag-line"][value="after"]') as HTMLElement);
@@ -118,7 +118,7 @@ describe('photos', () => {
       p.photos = Array.from({ length: PHOTO_LIMIT }, (_, i) => ph('x' + i, p.lines[0].id));
     });
     boot();
-    click(ed(), /Замеры и фото/);
+    edTab('Замеры');
     const b = within(strip()).getByRole('button', { name: /Фото/ });
     expect(b).toBeDisabled();
     expect(strip().textContent).toContain('это предел');

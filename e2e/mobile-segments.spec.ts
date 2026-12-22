@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
+import { editorTab } from './editor';
 
 const brokenWords = (page: Page) =>
   page.evaluate(() => {
@@ -36,7 +37,7 @@ test.beforeEach(async ({ page, isMobile }) => {
 
 test('never splits a word inside a segmented option on a 320 px phone', async ({ page }) => {
   await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
-  await page.locator('#editor .fold-in > .why-t', { hasText: 'Дополнительно' }).click();
+  await editorTab(page, 'Линия и аппарат');
   const relay = page.getByRole('radiogroup').filter({ hasText: 'Приоритетная' });
   await expect(relay).toHaveClass(/radios/);
   const opts = relay.locator('label');
@@ -59,6 +60,7 @@ test.describe('with wider glyphs', () => {
   test('keeps the group type words whole on a 320 px phone', async ({ page }) => {
     await page.addStyleTag({ content: '*{letter-spacing:.6px !important}' });
     await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
+    await editorTab(page, 'Линия и аппарат');
     await expect(page.getByRole('radiogroup').filter({ hasText: 'Силовая' }).first()).toBeVisible();
     expect(await brokenWords(page)).toEqual([]);
   });

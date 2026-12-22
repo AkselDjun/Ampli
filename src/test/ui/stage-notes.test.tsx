@@ -87,7 +87,7 @@ describe('заметки к группе', () => {
     render(<App />);
     await user.click(rows()[0]);
     const ed = screen.getByRole('region', { name: 'Редактор группы' });
-    await user.click(within(ed).getByRole('button', { name: /^Заметки/ }));
+    await user.click(within(ed).getByRole('tab', { name: /^Заметки/ }));
     await user.type(within(ed).getByRole('textbox', { name: 'Новая заметка' }), 'Перенести розетку к окну{Enter}');
     expect(within(ed).getByRole('checkbox', { name: 'Перенести розетку к окну' })).not.toBeChecked();
     expect(stored().list[0].lines[0].notes[0].t).toBe('Перенести розетку к окну');
