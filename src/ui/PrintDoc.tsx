@@ -667,7 +667,7 @@ function CallDoc({ p, a }: { p: Project; a: Calc }) {
       <h1>Заключение по вызову</h1>
       <p className="pd-sub">{p.name || 'Без названия'}</p>
       <Meta p={p} />
-      <p><span className="pd-k">Обращение: </span>{CALL_SYM_TEXT[sym].toLowerCase()}{c?.date ? ', вызов ' + ruDate(c.date) : ''}.</p>
+      <p><span className="pd-k">Обращение: </span>{CALL_SYM_TEXT[sym]}{c?.date ? ', вызов ' + ruDate(c.date) : ''}.</p>
       <h2>Проверка групп</h2>
       <table>
         <thead><tr><th>№</th><th>Группа</th><th>Результат</th><th className="r">Изоляция, МОм</th><th className="r">Утечка, мА</th></tr></thead>

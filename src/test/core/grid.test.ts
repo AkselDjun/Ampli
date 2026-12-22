@@ -46,3 +46,21 @@ describe('load for the request to the grid company', () => {
     expect(g.receivers.find(r => r.name === 'Розетка')).toEqual({ name: 'Розетка', n: 6, kw: 1.8 });
   });
 });
+
+describe('нагрузка для обращения: приборы без названия и мощности', () => {
+  it('пропускает пустые приборы и называет безымянные «Прибор»', () => {
+    const l = mkLine('Разное', 'power', 10, [['', 1500, 1], ['Пустой', 0, 1], ['Духовой шкаф', 3500, 1]]);
+    const a = calcAll([l], defaultCfg());
+    const g = gridLoad(a);
+    expect(g.receivers.map(r => r.name)).toEqual(['Духовой шкаф', 'Прибор']);
+    expect(g.cook).toBeCloseTo(3.5, 1);
+    expect(g.heat).toBe(0);
+    expect(g.phases).toBe(1);
+  });
+
+  it('без приборов даёт нулевую нагрузку и пустой список', () => {
+    const g = gridLoad(calcAll([], defaultCfg()));
+    expect(g.receivers).toEqual([]);
+    expect(g.ask).toBe(0);
+  });
+});

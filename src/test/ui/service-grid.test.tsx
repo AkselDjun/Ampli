@@ -89,3 +89,33 @@ describe('текст заявки для магазина', () => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
   });
 });
+
+describe('печать: другие сочетания данных', () => {
+  it('показывает прибор, зону, существующий щиток, провалы замеров и ТУ без даты', async () => {
+    const { PrintDoc } = await import('../../ui/PrintDoc');
+    const { calcAll } = await import('../../core/calc');
+    const { houseSample } = await import('../../core/houseSample');
+    const { sampleProject } = await import('../../core/project');
+    const h = houseSample();
+    const bad = { ...h, cfg: { ...h.cfg, haveBox: 'on', haveIn: 'on' }, grid: { tuNo: '7' }, lines: h.lines.map((l, i) => i === 0 ? { ...l, meas: { ...(l.meas ?? {}), zs: '9' } } : i === 1 ? { ...l, meas: {} } : l) };
+    const s = sampleProject();
+    const call = { sym: 'rcd' as const, lines: { [s.lines[0].id]: { m: 'app' as const, app: 'Утюг', leak: '25' }, [s.lines[1].id]: { m: 'hold' as const, ins: '300' } } };
+    const { container, unmount } = render(<>
+      <PrintDoc p={bad} a={calcAll(bad.lines, bad.cfg)} mode="gegn" />
+      <PrintDoc p={bad} a={calcAll(bad.lines, bad.cfg)} mode="res" />
+      <PrintDoc p={{ ...s, call }} a={calcAll(s.lines, s.cfg)} mode="call" />
+      <PrintDoc p={{ ...s, grid: { res: 'Гомельский РЭС', cat: 'II', tuKw: '10.5', tuDate: '2026-10-01' } }} a={calcAll(s.lines, s.cfg)} mode="gegn" />
+    </>);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Корпус щитка существующий');
+    expect(text).toContain('Вводной автомат существующий');
+    expect(text).toContain('№ 7');
+    expect(text).toContain('без замеров');
+    expect(text).toContain('Утюг');
+    expect(text).toContain('Замечания по проверке');
+    expect(text).toContain('Обращение: Отключается УЗО или дифавтомат');
+    expect(text).toContain('10,5 кВт');
+    expect(text).toContain('II');
+    unmount();
+  });
+});

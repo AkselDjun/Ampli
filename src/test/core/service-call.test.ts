@@ -93,3 +93,19 @@ describe('данные вызова и подключения в первом э
     expect(GRID_STEPS.map(s => s.id)).toEqual(GRID_STEP_IDS);
   });
 });
+
+describe('вывод вызова: крайние случаи', () => {
+  const a = calcAll(lines, defaultCfg());
+  it('при «Нет питания» ищет обрыв, а прибор без названия описывает без кавычек', () => {
+    const off = callVerdict({ sym: 'off', lines: { k: { m: 'trip' } } }, a);
+    expect(off.findings[0].text).toContain('ищите обрыв');
+    const app = callVerdict({ sym: 'mcb', lines: { l: { m: 'app' } } }, a);
+    expect(app.findings[0].text).toContain('Отключает с прибором: проверьте');
+  });
+
+  it('хорошая изоляция и утечка в пределах дают «ok», неверные числа пропускаются', () => {
+    const v = callVerdict({ sym: 'rcd', lines: { k: { ins: '50', leak: '1' }, b: { ins: 'x', leak: '-3' } } }, a);
+    expect(v.findings.filter(f => f.k === 'ok').length).toBeGreaterThanOrEqual(2);
+    expect(v.findings.some(f => f.line === 'b')).toBe(false);
+  });
+});
