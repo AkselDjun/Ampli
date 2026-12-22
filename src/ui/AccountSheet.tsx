@@ -16,7 +16,8 @@ export function AccountSheet({ mode, onClose, onEntered }: { mode: AccountMode; 
   useEffect(() => {
     const onMessage = (e: MessageEvent<HostMessage>) => {
       if (e.source !== frame.current?.contentWindow || e.origin !== window.location.origin) return;
-      const m = e.data;
+      const m: HostMessage | string | null = e.data;
+      if (typeof m !== 'object' || !m) return;
       if ('height' in m) setHeight(m.height);
       else if ('title' in m) setTitle(m.title);
       else if ('close' in m) onClose();

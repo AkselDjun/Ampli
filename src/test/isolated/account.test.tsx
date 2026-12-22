@@ -256,6 +256,12 @@ describe('the window inside the application', () => {
     fromFrame({ close: true }, frame()?.contentWindow, 'https://evil.example');
     expect(frame()).not.toBeNull();
     act(() => saveAccount(ME));
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => { errors.push(e.error); e.preventDefault(); };
+    window.addEventListener('error', onError);
+    act(() => { window.dispatchEvent(new MessageEvent('message', { data: '!_{"h":""}', source: frame()?.contentWindow as Window, origin: window.location.origin })); });
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
     fromFrame({ entered: true });
     await settle();
     expect(frame()).toBeNull();
