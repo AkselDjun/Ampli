@@ -17,7 +17,6 @@ import { FixBar } from './FixBar';
 import { fixFor } from '../core/fixes';
 import { roomGroups } from '../core/zonelist';
 import { openNotes } from '../core/notes';
-import { cableName } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { Err, TabPanel, Tabs, errAttrs } from './common';
 import { mediaMatches } from './media';
@@ -32,6 +31,7 @@ import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
 import { whenLabel } from '../core/recent';
 import { LineNotes } from './LineNotes';
+import { LineLayout } from './LineLayout';
 import { DevFields } from './DevFields';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
@@ -83,7 +83,7 @@ export function Editor({
   const now = useNow();
   const chips = useRef<HTMLDivElement>(null);
   const focusNew = useRef(false);
-  const [tab, setTab] = useState<EdTab>('apps');
+  const [tab, setTab] = useState<EdTab>('line');
   const [search, setSearch] = useState('');
   const [quick, setQuick] = useState<string | null>(null);
   const [quickMsg, setQuickMsg] = useState('');
@@ -488,10 +488,9 @@ export function Editor({
         </TabPanel>
         <TabPanel scope="ed" id="line" cur={cur}>
           <div className="ed-cq">
-            <div className="ed-two">
-              <div className="ed-part ed-core">
-                <ChoiceField<LineType> className="blk" name={'t-' + l.id} label="Тип" value={l.type} items={TYPE_KEYS.map(k => [k, TYPES[k].short])} onChange={v => dispatch({ t: 'lineType', id: l.id, type: v })} />
-                <StepField
+<LineLayout l={l} r={r} a={a} uzoLine={uzoLine} parts={{
+ type: <>                <ChoiceField<LineType> className="blk" name={'t-' + l.id} label="Тип" value={l.type} items={TYPE_KEYS.map(k => [k, TYPES[k].short])} onChange={v => dispatch({ t: 'lineType', id: l.id, type: v })} /></>,
+ len: <>                <StepField
                   className="len-f"
                   label="Длина до распредкоробки, м"
                   tip="Если распредкоробки нет, укажите всю длину линии от щитка."
@@ -507,47 +506,31 @@ export function Editor({
                   less="Короче"
                   more="Длиннее"
                   err={lenErr}
-                />
-                {three && <ChoiceField<Phase> className="ph-f" name={'p-' + l.id} label="Фаза" value={l.phase} items={phItems} onChange={v => dispatch({ t: 'linePhase', id: l.id, phase: v })} />}
-                {l.lenTyp && (
+                />                {l.lenTyp && (
                   <div className="len-typ" role="group" aria-label="Типовая длина">
                     <p>Длина типовая, не измерена. Введите свою или подтвердите эту</p>
                     <Button size="sm" variant="tonal" onClick={() => { dispatch({ t: 'lineLenOk', id: l.id }); toastOk('Длина подтверждена'); }}>Подтвердить {fs(pn(l.len, 0))}{NB}м</Button>
                   </div>
-                )}
-                {r && reserve && reserve.by && <p className="muted len-note">{reserveLenText(r, reserve)}</p>}
-                {hasBr && r && <p className="muted len-note">{'До дальней точки ' + fmt(r.len, 0) + ' м, кабеля всего ' + fmt(r.cable, 0) + ' м.'}</p>}
-                <div className="f">
+                )}                {r && reserve && reserve.by && <p className="muted len-note">{reserveLenText(r, reserve)}</p>}
+                {hasBr && r && <p className="muted len-note">{'До дальней точки ' + fmt(r.len, 0) + ' м, кабеля всего ' + fmt(r.cable, 0) + ' м.'}</p>}</>,
+ phase: <>                {three && <ChoiceField<Phase> className="ph-f" name={'p-' + l.id} label="Фаза" value={l.phase} items={phItems} onChange={v => dispatch({ t: 'linePhase', id: l.id, phase: v })} />}</>,
+ room: <>                <div className="f">
                   <FieldLabel label="Помещение" tip={uzoLine ? 'Группы одного помещения ставятся под одно УЗО. Название печатается на щитке, бирках и в паспорте.' : 'Подпись группы на щитке, бирках и в паспорте.'} tipLabel="Зачем указывать помещение" />
                   <input className="ed-zone" list={'zones-' + l.id} aria-label={uzoLine ? 'Помещение для УЗО' : 'Помещение группы'} placeholder="Например, кухня" maxLength={60} value={l.zone ?? ''} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'zone', value: e.target.value })} />
                   <datalist id={'zones-' + l.id}>
                     {zones.map(z => <option key={z} value={z} />)}
                   </datalist>
-                </div>
-                {(a.c.house || l.type !== 'light') && cond}
-              </div>
-              <div className="ed-part ed-dev">
-                <ChoiceField<LineProt> className="blk" name={'pt-' + l.id} label="Защита от утечки" value={uzoLine ? 'rcd' : 'rcbo'} items={[['rcd', 'УЗО помещения'], ['rcbo', 'Дифавтомат']]} onChange={v => dispatch({ t: 'lineProt', id: l.id, prot: v })} tipLabel="О защите группы" tip={'В проекте по умолчанию ' + (a.c.rcdMode ? 'УЗО на помещение' : 'дифавтомат на группу') + '. Группе можно поставить другую защиту: например, остальные группы под УЗО помещения, а стиральная машина или котёл на своём дифавтомате.'} />
-                {r && !r.empty && r.In ? <DevFields l={l} r={r} a={a} dispatch={dispatch} /> : null}
-                {r && !r.empty && r.S ? <div className="kvr ed-cab"><span className="lbl">Кабель</span><span className="mono">{cableName(r)}</span></div> : null}
-                {morePrio && (
+                </div></>,
+ cond: (a.c.house || l.type !== 'light') ? cond : null,
+ prot: <>                <ChoiceField<LineProt> className="blk" name={'pt-' + l.id} label="Защита от утечки" value={uzoLine ? 'rcd' : 'rcbo'} items={[['rcd', 'УЗО помещения'], ['rcbo', 'Дифавтомат']]} onChange={v => dispatch({ t: 'lineProt', id: l.id, prot: v })} tipLabel="О защите группы" tip={'В проекте по умолчанию ' + (a.c.rcdMode ? 'УЗО на помещение' : 'дифавтомат на группу') + '. Группе можно поставить другую защиту: например, остальные группы под УЗО помещения, а стиральная машина или котёл на своём дифавтомате.'} /></>,
+ dev: r && !r.empty && r.In ? <DevFields only="dev" l={l} r={r} a={a} dispatch={dispatch} /> : null,
+ uzo: r && !r.empty && r.In ? <DevFields only="uzo" l={l} r={r} a={a} dispatch={dispatch} /> : null,
+ prio: !(l.prio || morePrio) ? null : <>                {morePrio && (
                   <ChoiceField<string> className="blk" name={'pr-' + l.id} label="Реле приоритета нагрузки" value={l.prio ?? ''} items={[['', 'Нет'], ['p', 'Приоритетная'], ['s', 'Отключается']]} onChange={v => dispatch({ t: 'prio', set: { [l.id]: v === 'p' || v === 's' ? v : '' } })} />
-                )}
-                {r && !r.empty && r.In ? (
-                  <fieldset className="blk ed-have">
-                    <legend className="lbl">Уже стоит, в смету не входит</legend>
-                    <label>
-                      <input type="checkbox" checked={has(l, 'dev')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'dev', on: e.target.checked })} />
-                      <span>{r.rcbo ? 'Дифавтомат' : 'Автомат'} группы</span>
-                    </label>
-                    <label>
-                      <input type="checkbox" checked={has(l, 'cab')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'cab', on: e.target.checked })} />
-                      <span>Кабель проложен</span>
-                    </label>
-                  </fieldset>
-                ) : null}
-              </div>
-            </div>
+                )}</>,
+ haveDev: r && !r.empty && r.In ? <label className="ed-have1"><input type="checkbox" checked={has(l, 'dev')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'dev', on: e.target.checked })} /><span>Аппарат уже стоит, в смету не входит</span></label> : null,
+ haveCab: r && !r.empty && r.In ? <label className="ed-have1"><input type="checkbox" checked={has(l, 'cab')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'cab', on: e.target.checked })} /><span>Кабель уже проложен, в смету не входит</span></label> : null
+ }} />
           </div>
         </TabPanel>
         <TabPanel scope="ed" id="meas" cur={cur}>
