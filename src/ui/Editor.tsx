@@ -6,6 +6,7 @@ import { STATUS, TYPES, TYPE_KEYS } from '../core/norms';
 import { ZONES } from '../core/rooms';
 import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
 import { cableAmps, whyRows } from '../core/why';
+import { lineReserve, reserveLenText, reserveWText } from '../core/reserve';
 import type { Action } from '../store/reducer';
 import { toastOk } from './toast';
 import { IconClose, IconDown, IconSearch } from './Icons';
@@ -134,6 +135,7 @@ export function Editor({
   }
   const x = a.rows.find(y => y.l.id === l.id);
   const r = x ? x.r : null;
+  const reserve = r ? lineReserve(l, r, a.c, a.house?.sip.drop ?? 0) : null;
   const three = a.c.supply === 3;
   const phItems: [Phase, string][] = [['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3']];
   if (l.type === 'power') phItems.push(['3', '3 фазы']);
@@ -341,6 +343,7 @@ export function Editor({
               <Button size="sm" variant="tonal" onClick={() => { dispatch({ t: 'lineLenOk', id: l.id }); toastOk('Длина подтверждена'); }}>Подтвердить {fs(pn(l.len, 0))}{NB}м</Button>
             </div>
           )}
+          {r && reserve && reserve.by && <p className="muted len-note">{reserveLenText(r, reserve)}</p>}
           {hasBr && r && <p className="muted len-note">{'До дальней точки ' + fmt(r.len, 0) + ' м, кабеля всего ' + fmt(r.cable, 0) + ' м.'}</p>}
         </div>
         {uzoLine && (
@@ -441,6 +444,7 @@ export function Editor({
               );
             })}
           </div>
+          {reserve && reserve.w > 0 && <p className="muted len-note">{reserveWText(reserve)}</p>}
           {showExt && <p className="muted len-note">Из приборов «Не одновременно» в расчёт идёт самый мощный.</p>}
           <div className="search">
             <IconSearch />

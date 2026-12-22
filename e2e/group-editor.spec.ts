@@ -107,3 +107,16 @@ for (const width of [320, 375]) {
     });
   });
 }
+
+test('показывает запас линии по длине и мощности и не выходит за край карточки', async ({ page }) => {
+  const ed = await openGroup(page, 'Варочная');
+  const note = ed.locator('.len-note').first();
+  await expect(note).toHaveText('Кабеля 4 мм² хватит до 31 м. Дальше ток КЗ станет мал для C32.');
+  const len = ed.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
+  await len.fill('31');
+  await expect(note).toContainText('на пределе по длине');
+  await expect(ed.locator('.ed-res')).toContainText('4');
+  await len.fill('32');
+  await expect(ed.locator('.notes').first()).toContainText('Сечение увеличено до 6 мм²');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
