@@ -13,6 +13,7 @@ const TEXT: Record<CloudView['phase'], string> = {
   ok: 'Проекты сохранены в аккаунт',
   offline: 'Нет связи. Проекты уйдут в аккаунт, когда появится интернет',
   'signed-out': 'Вы не вошли в аккаунт, новые изменения в него не уходят',
+  unverified: 'Подтвердите почту по ссылке из письма, и проекты начнут сохраняться в аккаунт',
   'other-tab': 'Проекты сохраняет в аккаунт другая вкладка Ampli',
   conflict: 'Проект изменён в другой вкладке. Обновите страницу, чтобы продолжить сохранение в аккаунт',
   error: 'Не удалось сохранить проекты в аккаунт. Повторим сами'
@@ -29,7 +30,7 @@ export function CloudLine({ offer }: { offer: boolean }) {
   const account = useAccount();
   const v = useCloudView();
   if (!ACCOUNT_ON || (!on && !offer)) return null;
-  const bad = v.phase === 'error' || v.phase === 'signed-out' || v.phase === 'conflict' || v.big.length > 0 || v.held > 0;
+  const bad = v.phase === 'error' || v.phase === 'signed-out' || v.phase === 'unverified' || v.phase === 'conflict' || v.big.length > 0 || v.held > 0;
   return (
     <p className={'cloud-line' + (on && bad ? ' warn' : '')}>
       <span>{on ? cloudText(v) : 'Эти проекты есть только на этом устройстве. С аккаунтом они откроются и на другом телефоне или компьютере'}</span>

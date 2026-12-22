@@ -4,7 +4,7 @@ import { CLOUD_KEY } from '../store/cloudkey';
 export const ACCOUNT_ON: boolean = !!import.meta.env.VITE_FIREBASE_API_KEY;
 export const ACCOUNT_KEY = 'ampli-account';
 export const CONSENT_KEY = 'ampli-account-consent';
-export const CONSENT_VERSION = '2026-12-22';
+export const CONSENT_VERSION = '2026-12-22-2';
 
 const get = (key: string): string => {
   try {

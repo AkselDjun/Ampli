@@ -1,13 +1,23 @@
+import type { User } from 'firebase/auth';
 import { auth } from '../account/session';
 import { CloudError, pull, push } from './rest';
 import type { AskMessage, CloudReply } from './protocol';
+
+const tokenOf = async (u: User): Promise<string> => {
+  const { token, claims } = await u.getIdTokenResult();
+  if (claims.email_verified === true) return token;
+  await u.reload();
+  if (!u.emailVerified) throw new CloudError('unverified');
+  return u.getIdToken(true);
+};
 
 const answer = async (m: AskMessage): Promise<CloudReply> => {
   try {
     await auth().authStateReady();
     const u = auth().currentUser;
     if (!u || u.uid !== m.uid) return { ok: false, code: 'signed-out' };
-    const token = await u.getIdToken().catch((e: unknown) => {
+    const token = await tokenOf(u).catch((e: unknown) => {
+      if (e instanceof CloudError) throw e;
       throw new CloudError((e as { code?: string }).code === 'auth/network-request-failed' ? 'offline' : 'signed-out');
     });
     const who = { uid: u.uid, token };

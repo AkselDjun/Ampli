@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { emailErr } from '../core/limits';
 import { clearConsent, hasConsent, saveAccount, saveConsent, useCloudOn } from '../ui/account';
-import { saveCloud } from '../store/cloudstate';
+import { forgetCloud, startCloud } from '../store/cloudstate';
 import { CloudCard } from './CloudCard';
 import { Button, Field, Pill } from '../ui/kit';
 import { leave, prepareGoogle, refresh, remove, resetPassword, sendVerify, signIn, signInGoogle, signUp, watch } from './auth';
@@ -17,8 +17,8 @@ type Bad = 'email' | 'pass' | 'consent' | '';
 const FIELD: Record<Exclude<Bad, ''>, string> = { email: 'acEmail', pass: 'acPass', consent: 'acConsent' };
 const TITLE: Record<Mode, string> = { in: 'Вход в Ampli', up: 'Новый аккаунт', reset: 'Восстановление пароля' };
 const LEAD: Record<Mode, string> = {
-  in: 'Проекты из аккаунта откроются на этом устройстве, когда вы это разрешите.',
-  up: 'С аккаунтом проекты открываются и на телефоне, и на компьютере.',
+  in: 'Проекты из аккаунта откроются здесь, а проекты с этого устройства сохранятся в аккаунт.',
+  up: 'Проекты будут сами сохраняться в аккаунт и открываться на телефоне и на компьютере.',
   reset: 'Пришлём на почту ссылку, по которой можно задать новый пароль.'
 };
 const DO: Record<Mode, string> = { in: 'Войти', up: 'Создать аккаунт', reset: 'Отправить письмо' };
@@ -144,7 +144,7 @@ function SignForm({ gone, focus, onSent }: { gone: string; focus: boolean; onSen
           <div className="ac-consent">
             <label htmlFor="acConsent">
               <input id="acConsent" type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} aria-invalid={!!at('consent')} aria-describedby={at('consent') ? 'acConsentErr' : undefined} />
-              <span>Согласен на обработку почты и имени и их передачу в Google Firebase, серверы в США</span>
+              <span>Согласен на передачу почты и имени (серверы в США) и проектов (сервер в Варшаве) в Google Firebase. Заказчики, чьи данные есть в проектах, на это согласны</span>
             </label>
             <a href="./privacy.html" target="_blank" rel="noopener">Какие данные хранятся и как их удалить</a>
             {at('consent') && <small id="acConsentErr" className="f-err">{at('consent')}</small>}
@@ -196,13 +196,13 @@ function Profile({ account, focus, sent, onGone }: { account: Account; focus: bo
     void run(async () => {
       await remove(pass);
       clearConsent();
-      saveCloud(null);
+      forgetCloud();
       onGone('Аккаунт и проекты в нём удалены. Проекты на этом устройстве остались.');
     }, '');
   };
   const alert = <div role="alert">{bad && <p className="ac-msg bad">{bad}</p>}</div>;
   const letter = 'Письмо отправлено на ' + account.email + '. Откройте ссылку из него. Если письма нет, проверьте папку «Спам».';
-  const first = sent === false ? 'Аккаунт создан, но письмо не отправилось. Отправьте его ещё раз.' : 'Подтвердите почту по ссылке из письма: так вы сможете восстановить пароль.';
+  const first = sent === false ? 'Аккаунт создан, но письмо не отправилось. Отправьте его ещё раз.' : 'Подтвердите почту по ссылке из письма: после этого проекты начнут сохраняться в аккаунт.';
   return (
     <>
       <h1 ref={head} tabIndex={-1}>Аккаунт</h1>
@@ -269,7 +269,10 @@ export function AccountPage() {
   const id = account?.id;
   const verified = account?.verified;
   useEffect(() => watch(a => {
-    if (seen.current) setMoved(true);
+    if (seen.current) {
+      setMoved(true);
+      if (a) startCloud(a.id);
+    }
     seen.current = true;
     setAccount(a);
     saveAccount(a ? a.email || a.name : '');

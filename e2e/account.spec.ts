@@ -6,10 +6,10 @@ import type { FakeFirestore } from '../src/test/firestore';
 
 interface Saved { mail: string; pass: string; verified: boolean }
 
-const token = (): string => {
+const token = (verified = false): string => {
   const now = Math.floor(Date.now() / 1000);
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  return part({ alg: 'none' }) + '.' + part({ sub: 'u1', user_id: 'u1', iat: now, exp: now + 3600 }) + '.x';
+  return part({ alg: 'none' }) + '.' + part({ sub: 'u1', user_id: 'u1', email_verified: verified, auth_time: now, iat: now, exp: now + 3600 }) + '.x';
 };
 
 const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestore = fakeFirestore()) => {
@@ -25,14 +25,14 @@ const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestor
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     return r.fulfill({ ...db.handle(r.request().url(), r.request().postDataJSON() as never), headers });
   });
-  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(), id_token: token(), refresh_token: 'r', expires_in: '3600', user_id: 'u1', token_type: 'Bearer' } }));
+  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(net.saved?.verified), id_token: token(net.saved?.verified), refresh_token: 'r', expires_in: '3600', user_id: 'u1', token_type: 'Bearer' } }));
   await page.context().route('https://identitytoolkit.googleapis.com/**', async r => {
     const what = new URL(r.request().url()).pathname.split(':').pop();
     const body = r.request().method() === 'POST' ? r.request().postDataJSON() as Record<string, string> : {};
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     const ok = (json: object) => r.fulfill({ headers, json });
     const no = (message: string) => r.fulfill({ status: 400, headers, json: { error: { code: 400, message, errors: [{ message }] } } });
-    const session = () => ok({ localId: 'u1', email: net.saved?.mail, idToken: token(), refreshToken: 'r', expiresIn: '3600' });
+    const session = () => ok({ localId: 'u1', email: net.saved?.mail, idToken: token(net.saved?.verified), refreshToken: 'r', expiresIn: '3600' });
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     if (what === 'signUp') {
       if (net.saved?.mail === body.email) return no('EMAIL_EXISTS');
@@ -171,7 +171,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('проекты открываются на втором устройстве после входа и согласия', async ({ page, browser }) => {
+test('проекты открываются на втором устройстве сразу после входа', async ({ page, browser }) => {
   const db = fakeFirestore();
   const saved = { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: true };
   const enter = async (p: Page) => {
@@ -180,10 +180,6 @@ test('проекты открываются на втором устройств
     await p.getByLabel('Почта').fill(saved.mail);
     await password(p).fill(saved.pass);
     await p.getByRole('button', { name: 'Войти', exact: true }).click();
-    await p.getByRole('button', { name: 'Включить' }).click();
-    await expect(p.getByRole('checkbox')).toBeFocused();
-    await p.getByRole('checkbox').check();
-    await p.getByRole('button', { name: 'Включить' }).click();
     await expect(p.getByRole('button', { name: 'Выключить на этом устройстве' })).toBeVisible();
     expect((await new AxeBuilder({ page: p }).analyze()).violations).toEqual([]);
     await p.getByRole('link', { name: 'Перейти к проектам' }).click();
