@@ -21,12 +21,12 @@ describe('PlanSheet', () => {
   it('starts a new project from the floor plan right away: address and client stay, groups come from the draft', () => {
     render(<App />);
     const np = openNew();
-    expect((within(np).getByRole('radio', { name: /По планировке/ }) as HTMLInputElement).checked).toBe(true);
+    expect((within(np).getByRole('radio', { name: /По фото или описанию/ }) as HTMLInputElement).checked).toBe(true);
     change(byLabel(np, 'Адрес квартиры'), 'Минск, Притыцкого 101-45');
     change(byLabel(np, 'Заказчик'), 'Иванов И. И.');
-    click(np, 'Создать и добавить фото');
+    click(np, 'Далее');
     expect(isOpen('Новый проект')).toBe(false);
-    const d = dlg('Черновик по планировке');
+    const d = dlg('Черновик по фото или описанию');
     change(byLabel(d, 'Коротко о квартире и пожеланиях заказчика'), 'Трёшка, раздельный санузел, индукция, бойлер, тёплый пол в ванной');
     act(() => {});
     expect(d.textContent).toContain('Найдено в описании');
@@ -37,7 +37,7 @@ describe('PlanSheet', () => {
     expect(d.textContent).toContain('Учтено из описания');
     expect(d.querySelectorAll('.plan-row').length).toBeGreaterThan(5);
     click(d, 'Добавить группы');
-    expect(isOpen('Черновик по планировке')).toBe(false);
+    expect(isOpen('Черновик по фото или описанию')).toBe(false);
     const p = stored().list.find(x => x.id === stored().cur);
     expect(p?.name).toBe('Минск, Притыцкого 101-45');
     expect(p?.address).toBe('Минск, Притыцкого 101-45');
@@ -45,15 +45,15 @@ describe('PlanSheet', () => {
     expect(p?.rooms?.map((r: Room) => r.name)).toEqual(expect.arrayContaining(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Туалет']));
     expect(p?.lines.some((l: Line) => l.wet && l.zone === 'Ванная')).toBe(true);
     expect(p?.lines.some((l: Line) => l.apps.some(a => a.name === 'Индукционная варочная панель'))).toBe(true);
-    expect(toastText()).toContain('Группы собраны по планировке');
+    expect(toastText()).toContain('Группы собраны: ');
   });
 
   it('keeps the gas stove from the new project form in the draft', () => {
     render(<App />);
     const np = openNew();
     pick(np, 'Газовая');
-    click(np, 'Создать и добавить фото');
-    const d = dlg('Черновик по планировке');
+    click(np, 'Далее');
+    const d = dlg('Черновик по фото или описанию');
     click(d, 'Собрать черновик');
     expect(d.querySelectorAll('.plan-row').length).toBeGreaterThan(3);
     expect(Array.from(d.querySelectorAll('.plan-row b')).some(b => /варочн|плит/i.test(b.textContent ?? ''))).toBe(false);
@@ -68,7 +68,7 @@ describe('PlanSheet', () => {
     expect(btn(np, 'Создать проект')).toBeTruthy();
     click(np, 'Создать проект');
     expect(isOpen('Новый проект')).toBe(false);
-    expect(isOpen('Черновик по планировке')).toBe(false);
+    expect(isOpen('Черновик по фото или описанию')).toBe(false);
     const p = stored().list.find(x => x.id === stored().cur);
     expect(p?.name).toBe('Частный дом');
     expect(p?.cfg.obj).toBe('house');
@@ -81,7 +81,7 @@ describe('PlanSheet', () => {
     pick(np, /Вручную/);
     pick(np, /Пустой проект/);
     click(np, 'Создать проект');
-    click(document.querySelector('.col-list') as HTMLElement, /По фото планировки/);
-    expect(isOpen('Черновик по планировке')).toBe(true);
+    click(document.querySelector('.col-list') as HTMLElement, /По фото или описанию/);
+    expect(isOpen('Черновик по фото или описанию')).toBe(true);
   });
 });

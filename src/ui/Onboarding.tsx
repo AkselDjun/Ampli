@@ -3,7 +3,7 @@ import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as 
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { plural } from '../core/format';
-import { IconBolt, IconBulb, IconCamera, IconCheck, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconNet, IconPanel, IconRooms, IconShare, IconSocket, IconTools, IconUser } from './Icons';
+import { IconBolt, IconBulb, IconCamera, IconCheck, IconChev, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconNet, IconPanel, IconPlug, IconRooms, IconShare, IconSocket, IconTools, IconUser } from './Icons';
 import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
 import { useMedia } from './media';
 import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
@@ -12,8 +12,8 @@ import { markOnboardingDone, markSectionHint, saveStep, savedStep } from '../fea
 import { EDGE, NARROW, needsScroll, placeCard, spotBox } from '../features/onboarding/placement';
 import type { Box, CardPlace } from '../features/onboarding/placement';
 
-export type TourFinish = 'create' | 'stay';
-type Phase = 'welcome' | 'step' | 'finish';
+export type TourFinish = 'create' | 'house' | 'stay';
+type Phase = 'start' | 'welcome' | 'step' | 'finish';
 
 const ICON: Record<TourIcon, () => JSX.Element> = {
   summary: () => <IconBolt />,
@@ -71,12 +71,12 @@ function Board() {
   );
 }
 
-export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, mode = TOUR_MODE.FULL }: { onScene: (scene: TourScene) => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; chapter?: TourChapter; mode?: TourMode }) {
+export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, mode = TOUR_MODE.FULL, first = false }: { first?: boolean; onScene: (scene: TourScene) => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; chapter?: TourChapter; mode?: TourMode }) {
   const fresh = mode === TOUR_MODE.FRESH;
   const steps = stepsFor(ONBOARDING_STEPS, mode);
   const total = steps.length;
   const [resume] = useState(() => (fresh ? null : savedStep(total)));
-  const [phase, setPhase] = useState<Phase>(startChapter || fresh ? 'step' : 'welcome');
+  const [phase, setPhase] = useState<Phase>(startChapter || fresh ? 'step' : first ? 'start' : 'welcome');
   const [step, setStep] = useState(() => (startChapter && !fresh ? Math.max(0, chapterStart(steps, startChapter)) : 0));
   const [target, setTarget] = useState<Box | null>(null);
   const [place, setPlace] = useState<CardPlace>({ mode: 'center' });
@@ -113,6 +113,10 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
   const calcLast = steps.findIndex(s => s.chapter !== steps[0]?.chapter) - 1;
   const short = until < total - 1;
   const next = () => {
+    if (phase === 'start') {
+      setPhase('welcome');
+      return;
+    }
     if (phase === 'welcome') go(resume ?? 0);
     else if (phase === 'finish') finish('stay');
     else if (step >= until) setPhase('finish');
@@ -261,11 +265,38 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
     <div ref={root} className={'tour tour-' + phase} data-place={place.mode} onKeyDown={onKey}>
       {spot ? <div className="tour-spot" style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }} aria-hidden="true" /> : <div className="tour-shade" aria-hidden="true" />}
 
+      {phase === 'start' && (
+        <section ref={card} key="start" className="tour-card tour-hero" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+          <button className="tour-x" type="button" aria-label="Закрыть и остаться в примере" onClick={() => finish('stay')}><IconClose /></button>
+          <Board />
+          <h2 id="tour-title">Добро пожаловать в Ampli</h2>
+          <p id="tour-text">Ampli считает электропроводку по нормам РБ: автоматы, кабели, УЗО, щиток, смету и документы для сдачи.</p>
+          <div className="tour-chapters" role="group" aria-label="С чего начать">
+            <button ref={primary} type="button" className="tour-ch main" onClick={() => finish('create')}>
+              <span className="tour-ch-n" aria-hidden="true"><IconRooms /></span>
+              <span className="tour-ch-t"><b>Новая квартира</b><small>По фото планировки, описанию или шаблону</small></span>
+              <IconChev className="tour-ch-c" />
+            </button>
+            <button type="button" className="tour-ch" onClick={() => finish('house')}>
+              <span className="tour-ch-n" aria-hidden="true"><IconPlug /></span>
+              <span className="tour-ch-t"><b>Новый дом</b><small>Ввод СИП, заземление, уличные группы</small></span>
+              <IconChev className="tour-ch-c" />
+            </button>
+            <button type="button" className="tour-ch" onClick={() => finish('stay')}>
+              <span className="tour-ch-n" aria-hidden="true"><IconList /></span>
+              <span className="tour-ch-t"><b>Посмотреть пример</b><small>Готовый расчёт двухкомнатной квартиры</small></span>
+              <IconChev className="tour-ch-c" />
+            </button>
+          </div>
+          <button type="button" className="link tour-learn" onClick={next}>{'Пройти обучение · ' + minutesFor(total) + ' мин'}</button>
+        </section>
+      )}
+
       {phase === 'welcome' && (
         <section ref={card} key="welcome" className="tour-card tour-hero" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
           <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => close(false)}><IconClose /></button>
           <Board />
-          <h2 id="tour-title">{resume ? 'С возвращением в обучение' : 'Добро пожаловать в Ampli'}</h2>
+          <h2 id="tour-title">{resume ? 'С возвращением в обучение' : 'Обучение Ampli'}</h2>
           <p id="tour-text">Ampli считает электропроводку квартиры или частного дома по нормам РБ: кабели, автоматы, УЗО, щиток и документы для сдачи объекта.</p>
           <ol className="tour-chapters" aria-label="Что покажем">
             {ONBOARDING_CHAPTERS.map((c, i) => (
@@ -322,7 +353,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
           <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
           <span className="tour-badge" aria-hidden="true"><IconDone /></span>
           <h2 id="tour-title">{fresh ? 'Теперь вы знаете всё новое' : 'Готово, основное вы знаете'}</h2>
-          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: «Инструменты» в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Отчёт». ' : '') + 'Создайте свой объект по фото планировки или по шаблону. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
+          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: «Инструменты» в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Смету». ' : '') + 'Создайте свой объект по фото, описанию или шаблону. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
           <ul className="tour-hints">
             <li><kbd className="tour-i"><IconTools /></kbd><span>«Инструменты» в шапке или «Ещё» на телефоне, затем «Обучение»: пройти его заново</span></li>
             <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>

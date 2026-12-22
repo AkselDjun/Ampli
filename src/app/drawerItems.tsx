@@ -15,7 +15,7 @@ export interface DrawerItem {
 }
 
 export const toolItems = (go: NavActions): DrawerItem[] => [
-  { id: 'plan', label: 'По планировке', hint: 'Фото планировки и пара слов о том, что нужно', icon: <IconPlan />, run: go.plan },
+  { id: 'plan', label: 'По фото или описанию', hint: 'Фото планировки или пара слов о том, что нужно', icon: <IconPlan />, run: go.plan },
   { id: 'rooms', label: 'Комнаты', hint: 'Группы по списку помещений', icon: <IconRooms />, run: go.rooms },
   { id: 'old', label: 'Старая проводка', hint: 'Обследование и заключение', icon: <IconWire />, run: go.oldWiring },
   { id: 'call', label: 'Поиск неисправности', hint: 'Выбивает УЗО или автомат, нет питания: поиск по группам и заключение', icon: <IconBolt />, run: go.call },

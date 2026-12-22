@@ -9,7 +9,7 @@ import { PHOTO_LIMIT } from '../core/photos';
 import { normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
-import { TYPES, CLIMITS } from '../core/norms';
+import { TYPES, CLIMITS, koDefault } from '../core/norms';
 import { balanceLines, calcAll, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
 import { GEN_LEN, generalSockets } from '../core/gensock';
@@ -26,6 +26,7 @@ import { OBS_LEVELS, normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
 import type { OldSign } from '../core/types';
 import { normMarket } from '../core/market';
+import type { Removed } from './removed';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
@@ -52,6 +53,8 @@ export type Action =
   | { t: 'select'; id: string }
   | { t: 'addLine'; type: AddKind }
   | { t: 'delLine'; id: string }
+  | { t: 'restoreLine'; was: Removed }
+  | { t: 'lineLenOk'; id: string }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
@@ -179,6 +182,17 @@ const patchGrid = (s: State, fn: (g: Grid | undefined) => Grid | undefined): Sta
 const patchLine = (s: State, id: string, fn: (l: Line) => Line): State =>
   cur(s).lines.some(l => l.id === id) ? patch(s, p => ({ ...p, lines: p.lines.map(l => (l.id === id ? fn(l) : l)) })) : s;
 
+const mergePhotos = (was: Photo[], now: Photo[], line: string): Photo[] => [
+  ...was.filter(x => x.line === line || now.some(y => y.id === x.id)).map(x => now.find(y => y.id === x.id) ?? x),
+  ...now.filter(x => !was.some(y => y.id === x.id))
+];
+
+const measuredLen = (l: Line): Line => {
+  const { lenTyp: _t, ...rest } = l;
+  void _t;
+  return rest;
+};
+
 const firstId = (p: Project): string | null => (p.lines.length ? p.lines[0].id : null);
 
 export function init(store: Store): State {
@@ -194,7 +208,7 @@ export function reducer(s: State, a: Action): State {
     case 'addLine': {
       const kind = a.type === 'general' ? 'socket' : a.type;
       const st = newLineFrom(p.lines, s.sel, kind, a.type === 'general' ? GEN_LEN : 15);
-      const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st };
+      const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st, lenTyp: true };
       let next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
       next = { ...next, sel: nl.id };
       if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
@@ -207,6 +221,13 @@ export function reducer(s: State, a: Action): State {
       const next = patch(s, q => ({ ...q, lines, photos: (q.photos ?? []).filter(ph => ph.line !== a.id) }));
       if (s.sel !== a.id) return next;
       return { ...next, sel: lines.length ? lines[Math.min(i, lines.length - 1)].id : null };
+    }
+    case 'restoreLine': {
+      const { project, line, at, photos } = a.was;
+      const home = s.list.find(x => x.id === project);
+      if (!home || home.lines.some(l => l.id === line.id)) return s;
+      const next = patchOf(s, project, q => ({ ...q, lines: [...q.lines.slice(0, at), line, ...q.lines.slice(at)], ...(photos ? { photos: mergePhotos(photos, q.photos ?? [], line.id) } : {}) }));
+      return project === s.cur ? { ...next, sel: line.id } : next;
     }
     case 'photoAdd':
       if ((p.photos ?? []).length >= PHOTO_LIMIT) return s;
@@ -313,8 +334,10 @@ export function reducer(s: State, a: Action): State {
         const twin = key ? p.lines.find(l => l.id !== a.id && (l.zone ?? '').trim().toLowerCase() === key && (l.zone ?? '').trim() !== String(v).trim()) : undefined;
         if (twin) v = (twin.zone ?? '').trim();
       }
-      return patchLine(s, a.id, l => ({ ...l, [a.field]: v }));
+      return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? measuredLen(l) : l), [a.field]: v }));
     }
+    case 'lineLenOk':
+      return patchLine(s, a.id, measuredLen);
     case 'lineType':
       return patchLine(s, a.id, l => {
         const prev = TYPES[l.type];
@@ -640,6 +663,11 @@ export function reducer(s: State, a: Action): State {
     case 'cfg': {
       let next = patch(s, q => ({ ...q, cfg: { ...q.cfg, [a.field]: a.field === 'supply' || a.field === 'drop' ? Number(a.value) : a.field in CLIMITS ? numIn(a.value, CLIMITS[a.field][1]) : a.value } }));
       if (a.field === 'obj' && a.value === 'house' && p.cfg.obj !== 'house') next = patch(next, q => ({ ...q, cfg: { ...q.cfg, spd: 'on', sip: q.cfg.sip ?? SIP_LEN_DEF } }));
+      if (a.field === 'obj') {
+        const was = p.cfg.obj === 'house';
+        const now = a.value === 'house';
+        if (was !== now && pn(p.cfg.ko, 0) === koDefault(was)) next = patch(next, q => ({ ...q, cfg: { ...q.cfg, ko: koDefault(now) } }));
+      }
       if (a.field === 'supply' && Number(a.value) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
       return next;
     }

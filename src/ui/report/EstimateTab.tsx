@@ -47,6 +47,11 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
   const refM = est.rows.filter(r => book.refPrices[r.item.name] !== undefined).length;
   const refW = Object.keys(book.refLabor).length;
   const byAddr = !p.market?.region && !!guessRegion(p.address);
+  const setRef = (on: boolean) => {
+    dispatch({ t: 'market', market: { ref: on ? true : undefined } });
+    if (on) toastOk('Пустые цены посчитаны по ориентировочным. Сверьте их перед отправкой сметы');
+  };
+  const typ = a.rows.filter(x => !x.r.empty && x.l.lenTyp).length;
   const saveFile = (kind: 'xlsx' | 'csv') => {
     const tables = exportTables(a, book.prices, book.labor, p.work, skip);
     if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -59,7 +64,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
         <KpiStrip label="Итог сметы" className="est-ks">
           <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? 'по спецификации' : 'цены не заданы')} />
           <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
-          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? 'материалы и работы' : 'цены не заданы')} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
+          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? (book.on && refM + refW > 0 ? 'ориентировочно, ' + REF_AT : 'материалы и работы') : 'цены не заданы')} action={!book.on && !(sum.total > 0) ? <Button size="sm" variant="tonal" onClick={() => setRef(true)}>Показать ориентировочные цены</Button> : undefined} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
           <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
             <>
               <ButtonGroup label="Скачать смету">
@@ -96,7 +101,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
         <section className="box est-ref" aria-label="Ориентировочные цены">
           <span className="est-ref-h">
             <label className="est-ref-on">
-              <input type="checkbox" checked={book.on} onChange={e => { dispatch({ t: 'market', market: { ref: e.target.checked ? true : undefined } }); if (e.target.checked) toastOk('Пустые цены посчитаны по ориентировочным. Сверьте их перед отправкой сметы'); }} />
+              <input type="checkbox" checked={book.on} onChange={e => setRef(e.target.checked)} />
               <span>Ориентировочные цены для пустых полей</span>
             </label>
             <Tip label="Откуда цены">Материалы: средние цены интернет-магазинов Беларуси с доставкой по стране, {REF_AT}. Работы: средние расценки с поправкой на место объекта. Ориентировочные цены относятся только к этому проекту и показаны в пустых полях серым числом. Цена, которую вы впишете, важнее и запомнится для всех проектов.</Tip>
@@ -110,6 +115,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onPrint }: { p: Project; a
           {book.on && <small className="muted est-ref-n">Без ваших цен: материалов {refM}, расценок работ {refW}</small>}
         </section>
       )}
+      {typ > 0 && <p className="have-note">Длина типовая: {typ} {plural(typ, ['группа', 'группы', 'групп'])}. Метры кабеля в смете приблизительные, уточните длину в карточках групп.</p>}
       {have.length > 0 && <p className="have-note">Уже стоит у заказчика и в смету не входит: {have.join(', ')}.</p>}
       <div className={'est-opt' + (pick ? ' pick' : '')}>
       <div className="sec-row">

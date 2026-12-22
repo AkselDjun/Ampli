@@ -28,7 +28,7 @@ describe('listView', () => {
   });
 
   it('группа без приборов не считается нарушением', () => {
-    expect(listCounts(rows)).toEqual({ bad: 1, warn: 2, load: 0 });
+    expect(listCounts(rows)).toEqual({ bad: 1, warn: 2, load: 0, len: 0 });
   });
 
   it('сортирует внутри помещения по убыванию', () => {

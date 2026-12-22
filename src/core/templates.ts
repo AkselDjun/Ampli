@@ -1,8 +1,9 @@
 import type { Appliance, Cfg, Content, Line, LineType, Phase } from './types';
 import { nid } from './ids';
+import { KO_FLAT, KO_HOUSE, KO_LEGACY } from './norms';
 
 export function defaultCfg(): Cfg {
-  return { supply: 1, method: 'wall', drop: 0, ko: 0.75, k: 1, alloc: 15, minS: 'safe', zs: 0.3, feeder: 0, prot: 'rcd' };
+  return { supply: 1, method: 'wall', drop: 0, ko: KO_LEGACY, k: 1, alloc: 15, minS: 'safe', zs: 0.3, feeder: 0, prot: 'rcd' };
 }
 
 type AppDef = [string, number, number];
@@ -36,7 +37,7 @@ export const ALT = { alt: true };
 export function sample(): Content {
   return {
     sample: true,
-    cfg: { ...defaultCfg(), ko: 0.35, alloc: 12 },
+    cfg: flatCfg(),
     lines: [
       roomLine('Свет: комнаты', 'light', 9, 'Комнаты', [['Люстра в гостиной', 60, 1, { br: 4 }], ['Точечные светильники в прихожей', 7, 6, { br: 3 }], ['Люстра в спальне', 45, 1, { br: 6 }], ['Бра у кровати', 10, 2, { br: 7 }], ['Светильник на лоджии', 15, 1, { br: 8 }], ['Светильники в санузле', 7, 3, { br: 4 }]]),
       roomLine('Свет: кухня', 'light', 7, 'Кухня', [['Светильник на кухне', 36, 1, { br: 3 }], ['LED-лента над столешницей', 9.6, 1, { br: 2, m: 3 }]]),
@@ -132,19 +133,21 @@ export function tplLines(k: TplKey, elec: boolean): Line[] {
 }
 
 export function blank(): Content {
-  return { sample: false, cfg: defaultCfg(), lines: [] };
+  return { sample: false, cfg: { ...defaultCfg(), ko: KO_FLAT }, lines: [] };
 }
 
 const HOUSE_PHASE: Record<string, Phase> = { Комнаты: 'L1', Котельная: 'L1', Кухня: 'L2', Улица: 'L2', Ванная: 'L3' };
 
-const flatCfg = (): Cfg => ({ ...defaultCfg(), ko: 0.4, alloc: 12 });
+const flatCfg = (): Cfg => ({ ...defaultCfg(), ko: KO_FLAT, alloc: 12 });
 
-const houseCfg = (): Cfg => ({ ...defaultCfg(), supply: 3, ko: 0.5, alloc: 15, zs: 0.8, obj: 'house', sip: 20, spd: 'on' });
+const houseCfg = (): Cfg => ({ ...defaultCfg(), supply: 3, ko: KO_HOUSE, alloc: 15, zs: 0.8, obj: 'house', sip: 20, spd: 'on' });
+
+export const typical = (l: Line): Line => ({ ...l, lenTyp: true });
 
 export function contentFor(k: TplKey, elec: boolean): Content {
   if (k === 'blank') return blank();
-  if (k === 'house') return { sample: false, cfg: houseCfg(), lines: tplLines(k, elec).map(l => (l.phase === '3' ? l : { ...l, phase: HOUSE_PHASE[l.zone ?? ''] ?? 'L1' })) };
-  return { sample: false, cfg: { ...flatCfg(), ...(k === 'k3' ? { alloc: 15 } : {}) }, lines: tplLines(k, elec) };
+  if (k === 'house') return { sample: false, cfg: houseCfg(), lines: tplLines(k, elec).map(l => typical(l.phase === '3' ? l : { ...l, phase: HOUSE_PHASE[l.zone ?? ''] ?? 'L1' })) };
+  return { sample: false, cfg: { ...flatCfg(), ...(k === 'k3' ? { alloc: 15 } : {}) }, lines: tplLines(k, elec).map(typical) };
 }
 
 export interface Start {

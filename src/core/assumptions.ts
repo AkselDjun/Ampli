@@ -1,7 +1,7 @@
 import { GROUND_RODS, GROUND_ROD_M, RZ_MAX, SIP_DROP_MAX, SIP_IZ, SIP_S } from './house';
 import type { CfgN } from './types';
-import { HEAT_PLUG_KW, SN_CH2_DATE, INS_MIN_MOHM, KZ_TIME, LEAK_PER_A_MA, LONG_MIN_IN, MOTOR_COS, RCD10_MAX_IN, RCD_STD_REF, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, SINGLE_INPUT_KW, TRIP_MULT, TYPES, IN_CABLE } from './norms';
-import { fmt, fs } from './format';
+import { HEAT_PLUG_KW, SN_CH2_DATE, INS_MIN_MOHM, KZ_TIME, LEAK_PER_A_MA, LONG_MIN_IN, MOTOR_COS, RCD10_MAX_IN, RCD_STD_REF, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, SINGLE_INPUT_KW, TRIP_MULT, TYPES, IN_CABLE, koDefault } from './norms';
+import { fmt, fs, plural } from './format';
 import { JUMPER_M } from './supplies';
 import { EV_MIN_A } from './ev';
 import { GEN_SOCKET_W } from './gensock';
@@ -22,7 +22,7 @@ export const BASIS_LABEL: Record<Basis, string> = {
   user: 'Задано вами'
 };
 
-export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: boolean; dev?: string } = {}): Assumption[] {
+export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: boolean; dev?: string; typ?: number } = {}): Assumption[] {
   return [
     { name: 'Допустимые токи жил', value: 'медь, поправка ' + fs(c.k), basis: 'norm', source: 'ПУЭ: открыто по табл. 1.3.6 для двух- и трёхжильных кабелей в воздухе, скрыто меньшее из табл. 1.3.4 (провода в трубе) и 1.3.6; трёхфазная группа по трёхжильному кабелю (п. 1.3.10). Поправка на группировку задаётся в параметрах' },
     { name: 'Прокладка', value: c.method === 'open' ? 'открытая' : 'скрытая, в трубе', basis: 'user', source: 'Параметры сети' },
@@ -45,9 +45,10 @@ export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: b
     { name: 'Водонагреватель и отопление', value: c.sn2 ? 'отдельная линия, неразъёмное подключение для всех стационарных приборов' : 'отдельная линия; до ' + SN_CH2_DATE + ' неразъёмное подключение при мощности свыше ' + HEAT_PLUG_KW + ' кВт, с этой даты — для всех стационарных приборов', basis: 'norm', source: 'СН 4.04.01-2019, п. 14.4; изм. № 2, постановление Минстройархитектуры от 17.09.2026 № 75, опубликованный текст' },
     { name: 'Вводной автомат', value: 'на две ступени выше наибольшего группового', basis: 'norm', source: 'СН 4.04.01-2019, п. 10.5' },
     { name: 'Кабель групп', value: IN_CABLE[c.grpCable], basis: 'user', source: 'Параметры сети' },
-    { name: 'Коэффициент одновременности Ко', value: fs(c.ko), basis: 'user', source: 'Задан вами; значение по умолчанию принято по практике' },
+    { name: 'Коэффициент одновременности Ко', value: fs(c.ko), ...(c.ko === koDefault(c.house) ? { basis: 'practice', source: 'Принято по умолчанию для ' + (c.house ? 'дома' : 'квартиры') + ' по практике, в нормах РБ не задано. Меняется в «Параметрах сети»' } : { basis: 'user', source: 'Задан в этом проекте. По умолчанию для ' + (c.house ? 'дома' : 'квартиры') + ' ' + fs(koDefault(c.house)) }) } as Assumption,
     { name: 'Ток группы', value: 'Σ P / cos φ / 230 В, трёхфазной / (√3 · 400 В); все приборы включены, кроме отмеченных «не одновременно»: из них в расчёт идёт самый мощный', basis: 'practice', source: 'cos φ 1 для нагревателей и электроники, ' + fs(MOTOR_COS) + ' для кондиционеров, насосов и компрессоров, если не задан в приборе; мощности по справочнику, проверьте по паспорту оборудования' },
     { name: 'Номинал группового автомата', value: (c.margin > 1 ? 'ток группы × ' + fs(c.margin) + ', ' : '') + 'не меньше ' + LONG_MIN_IN + ' А для стиральной, сушильной, посудомоечной машины и водонагревателя', basis: c.margin > 1 ? 'user' : 'practice', source: 'Запас по автомату задаётся в параметрах сети: в плотном щитке автоматы нагреваются и отключаются раньше номинала' },
+    ...(ex.typ ? [{ name: 'Типовая длина линий', value: ex.typ + ' ' + plural(ex.typ, ['группа', 'группы', 'групп']), basis: 'practice', source: 'Длина не измерена, взята типовая. Потеря напряжения, проверка КЗ и метры кабеля в этих группах приблизительные' } as Assumption] : []),
     { name: 'Длина линии', value: 'от щитка до распредкоробки плюс отводы к точкам', basis: 'practice', source: 'Потеря напряжения и КЗ считаются до самой дальней точки, кабель в смете: магистраль и все отводы с запасом 10 %' },
     { name: 'Тип УЗО', value: 'A для групп со стиральной, сушильной и посудомоечной машиной, варочной панелью, электроплитой, кондиционером, зарядкой электромобиля; AC для остальных', basis: 'practice', source: 'По инструкциям изготовителей техники; источники пульсирующего тока перечислены в ТКП 339-2022, п. 8.7.10 (раздел 8 исключён изм. № 1)' },
     ...(c.vr ? [{ name: 'Реле контроля напряжения', value: (c.supply === 3 ? 'по одному на фазу' : 'одно') + ', номинал не меньше вводного автомата, выше 63 А через контактор', basis: 'practice' as const, source: 'Защита техники при скачках и обрыве нуля, ставится по желанию заказчика' }] : []),

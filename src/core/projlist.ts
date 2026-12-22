@@ -1,5 +1,7 @@
 import type { Project } from './types';
 import { calcAll } from './calc';
+import { stageCtx } from './todo';
+import type { StageCtx } from './stage';
 import { STAGES, stageNext, stageOf } from './stage';
 import { recheckLabel, recheckState } from './recheck';
 import { ruDate } from './acts';
@@ -108,13 +110,12 @@ export function projSummary(list: readonly Project[], now: number): ProjSummary 
   return { work: byStage.reduce((s, x) => s + x, 0), byStage, waiting, agreed, due: first ? { n: due.length, first } : { n: 0 } };
 }
 
-const CTX = new WeakMap<Project, { live: number; bad: number }>();
+const CTX = new WeakMap<Project, StageCtx>();
 
-export function projCtx(p: Project): { live: number; bad: number } {
+export function projCtx(p: Project): StageCtx {
   const hit = CTX.get(p);
   if (hit) return hit;
-  const rows = calcAll(p.lines, p.cfg, { weak: p.weak, floor: p.floor }).rows.filter(x => !x.r.empty);
-  const ctx = { live: rows.length, bad: rows.filter(x => x.r.status === 'bad').length };
+  const ctx = stageCtx(calcAll(p.lines, p.cfg, { weak: p.weak, floor: p.floor }));
   CTX.set(p, ctx);
   return ctx;
 }

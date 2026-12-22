@@ -151,7 +151,7 @@ export function PlanSheet({
     if (!draft) return;
     dispatch({ t: 'planApply', lines: draft.content.lines, rooms: draft.rooms });
     onClose();
-    toastOk('Группы собраны по планировке: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']));
+    toastOk('Группы собраны: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']));
   };
   const byZone = new Map<string, { l: Line; r: LineResult; i: number }[]>();
   calc?.rows.forEach((row, i) => {
@@ -182,7 +182,7 @@ export function PlanSheet({
     </ol>
   );
   return (
-    <Sheet open={open} onClose={onClose} title="Черновик по планировке" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото планировки и коротко опишите, что нужно. Помещения посчитаются по подписям на фото, группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
+    <Sheet open={open} onClose={onClose} title="Черновик по фото или описанию" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото планировки или коротко опишите, что нужно, можно и то и другое. Помещения посчитаются по подписям на фото, группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
       <div ref={top} className="plan-top" />
       {step === 0 && (
         <div className="plan-grid">

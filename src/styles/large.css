@@ -1,0 +1,13 @@
+@media screen{
+  [data-size="l"] :is(.btn,.btn.sm,.chip,.pj-btn,.tab,.qf,.zone-h>button,.rfold,.why-t,.td-more,.ed-more-b,.ab-back,.tabbar .tabbar-b,.sheet-hint-a,.bv-it,.opt-chip,.sheet summary,.ed-name){min-height:var(--tap)}
+  [data-size="l"] :is(.icon-btn,.sheet-close,.sheet-hint-x,.ltb-b,.ab-me){width:var(--tap);height:var(--tap)}
+  [data-size="l"] :is(.btn:has(>svg:only-child),.add-b){min-width:var(--tap)}
+  [data-size="l"] .ra-b{width:var(--tap);height:var(--tap)}
+  [data-size="l"] .td-n{min-width:48px;min-height:48px}
+  [data-size="l"] .tip-b{width:44px;height:44px;margin-block:calc(-1 * var(--s-2-5))}
+  [data-size="l"] .step{grid-template-columns:var(--tap) minmax(0,1fr) var(--tap)}
+  [data-size="l"] .ed-set .len-f .step{width:184px}
+  [data-size="l"] .ed-sec .apps .app{grid-template-columns:minmax(80px,1fr) minmax(90px,1.2fr) var(--tap);grid-template-areas:"name name del" "w n n" "br br br"}
+  [data-size="l"] .seg span{display:flex;align-items:center;justify-content:center;min-height:var(--tap);white-space:normal}
+  [data-size="l"] .hc-bt{white-space:normal}
+}

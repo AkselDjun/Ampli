@@ -33,9 +33,9 @@ describe('этап проекта', () => {
     expect(empty.next).toBe('Впишите приборы в группы');
     expect(empty.act).toBeUndefined();
     const bad = stageNext(0, { live: 3, bad: 2 });
-    expect(bad.next).toBe('Исправьте нарушения в 2 группах');
-    expect(bad.act?.sheet).toBe('estimate');
-    expect(stageNext(0, { live: 3, bad: 1 }).next).toBe('Исправьте нарушение в 1 группе');
+    expect(bad.next).toBe('Исправьте 2 нарушения щитка до отправки сметы');
+    expect(bad.act?.sheet).toBe('network');
+    expect(stageNext(0, { live: 3, bad: 1, first: { group: { id: 'a', no: '03' } } })).toEqual({ next: 'Исправьте нарушение в группе 03 до отправки сметы', act: { label: 'Открыть группу 03', sheet: 'group', group: 'a' } });
     const ok = stageNext(0, { live: 3, bad: 0 });
     expect(ok.next).toBe('Нарушений нет: отправьте смету заказчику');
     expect(ok.act?.label).toBe('Открыть смету');

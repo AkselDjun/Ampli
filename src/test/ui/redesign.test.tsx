@@ -538,13 +538,14 @@ describe('App flows', () => {
     act(() => { vi.advanceTimersByTime(4600); });
     expect(document.querySelector('.toast')).toBeNull();
   });
-  it('swipe left deletes a group without an undo offer', () => {
+  it('swipe left deletes a group and offers to bring it back', () => {
     render(<App />);
     const n0 = rowsOf().length;
     swipe(rowsOf()[1], 300, 150);
     expect(rowsOf().length).toBe(n0 - 1);
     expect(screen.getByRole('status')).toHaveTextContent('Группа удалена');
-    expect(within(screen.getByRole('status')).queryByRole('button', { name: 'Отменить' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Вернуть' }));
+    expect(rowsOf().length).toBe(n0);
   });
   it('swipe right leaves the groups as they are', () => {
     render(<App />);
@@ -634,8 +635,9 @@ describe('row action buttons', () => {
     await user.click(screen.getByRole('button', { name: 'Удалить группу 01' }));
     expect(rowsOf()).toHaveLength(1);
     expect(rowsOf()[0].textContent).not.toContain('Первая');
-    expect(screen.getByText('Группа удалена')).toBeTruthy();
-    expect(within(document.querySelector('.toast') as HTMLElement).queryByRole('button', { name: 'Отменить' })).toBeNull();
+    expect(screen.getByText('Группа удалена: Первая')).toBeTruthy();
+    await user.click(within(document.querySelector('.toast') as HTMLElement).getByRole('button', { name: 'Вернуть' }));
+    expect(rowsOf()[0].textContent).toContain('Первая');
   });
   it('gives every row its own labelled buttons', () => {
     wide(true);

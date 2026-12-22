@@ -1,9 +1,10 @@
-import { plural } from './format';
+import { fmt, plural } from './format';
 
 export interface StageAct {
   label: string;
-  sheet: 'estimate' | 'work' | 'panel';
+  sheet: 'estimate' | 'work' | 'panel' | 'network' | 'group';
   tab?: string;
+  group?: string;
 }
 
 export interface Stage {
@@ -60,12 +61,30 @@ export const showsStage = (p: { sample: boolean; stage?: number }): boolean => !
 export interface StageCtx {
   live: number;
   bad: number;
+  first?: { group?: { id: string; no: string }; over?: number };
+  lens?: number;
+}
+
+const BAD_W: [string, string, string] = ['нарушение', 'нарушения', 'нарушений'];
+
+function badNext(ctx: StageCtx): { next: string; act: StageAct } {
+  const g = ctx.first?.group;
+  if (g) {
+    return {
+      next: ctx.bad > 1 ? 'Исправьте ' + ctx.bad + ' ' + plural(ctx.bad, BAD_W) + ' до отправки сметы, первое в группе ' + g.no : 'Исправьте нарушение в группе ' + g.no + ' до отправки сметы',
+      act: { label: 'Открыть группу ' + g.no, sheet: 'group', group: g.id }
+    };
+  }
+  const over = ctx.first?.over;
+  const what = over ? 'Мощность больше выделенной на ' + fmt(over, 1).replace(/,0$/, '') + ' кВт. Исправьте' : 'Исправьте ' + (ctx.bad > 1 ? ctx.bad + ' ' : '') + plural(ctx.bad, BAD_W) + ' щитка';
+  return { next: what + ' до отправки сметы', act: { label: 'Параметры сети', sheet: 'network' } };
 }
 
 export function stageNext(n: number, ctx: StageCtx): { next: string; act?: StageAct } {
   const st = STAGES[n] ?? STAGES[0];
   if (st !== STAGES[0]) return { next: st.next, act: st.act };
   if (!ctx.live) return { next: 'Впишите приборы в группы' };
-  if (ctx.bad) return { next: 'Исправьте ' + plural(ctx.bad, ['нарушение', 'нарушения', 'нарушения']) + ' в ' + ctx.bad + ' ' + plural(ctx.bad, ['группе', 'группах', 'группах']), act: st.act };
+  if (ctx.bad) return badNext(ctx);
+  if (ctx.lens) return { next: 'Нарушений нет. До отправки сметы уточните длину: ' + ctx.lens + ' ' + plural(ctx.lens, ['группа', 'группы', 'групп']), act: st.act };
   return { next: 'Нарушений нет: отправьте смету заказчику', act: st.act };
 }

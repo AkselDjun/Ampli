@@ -161,7 +161,7 @@ describe('config', () => {
     s = run(s, { t: 'cfgStep', field: 'alloc', d: -1000 });
     expect(cur(s).cfg.alloc).toBe(1);
     s = run(s, { t: 'cfgStep', field: 'ko', d: 0.05 });
-    expect(cur(s).cfg.ko).toBe(0.4);
+    expect(cur(s).cfg.ko).toBe(0.45);
     s = run(s, { t: 'cfgStep', field: 'ko', d: 5 });
     expect(cur(s).cfg.ko).toBe(1);
     s = run(s, { t: 'cfg', field: 'zs', value: 'abc' }, { t: 'cfgStep', field: 'zs', d: -1 });

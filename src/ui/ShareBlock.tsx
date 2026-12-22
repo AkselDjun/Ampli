@@ -26,6 +26,7 @@ const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; t
 export interface ShareFile {
   name: string;
   save: () => void;
+  send?: () => void;
 }
 
 export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner?: boolean; kind?: Kind; file?: ShareFile }) {
@@ -143,6 +144,13 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
             <button type="button" aria-describedby={d('f')} onClick={file.save}>Сохранить в файл</button>
             <span id={d('f')}>{file.name}</span>
           </div>
+          {file.send && (
+            <div className="st-act">
+              <IconShare />
+              <button type="button" aria-describedby={d('m')} onClick={file.send}>Отправить файл</button>
+              <span id={d('m')}>Через мессенджер или почту, фото не передаются</span>
+            </div>
+          )}
         </div>
         {panels}
       </div>

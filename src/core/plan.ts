@@ -2,6 +2,7 @@ import type { Cfg, Content, Line, Room, RoomApp } from './types';
 import { assemble } from './rooms';
 import { parseRooms } from './roomtext';
 import { defaultCfg } from './templates';
+import { KO_FLAT, KO_HOUSE } from './norms';
 import { balanceLines } from './calc';
 import { isWetRoom } from './wet';
 import { nid } from './ids';
@@ -364,8 +365,8 @@ export function planDraft(input: PlanInput): PlanDraft {
   const supply = input.supply === 3 ? 3 : 1;
   const alloc = pn(input.alloc, 15) > 0 ? pn(input.alloc, 15) : 15;
   const cfg: Cfg = house
-    ? { ...defaultCfg(), supply, alloc, zs: 0.8, obj: 'house', sip: 20, spd: 'on' }
-    : { ...defaultCfg(), supply, alloc };
+    ? { ...defaultCfg(), ko: KO_HOUSE, supply, alloc, zs: 0.8, obj: 'house', sip: 20, spd: 'on' }
+    : { ...defaultCfg(), ko: KO_FLAT, supply, alloc };
   const three = supply === 3;
   const phased = three
     ? balanceLines(lines.map(l => (l.type === 'power' && l.apps.some(a => pn(a.w, 0) > 7400) ? { ...l, phase: '3' as const } : l)), cfg)

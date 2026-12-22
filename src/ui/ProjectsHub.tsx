@@ -15,6 +15,7 @@ import { TIER_TITLE } from '../core/deal';
 import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFilter, matchQuery, projCtx, projMoney, projNext, projSummary, sortProjects } from '../core/projlist';
 import type { ProjFilter, ProjSort } from '../core/projlist';
 import { ArmButton, Sheet, Tip } from './common';
+import { canShareProject, shareProjectFile } from './projectFile';
 import { ShareBlock } from './ShareBlock';
 import { Button, Field, Kpi, KpiStrip } from './kit';
 import { MenuButton } from './MenuButton';
@@ -166,7 +167,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
             <h4 id={'pjh-send-' + p.id}>Отправить проект</h4>
             <Tip label="Что увидит получатель">Проект целиком лежит в ссылке, без сервера. Получатель добавит себе копию. Фото, заметки, этап и подписи не передаются. Файл подходит для архива и почты. Заказчику отправьте ссылку для заказчика: в ней смета, этапы и оплата.</Tip>
           </div>
-          <ShareBlock key={p.id} p={p} file={{ name: 'ampli-' + slug(p.name) + '.json', save: () => go.save(p) }} />
+          <ShareBlock key={p.id} p={p} file={{ name: 'ampli-' + slug(p.name) + '.json', save: () => go.save(p), ...(canShareProject(p) ? { send: () => { void shareProjectFile(p); } } : {}) }} />
         </section>
         <div className="pjh-acts">
           <Button size="sm" variant="tonal" onClick={() => go.link(p.id)}><IconShare />Ссылка для заказчика</Button>

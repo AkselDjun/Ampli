@@ -136,6 +136,7 @@ export interface Line {
   sockets?: Num;
   perSocket?: Num;
   len: Num;
+  lenTyp?: true;
   apps: Appliance[];
   prio?: 'p' | 's';
   prot?: LineProt;

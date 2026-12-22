@@ -56,7 +56,7 @@ describe('навигация в шапке, меню инструментов и
     await user.click(switcher());
     const list = within(panel()).getByRole('heading', { name: 'Другие проекты' }).closest('section') as HTMLElement;
     const items = within(list).getAllByRole('button');
-    expect(items.map(x => x.textContent)).toEqual(['Все проекты', expect.stringMatching(/^ПДПример: двухкомнатная квартира14 групп · сегодня/), 'Новый проектПо планировке или вручную']);
+    expect(items.map(x => x.textContent)).toEqual(['Все проекты', expect.stringMatching(/^ПДПример: двухкомнатная квартира14 групп · сегодня/), 'Новый проектПо фото, описанию или вручную']);
     await user.click(items[1]);
     expect(screen.queryByRole('dialog', { name: 'Проект' })).toBeNull();
     expect(switcher()).toHaveTextContent('Пример: двухкомнатная квартира');
@@ -68,7 +68,7 @@ describe('навигация в шапке, меню инструментов и
     await user.click(switcher());
     await user.click(within(panel()).getByRole('button', { name: /^Новый проект/ }));
     expect(isOpen('Новый проект')).toBe(true);
-    expect(screen.getByRole('radio', { name: /^По планировке/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^По фото или описанию/ })).toBeChecked();
     await user.keyboard('{Escape}');
     await user.click(switcher());
     await user.click(within(panel()).getByRole('button', { name: 'Все проекты' }));
@@ -92,7 +92,7 @@ describe('навигация в шапке, меню инструментов и
     expect(tools()).toHaveAttribute('aria-haspopup', 'menu');
     await user.click(tools());
     expect(tools()).toHaveAttribute('aria-expanded', 'true');
-    expect(within(menu()).getAllByRole('menuitem').map(x => x.textContent)).toEqual(['По планировке', 'Комнаты', 'Старая проводка', 'Поиск неисправности', 'Подключение к сети', 'Тёплый пол', 'Слаботочка', 'Прикинуть цену', 'КалькуляторыОткроются в новой вкладке', 'Сравнить', 'Где купить', 'Обучение', 'Сообщить о проблеме']);
+    expect(within(menu()).getAllByRole('menuitem').map(x => x.textContent)).toEqual(['По фото или описанию', 'Комнаты', 'Старая проводка', 'Поиск неисправности', 'Подключение к сети', 'Тёплый пол', 'Слаботочка', 'Прикинуть цену', 'КалькуляторыОткроются в новой вкладке', 'Сравнить', 'Где купить', 'Обучение', 'Сообщить о проблеме']);
     await user.keyboard('{Escape}');
     const cases: [string, string][] = [
       ['Комнаты', 'Комнаты'],

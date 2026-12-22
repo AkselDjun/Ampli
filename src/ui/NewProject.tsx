@@ -1,8 +1,11 @@
 import type { JSX } from 'react';
 import { useId, useState } from 'react';
 import type { TplKey } from '../core/templates';
-import { startContent, startName, startTemplates } from '../core/templates';
-import { plural } from '../core/format';
+import { startContent, startName, startTemplates, typical } from '../core/templates';
+import { CLIMITS, koDefault } from '../core/norms';
+import { cfgErr } from '../core/limits';
+import { StepField } from './fields';
+import { fs, plural, pn, round2 } from '../core/format';
 import type { Action } from '../store/reducer';
 import { useLib } from '../store/LibContext';
 import { newProjectDefaults } from '../core/profile';
@@ -19,20 +22,22 @@ export type NewWay = 'plan' | 'hand';
 const DEFAULT_TPL = (house: boolean): TplKey => (house ? 'house' : 'k2');
 
 export function NewProjectSheet({
-  open, onClose, count, dispatch, onPlan
+  open, onClose, count, dispatch, onPlan, house: forHouse = false
 }: {
   open: boolean;
   onClose: () => void;
   count: number;
   dispatch: (a: Action) => void;
   onPlan: (gas: boolean) => void;
+  house?: boolean;
 }) {
   const { lib } = useLib();
   const uid = useId();
   const [way, setWay] = useState<NewWay>('plan');
-  const [house, setHouse] = useState(false);
+  const [house, setHouse] = useState(forHouse);
+  const [ko, setKo] = useState<string | null>(null);
   const [elec, setElec] = useState(true);
-  const [tpl, setTpl] = useState<string>(DEFAULT_TPL(false));
+  const [tpl, setTpl] = useState<string>(DEFAULT_TPL(forHouse));
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [client, setClient] = useState('');
@@ -41,9 +46,10 @@ export function NewProjectSheet({
     setWasOpen(open);
     if (open) {
       setWay('plan');
-      setHouse(false);
+      setHouse(forHouse);
+      setKo(null);
       setElec(true);
-      setTpl(DEFAULT_TPL(false));
+      setTpl(DEFAULT_TPL(forHouse));
       setName('');
       setAddress('');
       setClient('');
@@ -56,16 +62,21 @@ export function NewProjectSheet({
     setHouse(h);
     if (!tpl.startsWith('my:')) setTpl(DEFAULT_TPL(h));
   };
+  const koDef = koDefault(house);
+  const koVal = ko ?? fs(koDef);
+  const koErr = cfgErr('ko', koVal);
+  const koOwn = way === 'hand' && !!mine;
+  const setKoStep = (d: number) => setKo(fs(Math.min(CLIMITS.ko[1], Math.max(CLIMITS.ko[0], round2(pn(koVal, koDef) + d)))));
   const create = () => {
     const meta = { address: address.trim(), client: client.trim(), ...newProjectDefaults(lib.brand, localDay(Date.now())) };
     if (way === 'hand' && mine) {
-      dispatch({ t: 'addProject', content: { sample: false, cfg: mine.cfg, lines: mine.lines, floor: mine.floor, weak: mine.weak }, name: fallback, ...meta });
+      dispatch({ t: 'addProject', content: { sample: false, cfg: mine.cfg, lines: mine.lines.map(typical), floor: mine.floor, weak: mine.weak }, name: fallback, ...meta });
       onClose();
       toastOk('Создан проект: ' + fallback);
       return;
     }
     const base = startContent({ house, tpl: key, elec });
-    dispatch({ t: 'addProject', content: { ...base, cfg: applyDefs(base.cfg, lib.defs) }, name: fallback, ...meta });
+    dispatch({ t: 'addProject', content: { ...base, cfg: { ...applyDefs(base.cfg, lib.defs), ko: koErr ? koDef : pn(koVal, koDef) } }, name: fallback, ...meta });
     if (way === 'plan') {
       onPlan(!elec);
       return;
@@ -75,7 +86,7 @@ export function NewProjectSheet({
   };
   const where = house ? 'дома' : 'квартиры';
   const ways: { id: NewWay; title: string; sub: string; icon: JSX.Element; badge?: string }[] = [
-    { id: 'plan', title: 'По планировке', sub: 'Фото планировки и пара слов о пожеланиях: помещения и группы соберутся сами', icon: <IconPlan />, badge: 'Быстрее' },
+    { id: 'plan', title: 'По фото или описанию', sub: 'Фото планировки или пара слов о квартире: помещения и группы соберутся сами', icon: <IconPlan />, badge: 'Быстрее' },
     { id: 'hand', title: 'Вручную', sub: 'Типовые группы по числу комнат или пустой проект', icon: <IconList /> }
   ];
   const tpls = startTemplates(house);
@@ -87,8 +98,8 @@ export function NewProjectSheet({
       kind="dialog"
       footer={
         <>
-          <span className="foot-st">{way === 'plan' ? 'Следующий шаг: фото планировки' : 'Группы можно поправить после создания'}</span>
-          <Button variant="primary" onClick={create}>{way === 'plan' ? 'Создать и добавить фото' : 'Создать проект'}</Button>
+          <span className="foot-st">{way === 'plan' ? 'Дальше: фото или описание' : 'Группы можно поправить после создания'}</span>
+          <Button variant="primary" onClick={create}>{way === 'plan' ? 'Далее' : 'Создать проект'}</Button>
         </>
       }
     >
@@ -136,6 +147,24 @@ export function NewProjectSheet({
               ))}
             </div>
           </fieldset>
+        )}
+        {!koOwn && (
+          <StepField
+            className="np-ko"
+            label="Одновременность, Ко"
+            aria="Коэффициент одновременности"
+            tipLabel="О коэффициенте одновременности"
+            tip="Какая часть установленной мощности работает одновременно. От Ко зависят расчётная мощность, вводной автомат и кабель ввода. В нормах РБ числа нет, поэтому его выбираете вы. Потом меняется в «Параметрах сети»."
+            value={koVal}
+            d={0.05}
+            min={0.3}
+            max={1}
+            step={0.05}
+            err={koErr}
+            onChange={setKo}
+            onStep={setKoStep}
+            note={'По умолчанию для ' + where + ' ' + fs(koDef) + ', принято по практике'}
+          />
         )}
         <div className="np-meta">
           <h3 className="sec-t">О проекте</h3>

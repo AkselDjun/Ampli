@@ -41,12 +41,14 @@ export interface TourDeps {
   setSheet: (sheet: SheetId) => void;
   openSheet: (sheet: AppSheet, tab?: string) => void;
   setView: (view: AppView) => void;
+  onNew: (house: boolean) => void;
 }
 
 export interface TourApi {
   tourOpen: boolean;
   tourChapter: TourChapter | undefined;
   tourMode: TourMode;
+  first: boolean;
   sheetNav: SheetNav;
   startTour: () => void;
   fresh: boolean;
@@ -57,7 +59,8 @@ export interface TourApi {
 }
 
 export function useTour(d: TourDeps): TourApi {
-  const { atStart, quiet, sheet, tab, nav, lines, dispatch, setSheet, openSheet, setView } = d;
+  const { atStart, quiet, sheet, tab, nav, lines, dispatch, setSheet, openSheet, setView, onNew } = d;
+  const [first, setFirst] = useState(atStart);
   const [tourOpen, setTourOpen] = useState(atStart);
   const [tourChapter, setTourChapter] = useState<TourChapter | undefined>(undefined);
   const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
@@ -131,6 +134,7 @@ export function useTour(d: TourDeps): TourApi {
   }, [chOn, secOn, hintCh, hintSec, nav]);
 
   const closeTour = useCallback(() => {
+    setFirst(false);
     setTourChapter(undefined);
     setTourMode(TOUR_MODE.FULL);
     setTourOpen(false);
@@ -139,7 +143,7 @@ export function useTour(d: TourDeps): TourApi {
   }, [setSheet, setView]);
 
   const finishTour = useStable((choice: TourFinish) => {
-    if (choice === 'create') setSheet(APP_SHEET.NEW_PROJECT);
+    if (choice !== 'stay') onNew(choice === 'house');
   });
 
   const openFresh = useCallback(() => {
@@ -155,5 +159,5 @@ export function useTour(d: TourDeps): TourApi {
     setTourOpen(true);
   }, [setSheet]);
 
-  return { tourOpen, tourChapter, tourMode, sheetNav, startTour, fresh, openFresh, onTourScene, closeTour, finishTour };
+  return { first, tourOpen, tourChapter, tourMode, sheetNav, startTour, fresh, openFresh, onTourScene, closeTour, finishTour };
 }

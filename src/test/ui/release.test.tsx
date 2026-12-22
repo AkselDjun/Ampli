@@ -41,7 +41,7 @@ describe('release notice', () => {
     openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
     expect(dlg('Мои данные').textContent).toContain('версия ' + APP_VERSION);
-    click(dlg('Мои данные'), /\|Тема и версия/);
+    click(dlg('Мои данные'), /\|Вид и версия/);
     expect(dlg('Мои данные').textContent).toContain('Ampli ' + APP_VERSION);
     expect(screen.getByRole('link', { name: 'Что нового' })).toHaveAttribute('href', CHANGELOG_URL);
   });
