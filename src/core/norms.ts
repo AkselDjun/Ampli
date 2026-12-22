@@ -39,6 +39,8 @@ export const INRUSH_RX = /(?<!теплов\S*\s)насос|компрессор|
 export const isInrush = (name: string): boolean => INRUSH_RX.test(name);
 export const LONG_RX = /стиральн|сушильн|посудомо|водонагрев|бойлер/i;
 export const LONG_MIN_IN = 16;
+export const STOVE_MIN_IN = 32;
+export const isStove = (name: string): boolean => /электроплит|варочн|(?<![а-яё])плита(?![а-яё])/i.test(name) && !/газов/i.test(name);
 export const LOAD_WARN = 0.9;
 export const MARGIN_MAX = 1.5;
 export const BOX_NAME: Record<'brick' | 'gkl' | 'surface', string> = { brick: 'для бетона и кирпича', gkl: 'для гипсокартона', surface: 'накладная IP54' };

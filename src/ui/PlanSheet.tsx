@@ -1,16 +1,20 @@
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import type { Line, LineResult, Project } from '../core/types';
-import type { PlanCounts, PlanKey } from '../core/plan';
-import type { PlanLabels } from '../core/planlabels';
-import { readPlanScans } from '../core/planlabels';
+import type { PlanRoom } from '../core/plan';
+import type { PhotoRoom } from '../core/planlabels';
+import { enoughRooms, readPlanPage } from '../core/planlabels';
 import type { OcrJob } from './planOcr';
 import { readPlanPhoto } from './planOcr';
-import { OUTDOOR, PLAN_KEYS, PLAN_NOTE_MAX, PLAN_PHOTO_MAX, planCounts, planDraft, readPlanText } from '../core/plan';
+import { isPdf, pdfPages } from './planPdf';
+import type { PlanRow } from './PlanRooms';
+import { PlanRooms } from './PlanRooms';
+import { OUTDOOR, PLAN_NOTE_MAX, PLAN_PHOTOS, PLAN_PHOTO_MAX, planDraft, planRooms, readPlanText } from '../core/plan';
+import { nid } from '../core/ids';
 import { calcAll, cfgN } from '../core/calc';
 import { fmt, groupNo, plural } from '../core/format';
 import { TYPES } from '../core/norms';
 import type { Action } from '../store/reducer';
-import { ArmButton, Sheet, Stepper } from './common';
+import { ArmButton, Sheet } from './common';
 import { Button, Field } from './kit';
 import { IconClose, IconPlan } from './Icons';
 import { toastBad, toastOk } from './toast';
@@ -22,18 +26,28 @@ const STEPS = ['Планировка', 'Черновик'];
 const STOVE_RX = /варочн|плит|духов/i;
 const PREVIEW_APPS = 3;
 
+type Scan =
+  | { st: 'wait' }
+  | { st: 'reading'; share: number }
+  | { st: 'done'; got: PhotoRoom[] }
+  | { st: 'none' }
+  | { st: 'fail' };
+
 interface Photo {
+  id: string;
   url: string;
   name: string;
   file: File;
+  scan: Scan;
 }
 
-type Scan =
-  | { st: 'idle' }
-  | { st: 'reading'; share: number }
-  | { st: 'done'; got: PlanLabels }
-  | { st: 'none' }
-  | { st: 'fail' };
+const keyOf = (rooms: PlanRoom[]): string => rooms.map(r => r.name + ':' + (r.area ?? '')).join('|');
+
+const countNames = (rooms: PhotoRoom[]): [string, number][] => {
+  const n = new Map<string, number>();
+  rooms.forEach(r => n.set(r.name, (n.get(r.name) ?? 0) + 1));
+  return [...n.entries()];
+};
 
 function DraftRow({ l, r, i }: { l: Line; r: LineResult; i: number }) {
   const apps = l.apps.map(a => a.name.replace(/^[^:]+: /, ''));
@@ -52,6 +66,40 @@ function DraftRow({ l, r, i }: { l: Line; r: LineResult; i: number }) {
   );
 }
 
+function ScanBox({ scan, onAgain }: { scan: Scan; onAgain: () => void }) {
+  const got = scan.st === 'done' ? scan.got : [];
+  const named = got.filter(x => !x.guess);
+  const blank = got.length - named.length;
+  return (
+    <div className={'plan-scan ' + scan.st} aria-live="polite">
+      {scan.st === 'wait' && <span className="plan-scan-t">Ждёт очереди</span>}
+      {scan.st === 'reading' && (
+        <>
+          <span className="plan-scan-t">Читаем подписи и площади…<span className="plan-pct" aria-hidden="true">{Math.round(scan.share * 100) + '\u202f%'}</span></span>
+          <progress className="plan-bar" max={1} value={scan.share} aria-label="Чтение подписей на фото" />
+          <small className="muted">В первый раз загрузится около 4 МБ, потом быстрее</small>
+        </>
+      )}
+      {scan.st === 'done' && (
+        <>
+          <span className="plan-scan-t">Нашли на фото</span>
+          {named.length > 0 && <ul className="chips all">
+            {countNames(named).map(([name, n]) => <li key={name} className="chip plan-chip">{name}{n > 1 ? ' × ' + n : ''}</li>)}
+          </ul>}
+          {blank > 0 && <small className="muted">{named.length ? 'И ещё ' : ''}{blank} {plural(blank, ['помещение', 'помещения', 'помещений'])} без названия, только с площадью</small>}
+        </>
+      )}
+      {scan.st === 'none' && <span className="plan-scan-t">Названий и площадей на фото не нашли. Соберите список помещений вручную</span>}
+      {scan.st === 'fail' && (
+        <>
+          <span className="plan-scan-t">Не получилось прочитать фото. Соберите список помещений вручную или попробуйте ещё раз</span>
+          <Button size="sm" variant="quiet" onClick={onAgain}>Прочитать ещё раз</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function PlanSheet({
   open, onClose, p, dispatch, gas = false
 }: {
@@ -63,11 +111,15 @@ export function PlanSheet({
 }) {
   const [step, setStep] = useState<Step>(0);
   const [text, setText] = useState('');
-  const [touched, setTouched] = useState<Partial<PlanCounts>>({});
-  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [own, setOwn] = useState<{ rows: PlanRow[]; from: string } | null>(null);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [pdf, setPdf] = useState(false);
   const [drag, setDrag] = useState(false);
-  const [scan, setScan] = useState<Scan>({ st: 'idle' });
-  const job = useRef<OcrJob | null>(null);
+  const job = useRef<{ id: string; job: OcrJob } | null>(null);
+  const live = useRef<Photo[]>([]);
+  const urls = useRef<Photo[]>([]);
+  const turn = useRef(0);
+  const swap = useRef<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   const file = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -77,18 +129,27 @@ export function PlanSheet({
     if (open) {
       setStep(0);
       setText('');
-      setTouched({});
-      setPhoto(null);
-      setScan({ st: 'idle' });
+      setOwn(null);
+      setPhotos([]);
+      setPdf(false);
     }
   }
   useEffect(() => {
+    urls.current.filter(x => !photos.some(y => y.url === x.url)).forEach(x => URL.revokeObjectURL(x.url));
+    urls.current = photos;
+  }, [photos]);
+  useEffect(() => {
     if (open) return;
-    job.current?.stop();
+    turn.current++;
+    live.current = [];
+    job.current?.job.stop();
     job.current = null;
   }, [open]);
-  useEffect(() => () => job.current?.stop(), []);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
+  useEffect(() => () => {
+    turn.current++;
+    job.current?.job.stop();
+    urls.current.forEach(x => URL.revokeObjectURL(x.url));
+  }, []);
   useEffect(() => {
     const body = top.current?.closest('.sheet-body');
     if (open && body) body.scrollTop = 0;
@@ -97,54 +158,105 @@ export function PlanSheet({
   const house = c.house;
   const note = useDeferredValue(text);
   const hint = readPlanText(note);
-  const got = scan.st === 'done' ? scan.got : null;
-  const counts = planCounts(house, { counts: { ...hint.counts, ...got?.counts }, touched });
+  const seen = photos.flatMap(x => (x.scan.st === 'done' ? x.scan.got : []));
+  const auto = planRooms(house, hint, seen);
+  const autoKey = keyOf(auto);
+  const rows: PlanRow[] = own?.rows ?? auto.map((r, i) => ({ ...r, id: 'auto' + i }));
+  const setRows = (next: PlanRow[]) => setOwn({ rows: next, from: own?.from ?? autoKey });
+  const guessed = rows.some(r => r.from === 'area');
   const elec = !gas && !/газ/i.test(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
-  const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, counts, text: note, names: got?.names }) : null;
+  const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, rooms: rows, text: note }) : null;
   const calc = draft ? calcAll(draft.content.lines, p.cfg) : null;
   const where = house ? 'дома' : 'квартиры';
-  const setCount = (k: PlanKey, v: number) => {
-    const d = PLAN_KEYS.find(x => x.key === k);
-    if (!d || !Number.isFinite(v)) return;
-    setTouched(t => ({ ...t, [k]: Math.min(d.max, Math.max(d.min, Math.round(v))) }));
+  const put = (list: Photo[]) => {
+    live.current = list;
+    setPhotos(list);
   };
-  const pickPhoto = (f: File | undefined) => {
-    if (!f) return;
-    if (!f.type.startsWith('image/')) {
-      toastBad('Это не изображение. Выберите фото или скриншот планировки');
-      return;
-    }
-    if (f.size > PLAN_PHOTO_MAX) {
-      toastBad('Фото больше 15 МБ. Выберите снимок поменьше');
-      return;
-    }
-    setPhoto({ url: URL.createObjectURL(f), name: f.name, file: f });
-    read(f);
+  const setScan = (id: string, scan: Scan) => put(live.current.map(x => (x.id === id ? { ...x, scan } : x)));
+  const next = () => {
+    if (job.current) return;
+    const ph = live.current.find(x => x.scan.st === 'wait');
+    if (ph) read(ph);
   };
-  const read = (f: File) => {
-    job.current?.stop();
-    setScan({ st: 'reading', share: 0 });
-    const j = readPlanPhoto(f, share => { if (job.current === j) setScan({ st: 'reading', share }); });
-    job.current = j;
+  const read = (ph: Photo) => {
+    setScan(ph.id, { st: 'reading', share: 0 });
+    const j = readPlanPhoto(ph.file, share => { if (job.current?.job === j) setScan(ph.id, { st: 'reading', share }); }, passes => enoughRooms(readPlanPage(passes, house)));
+    job.current = { id: ph.id, job: j };
+    const finish = (scan: Scan) => {
+      if (job.current?.job !== j) return;
+      job.current = null;
+      setScan(ph.id, scan);
+      next();
+    };
     j.done.then(
-      texts => {
-        if (job.current !== j) return;
-        job.current = null;
-        const r = readPlanScans(texts);
-        setScan(r.labels.length ? { st: 'done', got: r } : { st: 'none' });
+      passes => {
+        const got = readPlanPage(passes, house);
+        finish(got.length ? { st: 'done', got } : { st: 'none' });
       },
-      () => {
-        if (job.current !== j) return;
-        job.current = null;
-        setScan({ st: 'fail' });
-      }
+      () => finish({ st: 'fail' })
     );
   };
-  const dropPhoto = () => {
-    job.current?.stop();
-    job.current = null;
-    setPhoto(null);
-    setScan({ st: 'idle' });
+  const again = (ph: Photo) => {
+    setScan(ph.id, { st: 'wait' });
+    next();
+  };
+  const pickPhotos = async (files: File[]) => {
+    if (!files.length || pdf) return;
+    const at = swap.current;
+    swap.current = null;
+    const mine = turn.current;
+    const room = PLAN_PHOTOS - photos.length + (at ? 1 : 0);
+    const add: File[] = [];
+    let extra = 0;
+    for (const f of files) {
+      if (!isPdf(f) && !f.type.startsWith('image/')) {
+        toastBad('Этот файл не открывается. Выберите фото, скриншот или PDF планировки');
+        continue;
+      }
+      if (f.size > PLAN_PHOTO_MAX) {
+        toastBad('Файл больше 15 МБ. Выберите поменьше');
+        continue;
+      }
+      if (add.length >= room) {
+        extra++;
+        continue;
+      }
+      if (!isPdf(f)) {
+        add.push(f);
+        continue;
+      }
+      setPdf(true);
+      try {
+        const r = await pdfPages(f, room - add.length);
+        add.push(...r.pages);
+        extra += r.total - r.pages.length;
+      } catch {
+        if (mine === turn.current) toastBad('Не получилось открыть PDF. Если он защищён паролем, приложите скриншот планировки');
+      }
+      if (mine !== turn.current) return;
+      setPdf(false);
+    }
+    if (extra) toastBad('Помещается до ' + PLAN_PHOTOS + ' снимков. Остальные не добавлены');
+    if (!add.length) return;
+    const fresh = add.map((f): Photo => ({ id: nid(), url: URL.createObjectURL(f), name: f.name, file: f, scan: { st: 'wait' } }));
+    if (at && job.current?.id === at) {
+      job.current.job.stop();
+      job.current = null;
+    }
+    put(at ? live.current.flatMap(x => (x.id === at ? fresh : [x])) : [...live.current, ...fresh]);
+    next();
+  };
+  const dropPhoto = (id: string) => {
+    if (job.current?.id === id) {
+      job.current.job.stop();
+      job.current = null;
+    }
+    put(live.current.filter(x => x.id !== id));
+    next();
+  };
+  const choose = (id: string | null) => {
+    swap.current = id;
+    file.current?.click();
   };
   const lines = draft?.content.lines.length ?? 0;
   const apply = () => {
@@ -164,7 +276,7 @@ export function PlanSheet({
     <>
       <span className="foot-st">{step === 1 ? (had ? 'Заменит ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + ' проекта' : lines + ' ' + plural(lines, ['группа', 'группы', 'групп']) + ' в черновике') : 'Шаг 1 из 2'}</span>
       {step > 0 && <Button variant="ghost" onClick={() => setStep(0)}>Назад</Button>}
-      {step === 0 && <Button variant="primary" onClick={() => setStep(1)}>Собрать черновик</Button>}
+      {step === 0 && <Button variant="primary" disabled={!rows.length} onClick={() => setStep(1)}>Собрать черновик</Button>}
       {step === 1 && (had
         ? <ArmButton variant="primary" label="Заменить группы" armedLabel={'Заменить ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + '?'} disabled={!lines} onRun={apply} />
         : <Button variant="primary" disabled={!lines} onClick={apply}>Добавить группы</Button>)}
@@ -182,63 +294,44 @@ export function PlanSheet({
     </ol>
   );
   return (
-    <Sheet open={open} onClose={onClose} title="Черновик по фото или описанию" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото планировки или коротко опишите, что нужно, можно и то и другое. Помещения посчитаются по подписям на фото, группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
+    <Sheet open={open} onClose={onClose} title="Черновик по фото или описанию" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={'Приложите фото или PDF планировки или коротко опишите, что нужно, можно и то и другое. Помещения найдутся по подписям и площадям, список можно поправить, группы соберутся по нормам, дальше их можно поправить вручную, как обычно.'}>
       <div ref={top} className="plan-top" />
       {step === 0 && (
         <div className="plan-grid">
           <section className="plan-photo" aria-labelledby={uid + 'ph'}>
             <h3 className="sec-t" id={uid + 'ph'}>Фото планировки</h3>
-            {photo ? (
-              <figure className="plan-pic">
-                <img src={photo.url} alt={'Планировка ' + where + ': ' + photo.name} />
-                <figcaption>
-                  <span className="muted">{photo.name}</span>
-                  <Button size="sm" onClick={() => file.current?.click()}>Заменить</Button>
-                  <Button size="sm" variant="ghost" onClick={dropPhoto}><IconClose />Убрать</Button>
-                </figcaption>
-              </figure>
-            ) : (
+            {photos.map(ph => (
+              <div key={ph.id} className="plan-shot">
+                <figure className="plan-pic">
+                  <img src={ph.url} alt={'Планировка ' + where + ': ' + ph.name} />
+                  <figcaption>
+                    <span className="muted">{ph.name}</span>
+                    <Button size="sm" onClick={() => choose(ph.id)}>Заменить</Button>
+                    <Button size="sm" variant="ghost" onClick={() => dropPhoto(ph.id)}><IconClose />Убрать</Button>
+                  </figcaption>
+                </figure>
+                <ScanBox scan={ph.scan} onAgain={() => again(ph)} />
+              </div>
+            ))}
+            {photos.length === 0 && (
               <button
                 type="button"
                 className={'plan-drop' + (drag ? ' over' : '')}
-                onClick={() => file.current?.click()}
+                disabled={pdf}
+                onClick={() => choose(null)}
                 onDragOver={e => { e.preventDefault(); setDrag(true); }}
                 onDragLeave={() => setDrag(false)}
-                onDrop={e => { e.preventDefault(); setDrag(false); pickPhoto(e.dataTransfer.files[0]); }}
+                onDrop={e => { e.preventDefault(); setDrag(false); void pickPhotos([...e.dataTransfer.files]); }}
               >
                 <IconPlan />
-                <b>Добавить фото планировки</b>
-                <small>Снимок из техпаспорта, скриншот с сайта застройщика или фото чертежа</small>
+                <b>{pdf ? 'Открываем PDF…' : 'Добавить фото или PDF планировки'}</b>
+                <small>Техпаспорт, план застройщика, проект дома или фото чертежа. Подойдёт и план без названий, если на нём есть площади</small>
               </button>
             )}
-            <input ref={file} className="pj-file plan-file" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
-            {photo && scan.st !== 'idle' && (
-              <div className={'plan-scan ' + scan.st} aria-live="polite">
-                {scan.st === 'reading' && (
-                  <>
-                    <span className="plan-scan-t">Читаем подписи помещений…<span className="plan-pct" aria-hidden="true">{Math.round(scan.share * 100) + '\u202f%'}</span></span>
-                    <progress className="plan-bar" max={1} value={scan.share} aria-label="Чтение подписей на фото" />
-                    <small className="muted">В первый раз загрузится около 4 МБ, потом быстрее</small>
-                  </>
-                )}
-                {scan.st === 'done' && (
-                  <>
-                    <span className="plan-scan-t">Нашли на фото</span>
-                    <ul className="chips all">
-                      {scan.got.labels.map(l => <li key={l.name} className="chip plan-chip">{l.name}{l.n > 1 ? ' × ' + l.n : ''}</li>)}
-                    </ul>
-                    <small className="muted">Помещения ниже заполнены по подписям. Проверьте их</small>
-                  </>
-                )}
-                {scan.st === 'none' && <span className="plan-scan-t">Подписей помещений на фото не нашли. Укажите помещения ниже вручную</span>}
-                {scan.st === 'fail' && (
-                  <>
-                    <span className="plan-scan-t">Не получилось прочитать фото. Укажите помещения ниже вручную или попробуйте ещё раз</span>
-                    <Button size="sm" variant="quiet" onClick={() => read(photo.file)}>Прочитать ещё раз</Button>
-                  </>
-                )}
-              </div>
+            {photos.length > 0 && photos.length < PLAN_PHOTOS && (
+              <Button variant="tonal" disabled={pdf} onClick={() => choose(null)}>{pdf ? 'Открываем PDF…' : house ? 'Добавить ещё этаж' : 'Добавить ещё снимок'}</Button>
             )}
+            <input ref={file} className="pj-file plan-file" type="file" accept="image/*,application/pdf,.pdf" multiple tabIndex={-1} aria-hidden="true" onChange={e => { const list = [...(e.target.files ?? [])]; e.target.value = ''; void pickPhotos(list); }} />
             <small className="muted plan-ph-note">Подписи читаются на этом устройстве: фото никуда не отправляется и в проект не сохраняется.</small>
           </section>
           <section className="plan-what" aria-labelledby={uid + 'wh'}>
@@ -254,29 +347,16 @@ export function PlanSheet({
                 </ul>
               </div>
             )}
-            <h3 className="sec-t">Помещения на планировке</h3>
-            <ul className="plan-rooms">
-              {PLAN_KEYS.map(k => {
-                const byPhoto = touched[k.key] === undefined && got?.counts[k.key] !== undefined;
-                const auto = touched[k.key] === undefined && hint.counts[k.key] !== undefined;
-                const sub = k.key === 'room' && counts.room > 1 ? 'гостиная, спальни' + (hint.child ? ', детская' : '') : k.sub;
-                return (
-                  <li key={k.key} className="plan-room">
-                    <span className="plan-room-t">
-                      <b>{k.title}</b>
-                      {(sub || auto || byPhoto) && <small>{byPhoto ? 'по фото' : auto ? 'по описанию' : sub}</small>}
-                    </span>
-                    <Stepper value={counts[k.key]} label={k.title + ', количество'} less={'Меньше: ' + k.title} more={'Больше: ' + k.title} d={1} min={k.min} max={k.max} step={1} onChange={v => setCount(k.key, Number(v))} onStep={d => setCount(k.key, counts[k.key] + d)} />
-                  </li>
-                );
-              })}
-              {house && (
-                <li className="plan-room plan-room-fixed">
-                  <span className="plan-room-t"><b>{OUTDOOR}</b><small>освещение двора и уличная розетка</small></span>
-                  <span className="pill">добавим сами</span>
-                </li>
-              )}
-            </ul>
+            <h3 className="sec-t">Помещения <span className="sec-n">{rows.length}</span></h3>
+            {own && own.from !== autoKey && (
+              <div className="plan-new" role="status">
+                <span>По фото и описанию теперь другой список: {auto.length} {plural(auto.length, ['помещение', 'помещения', 'помещений'])}. Ваши правки сохранены.</span>
+                <Button size="sm" variant="tonal" onClick={() => setOwn(null)}>Взять новый список</Button>
+              </div>
+            )}
+            {guessed && <p className="plan-warn">Где на плане нет названия, назначение помещения угадано по площади. Сверьте площади с планом и поправьте названия.</p>}
+            <PlanRooms rows={rows} onRows={setRows} newId={nid} />
+            {house && <p className="muted plan-skip">«{OUTDOOR}» добавится сама: освещение двора и уличная розетка.</p>}
           </section>
         </div>
       )}
