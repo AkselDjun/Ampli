@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { calcAll, calcLine, cfgN } from '../../core/calc';
 import { IZ, LONG_MIN_IN, LONG_RX, SECTIONS, STD, STD_IN, TYPES, RCD_STD } from '../../core/norms';
 import { defaultCfg, mkLine } from '../../core/templates';

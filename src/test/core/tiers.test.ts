@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { sampleProject } from '../../core/project';
 import { PERKS, cfgChanges, markPrices, tierCfg, tierEstimates, tierPriceNames } from '../../core/tiers';
 import { calcAll } from '../../core/calc';

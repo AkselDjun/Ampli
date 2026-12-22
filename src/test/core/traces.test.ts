@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TRACE_GRID, TRACE_MAX, TRACE_PTS_MAX, addPoint, dropPoint, normTraces, snapPoint, tracePath, tracedCount, wallCaption, wallPhotos } from '../../core/traces';
 import { normPhotos, PHOTO_TAG_LABEL } from '../../core/photos';
 import { sampleProject } from '../../core/project';

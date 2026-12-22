@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { calcAll, contactorIn, prioPlan } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { buildSpec } from '../../core/spec';

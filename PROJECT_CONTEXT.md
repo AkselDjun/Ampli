@@ -48,7 +48,9 @@ Ampli помогает электрикам Беларуси собрать щи
 
 ## Стек
 
-- React 19 с React Compiler, TypeScript 5, Vite 8, `vite-plugin-pwa`
+- React 19 с React Compiler, TypeScript 7, Vite 8, `vite-plugin-pwa`
+- TypeScript стоит двумя пакетами (22.12): типы проверяет `tsc` версии 7 (`@typescript/native`), а имя `typescript` занято `@typescript/typescript6`, потому что `typescript-eslint` работает только с программным интерфейсом версий до 6.1. Когда `typescript-eslint` начнёт поддерживать 7, `typescript` ставится обычным пакетом, а `@typescript/native` удаляется
+- `@babel/core` остаётся на 7: от Babel 7 зависят React Compiler, `eslint-plugin-react-hooks` и `workbox-build`
 - Единственные runtime-зависимости: `react`, `react-dom`, `fflate` (сжатие ссылок), `firebase` (вход, только на странице `account.html`), `qrcode-generator` (QR-коды, только в ленивых чанках), `tesseract.js` (чтение подписей на фото планировки, только в ленивом чанке), `d3-shape` (дуги и сектора графиков «Отчёта», только в ленивом чанке `ReportSheet`)
 - Тесты: Vitest 5 (happy-dom, fast-check, Testing Library), Playwright с axe
 - Линтеры: ESLint, Stylelint
