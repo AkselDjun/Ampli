@@ -21,18 +21,15 @@
   .main-col>.col+.col{margin-top:var(--s-3)}
   #app[data-view="groups"] .col-res{display:grid}
 }
-@media (--wide-l){
-  .workspace{grid-template-columns:minmax(0,1fr) minmax(360px,420px) minmax(280px,340px)}
+@media (--wide){
+  .workspace{grid-template-columns:minmax(0,1fr) repeat(2,var(--col-ed-half)) var(--col-side)}
   .main-col{display:contents}
+  .main-col>.col-edit{grid-column:span 2}
   .main-col>.col{overflow-y:auto;padding-bottom:var(--s-6)}
   .main-col>.col+.col{margin-top:0}
 }
-@media (--wide-xl){.workspace{grid-template-columns:minmax(0,1fr) 440px 360px}}
-@media (--wide-2xl){.workspace{grid-template-columns:minmax(0,1fr) 480px minmax(400px,.6fr)}}
 @media (--wide-3xl){
-  .workspace{grid-template-columns:minmax(0,1040px) minmax(480px,600px) minmax(0,1fr)}
-  #app[data-view="groups"] .col-res{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  #app[data-view="groups"] .col-res>.pane-panel,#app[data-view="groups"] .col-res>.pane-sum{grid-column:1/-1}
+  .workspace{grid-template-columns:minmax(0,1040px) repeat(2,var(--col-ed-half)) var(--col-side)}
 }
 
 @media (--tablet){

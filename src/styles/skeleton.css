@@ -38,6 +38,7 @@
 .sk-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2)}
 .sk-hb{display:block;height:var(--tap);border-radius:var(--r-m)}
 .sk-cp{display:block;grid-column:1/-1;height:128px;border-radius:var(--r-l)}
+@media (--wide){.sk-cp{height:104px}}
 @media (prefers-reduced-motion:no-preference){
   .sk{background:linear-gradient(90deg,transparent 30%,color-mix(in srgb,var(--surface) 55%,transparent) 50%,transparent 70%) 0 0/300% 100% no-repeat,color-mix(in srgb,var(--ink) 9%,transparent);animation:sk-wave 1.6s linear infinite}
 }

@@ -72,6 +72,7 @@ export function App() {
   const pk = state.cur;
   const wide = useMedia(BP.desktop);
   const beside = useMedia(BP.aboveTablet);
+  const threeCols = useMedia(BP.wide);
   const [whyOpen, setWhyOpen] = useState(false);
   const scrollPos = useRef(0);
   const p = cur(state);
@@ -379,7 +380,7 @@ export function App() {
         />
 
         <main className={'workspace' + (strip ? ' has-cp' : '')}>
-          {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onNew={openNew} onBlank={onBlank} /></Suspense>}
+          {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onTodo={threeCols ? undefined : openTodo} onNew={openNew} onBlank={onBlank} /></Suspense>}
           <GroupList
             key={pk}
             p={dp}
