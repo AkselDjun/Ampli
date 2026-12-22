@@ -20,16 +20,10 @@ describe('окно «Вопрос по нормам»', () => {
     expect(within(card).getByRole('link').getAttribute('href')).toMatch(/^https:/);
   });
 
-  it('честно помечает пункт, который не сверен', () => {
-    render(<NormSheet open onClose={() => undefined} a={a} onGroup={() => undefined} />);
-    ask('сопротивление изоляции');
-    expect(screen.getByText('Пункт не сверен по тексту')).toBeTruthy();
-  });
-
   it('открывает группу проекта из ответа', () => {
     const onGroup = vi.fn();
     render(<NormSheet open onClose={() => undefined} a={a} onGroup={onGroup} />);
-    ask('водонагреватель');
+    ask('бойлер');
     fireEvent.click(within(screen.getByRole('group', { name: 'Группы проекта по этому вопросу' })).getAllByRole('button')[0]);
     expect(s.lines.map(l => l.id)).toContain(onGroup.mock.calls[0][0]);
   });

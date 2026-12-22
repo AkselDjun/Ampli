@@ -6,13 +6,13 @@ import type { Line } from '../../core/types';
 
 const ids = (q: string) => findCards(q).exact.map(c => c.id);
 describe('карточки норм', () => {
-  it('у каждой карточки есть документ со ссылкой, пункт и состояние сверки', () => {
+  it('у каждой карточки есть документ со ссылкой, пункт и дата сверки', () => {
     expect(new Set(NORM_CARDS.map(c => c.id)).size).toBe(NORM_CARDS.length);
     NORM_CARDS.forEach(c => {
       expect(NORM_DOCS[c.doc].url).toMatch(/^https:\/\//);
       expect(c.clause).toMatch(/^п\. \d+(\.\d+)+/);
       expect(c.q.endsWith('?')).toBe(true);
-      expect(c.checked === null || /^\d{2}\.\d{2}\.\d{4}$/.test(c.checked)).toBe(true);
+      expect(c.checked).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
     });
   });
 
@@ -36,12 +36,16 @@ describe('поиск по нормам', () => {
     expect(ids('земля и ноль под один болт')).toContain('n-pe-clamp');
     expect(ids('п. 11.19')).toEqual(['stove-line']);
     expect(ids('16.1')).toEqual([]);
+    expect(ids('узо на освещение ванной')[0]).toBe('rcd-light');
+    expect(ids('узо на розетки')).toContain('rcd');
+    expect(ids('узо 10 мА')).toContain('rcd');
+    expect(ids('4.3.18.5')).toEqual(['rcd-outdoor']);
   });
 
   it('без точного ответа говорит об этом и показывает похожие карточки отдельно', () => {
-    const r = findCards('узо на освещение ванной');
+    const r = findCards('высота розетки над полом');
     expect(r.exact).toEqual([]);
-    expect(r.near.map(c => c.id)).toContain('bath-socket');
+    expect(r.near.length).toBeGreaterThan(0);
     expect(findCards('молниезащита')).toEqual({ exact: [], near: [] });
   });
 

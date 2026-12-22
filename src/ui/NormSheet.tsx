@@ -17,7 +17,7 @@ function Card({ c, a, open, onGroup }: { c: NormCard; a: Calc; open: boolean; on
         <div className="nq-b">
           <p className="nq-a">{c.a}</p>
           {c.note && <p className="muted nq-n">{c.note}</p>}
-          <p className="nq-ch">{c.checked ? <Pill tone="ok">Сверено по тексту {c.checked}</Pill> : <Pill tone="warn">Пункт не сверен по тексту</Pill>}</p>
+          <p className="nq-ch"><Pill tone="ok">Сверено по тексту {c.checked}</Pill></p>
           <p className="muted nq-n"><a href={doc.url} target="_blank" rel="noopener noreferrer">Открыть {doc.name} на {doc.site}</a>, {doc.edition}</p>
           {groups.length > 0 && (
             <div className="nq-g" role="group" aria-label="Группы проекта по этому вопросу">
