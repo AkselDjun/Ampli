@@ -33,7 +33,7 @@ import { snapshot } from '../core/sent';
 import { ACCEPT_STAGE, WORK_STAGE, actsForStage, actsOf, ruDate } from '../core/acts';
 import type { FixAct } from '../core/fixes';
 import type { CheckFix } from '../core/checks';
-import { onboardingPending } from '../features/onboarding/storage';
+import { onboardingPending, startHeld } from '../features/onboarding/storage';
 import { APP_SHEET, APP_VIEW } from '../app/types';
 import type { AppSheet, AppView, NavActions } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
@@ -54,7 +54,7 @@ export function App() {
   const [state, dispatch] = useReducer(reducer, boot, init);
   const [lib, libDispatch] = useReducer(libReducer, undefined, loadLib);
   const [view, setView] = useState<AppView>(APP_VIEW.GROUPS);
-  const [tourAtStart] = useState(() => boot.source === 'empty' && !readLocation().link && onboardingPending());
+  const [tourAtStart] = useState(() => (boot.source === 'empty' || startHeld()) && !readLocation().link && onboardingPending());
   const loc = useAppLocation({ bootSheet: !tourAtStart });
   const { sheet, setSheet, pushSheet, openSheet, tabOf, setTab, incoming, shared, owner } = loc;
   const pk = state.cur;

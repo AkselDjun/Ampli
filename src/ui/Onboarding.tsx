@@ -2,13 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as ReactTouchEvent } from 'react';
 import '../styles/onboarding.css';
 import { Button } from './kit';
+import { ACCOUNT_ON, useAccount } from './account';
 import { plural } from '../core/format';
 import { IconBolt, IconBulb, IconCamera, IconCheck, IconChev, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconNet, IconPanel, IconPlug, IconRooms, IconShare, IconSocket, IconTools, IconUser } from './Icons';
 import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
 import { useMedia } from './media';
 import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
 import { ONBOARDING_CHAPTERS, ONBOARDING_STEPS } from '../features/onboarding/steps';
-import { markOnboardingDone, markSectionHint, saveStep, savedStep } from '../features/onboarding/storage';
+import { holdStart, markOnboardingDone, markSectionHint, saveStep, savedStep } from '../features/onboarding/storage';
 import { EDGE, NARROW, needsScroll, placeCard, spotBox } from '../features/onboarding/placement';
 import type { Box, CardPlace } from '../features/onboarding/placement';
 
@@ -72,6 +73,7 @@ function Board() {
 }
 
 export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, mode = TOUR_MODE.FULL, first = false }: { first?: boolean; onScene: (scene: TourScene) => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; chapter?: TourChapter; mode?: TourMode }) {
+  const account = useAccount();
   const fresh = mode === TOUR_MODE.FRESH;
   const steps = stepsFor(ONBOARDING_STEPS, mode);
   const total = steps.length;
@@ -231,7 +233,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
       return;
     }
     if (e.key !== 'Tab') return;
-    const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])'));
+    const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));
     const first = controls[0];
     const last = controls[controls.length - 1];
     if (!first || !last) return;
@@ -289,6 +291,7 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
             </button>
           </div>
           <button type="button" className="link tour-learn" onClick={next}>{'Пройти обучение · ' + minutesFor(total) + ' мин'}</button>
+          {ACCOUNT_ON && !account && <p className="tour-acc"><a className="link" href="./account.html#new" onClick={holdStart}>Создать аккаунт</a> или <a className="link" href="./account.html" onClick={holdStart}>войти</a></p>}
         </section>
       )}
 
