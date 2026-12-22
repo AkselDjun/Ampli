@@ -440,7 +440,7 @@ Dependabot раз в неделю предлагает обновления npm-
 
 | Секрет | Что внутри |
 | --- | --- |
-| `FIREBASE_SERVICE_ACCOUNT` | JSON-ключ сервисного аккаунта Firebase с ролью Firebase Hosting Admin. Это настоящий секрет |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON-ключ сервисного аккаунта Firebase с ролями Firebase Hosting Admin и API Keys Viewer. Это настоящий секрет |
 | `FIREBASE_MEASUREMENT_ID` | Идентификатор потока Google Analytics вида `G-…`. Без него сборка идёт без статистики |
 
 Остальные поля `firebaseConfig` не нужны: Firebase SDK в приложении нет. Локально статистика включается переменной `VITE_STATS_ID` при сборке.
