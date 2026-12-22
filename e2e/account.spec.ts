@@ -1,6 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { fakeFirestore } from '../src/test/firestore';
+import type { FakeFirestore } from '../src/test/firestore';
 
 interface Saved { mail: string; pass: string; verified: boolean }
 
@@ -10,7 +12,7 @@ const token = (): string => {
   return part({ alg: 'none' }) + '.' + part({ sub: 'u1', user_id: 'u1', iat: now, exp: now + 3600 }) + '.x';
 };
 
-const firebase = async (page: Page, saved: Saved | null = null) => {
+const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestore = fakeFirestore()) => {
   const net = { hosts: new Set<string>(), letters: [] as string[], saved, csp: [] as string[] };
   page.on('request', r => {
     const { hostname, protocol } = new URL(r.url());
@@ -18,6 +20,12 @@ const firebase = async (page: Page, saved: Saved | null = null) => {
   });
   page.on('console', m => { if (/Content Security Policy/.test(m.text())) net.csp.push(m.text()); });
   await page.context().route('https://apis.google.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.context().route('https://firestore.googleapis.com/**', r => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
+    return r.fulfill({ ...db.handle(r.request().url(), r.request().postDataJSON() as never), headers });
+  });
+  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(), id_token: token(), refresh_token: 'r', expires_in: '3600', user_id: 'u1', token_type: 'Bearer' } }));
   await page.context().route('https://identitytoolkit.googleapis.com/**', async r => {
     const what = new URL(r.request().url()).pathname.split(':').pop();
     const body = r.request().method() === 'POST' ? r.request().postDataJSON() as Record<string, string> : {};
@@ -91,10 +99,10 @@ test('регистрация, вход в «Моих данных», выход 
   await page.getByRole('button', { name: 'Удалить аккаунт' }).click();
   await page.getByLabel('Пароль для подтверждения').fill('long-enough-1');
   await page.getByRole('button', { name: 'Удалить навсегда' }).click();
-  await expect(page.getByRole('status')).toContainText('Аккаунт удалён');
+  await expect(page.getByRole('status')).toContainText('Аккаунт и проекты в нём удалены');
   expect(net.saved).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('ampli-account'))).toBeNull();
-  expect([...net.hosts].filter(h => h !== 'apis.google.com')).toEqual(['identitytoolkit.googleapis.com']);
+  expect([...net.hosts].filter(h => h !== 'apis.google.com').sort()).toEqual(['firestore.googleapis.com', 'identitytoolkit.googleapis.com']);
   expect(net.csp).toEqual([]);
 });
 
@@ -162,3 +170,39 @@ for (const theme of ['light', 'dark']) {
     await check();
   });
 }
+
+test('проекты открываются на втором устройстве после входа и согласия', async ({ page, browser }) => {
+  const db = fakeFirestore();
+  const saved = { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: true };
+  const enter = async (p: Page) => {
+    const net = await firebase(p, { ...saved }, db);
+    await open(p);
+    await p.getByLabel('Почта').fill(saved.mail);
+    await password(p).fill(saved.pass);
+    await p.getByRole('button', { name: 'Войти', exact: true }).click();
+    await p.getByRole('button', { name: 'Включить' }).click();
+    await expect(p.getByRole('checkbox')).toBeFocused();
+    await p.getByRole('checkbox').check();
+    await p.getByRole('button', { name: 'Включить' }).click();
+    await expect(p.getByRole('button', { name: 'Выключить на этом устройстве' })).toBeVisible();
+    expect((await new AxeBuilder({ page: p }).analyze()).violations).toEqual([]);
+    await p.getByRole('link', { name: 'Перейти к проектам' }).click();
+    return net;
+  };
+  await page.setViewportSize({ width: 1366, height: 860 });
+  const first = await enter(page);
+  expect(db.docs.size).toBe(0);
+  await page.getByRole('button', { name: 'Создать свой проект' }).first().click();
+  const box = page.getByRole('dialog', { name: 'Новый проект' });
+  await box.getByRole('radio', { name: /Вручную/ }).check({ force: true });
+  await box.getByLabel(/Название/).fill('Дом Ивановых');
+  await box.getByRole('button', { name: /Создать/ }).click();
+  await expect.poll(() => db.docs.size, { timeout: 15_000 }).toBe(1);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const phone = await context.newPage();
+  const second = await enter(phone);
+  await expect(phone.getByText('Дом Ивановых').first()).toBeVisible();
+  expect([...first.csp, ...second.csp]).toEqual([]);
+  await context.close();
+});

@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Account } from '../../account/auth';
 
 const api = vi.hoisted(() => ({
-  watch: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signInGoogle: vi.fn(), prepareGoogle: vi.fn(), resetPassword: vi.fn(), sendVerify: vi.fn(), refresh: vi.fn(), leave: vi.fn(), remove: vi.fn()
+  watch: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signInGoogle: vi.fn(), prepareGoogle: vi.fn(), resetPassword: vi.fn(), sendVerify: vi.fn(), refresh: vi.fn(), leave: vi.fn(), remove: vi.fn(), checkCloud: vi.fn()
 }));
 vi.mock('../../account/auth', () => api);
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
+import { readCloud } from '../../store/cloudstate';
 import { AccountPage } from '../../account/AccountPage';
 import { authError } from '../../account/errors';
 import { ACCOUNT_KEY, CONSENT_KEY, hasConsent, saveAccount, saveConsent } from '../../ui/account';
@@ -209,7 +210,7 @@ describe('the account itself', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Пароль не подходит'));
     type('Пароль для подтверждения', 'long-enough-1');
     fireEvent.click(button('Удалить навсегда'));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Аккаунт удалён'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Аккаунт и проекты в нём удалены'));
     expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
   });
 
@@ -254,4 +255,38 @@ it('shows the account in «Мои данные»', async () => {
   });
   expect(screen.getByRole('link', { name: 'Войти или создать аккаунт' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Войти' })).toHaveAttribute('href', './account.html');
+});
+
+describe('projects on every device', () => {
+  const READY: Account = { ...MAIL, verified: true };
+
+  it('asks to confirm the mail first', () => {
+    start(MAIL);
+    expect(screen.getByRole('region', { name: 'Проекты на всех устройствах' })).toHaveTextContent('Сначала подтвердите почту');
+    expect(screen.queryByRole('button', { name: 'Включить' })).toBeNull();
+  });
+
+  it('turns on only with consent and can be turned off', async () => {
+    api.checkCloud.mockResolvedValue('u1');
+    start(READY);
+    fireEvent.click(button('Включить'));
+    expect(screen.getByText(/Без согласия проекты в аккаунт не отправляются/)).toBeVisible();
+    expect(screen.getByRole('checkbox')).toHaveFocus();
+    expect(api.checkCloud).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(button('Включить'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Выключить на этом устройстве' }));
+    expect(button('Включить')).toBeVisible();
+    expect(readCloud()).toBeNull();
+    expect(localStorage.getItem('ampli-sync-consent')).toMatch(/^2026-12-22 /);
+  });
+
+  it('stays off when the cloud does not answer', async () => {
+    api.checkCloud.mockRejectedValue(fail('missing'));
+    start(READY);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(button('Включить'));
+    await waitFor(() => expect(screen.getAllByRole('alert').map(x => x.textContent).join()).toContain('ещё не включено на сервере'));
+    expect(readCloud()).toBeNull();
+  });
 });

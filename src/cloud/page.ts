@@ -1,0 +1,25 @@
+import { auth } from '../account/session';
+import { CloudError, pull, push } from './rest';
+import type { AskMessage, CloudReply } from './protocol';
+
+const answer = async (m: AskMessage): Promise<CloudReply> => {
+  try {
+    await auth().authStateReady();
+    const u = auth().currentUser;
+    if (!u || u.uid !== m.uid) return { ok: false, code: 'signed-out' };
+    const token = await u.getIdToken().catch((e: unknown) => {
+      throw new CloudError((e as { code?: string }).code === 'auth/network-request-failed' ? 'offline' : 'signed-out');
+    });
+    const who = { uid: u.uid, token };
+    return { ok: true, value: m.do === 'pull' ? await pull(who, m.since) : await push(who, m.item) };
+  } catch (e) {
+    return { ok: false, code: e instanceof CloudError ? e.code : 'failed' };
+  }
+};
+
+export function serve(): void {
+  window.addEventListener('message', (e: MessageEvent<AskMessage>) => {
+    if (window.parent === window || e.source !== window.parent || e.origin !== window.location.origin) return;
+    void answer(e.data).then(r => window.parent.postMessage({ ...r, n: e.data.n }, window.location.origin));
+  });
+}

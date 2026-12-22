@@ -43,6 +43,7 @@ const csp = (): Plugin => ({
     handler(html, ctx) {
       const google = ctx.path.endsWith('/stats.html');
       const account = ctx.path.endsWith('/account.html');
+      const cloud = ctx.path.endsWith('/sync.html');
       const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => sha(m[1]));
       const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => sha(m[1]));
       const policy = [
@@ -51,7 +52,7 @@ const csp = (): Plugin => ({
         ["style-src 'self'", ...styles].join(' '),
         "img-src 'self' data: blob:" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com' : ''),
         "font-src 'self'",
-        "connect-src 'self'" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com' : '') + (account ? ' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com' : ''),
+        "connect-src 'self'" + (google ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com' : '') + (account || cloud ? ' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com' : ''),
         ...(account ? ['frame-src https://' + AUTH_DOMAIN] : []),
         "worker-src 'self'",
         "manifest-src 'self'",
@@ -110,7 +111,7 @@ const preloadFont = (match: RegExp): Plugin => ({
     order: 'post',
     handler(html, ctx) {
       const font = Object.keys(ctx.bundle ?? {}).find(f => match.test(f));
-      if (!font || ctx.path.endsWith('/stats.html')) return html;
+      if (!font || /\/(stats|sync)\.html$/.test(ctx.path)) return html;
       return html.replace('</title>', '</title>\n<link rel="preload" href="' + up(ctx.path) + font + '" as="font" type="font/woff2" crossorigin>');
     }
   }
@@ -125,7 +126,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         ...(STATS_ID ? { stats: 'stats.html' } : {}),
-        ...(AUTH_KEY ? { account: 'account.html', privacy: 'privacy.html' } : {}),
+        ...(AUTH_KEY ? { account: 'account.html', privacy: 'privacy.html', sync: 'sync.html' } : {}),
         ...Object.fromEntries(['index', 'cable', 'drop', 'loop', 'power', 'leak', 'wire'].map(n => ['calc-' + n, 'calc/' + n + '.html']))
       },
       output: {

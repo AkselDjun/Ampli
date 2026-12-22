@@ -45,6 +45,7 @@ import type { WeakKind, WeakPt } from '../core/weak';
 
 export interface State extends Store {
   sel: string | null;
+  sync?: number;
 }
 
 export type MeasField = 'zs' | 'ins' | 'leak' | 'rcd';
@@ -143,17 +144,20 @@ export type Action =
   | { t: 'dupProject'; id: string }
   | { t: 'delProject'; id: string }
   | { t: 'importProjects'; projects: Project[] }
+  | { t: 'sync'; n: number; from: Project[]; list: Project[] }
   | { t: 'hydrate'; projects: Project[]; order: string[]; replace: boolean };
 
 export const cur = (s: State): Project => s.list.find(x => x.id === s.cur) as Project;
 
+const bump = (p: Project): number => Math.max(Date.now(), p.updated + 1);
+
 const patch = (s: State, fn: (p: Project) => Project): State => ({
   ...s,
-  list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: false, updated: Date.now() } : p))
+  list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: false, updated: bump(p) } : p))
 });
 
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
-  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: false, updated: Date.now() } : p)) } : s;
+  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: false, updated: bump(p) } : p)) } : s;
 
 const patchWalk = (s: State, fn: (w: Walk | undefined) => Walk): State =>
   patch(s, q => {
@@ -728,6 +732,11 @@ export function reducer(s: State, a: Action): State {
       });
       const last = add[add.length - 1];
       return { ...s, list: [...s.list, ...add], cur: last.id, sel: firstId(last) };
+    }
+    case 'sync': {
+      if (s.list !== a.from) return s;
+      const at = a.list.find(x => x.id === s.cur) ?? a.list[0];
+      return { ...s, list: a.list, sync: a.n, cur: at.id, sel: at.lines.some(l => l.id === s.sel) ? s.sel : firstId(at) };
     }
     case 'hydrate': {
       if (!a.projects.length) return s;

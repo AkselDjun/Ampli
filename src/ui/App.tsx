@@ -47,6 +47,7 @@ import { useProjectPersistence } from '../app/useProjectPersistence';
 import { useTour } from '../app/useTour';
 import { usePrint } from '../app/usePrint';
 import { StatsSlot } from './StatsSlot';
+import { CloudSlot } from './CloudSlot';
 import { BP, mediaMatches, useMedia } from './media';
 
 export function App() {
@@ -79,7 +80,7 @@ export function App() {
   const selected = p.lines.find(l => l.id === state.sel) || null;
   const idx = selected ? p.lines.indexOf(selected) : -1;
   const viewOnly = !!shared || !!owner;
-  const { saveStatus, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
+  const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
   const { printing, printModes, doPrint } = usePrint(p);
 
   useEffect(() => {
@@ -433,6 +434,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />
         <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !incoming && !loc.locked} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
+        <CloudSlot ready={ready && !viewOnly} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
         </SheetNavContext.Provider>

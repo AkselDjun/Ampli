@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { CLOUD_KEY } from '../store/cloudkey';
 
 export const ACCOUNT_ON: boolean = !!import.meta.env.VITE_FIREBASE_API_KEY;
 export const ACCOUNT_KEY = 'ampli-account';
@@ -39,3 +40,6 @@ const subscribe = (f: () => void) => {
 };
 
 export const useAccount = (): string => useSyncExternalStore(subscribe, readAccount, () => '');
+
+export const cloudOn = (): boolean => ACCOUNT_ON && !!get(CLOUD_KEY);
+export const useCloudOn = (): boolean => useSyncExternalStore(subscribe, cloudOn, () => false);

@@ -27,10 +27,18 @@ const TEXT: Record<string, string> = {
   'auth/unauthorized-domain': 'Вход с этого адреса сайта не разрешён. Откройте основной адрес Ampli.'
 };
 
+const CLOUD: Record<string, string> = {
+  offline: 'Нет связи с облаком. Проверьте интернет и попробуйте снова.',
+  'signed-out': 'Вход устарел. Выйдите и войдите снова.',
+  denied: 'Облако не пустило этот аккаунт. Попробуйте позже или напишите разработчику.',
+  missing: 'Хранение проектов в аккаунте ещё не включено на сервере. Попробуйте позже.',
+  busy: 'Облако сейчас перегружено. Попробуйте через несколько минут.'
+};
+
 const codeOf = (e: unknown): string => (typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : '');
 
 export const authError = (e: unknown, confirming = false): string => {
   const code = codeOf(e);
   if (confirming && TEXT[code] === NO_MATCH) return 'Пароль не подходит. Проверьте его и нажмите ещё раз.';
-  return TEXT[code] ?? 'Не получилось. Попробуйте ещё раз' + (code ? ' (код ' + code.replace('auth/', '') + ').' : '.');
+  return TEXT[code] ?? CLOUD[code] ?? 'Не получилось. Попробуйте ещё раз' + (code ? ' (код ' + code.replace('auth/', '') + ').' : '.');
 };
