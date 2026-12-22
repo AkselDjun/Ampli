@@ -7,7 +7,7 @@ import { newProject, sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { newFloorRoom } from '../../core/floor';
 import { KEY } from '../../store/storage';
-import { byLabel, change, click, dlg, toastText, wide, openNetwork, toolsGo } from './util';
+import { byLabel, change, click, dlg, toastText, wide, openNetwork } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -61,7 +61,7 @@ describe('floor heating sheet', () => {
     expect(stored().list[0].floor).toHaveLength(1);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(within(box()).getByRole('button', { name: /^Тёплый пол ?: 1 помещение, \d+ Вт$/ })).toBeTruthy();
-    toolsGo('Тёплый пол');
+    extra('Тёплый пол');
     expect(dlg('Тёплый пол')).toBeTruthy();
   });
 

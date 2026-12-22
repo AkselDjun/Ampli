@@ -58,17 +58,11 @@ export interface NavActions {
   library: () => void;
   tour: () => void;
   whatsNew?: () => void;
-  rooms: () => void;
   plan: () => void;
   oldWiring: () => void;
   call: () => void;
-  grid: () => void;
-  compare: () => void;
-  floor: () => void;
-  weak: () => void;
   quote: () => void;
   norms: () => void;
-  shop: () => void;
 }
 
 export interface AppHeaderProps {

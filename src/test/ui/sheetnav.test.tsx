@@ -67,7 +67,7 @@ describe('back arrow between sheets', () => {
     render(<App />);
     await openCompare();
     expect(isOpen('Сравнение вариантов')).toBe(true);
-    expect(dlg('Сравнение вариантов').querySelector('.sheet-back')).toBeNull();
+    expect(within(dlg('Сравнение вариантов')).getByRole('button', { name: 'Назад: Смета' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     openProjects();
     fireEvent.click(screen.getByRole('button', { name: 'Файл и примеры' }));

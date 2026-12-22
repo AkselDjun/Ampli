@@ -23,6 +23,6 @@ describe('tier cards', () => {
     expect([...cards[2].querySelectorAll('.tier-lt')].map(x => x.textContent)).toEqual(['Добавлено', 'Заменено']);
     expect(cards[0].querySelector('details')).toBeNull();
     expect(cards[1].querySelector('summary')?.textContent).toBe('Состав: +5 поз.');
-    expect(cards[2].querySelector('summary')?.textContent).toMatch(/^Состав: \+\d+ поз\., −3 поз\.$/);
+    expect(cards[2].querySelector('summary')?.textContent).toMatch(/^Состав: \+\d+ поз\., −4 поз\.$/);
   });
 });

@@ -20,7 +20,7 @@ test('лист сборки показывает ряды, гребёнки, ш�
   const panel = sheet(page).getByRole('tabpanel', { name: 'Сборка' });
   for (const t of ['Ряды щитка', 'Шины N и PE', 'Подключение групп']) await panel.locator('summary').filter({ hasText: t }).click();
   await expect(panel.getByRole('list', { name: 'Аппараты ряда 1' })).toBeVisible();
-  await expect(panel.getByText(/Гребёнка 1P на \d+ аппарат/).first()).toBeVisible();
+  await expect(panel.getByText(/Гребёнка 1P 63 А на \d+ аппарат/).first()).toBeVisible();
   const buses = panel.getByRole('region', { name: 'Шины N и PE', exact: true });
   await expect(buses).toContainText('Шина N ввода');
   await expect(buses).toContainText('Шина PE');
