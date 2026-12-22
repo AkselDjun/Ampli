@@ -47,7 +47,7 @@ const unitOf = (a: Calc, d: Device): string => {
   return u ? 'zone:' + u.zone : 'mcb';
 };
 
-const nTo = (l: AsmLine): string => (l.n.startsWith('на дифавтомат') ? 'на нижний зажим N дифавтомата' : 'на ' + l.n.replace(/^Шина/, 'шину'));
+const nTo = (l: AsmLine): string => (l.n.startsWith('на дифавтомат') ? 'на нижний зажим N дифавтомата' : l.n.startsWith('на автомат') ? 'на нижний зажим N автомата' : 'на ' + l.n.replace(/^Шина/, 'шину'));
 
 export function buildSteps(a: Calc): BuildPlan | null {
   const m = mounting(a);
@@ -105,7 +105,7 @@ export function buildSteps(a: Calc): BuildPlan | null {
   const jumpers = m.wires.map((w, i) => ({ w, i })).filter(({ w }) => w.k === 'jump');
   if (combs.length || jumpers.length) {
     const items = [
-      ...combs.map(c => 'Гребёнка ' + c.poles + ' · ' + c.from + ': ' + c.devs.join(', ')),
+      ...combs.map(c => 'Гребёнка ' + c.poles + ' ' + c.amps + ' А · ' + c.from + ': ' + c.devs.join(', ')),
       ...asm.wires.map(w => w.from + ' → ' + w.to + ': провод ' + fs(w.s) + ' мм², ' + coreText(w.cores.map(x => x.c)))
     ];
     const parts = [combs.length ? n(combs.length, ['гребёнку', 'гребёнки', 'гребёнок']) : '', asm.wires.length ? n(asm.wires.length, ['перемычку', 'перемычки', 'перемычек']) : ''].filter(Boolean);

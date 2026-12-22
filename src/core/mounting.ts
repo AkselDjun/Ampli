@@ -1,3 +1,4 @@
+import { breakerN, withN } from './compat';
 import { assembly } from './assembly';
 import type { Core } from './assembly';
 import { layout } from './calc';
@@ -143,7 +144,7 @@ export function mounting(a: Calc): Mount | null {
       const u = a.uzos.find(v => v.zone === d.zone);
       return u?.four ? [...PH, 'N'] : [pc(u ? a.rows[u.groups[0]] : undefined), 'N'];
     }
-    if (d.kind === 'mcb') return x?.r.three ? [...PH] : [pc(x)];
+    if (d.kind === 'mcb') return [...(x?.r.three ? PH : [pc(x)]), ...(withN(d) ? ['N' as const] : [])];
     if (d.kind === 'rcd') return x?.r.three ? [...PH, 'N'] : [pc(x), 'N'];
     return [];
   };
@@ -302,7 +303,7 @@ export function mounting(a: Calc): Mount | null {
       else if (/^Г\d+$/.test(t)) {
         const k = byName(t);
         const x = a.rows[Number(t.slice(1)) - 1];
-        if (c === 'N' && x?.r.rcbo) feed(k, t);
+        if (c === 'N' && x && (x.r.rcbo || breakerN(x.r))) feed(k, t);
         else out(tagEnd(t, c), t, 'line');
       }
     });
