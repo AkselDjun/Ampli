@@ -30,7 +30,8 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }])
     await page.goto('/');
     await expect(page.getByRole('button', { name: /^Группа \d+/ }).nth(8)).toBeVisible();
     const col = page.getByRole('complementary', { name: 'Итоги расчёта' });
-    await expect(col.locator('.box').nth(2)).toBeVisible();
+    await expect(col.locator('.box.todo')).toBeVisible();
+    await expect(col.locator('.sk-box')).toHaveCount(0);
     expect(await clipped(page)).toEqual([]);
 
     const net = await openNetwork(page);
