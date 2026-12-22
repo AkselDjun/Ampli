@@ -8,14 +8,14 @@ import { Editor } from './ui/Editor';
 import { VariantCtx } from './ui/LineLayout';
 import type { Variant } from './ui/LineLayout';
 
-const V: [Variant, string][] = [['rows', 'Строки с итогом'], ['chain', 'Линия от щитка'], ['window', 'Главное и окно']];
+const V: [Variant, string][] = [['table', 'Таблица с пояснениями'], ['cards', 'Три карточки'], ['nav', 'Разделы слева']];
 const q = new URLSearchParams(location.search);
 const s0 = sample();
 const store = { cur: 'p', list: [{ id: 'p', name: 'Пример', updated: 1, ...s0 }] } as unknown as Parameters<typeof init>[0];
 
 function Proto() {
   const [st, dispatch] = useReducer(reducer, store, s => ({ ...init(s), sel: s.list[0].lines.find(l => l.name === 'Розетки: кухня')?.id ?? null }));
-  const [v, setV] = useState<Variant>((q.get('v') as Variant) || 'rows');
+  const [v, setV] = useState<Variant>((q.get('v') as Variant) || 'table');
   const [dark, setDark] = useState(q.get('t') === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const p = st.list[0];

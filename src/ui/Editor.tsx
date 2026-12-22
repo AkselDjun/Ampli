@@ -31,7 +31,7 @@ import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
 import { whenLabel } from '../core/recent';
 import { LineNotes } from './LineNotes';
-import { LineLayout } from './LineLayout';
+import { LineLayout, MsgLine } from './LineLayout';
 import { DevFields } from './DevFields';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
@@ -263,7 +263,7 @@ export function Editor({
                   ) : !r.In && <p className="fx-hint">Подбор невозможен, см. замечание ниже.</p>}
                 </>
               )}
-              <div className="ed-msg">
+              <MsgLine r={r} uzo={!r.empty && r.rcd && !r.rcbo ? uzoTips : []}><div className="ed-msg">
                 {fix && (
                   <FixBar
                     fix={fix}
@@ -314,7 +314,7 @@ export function Editor({
                     </div>
                   );
                 })()}
-              </div>
+              </div></MsgLine>
             </>
           )}
         </div>
@@ -488,7 +488,7 @@ export function Editor({
         </TabPanel>
         <TabPanel scope="ed" id="line" cur={cur}>
           <div className="ed-cq">
-<LineLayout l={l} r={r} a={a} uzoLine={uzoLine} parts={{
+<LineLayout l={l} r={r} a={a} uzoLine={uzoLine} reserve={r && reserve && reserve.by ? reserveLenText(r, reserve) : ''} dispatch={dispatch} parts={{
  type: <>                <ChoiceField<LineType> className="blk" name={'t-' + l.id} label="Тип" value={l.type} items={TYPE_KEYS.map(k => [k, TYPES[k].short])} onChange={v => dispatch({ t: 'lineType', id: l.id, type: v })} /></>,
  len: <>                <StepField
                   className="len-f"
