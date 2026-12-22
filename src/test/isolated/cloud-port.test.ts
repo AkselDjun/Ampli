@@ -3,6 +3,7 @@ import type { AskMessage } from '../../cloud/protocol';
 
 const api = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn(), user: null as null | { uid: string; email?: string; displayName?: string; phoneNumber?: null; providerData?: object[]; emailVerified?: boolean; reload?: () => Promise<void>; getIdToken?: (fresh: boolean) => Promise<string>; getIdTokenResult: () => Promise<{ token: string; claims: { email_verified: boolean } }> } }));
 vi.mock('../../cloud/rest', async load => ({ ...(await load<typeof import('../../cloud/rest')>()), pull: api.pull, push: api.push }));
+vi.mock('firebase/auth', () => ({ signOut: async () => { api.user = null; } }));
 vi.mock('../../account/session', () => ({ auth: () => ({ authStateReady: () => Promise.resolve(), get currentUser() { return api.user; } }) }));
 
 import { serve } from '../../cloud/page';
@@ -55,6 +56,10 @@ it('answers only the application itself and only for the signed-in person', asyn
   say({ n: 10, do: 'pull', uid: 'u1', since: 'y' });
   await vi.waitFor(() => expect(api.pull).toHaveBeenLastCalledWith({ uid: 'u1', token: 'new' }, 'y'));
   expect(u.getIdToken).toHaveBeenCalledWith(true);
+  say({ n: 11, do: 'leave' });
+  await vi.waitFor(() => expect(parent.postMessage).toHaveBeenCalledWith({ ok: true, value: 'ok', n: 11 }, origin));
+  say({ n: 12, do: 'who' });
+  await vi.waitFor(() => expect(parent.postMessage).toHaveBeenCalledWith({ ok: true, value: null, n: 12 }, origin));
   vi.unstubAllGlobals();
 });
 

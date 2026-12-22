@@ -192,6 +192,7 @@ async function tx(mode: IDBTransactionMode): Promise<IDBTransaction> {
 export function resetProjectDb(): void {
   dbp = null;
   conn = null;
+  closed = false;
 }
 
 const done = (t: IDBTransaction): Promise<void> =>
@@ -253,8 +254,24 @@ export function tabId(): string {
   }
 }
 
+export const CLEARED_KEY = 'ampli-cleared';
+const WRITE_LOCK = 'ampli-project-write';
+let closed = false;
+export const closeStore = (): void => { closed = true; };
+export const storeClosed = (): boolean => closed;
+
+export async function eraseProjects(): Promise<void> {
+  const erase = async () => {
+    await clearProjects();
+    localStorage.setItem(REVISION_KEY, tabId() + ':' + crypto.randomUUID());
+  };
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) await navigator.locks.request(WRITE_LOCK, erase);
+  else await erase();
+}
+
 export async function writeProjectsChecked(put: Project[], del: string[], expected: string | null, owner: string): Promise<string | null> {
   const perform = async () => {
+    if (closed) return expected;
     const current = localStorage.getItem(REVISION_KEY);
     if (current !== expected && !current?.startsWith(owner + ':')) throw new ProjectConflictError();
     await writeProjects(put, del);
@@ -264,7 +281,7 @@ export async function writeProjectsChecked(put: Project[], del: string[], expect
     return revision;
   };
   if (typeof navigator !== 'undefined' && navigator.locks?.request) {
-    return navigator.locks.request('ampli-project-write', perform);
+    return navigator.locks.request(WRITE_LOCK, perform);
   }
   return perform();
 }

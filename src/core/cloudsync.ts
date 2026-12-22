@@ -108,6 +108,8 @@ export function planPush(list: Project[], state: CloudState, skip: ReadonlySet<s
   return plan;
 }
 
+export const unsaved = (list: readonly Project[], base: Record<string, number>): string[] => list.filter(p => !p.sample && !((base[p.id] ?? -Infinity) >= p.updated)).map(p => p.name || 'Без названия');
+
 export function noteDeleted(state: CloudState, before: readonly string[], now: readonly string[]): CloudState {
   const left = new Set(now);
   const gone = before.filter(id => !left.has(id) && !state.del.includes(id) && (state.base[id] !== undefined || state.sent[id] !== undefined));

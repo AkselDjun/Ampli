@@ -1,4 +1,4 @@
-export type HostMessage = { height: number } | { title: string } | { close: true } | { leave: true } | { entered: boolean };
+export type HostMessage = { height: number } | { title: string } | { close: true } | { leave: true } | { entered: boolean } | { clear: true };
 
 export const tellHost = (m: HostMessage): void => window.parent.postMessage({ from: 'account', ...m }, window.location.origin);
 

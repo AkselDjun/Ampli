@@ -4,6 +4,7 @@ import { autoDay, autoDue, autoFileName, autoPrune, isAutoFile } from '../core/a
 import { backupArchive, markBackup } from './backup';
 import { loadLib } from './lib';
 import { libData } from './libfile';
+import { storeClosed } from './storage';
 
 export const AUTO_AT = 'ampli-autobackup-at';
 const DB_NAME = 'ampli-autobackup';
@@ -211,11 +212,19 @@ export async function autoCopyText(day: string): Promise<string | null> {
   }
 }
 
+export async function dropAutoCopies(): Promise<void> {
+  held = null;
+  await run(COPIES, 'readwrite', s => s.clear());
+  await run(META, 'readwrite', s => s.clear());
+  localStorage.removeItem(AUTO_AT);
+}
+
 export async function autoBackup(list: Project[], now = Date.now(), force = false): Promise<{ day: string; folder: FolderResult } | null> {
   if (force ? !list.some(p => !p.sample) : !autoDue(list, lastAuto(), now)) return null;
   const own = list.filter(p => !p.sample);
   try {
     const { text } = await backupArchive(list, now, libData(loadLib()));
+    if (storeClosed()) return null;
     const day = autoDay(now);
     const rec: Stored = { day, at: now, projects: own.length, photos: referencedPhotoIds(own).size, size: new Blob([text]).size, text };
     await run(COPIES, 'readwrite', s => s.put(rec));

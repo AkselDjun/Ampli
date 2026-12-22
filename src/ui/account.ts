@@ -8,6 +8,7 @@ export interface AccountInfo {
 
 export const ACCOUNT_ON: boolean = !!import.meta.env.VITE_FIREBASE_API_KEY;
 export const ACCOUNT_KEY = 'ampli-account';
+export const FILLED_KEY = 'ampli-account-filled';
 export const CONSENT_KEY = 'ampli-account-consent';
 export const CONSENT_VERSION = '2026-12-22-3';
 
@@ -56,6 +57,11 @@ export function saveAccount(a: AccountInfo | null): void {
 export const hasConsent = (): boolean => get(CONSENT_KEY).startsWith(CONSENT_VERSION);
 export const saveConsent = (at: number = Date.now()): void => put(CONSENT_KEY, CONSENT_VERSION + ' ' + new Date(at).toISOString());
 export const clearConsent = (): void => put(CONSENT_KEY, '');
+
+export function forgetAccount(): void {
+  [CONSENT_KEY, FILLED_KEY].forEach(k => put(k, ''));
+  saveAccount(null);
+}
 
 const subscribe = (f: () => void) => {
   window.addEventListener('storage', f);

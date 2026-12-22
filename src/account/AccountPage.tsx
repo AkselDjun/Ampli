@@ -292,6 +292,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
           await leave();
           onGone('Вы вышли из аккаунта. Проекты остались на этом устройстве.');
         }, '')}>Выйти</Button>
+        {account.verified && <Button variant="ghost" disabled={busy} onClick={() => tellHost({ clear: true })}>Выйти и убрать проекты отсюда</Button>}
         {!removing && <Button variant="danger" disabled={busy} onClick={() => {
           setBad('');
           setNote('');

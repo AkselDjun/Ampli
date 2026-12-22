@@ -44,6 +44,7 @@ const device = (list: Project[]): Device => {
         if (early) return early;
         try {
           if (m.do === 'who') return { ok: true, value: d.who === null ? null : { id: d.who, email: d.who + '@mail.by', name: '', phone: '' } };
+          if (m.do === 'leave') return { ok: true, value: 'ok' };
           const value = m.do === 'pull' ? await pull({ token: 't', uid: m.uid }, m.since) : await push({ ...WHO, uid: m.uid }, m.item);
           return d.after?.(m) ?? { ok: true, value };
         } catch (e) {

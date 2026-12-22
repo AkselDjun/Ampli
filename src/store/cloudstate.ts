@@ -60,6 +60,15 @@ export function forgetCloud(): void {
   }
 }
 
+export interface CloudHand {
+  flush: () => Promise<string>;
+  leave: () => Promise<boolean>;
+}
+
+let hand: CloudHand | null = null;
+export const cloudHand = (): CloudHand | null => hand;
+export const setCloudHand = (h: CloudHand | null): void => { hand = h; };
+
 const subs = new Set<() => void>();
 const START: CloudView = { phase: 'off', at: 0, big: [], held: 0 };
 let view = START;

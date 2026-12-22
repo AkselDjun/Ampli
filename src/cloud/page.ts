@@ -1,3 +1,4 @@
+import { signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from '../account/session';
 import { personOf } from '../account/person';
@@ -15,6 +16,10 @@ const tokenOf = async (u: User): Promise<string> => {
 const answer = async (m: AskMessage): Promise<CloudReply> => {
   try {
     await auth().authStateReady();
+    if (m.do === 'leave') {
+      await signOut(auth());
+      return { ok: true, value: 'ok' };
+    }
     const u = auth().currentUser;
     if (m.do === 'who') return { ok: true, value: u && personOf(u) };
     if (!u || u.uid !== m.uid) return { ok: false, code: 'signed-out' };

@@ -5,7 +5,7 @@ import type { Action } from '../store/reducer';
 import { newProject, sampleProject } from '../core/project';
 import { blank } from '../core/templates';
 import { plural } from '../core/format';
-import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudView } from '../store/cloudstate';
+import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudHand, setCloudView } from '../store/cloudstate';
 import { dropShelf, getShelf, putShelf } from '../store/shelf';
 import { saveAccount } from './account';
 import { createEngine } from '../cloud/engine';
@@ -111,9 +111,11 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
         });
         e.list(latest.current.list, latest.current.sync);
         engine.current = e;
+        setCloudHand({ flush: () => e.run(), leave: async () => (await port.ask({ do: 'leave' })).ok });
         go();
         return new Promise<void>(done => {
           release = () => {
+            setCloudHand(null);
             e.stop();
             port.close();
             engine.current = null;
