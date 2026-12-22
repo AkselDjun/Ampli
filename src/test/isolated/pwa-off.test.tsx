@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+
+vi.mock('../../core/flags', () => ({ PWA_ENABLED: false }));
 import { render } from '@testing-library/react';
-import { PWA_ENABLED } from '../../core/flags';
-import { InstallBlock } from '../../ui/sheets';
-import { initPwa, retirePwa, resetPwa } from '../../ui/pwa';
+import { retirePwa, resetPwa } from '../../ui/pwa';
 
 const setSw = (v: unknown) => Object.defineProperty(navigator, 'serviceWorker', { value: v, configurable: true });
 const setCaches = (v: unknown) => Object.defineProperty(globalThis, 'caches', { value: v, configurable: true, writable: true });
@@ -14,18 +14,20 @@ afterEach(() => {
 });
 
 describe('PWA switched off', () => {
-  it('is off by default and hides the install block even when install is possible', () => {
-    expect(PWA_ENABLED).toBe(false);
-    const stop = initPwa();
-    const e = new Event('beforeinstallprompt', { cancelable: true });
-    window.dispatchEvent(e);
-    const { container } = render(<InstallBlock />);
-    expect(container).toBeEmptyDOMElement();
-    stop();
+  it('hides the offline card in my data', async () => {
+    const { App } = await import('../../ui/App');
+    const { click, dlg, openProjects } = await import('../ui/util');
+    render(<App />);
+    openProjects();
+    click(dlg('Проекты'), 'Файл и примеры');
+    click(dlg('Проекты'), /\|Мои данные/);
+    click(dlg('Мои данные'), /\|Вид и версия/);
+    expect(dlg('Мои данные').textContent).toContain('О программе');
+    expect(dlg('Мои данные').textContent).not.toContain('Работа без интернета');
   });
   it('keeps automatic copies out of the projects menu', async () => {
     const { App } = await import('../../ui/App');
-    const { click, dlg, openProjects } = await import('./util');
+    const { click, dlg, openProjects } = await import('../ui/util');
     const { act } = await import('@testing-library/react');
     render(<App />);
     await act(async () => { await new Promise(r => setTimeout(r, 30)); });

@@ -109,3 +109,5 @@ p.md-err{font-size:var(--t-sm)}
   .md{grid-template-columns:280px minmax(0,1fr) 380px}
   .md-prev,.md[data-open] .md-prev{grid-column:3;grid-row:1;position:sticky;top:0;align-self:stretch;padding:var(--s-6) var(--s-5);border-left:1px solid var(--line);background:var(--surface-2)}
 }
+.md-install{display:grid;justify-items:start;gap:var(--s-3)}
+.md-install p{margin:0}

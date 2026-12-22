@@ -3,8 +3,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 vi.mock('../../core/flags', () => ({ PWA_ENABLED: true }));
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { HINT_KEY, VISITS_KEY, initPwa, install, isIos, isStandalone, resetPwa } from '../../ui/pwa';
-import { InstallBlock } from '../../ui/sheets';
-import { currentToast, dismissToast } from '../../ui/toast';
+import { InstallBlock } from '../../ui/InstallBlock';
+import { currentToast, dismissToast, toast } from '../../ui/toast';
 
 const nav = (o: Partial<Navigator>) => ({ userAgent: '', platform: '', maxTouchPoints: 0, ...o }) as Navigator;
 const media = (standalone: boolean) => {
@@ -26,6 +26,7 @@ afterEach(() => {
   stop?.();
   stop = null;
   resetPwa();
+  dismissToast();
   delete (navigator as { standalone?: boolean }).standalone;
 });
 
@@ -105,16 +106,19 @@ describe('initPwa', () => {
     start();
     expect(currentToast()).toBeNull();
   });
-  it('wires service worker updates and offline readiness to toasts', async () => {
+  it('offers an update without replacing a toast that is already shown', async () => {
     const update = vi.fn(() => Promise.resolve());
     let hooks: { onNeedRefresh: () => void; onOfflineReady: () => void } | null = null;
     start(o => {
       hooks = o;
       return update;
     });
+    toast('Группа удалена', { label: 'Вернуть', run: vi.fn() });
     hooks!.onOfflineReady();
-    expect(currentToast()?.text).toBe('Ampli готов к работе без интернета');
     hooks!.onNeedRefresh();
+    expect(currentToast()?.label).toBe('Вернуть');
+    dismissToast();
+    await Promise.resolve();
     expect(currentToast()?.label).toBe('Обновить');
     currentToast()?.run?.();
     expect(update).toHaveBeenCalledWith(true);
@@ -129,17 +133,17 @@ describe('initPwa', () => {
 });
 
 describe('InstallBlock', () => {
-  it('renders nothing when install is not possible', () => {
+  it('tells that the page opens offline when install is not possible', () => {
     start();
-    const { container } = render(<InstallBlock />);
-    expect(container).toBeEmptyDOMElement();
+    render(<InstallBlock />);
+    expect(screen.getByText(/открывается без интернета в этом браузере/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
   });
   it('offers the install button when the browser allows it', async () => {
     start();
     render(<InstallBlock />);
     const e = promptEvent();
     act(() => { window.dispatchEvent(e); });
-    expect(screen.getByRole('heading', { name: 'Приложение' })).toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Установить приложение/ })); await Promise.resolve(); });
     expect(e.prompt).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /Установить приложение/ })).toBeNull();

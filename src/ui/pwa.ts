@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { toast, toastOk } from './toast';
+import { currentToast, toast, toastOk, toastWhenFree } from './toast';
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -63,6 +63,10 @@ export async function install(): Promise<boolean> {
   return r.outcome === 'accepted';
 }
 
+const netToast = (...a: Parameters<typeof toast>): void => {
+  if (!currentToast()?.run) toast(...a);
+};
+
 const persist = (): void => {
   const st = navigator.storage;
   if (st && typeof st.persist === 'function') st.persist().catch(() => undefined);
@@ -78,7 +82,7 @@ export function initPwa(register?: (o: { onNeedRefresh: () => void; onOfflineRea
     deferred = e as InstallEvent;
     set({ can: true });
     if (hintDue()) {
-      toast('Установите Ampli: откроется с экрана и будет работать без интернета', { label: 'Установить', run: () => { void install(); } });
+      toastWhenFree('Установите Ampli: откроется с экрана и будет работать без интернета', { label: 'Установить', run: () => { void install(); } });
       hintDone();
     }
   };
@@ -89,20 +93,20 @@ export function initPwa(register?: (o: { onNeedRefresh: () => void; onOfflineRea
     persist();
     toastOk('Ampli установлен');
   };
-  const onOffline = () => toast('Нет интернета. Расчёты работают, поиск в магазинах недоступен');
-  const onOnline = () => toastOk('Интернет снова есть');
+  const onOffline = () => netToast('Нет интернета. Расчёты работают, поиск в магазинах недоступен');
+  const onOnline = () => netToast('Интернет снова есть', { tone: 'ok' });
   window.addEventListener('beforeinstallprompt', onPrompt);
   window.addEventListener('appinstalled', onInstalled);
   window.addEventListener('offline', onOffline);
   window.addEventListener('online', onOnline);
   if (state.ios && !standalone && hintDue()) {
-    toast('Ampli можно добавить на экран «Домой». ' + IOS_STEPS, { label: 'Понятно', run: hintDone });
+    toastWhenFree('Ampli можно добавить на экран «Домой». ' + IOS_STEPS, { label: 'Понятно', run: hintDone });
     hintDone();
   }
   if (register) {
     const update = register({
-      onNeedRefresh: () => toast('Вышла новая версия Ampli', { label: 'Обновить', run: () => { void update(true); } }),
-      onOfflineReady: () => toastOk('Ampli готов к работе без интернета')
+      onNeedRefresh: () => toastWhenFree('Вышла новая версия Ampli', { label: 'Обновить', run: () => { void update(true); } }),
+      onOfflineReady: () => undefined
     });
   }
   return () => {

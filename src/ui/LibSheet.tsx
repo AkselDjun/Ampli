@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { PWA_ENABLED } from '../core/flags';
+import { InstallBlock } from './InstallBlock';
 import type { ReactNode } from 'react';
 import { plural } from '../core/format';
 import { EXEC_KINDS, EXEC_KIND_LABEL, execInitials, PROFILE_MAX, RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, toolState, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, profileDocs, profileSteps, unpValid } from '../core/profile';
@@ -591,6 +593,11 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
               <Card title="Размер текста и кнопок" sub="«Крупно» для работы на объекте: текст от 15 px, кнопки от 56 px, выше контраст. Подписи на рисунке щитка и печать не меняются">
                 <div className="md-pad"><Seg<TextSize> name="size" label="Размер текста и кнопок" value={size} onChange={setSize} items={[['m', 'Обычно'], ['l', 'Крупно']]} /></div>
               </Card>
+              {PWA_ENABLED && (
+                <Card title="Работа без интернета" sub="Расчёт, замеры и документы работают без сети. Нужен интернет для поиска в магазинах и первой загрузки чтения подписей с фото">
+                  <div className="md-pad md-install"><InstallBlock /></div>
+                </Card>
+              )}
               <Card title="О программе">
                 <p className="md-pad">Ampli {APP_VERSION}. Нормы: {normsEdition()}, сверено {NORMS_CHECKED}. <a className="link" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">Что нового</a></p>
               </Card>
