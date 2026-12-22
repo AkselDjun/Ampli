@@ -72,7 +72,7 @@ export function App() {
   const pk = state.cur;
   const wide = useMedia(BP.desktop);
   const beside = useMedia(BP.aboveTablet);
-  const [whyOpen, setWhyOpen] = useState(false);
+  const threeCols = useMedia(BP.wide);
   const scrollPos = useRef(0);
   const p = cur(state);
   const { lines: pLines, cfg: pCfg, weak: pWeak, floor: pFloor } = p;
@@ -112,7 +112,6 @@ export function App() {
   if (viewOf !== state.cur) {
     setViewOf(state.cur);
     setView(APP_VIEW.GROUPS);
-    setWhyOpen(false);
     setHot(null);
     loc.resetTabs(sheet);
   }
@@ -372,7 +371,7 @@ export function App() {
         />
 
         <main className={'workspace' + (strip ? ' has-cp' : '')}>
-          {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onNew={openNew} onBlank={onBlank} /></Suspense>}
+          {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onTodo={threeCols ? undefined : openTodo} onNew={openNew} onBlank={onBlank} /></Suspense>}
           <GroupList
             key={pk}
             p={dp}
@@ -411,8 +410,7 @@ export function App() {
               idx={idx}
               a={a}
               dispatch={dispatch}
-              whyOpen={whyOpen}
-              setWhyOpen={setWhyOpen}
+              onPick={pick}
               onDelete={id => { deleteLine(id); if (!mediaMatches(BP.desktop)) goBack(); }}
               photos={p.photos ?? []}
               sent={stageOf(p) > 0 ? p.sent : undefined}

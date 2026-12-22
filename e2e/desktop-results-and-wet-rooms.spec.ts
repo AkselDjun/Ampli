@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { go } from './nav';
+import { editorTab } from './editor';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -59,17 +60,20 @@ test('группа в ванной получает совет об УЗО 10 м
   await page.goto('/');
   await addPowerGroup(page);
   const ed = page.getByRole('region', { name: 'Редактор группы' });
+  await editorTab(page, 'Линия и аппарат');
   await ed.getByRole('combobox', { name: 'Помещение для УЗО' }).fill('Санузел');
+  await editorTab(page, 'Приборы');
   await ed.getByRole('searchbox', { name: 'Найти прибор' }).fill('Водонагреватель');
   await ed.getByRole('button', { name: /Водонагреватель/ }).first().click();
-  await expect(ed.getByText(/УЗО «Санузел» 30 мА/)).toBeVisible();
+  await expect(ed.getByText(/^Санузел, .*УЗО 30\sмА/)).toBeVisible();
   const advice = ed.getByRole('note').filter({ hasText: 'Помещение похоже на мокрое: УЗО 10 мА' });
   await expect(advice).toContainText('ТКП 339-2022 с изм. № 1, п. 4.3.18.5; СН 4.04.01-2019, п. 16.3.13');
+  await editorTab(page, 'Линия и аппарат');
   await expect(ed.getByRole('radiogroup', { name: 'Условия' })).toBeVisible();
   await expect(ed.getByRole('radio', { name: 'Обычные' })).toBeChecked();
 
   await advice.getByRole('button', { name: 'Отметить как мокрое' }).click();
-  await expect(ed.getByText(/УЗО «Санузел» 10 мА/)).toBeVisible();
+  await expect(ed.getByText(/^Санузел, .*УЗО 10\sмА/)).toBeVisible();
   await expect(advice).toHaveCount(0);
   await expect(ed.getByRole('radio', { name: 'Вне помещения или особо опасные' })).toBeChecked();
 });

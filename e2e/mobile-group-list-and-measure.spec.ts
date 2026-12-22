@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { editorTab } from './editor';
 
 const start = async (page: Page) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -26,7 +27,7 @@ for (const width of [320, 375]) {
       await start(page);
       await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
       const ed = page.locator('#editor');
-      await ed.locator('.fold-in > .why-t', { hasText: 'Замеры и фото' }).click();
+      await editorTab(page, 'Замеры');
       const inputs = await ed.locator('.meas .grid3 input').all();
       expect(inputs.length).toBe(4);
       const ys = await Promise.all(inputs.map(async i => Math.round((await i.boundingBox())!.y)));

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
+import { editorTab } from './editor';
 
 type Box = { where: string; kind: string; h: number; pl: number; bw: number; r: number; fs: number };
 
@@ -34,10 +35,13 @@ test('gives every text field and select one size on every screen', async ({ page
   const all: Box[] = [];
   await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
   const ed = page.locator('#editor');
-  for (const t of ['Дополнительно', 'Замеры и фото']) await ed.locator('.fold-in > .why-t', { hasText: t }).click();
   await ed.getByRole('button', { name: /Ещё: список/ }).click();
   await page.getByRole('menuitem', { name: 'Вставить список текстом' }).click();
   all.push(...(await measure(page, 'editor')));
+  for (const t of ['Линия и аппарат', 'Замеры', 'Заметки'] as const) {
+    await editorTab(page, t);
+    all.push(...(await measure(page, 'editor ' + t)));
+  }
   if (isMobile) await page.getByRole('button', { name: 'Готово' }).click();
 
   await show(page, 'Параметры сети');
@@ -70,13 +74,14 @@ test('keeps the search box and steppers at field height', async ({ page, isMobil
   await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
   const ed = page.locator('#editor');
   const h = isMobile ? 44 : 40;
-  for (const sel of ['.search', '.len-f .step', '.a-n .step']) {
-    const box = await ed.locator(sel).first().boundingBox();
-    expect(Math.round(box?.height ?? 0), sel).toBe(h);
-  }
+  const same = async (sel: string) => expect(Math.round((await ed.locator(sel).first().boundingBox())?.height ?? 0), sel).toBe(h);
+  await same('.search');
+  await same('.a-n .step');
   const power = await ed.locator('.a-w input').first().boundingBox();
   const step = await ed.locator('.a-n .step').first().boundingBox();
   expect(Math.round(step?.height ?? 0)).toBe(Math.round(power?.height ?? 0));
+  await editorTab(page, 'Линия и аппарат');
+  await same('.len-f .step');
 });
 
 test('draws every checkbox at one size', async ({ page }) => {

@@ -52,26 +52,25 @@ describe('renumbering groups by rooms', () => {
 });
 
 describe('breaker load in the group list', () => {
-  it('shows a load bar under each breaker and marks it above 90 %', () => {
+  it('names the breaker load and marks the current above 90 %', () => {
     wide(true);
     save(proj([
       mkLine('Лампы', 'light', 5, [['Лампа', 100, 1]]),
       mkLine('Духовка', 'power', 5, [['Духовка', 3600, 1]])
     ]));
     render(<App />);
-    const bars = Array.from(document.querySelectorAll<HTMLElement>('.rows .row-i .row-bar i'));
-    expect(bars).toHaveLength(2);
+    const vals = Array.from(document.querySelectorAll<HTMLElement>('.rows .row-i > span:first-child'));
+    expect(vals).toHaveLength(2);
     expect(document.querySelector('.rows .row-i .vh')?.textContent).toMatch(/^, загрузка автомата \d+ %$/);
-    expect(bars[0]).not.toHaveClass('hot');
-    expect(bars[1]).toHaveClass('hot');
-    expect(bars[1].style.transform).toMatch(/^scaleX\((0\.9[1-9]\d*|1)\)$/);
+    expect(vals[0]).not.toHaveClass('hot');
+    expect(vals[1]).toHaveClass('hot');
   });
 
   it('names the RCD zone when groups share an RCD', () => {
     wide(true);
     save(proj([zl(mkLine('Лампы', 'light', 5, [['Лампа', 100, 1]]), 'Комнаты')], { prot: 'rcd' }));
     render(<App />);
-    expect(document.querySelector('.col-edit .tile.main .tile-s')?.textContent).toContain('УЗО «Комнаты» 30');
+    expect(document.querySelector('.col-edit .ed-sub')?.textContent).toMatch(/^Комнаты, .*УЗО 30/);
   });
 });
 

@@ -24,6 +24,7 @@ describe('hover hints', () => {
     wide(false);
     render(<App />);
     fireEvent.click(document.querySelector('.rows .row') as HTMLElement);
+    fireEvent.click(screen.getByRole('tab', { name: 'Линия и аппарат' }));
     expect(screen.getAllByText('От коробки').length).toBeGreaterThan(0);
     expect(screen.getByText(/ставятся под одно УЗО/).closest('.tip')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Зачем указывать помещение' })).toBeTruthy();

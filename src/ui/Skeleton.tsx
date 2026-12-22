@@ -14,16 +14,11 @@ const Row = ({ w }: { w: W }) => (
 export function EditorSkeleton() {
   return (
     <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы" aria-busy="true">
-      <div className="ed sk-ed" aria-hidden="true">
-        <div className="box ed-top sk-top">
+      <div className="box ed sk-ed" aria-hidden="true">
+        <div className="sk-top">
           <div className="sk-head">
             <Bar t="badge" />
             <Bar w={5} t="num" />
-          </div>
-          <div className="sk-chips">
-            <Bar t="chip" />
-            <Bar t="chip" />
-            <Bar w={3} />
           </div>
           <div className="sk-cells">
             {[2, 3, 2, 1, 3, 2].map((w, i) => (
@@ -34,17 +29,12 @@ export function EditorSkeleton() {
             ))}
           </div>
         </div>
-        <div className="ed-sec sk-set">
-          <Row w={1} />
+        <div className="sk-tabs"><Bar w={1} /><Bar w={1} /><Bar w={1} /><Bar w={1} /></div>
+        <div className="sk-set">
           <Row w={5} />
           <Row w={3} />
+          <Row w={4} />
           <Row w={2} />
-        </div>
-        <div className="ed-sec sk-apps">
-          <div className="sk-row"><Bar w={2} t="num" /><Bar w={1} /></div>
-          <Bar w={4} />
-          <div className="sk-fields"><Bar t="field" /><Bar t="field" /><Bar t="field" /></div>
-          <Bar w={5} />
         </div>
       </div>
     </section>

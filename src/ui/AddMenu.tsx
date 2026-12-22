@@ -77,7 +77,7 @@ export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd:
       {fab ? (
         <button className="fab-b" ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={open} aria-label="Добавить группу" onClick={() => setOpen(v => !v)}>+</button>
       ) : (
-        <Button variant="primary" size="sm" className="add-b" ref={triggerRef} aria-haspopup="menu" aria-expanded={open} aria-label="Добавить группу" data-tip="Новая группа (N)" onClick={() => setOpen(v => !v)}><IconPlus /><span className="add-t">Группа</span></Button>
+        <Button variant="primary" size="sm" className="add-b" ref={triggerRef} aria-haspopup="menu" aria-expanded={open} aria-label="Добавить группу" data-tip="Новая группа" onClick={() => setOpen(v => !v)}><IconPlus /><span className="add-t">Добавить</span></Button>
       )}
     </div>
   );

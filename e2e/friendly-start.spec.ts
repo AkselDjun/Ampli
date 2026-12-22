@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { editorTab } from './editor';
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -49,6 +50,7 @@ test('шаблон помечает типовую длину, а пустой �
   const panel = page.getByRole('dialog', { name: 'Щиток' });
   await expect(panel.locator('.pnl-board')).toHaveCount(0);
   await panel.getByRole('button', { name: 'Добавить группу' }).click();
+  await editorTab(page, 'Линия и аппарат');
   await expect(page.getByText('Длина типовая, не измерена')).toBeVisible();
   await page.getByRole('button', { name: /^Подтвердить/ }).click();
   await expect(page.getByText('Длина типовая, не измерена')).toBeHidden();

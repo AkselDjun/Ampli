@@ -105,11 +105,12 @@ export function TodoSheet({ open, onClose, a, onGroup, onFix }: { open: boolean;
   );
 }
 
-export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onNew, onBlank }: {
+export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onTodo, onNew, onBlank }: {
   p: Project;
   a: Calc;
   onAct: (x: StageAct) => void;
   onNet: () => void;
+  onTodo?: () => void;
   onNew?: () => void;
   onBlank: () => void;
 }) {
@@ -152,7 +153,9 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onN
         <span className="vh">. Изменить выделенную мощность</span>
       </Kpi>
       <Kpi label={three ? 'Ток самой загруженной фазы' : 'Ток ввода'} value={fmt(a.Itot, 1)} unit="А" sub={<>вводной <b className={!a.inIn && a.P > 0 ? 'bad' : undefined}>{inOf(a)}</b> · {three ? '3 фазы' : '1 фаза'}</>} meter={<span className="track" aria-hidden="true"><i className={s.inPct > 90 ? 'warn' : ''} style={{ transform: 'scaleX(' + Math.min(100, s.inPct) / 100 + ')' }} /></span>} />
-      <Kpi label="Проверки по нормам" tone={s.bad ? 'bad' : undefined} value={<><span className={'st ' + (s.bad ? 'bad' : 'ok')} aria-hidden="true">{s.bad ? <IconStBad /> : <IconStOk />}</span>{s.bad}</>} unit={plural(s.bad, ['нарушение', 'нарушения', 'нарушений'])} sub={[s.warn ? count(s.warn, ['замечание', 'замечания', 'замечаний']) : '', s.tips ? count(s.tips, ['совет', 'совета', 'советов']) : '', 'ТКП 339-2022'].filter(Boolean).join(' · ')} />
+      <Kpi label="Проверки по нормам" tone={s.bad ? 'bad' : undefined} value={<><span className={'st ' + (s.bad ? 'bad' : 'ok')} aria-hidden="true">{s.bad ? <IconStBad /> : <IconStOk />}</span>{s.bad}</>} unit={plural(s.bad, ['нарушение', 'нарушения', 'нарушений'])} sub={[s.warn ? count(s.warn, ['замечание', 'замечания', 'замечаний']) : '', s.tips ? count(s.tips, ['совет', 'совета', 'советов']) : '', 'ТКП 339-2022'].filter(Boolean).join(' · ')} onClick={onTodo}>
+        {onTodo && <span className="vh">. Открыть «Что сделать»</span>}
+      </Kpi>
     </KpiStrip>
   );
 });

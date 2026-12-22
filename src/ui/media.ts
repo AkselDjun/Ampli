@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 export const BP = {
   tablet: '(max-width:760px)',
   aboveTablet: '(min-width:761px)',
-  desktop: '(min-width:1000px)'
+  desktop: '(min-width:1000px)',
+  wide: '(min-width:1200px)'
 } as const;
 
 export type Breakpoint = typeof BP[keyof typeof BP];

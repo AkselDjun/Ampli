@@ -1,6 +1,7 @@
 @import './media.css';
 .since{margin:var(--s-2) 0;padding:var(--s-2) var(--s-3);border-left:3px solid var(--accent);border-radius:var(--r-s);background:var(--accent-soft);font-size:var(--t-sm)}
 .since ul{margin:var(--s-1) 0 0;padding-left:var(--s-4)}
+.gn-w{margin:0 0 var(--s-3)}
 .gn-list{display:grid;gap:var(--s-1);margin:0 0 var(--s-2);padding:0;list-style:none}
 .gn-list li{display:flex;align-items:center;gap:var(--s-2);min-height:44px}
 .gn-t{display:flex;align-items:flex-start;gap:var(--s-2);flex:1;min-width:0;cursor:pointer}

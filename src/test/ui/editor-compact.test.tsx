@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { wide } from './util';
+import { edTab, wide } from './util';
 
 const open = (name: string): HTMLElement => {
   const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes(name));
@@ -10,13 +10,16 @@ const open = (name: string): HTMLElement => {
 };
 
 describe('compact group card', () => {
-  it('puts the group type before the appliance list', () => {
+  it('opens on the appliance list and keeps the group type one tab away', () => {
     wide(false);
     render(<App />);
     const ed = open('Варочная');
+    expect(ed.querySelector('.apps')).toBeVisible();
     const type = Array.from(ed.querySelectorAll('.lbl')).find(x => x.textContent === 'Тип') as Element;
-    const apps = ed.querySelector('.apps') as Element;
-    expect(type.compareDocumentPosition(apps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(type).not.toBeVisible();
+    edTab('Линия и аппарат');
+    expect(type).toBeVisible();
+    expect(ed.querySelector('.apps')).not.toBeVisible();
   });
 
   it('does not suggest more appliances for a power group with a heavy appliance', () => {

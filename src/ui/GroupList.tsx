@@ -3,7 +3,7 @@ import { Fragment, Suspense, memo, useEffect, useRef, useState } from 'react';
 import { uzoTag } from '../core/protection';
 import type { Calc, CfgN, LineType, Project, Row } from '../core/types';
 import type { AddKind } from '../core/gensock';
-import { NB, fmt, fs, groupNo, plural } from '../core/format';
+import { NB, fmt, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
 import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
@@ -20,7 +20,7 @@ import { floorSummary } from '../core/floor';
 import { weakSummary } from '../core/weak';
 import { roomGroups } from '../core/zonelist';
 import type { ZoneGroup } from '../core/zonelist';
-import { listCounts, listView } from '../core/listview';
+import { isLoaded, listCounts, listView } from '../core/listview';
 import type { ListFilter, ListSort } from '../core/listview';
 import { ListBar } from './ListBar';
 import type { ChipDef } from './ListBar';
@@ -35,15 +35,12 @@ const ST_IC = { ok: <IconStOk />, warn: <IconStWarn />, bad: <IconStBad /> };
 
 export const no2 = groupNo;
 
-function rowMeta(x: Row, three: boolean): JSX.Element {
-  const { l, r } = x;
-  if (r.empty) return <>нет приборов</>;
-  const rest: string[] = [];
-  if (r.S) rest.push(fs(r.S) + NB + 'мм²');
-  if (three) rest.push(r.three ? '3Ф' : l.phase);
-  rest.push((l.lenTyp ? '≈' : '') + fmt(r.len, 0) + NB + 'м');
-  return <>{r.In && <><b className="row-in">{r.curve + r.In}</b> · </>}{rest.join(' · ')}{l.lenTyp && <span className="vh"> длина типовая</span>}</>;
-}
+const VALUE: Record<ListSort, (x: Row) => [string, string, string]> = {
+  no: x => [fmt(x.r.I, 1), 'А', ''],
+  i: x => [fmt(x.r.I, 1), 'А', ''],
+  p: x => [fmt(x.r.pd, 0), 'Вт', ''],
+  du: x => [fmt(x.r.drop, 1), '%', ' потери напряжения']
+};
 
 type RowProps = {
   tour?: boolean;
@@ -52,7 +49,8 @@ type RowProps = {
   x: Row;
   c: CfgN;
   i: number;
-  three: boolean;
+  phase: string;
+  show: ListSort;
   sel: boolean;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
@@ -62,15 +60,17 @@ type RowProps = {
 };
 
 const sameRow = (a: RowProps, b: RowProps): boolean =>
-  a.i === b.i && a.three === b.three && a.sel === b.sel && a.hot === b.hot && a.tour === b.tour && a.onHot === b.onHot && a.onSelect === b.onSelect && a.onDelete === b.onDelete && a.onFix === b.onFix && a.chg === b.chg && a.notes === b.notes && a.x.l === b.x.l && same(a.x.r, b.x.r) && same(a.c, b.c);
+  a.i === b.i && a.phase === b.phase && a.show === b.show && a.sel === b.sel && a.hot === b.hot && a.tour === b.tour && a.onHot === b.onHot && a.onSelect === b.onSelect && a.onDelete === b.onDelete && a.onFix === b.onFix && a.chg === b.chg && a.notes === b.notes && a.x.l === b.x.l && same(a.x.r, b.x.r) && same(a.c, b.c);
 
 const GroupRow = memo(function GroupRow({
-  x, i, three, sel, hot, tour, onHot, onSelect, onDelete, chg, notes
+  x, i, phase, show, sel, hot, tour, onHot, onSelect, onDelete, chg, notes
 }: RowProps) {
   const { dx, handlers } = useSwipe(() => onDelete(x.l.id));
   const st = x.r.empty ? 'ok' : x.r.status;
   const tip = !x.r.empty && x.r.status === 'ok' && x.r.tips.length > 0;
   const load = x.r.In ? Math.round(x.r.I / x.r.In * 100) : null;
+  const [val, unit, after] = VALUE[show](x);
+  const hot9 = isLoaded(x) && (show === 'no' || show === 'i');
   return (
     <div className={'row-wrap' + (dx < 0 ? ' sw-l' : '')} data-tour={tour ? 'group' : undefined}>
       <div className="swipe-bg" aria-hidden="true">
@@ -89,20 +89,18 @@ const GroupRow = memo(function GroupRow({
         <span className="no" data-t={x.l.type}><span className="vh">Группа </span>{no2(i)}<span className="vh">, {TYPES[x.l.type].short}</span></span>
         <span className="row-main">
           <span className="row-name">{x.l.name || 'Без названия'}</span>
-          <span className="row-sub">
-            <span className="row-meta">{rowMeta(x, three)}{!x.r.empty && <span className="row-du-s"> · ΔU {fmt(x.r.drop, 1)}{NB}%</span>}</span>
-            {chg && <span className="row-mk was" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
-            {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
+          {chg && <span className="row-mk was" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
+          {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
+          {!x.r.empty && x.l.lenTyp && <span className="row-mk typ" data-tip="Длина типовая, не измерена"><span aria-hidden="true">≈</span><span className="vh">длина типовая</span></span>}
+        </span>
+        {phase && !x.r.empty && <span className="row-ph mono">{phase}</span>}
+        {!x.r.empty && (
+          <span className="row-i mono">
+            <span className={hot9 ? 'hot' : undefined}>{val}{NB}{unit}</span>
+            <span className="vh">{after}{load !== null && ', загрузка автомата ' + load + ' %'}</span>
           </span>
-          {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ transform: 'scaleX(' + Math.min(100, load) / 100 + ')' }} /></span>}
-        </span>
-        <span className="row-p mono">{x.r.empty ? '—' : fmt(x.r.pd, 0)}<span className="vh"> Вт</span></span>
-        <span className="row-i mono">
-          {x.r.empty ? '—' : fmt(x.r.I, 1)}<span className="row-u">{NB}А</span>
-          {!x.r.empty && load !== null && <span className="row-bar" aria-hidden="true"><i className={load > 90 ? 'hot' : undefined} style={{ transform: 'scaleX(' + Math.min(100, load) / 100 + ')' }} /></span>}
-          {load !== null && <span className="vh">, загрузка автомата {load} %</span>}
-        </span>
-        <span className="row-du mono"><span className={x.r.drop > x.r.limit ? 'bad' : undefined}>{x.r.empty ? '—' : fmt(x.r.drop, 1)}</span><span className="vh"> % потери напряжения</span></span>
+        )}
+        <span className="row-in mono">{x.r.empty ? <small>нет приборов</small> : x.r.In ? x.r.curve + x.r.In : '—'}</span>
         <span className={'st ' + st + (tip ? ' tip' : '')} data-tip={tip ? 'Норма, есть совет' : STATUS[st]}>{x.r.empty ? null : (tip ? <IconInfo /> : ST_IC[st])}<span className="vh">{x.r.empty ? '' : ', ' + (tip ? 'норма, есть совет' : STATUS[st])}</span></span>
       </button>
       <div className="row-act">
@@ -232,7 +230,7 @@ export const GroupList = memo(function GroupList({
   };
   const rowOf = (i: number) => {
     const x = a.rows[i];
-    return <GroupRow key={x.l.id} x={x} i={i} c={c} three={three} sel={x.l.id === sel} hot={x.l.id === hot} tour={i === 0} onHot={onHot} onSelect={onSelect} onDelete={onDelete} onFix={onFix} chg={showChg && chg.has(x.l.id)} notes={openNotes(x.l.notes)} />;
+    return <GroupRow key={x.l.id} x={x} i={i} c={c} phase={three ? (x.r.three ? '3Ф' : x.l.phase) : ''} show={sort} sel={x.l.id === sel} hot={x.l.id === hot} tour={i === 0} onHot={onHot} onSelect={onSelect} onDelete={onDelete} onFix={onFix} chg={showChg && chg.has(x.l.id)} notes={openNotes(x.l.notes)} />;
   };
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">
@@ -261,6 +259,7 @@ export const GroupList = memo(function GroupList({
           </div>
         )}
         <div className="list-head">
+          <div className="lst-t" aria-hidden="true">Группы{count > 0 && <span className="mono">{count}</span>}</div>
           {rooms.length > 0 && (
             <MenuButton
               className="btn sm room-dd"
@@ -281,11 +280,6 @@ export const GroupList = memo(function GroupList({
           )}
           {!phone && <AddMenu down onAdd={onAdd} onRooms={onRooms} onFloor={onOpenFloor} onWeak={onOpenWeak} />}
         </div>
-        {count > 0 && (
-          <div className="lst-th" aria-hidden="true">
-            <span>№</span><span>Группа</span><span>P, Вт</span><span>I, А</span><span>ΔU, %</span><span />
-          </div>
-        )}
         <div className="rows" onMouseOver={peekOver} onMouseLeave={peekOut} onPointerDown={peekOut} onScroll={peekOut}>
           {count && !shown.length ? (
             <div className="rows-none">

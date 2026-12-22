@@ -5,7 +5,7 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Line } from '../../core/types';
-import { byLabel, change, click, wide } from './util';
+import { byLabel, change, wide } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -33,11 +33,10 @@ describe('group list by rooms', () => {
     expect(heads()).toEqual(['Кухня', 'Без помещения']);
     const ed = document.querySelector('.col-edit') as HTMLElement;
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[1]);
-    click(ed, /Дополнительно/);
     change(byLabel(ed, 'Помещение группы'), 'Гостиная');
     expect(stored().list[0].lines[0].zone).toBe('Гостиная');
     expect(heads()).toEqual(['Гостиная', 'Кухня']);
-    expect(ed.querySelector('.fold-in .muted')?.textContent).toContain('Гостиная');
+    expect(ed.querySelector('.ed-sub')?.textContent).toContain('Гостиная');
     expect(ed.textContent).toContain('Подпись группы на щитке, бирках и в паспорте.');
     expect(ed.textContent).not.toContain('Где находится');
   });

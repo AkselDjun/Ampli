@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { btn, byLabel, change, click, wide, openNetwork } from './util';
+import { edTab, btn, byLabel, change, click, wide, openNetwork } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -74,21 +74,19 @@ describe('Editor', () => {
     expect(radio('p', '3')).toBeNull();
   });
 
-  it('toggles the why block and measurement block and edits measurements', () => {
+  it('opens the calculation and measurement tabs and edits measurements', () => {
     boot();
-    const why = btn(ed(), /\|Как посчитано/);
-    fireEvent.click(why);
-    expect(why).toHaveAttribute('aria-expanded', 'true');
-    expect(ed().querySelector('.why-b')).not.toHaveAttribute('hidden');
-    fireEvent.click(why);
-    const meas = btn(ed(), 'Замеры и фото');
-    fireEvent.click(meas);
+    expect(ed().querySelector('.why-b')).not.toBeVisible();
+    edTab('Расчёт');
+    expect(ed().querySelector('.why-b')).toBeVisible();
+    const meas = edTab('Замеры');
+    expect(meas).toBeVisible();
     const zs = byLabel(ed(), 'Замер петли фаза-нуль, Ом');
     change(zs, '0.4');
     change(byLabel(ed(), 'Замер сопротивления изоляции, МОм'), '100');
     change(byLabel(ed(), 'Замер тока утечки, мА'), '3');
     expect(zs.value).toBe('0.4');
-    fireEvent.click(meas);
+    expect(document.getElementById('ed-tab-meas')).toHaveTextContent('Замеры3');
   });
 
   it('edits and removes appliances, adds presets and custom ones', () => {
@@ -172,7 +170,7 @@ describe('Editor', () => {
 describe('Editor RCD trip time', () => {
   it('stores the trip time and marks a slow RCD', () => {
     boot();
-    click(ed(), 'Замеры и фото');
+    edTab('Замеры');
     const input = byLabel(ed(), 'Замер времени отключения УЗО, мс');
     expect(input.placeholder).toBe('до 300');
     change(input, '800');
