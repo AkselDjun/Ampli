@@ -11,6 +11,11 @@ export interface WhyRow {
   note: string;
 }
 
+export function cableAmps(r: Pick<LineResult, 'S' | 'three'>, c: Pick<CfgN, 'method' | 'k'>): number | null {
+  const v = r.S === null ? undefined : IZ[c.method][r.three ? 3 : 1][SECTIONS.indexOf(r.S)];
+  return v === undefined ? null : v * c.k;
+}
+
 export function whyRows(l: Line, r: LineResult, c: CfgN): WhyRow[] {
   const t = TYPES[l.type];
   const U = r.three ? 400 : 230;

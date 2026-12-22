@@ -95,6 +95,10 @@
   .lb .ld{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);opacity:.55}
   .lb .ld.warn{background:var(--warn-mark);opacity:1}
   .mini .lb{padding-inline:0;letter-spacing:-.04em;text-overflow:ellipsis}
+  .mini .lb.sel{background:var(--accent);color:var(--accent-ink)}
+  .mini .lb.k-uzo.rel{background:var(--pn-sel);color:var(--pn-sel-ink)}
+  .mini .dev.sel .f-edge{stroke:var(--accent);stroke-width:2}
+  .mini .dev-uzo.rel .f-edge{stroke:var(--accent);stroke-width:1}
   .buses{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u) * .2) calc(var(--u) * .5);padding:calc(var(--u) * .2) calc(var(--u) * .2) calc(var(--u) * .1);border-radius:calc(var(--u) * .14);background:var(--pn-cut);box-shadow:var(--pn-cut-sh)}
   .bus-f{display:grid;justify-items:center;gap:calc(var(--u) * .06);margin:0}
   .bus{display:block;width:calc(var(--n) * var(--u));height:calc(var(--u) * 1.11);overflow:visible}

@@ -5,7 +5,7 @@ import { NB, fmt, fs, groupNo, plural, pn, round2 } from '../core/format';
 import { STATUS, TYPES, TYPE_KEYS } from '../core/norms';
 import { ZONES } from '../core/rooms';
 import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
-import { whyRows } from '../core/why';
+import { cableAmps, whyRows } from '../core/why';
 import type { Action } from '../store/reducer';
 import { toastOk } from './toast';
 import { IconClose, IconDown, IconSearch } from './Icons';
@@ -53,11 +53,12 @@ function Flash({ v }: { v: string }) {
 type FxKey = 'i' | 'in' | 's' | 'du' | 'load' | 'z';
 const FX_TITLE: Record<FxKey, string> = { i: 'Ток', in: 'Автомат', s: 'Кабель', du: 'Потеря напряжения', load: 'Автомат', z: 'Короткое замыкание' };
 
-function Tile({ k, on, onFx, label, val, unit, tone }: { k: FxKey; on: FxKey | null; onFx: (k: FxKey | null) => void; label: string; val: string; unit?: string; tone?: 'warn' | 'bad' }) {
+function Tile({ k, on, onFx, label, val, unit, tone, sub, main }: { sub?: string; main?: boolean; k: FxKey; on: FxKey | null; onFx: (k: FxKey | null) => void; label: string; val: string; unit?: string; tone?: 'warn' | 'bad' }) {
   return (
-    <button type="button" className={'tile' + (on === k ? ' on' : '')} aria-pressed={on === k} onClick={() => onFx(on === k ? null : k)}>
+    <button type="button" className={'tile' + (main ? ' main' : '') + (on === k ? ' on' : '')} aria-pressed={on === k} onClick={() => onFx(on === k ? null : k)}>
       <span className="lbl">{label}</span>
       <span className={'tv mono' + (tone ? ' ' + tone : '')}><Flash v={val} />{unit && <small>{unit}</small>}</span>
+      {sub && <span className="tile-s">{sub}</span>}
     </button>
   );
 }
@@ -192,8 +193,9 @@ export function Editor({
     ['cos', showExt ? fieldErr('cos', ap.cos) : null, 'cos φ']
   ] as [string, FieldErr | null, string][]).flatMap(([f, e, label]) => (e ? [{ f, e: asLabel(label, e) }] : []));
   const measErr = { zs: fieldErr('zs', l.meas?.zs), ins: fieldErr('ins', l.meas?.ins), leak: fieldErr('leak', l.meas?.leak), rcd: fieldErr('rcd', l.meas?.rcd) };
-  const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : '';
+  const prot = r && !r.empty && r.In ? (r.rcbo ? 'дифавтомат ' + r.ma + ' мА' : r.rcd ? 'УЗО «' + r.zone + '» ' + r.ma + ' мА' : 'автомат') + (r.rcd && rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT).replace(' ', NB) : '') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
+  const iz = r && !r.empty ? cableAmps(r, a.c) : null;
   const room = (l.zone ?? '').trim();
   const uzoTips = r && r.uzo !== undefined && r.uzo !== null ? a.uzos[r.uzo]?.tips ?? [] : [];
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
@@ -219,7 +221,6 @@ export function Editor({
           <p className="ed-sub">
             <span className={'pill ty'} data-t={l.type}>{TYPES[l.type].short}</span>
             {room && <span className="pill none">{room}</span>}
-            {prot && <span className="note">{prot}</span>}
           </p>
         </div>
         {r && (
@@ -241,12 +242,12 @@ export function Editor({
             ) : (
               <>
                 <div className={'ed-res ' + r.status} ref={resRef} key={l.id}>
-                  <Tile k="i" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Ток" val={fmt(r.I, 1)} unit="А" />
-                  <Tile k="in" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Автомат" val={r.In ? r.curve + r.In : '—'} tone={r.In ? undefined : 'bad'} />
-                  <Tile k="s" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Сечение" val={r.S ? fs(r.S) : '—'} unit={r.S ? 'мм²' : undefined} />
-                  <Tile k="du" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="ΔU" val={fmt(r.drop, 1)} unit="%" tone={r.drop > r.limit ? 'bad' : undefined} />
-                  <Tile k="load" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Загрузка" val={r.In ? fmt(load * 100, 0) : '—'} unit={r.In ? '%' : undefined} tone={load > 1 ? 'bad' : load > 0.9 ? 'warn' : undefined} />
-                  <Tile k="z" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Zф-0" val={r.ik > 0 ? fmt(230 / r.ik, 2) : '—'} unit={r.ik > 0 ? 'Ом' : undefined} />
+                  <Tile k="in" main on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Автомат" val={r.In ? r.curve + r.In : '—'} tone={r.In ? undefined : 'bad'} sub={prot} />
+                  <Tile k="s" main on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Сечение" val={r.S ? fs(r.S) : '—'} unit={r.S ? 'мм²' : undefined} sub={iz ? 'кабель держит ' + fs(Math.floor(iz * 10) / 10) + NB + 'А' : undefined} />
+                  <Tile k="i" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Ток" val={fmt(r.I, 1)} unit="А" sub={r.In ? 'до ' + r.In + NB + 'А' : undefined} />
+                  <Tile k="load" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Загрузка" val={r.In ? fmt(load * 100, 0) : '—'} unit={r.In ? '%' : undefined} tone={load > 1 ? 'bad' : load > 0.9 ? 'warn' : undefined} sub={r.In ? 'до 90' + NB + '%' : undefined} />
+                  <Tile k="du" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="ΔU" val={fmt(r.drop, 1)} unit="%" tone={r.drop > r.limit ? 'bad' : undefined} sub={'до ' + fs(round2(r.limit)) + NB + '%'} />
+                  <Tile k="z" on={fx} onFx={k => setFx(k ? { id: l.id, k } : null)} label="Zф-0" val={r.ik > 0 ? fmt(230 / r.ik, 2) : '—'} unit={r.ik > 0 ? 'Ом' : undefined} tone={r.ik > 0 && r.ik < r.ikNeed ? 'bad' : undefined} sub={r.ik > 0 && r.ikNeed > 0 ? 'до ' + fmt(Math.floor(23000 / r.ikNeed) / 100, 2) + NB + 'Ом' : undefined} />
                 </div>
                 {fxRow ? (
                   <div className="fx" role="region" aria-label={'Формула: ' + fxRow.title}>

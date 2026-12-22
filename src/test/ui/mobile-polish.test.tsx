@@ -71,7 +71,7 @@ describe('breaker load in the group list', () => {
     wide(true);
     save(proj([zl(mkLine('Лампы', 'light', 5, [['Лампа', 100, 1]]), 'Комнаты')], { prot: 'rcd' }));
     render(<App />);
-    expect(document.querySelector('.col-edit .ed-sub')?.textContent).toContain('УЗО «Комнаты» 30');
+    expect(document.querySelector('.col-edit .tile.main .tile-s')?.textContent).toContain('УЗО «Комнаты» 30');
   });
 });
 
