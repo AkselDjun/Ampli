@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 const addGroup = async (page: Page, kind: string) => {
   await page.getByRole('button', { name: 'Добавить группу' }).locator('visible=true').first().click();
-  await page.getByRole('menuitem', { name: kind, exact: true }).click();
+  await page.getByRole('menuitem', { name: new RegExp('^' + kind + ' (?!общего)') }).click();
 };
 
 test('новая группа берёт помещение выбранной и называется по водонагревателю', async ({ page, isMobile }) => {

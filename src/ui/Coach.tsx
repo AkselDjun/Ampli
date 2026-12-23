@@ -183,8 +183,9 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
         return;
       }
       const clip = clipOf(el);
-      if (!shown(el) || (r.top >= clip.top && r.bottom <= clip.bottom) || el.closest(FIXED)) {
-        const spot = shown(el) && !lifted && !el.closest(FIXED) ? spotBox(boxOf(cur, el), viewOf()) : null;
+      const pinned = !!el.closest(FIXED) && r.top >= 0 && r.bottom <= window.innerHeight;
+      if (!shown(el) || (r.top >= clip.top && r.bottom <= clip.bottom) || pinned) {
+        const spot = shown(el) && !lifted && !pinned ? spotBox(boxOf(cur, el), viewOf()) : null;
         if (spot && card.current && needsRoom(spot, viewOf(), { width: card.current.offsetWidth, height: card.current.offsetHeight })) {
           lifted = true;
           (scrollerOf(el) ?? window).scrollBy({ top: r.top - clip.top });

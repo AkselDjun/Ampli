@@ -49,29 +49,29 @@ export function AddMenu({ onAdd, onRooms, onFloor, onWeak, onBoard, fab, down }:
         <ul className="am-list" popover="manual" role="menu" aria-label="Добавить в проект" ref={el => { listRef.current = el; }} onKeyDown={onKeyDown}>
           {types.map(([t, label, hint, icon]) => (
             <li key={t} role="none">
-              <button type="button" role="menuitem" className={'am-' + t} aria-label={label} onClick={() => pick(t)}>
+              <button type="button" role="menuitem" className={'am-' + t} onClick={() => pick(t)}>
                 <span className="am-ic">{icon}</span>
-                <span className="am-tx">{label}<small>{hint}</small></span>
+                <span className="am-tx">{label} <small>{hint}</small></span>
               </button>
             </li>
           ))}
           {onRooms && <li role="none">
-            <button type="button" role="menuitem" className="am-rooms" aria-label="Из комнат" onClick={() => { back(); onRooms(); }}>
+            <button type="button" role="menuitem" className="am-rooms" onClick={() => { back(); onRooms(); }}>
               <span className="am-ic"><IconRooms /></span>
-              <span className="am-tx">Из комнат<small>Отметьте помещения, группы соберутся сами</small></span>
+              <span className="am-tx">Из комнат <small>Отметьте помещения, группы соберутся сами</small></span>
             </button>
           </li>}
           {onBoard && <li role="none">
-            <button type="button" role="menuitem" className="am-board" aria-label="Подщиток" onClick={() => { back(); onBoard(); }}>
+            <button type="button" role="menuitem" className="am-board" onClick={() => { back(); onBoard(); }}>
               <span className="am-ic"><IconPanel /></span>
-              <span className="am-tx">Подщиток<small>Баня, гараж, второй этаж: свои группы и вводной</small></span>
+              <span className="am-tx">Подщиток <small>Баня, гараж, второй этаж: свои группы и вводной</small></span>
             </button>
           </li>}
           {extra.length > 0 && <li role="separator" className="am-sep" />}
           {extra.length > 0 && (
             <li role="none" className="am-pair">
               {extra.map(([k, label, icon, run]) => (
-                <button key={k} type="button" role="menuitem" className={'am-' + k} aria-label={label} onClick={() => { back(); run(); }}>
+                <button key={k} type="button" role="menuitem" className={'am-' + k} onClick={() => { back(); run(); }}>
                   <span className="am-ic">{icon}</span>
                   <span className="am-tx">{label}</span>
                 </button>

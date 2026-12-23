@@ -106,9 +106,9 @@ describe('first-run onboarding in the app', () => {
     expect(title()).toBe(TASKS[0].steps[0].title);
     await user.click(document.querySelector('.add-b,.fab-b') as HTMLElement);
     await waitFor(() => expect(title()).toBe('Выберите «Розетки»'));
-    await user.click(screen.getByRole('menuitem', { name: 'Освещение' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Освещение / }));
     expect(title()).toBe('Выберите «Розетки»');
-    await user.click(screen.getByRole('menuitem', { name: 'Розетки' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Розетки (?!общего)/ }));
     await waitFor(() => expect(title()).toMatch(/^Впишите «телевизор»/));
     await user.type(await screen.findByLabelText('Найти прибор'), 'телев');
     await waitFor(() => expect(document.querySelector('#editor .found button')).not.toBeNull());

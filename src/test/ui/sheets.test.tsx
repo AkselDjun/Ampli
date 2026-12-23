@@ -12,7 +12,7 @@ const open = (title: string) => {
   if (title === 'Проекты') openProjects();
   else if (title === 'Комнаты') {
     click(list(), 'Добавить группу');
-    click(list(), 'Из комнат');
+    click(list(), /\|Из комнат /);
   }
   else click(document.querySelector('nav.tabs') as HTMLElement, title === 'Приёмка' ? /Приёмка/ : /Смета/);
   return dlg(title);
@@ -89,7 +89,7 @@ describe('NetCard', () => {
     expect(document.querySelectorAll('.rows .row')[2]).toHaveClass('sel');
     fireEvent.click(row);
     click(list(), 'Добавить группу');
-    click(document, 'Силовая');
+    click(document, /\|Силовая Плита/);
     expect(netOpen()).toBe(false);
   });
 
