@@ -72,7 +72,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
 
   if (!live) {
     return (
-      <div className="share live">
+      <div className="share live-l">
         <div className="share-main">
           <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
           <Tip label="Как работает короткая ссылка">Адрес остаётся одним и тем же, а смету по нему вы обновляете сами. Видно, когда заказчик открыл смету и согласовал её. Смета хранится на сервере зашифрованной, ключ есть только в самой ссылке. Ссылка действует {LIVE_DAYS} дней, доступ можно закрыть раньше.</Tip>
@@ -124,7 +124,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   };
 
   return (
-    <div className="share live">
+    <div className="share live-l">
       <div className="live-h">
         <b>Короткая ссылка</b>
         <span role="status">{status}</span>
