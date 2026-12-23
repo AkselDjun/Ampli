@@ -14,7 +14,7 @@ export const metresText = (m: number): string => fmt(m, 1) + NB + 'м';
 export function hintText(tool: Tool, ends: number, no: string, panel: string): string {
   if (tool === 'scale') return ends === 0 ? 'Нажмите на начало отрезка, длину которого вы знаете: стены или проёма' : ends === 1 ? 'Теперь нажмите на конец отрезка' : 'Впишите длину отрезка в метрах';
   if (tool === 'panel') return 'Нажмите на место, где стоит ' + panel;
-  if (tool === 'riser') return 'Нажмите на место, где кабели идут между этажами. Отметьте его на каждом этаже';
+  if (tool === 'riser') return 'Нажмите на место стояка. Он нужен на каждом этаже';
   if (isMark(tool)) return no ? 'Нажмите на место ' + OF_MARK[tool] + ' группы ' + no : 'Добавьте группу, чтобы ставить её точки';
   return 'Нажмите на точку, чтобы изменить её. Приближайте план колесом или двумя пальцами';
 }

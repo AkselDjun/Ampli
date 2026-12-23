@@ -21,13 +21,15 @@ const light = () => roomLine('Свет', 'light', 9, 'Комнаты', [['Люс
 const sockets = () => roomLine('Розетки: кухня', 'socket', 8, 'Кухня', [['Чайник', 2200, 1]], { lenTyp: true });
 const oven = () => roomLine('Духовой шкаф', 'power', 7, 'Кухня', [['Духовой шкаф', 3500, 1]]);
 
+const nop = () => undefined;
+
 let last: Project;
 
-function Host({ p, onPrint = () => undefined, onClose = () => undefined }: { p: Project; onPrint?: (m: string) => void; onClose?: () => void }) {
+function Host({ p, onPrint = nop }: { p: Project; onPrint?: (m: string) => void }) {
   const [s, dispatch] = useReducer(reducer, { list: [p], cur: p.id, sel: p.lines[0]?.id ?? null } as unknown as State);
   const now = s.list.find(x => x.id === s.cur) as Project;
   useLayoutEffect(() => { last = now; }, [now]);
-  return <FloorPlan open onClose={onClose} p={now} a={calcAll(now.lines, now.cfg)} sel={s.sel} dispatch={dispatch} onPrint={onPrint} />;
+  return <FloorPlan open onClose={nop} p={now} a={calcAll(now.lines, now.cfg)} sel={s.sel} dispatch={dispatch} onPrint={onPrint} />;
 }
 
 const stage = (): HTMLElement => document.querySelector('.pl-stage') as HTMLElement;
@@ -113,7 +115,9 @@ describe('план квартиры', () => {
     fireEvent.keyDown(mk, { key: 'ArrowRight' });
     fireEvent.keyDown(mk, { key: 'ArrowDown', shiftKey: true });
     expect(last.plan?.levels[0].pts[0]).toMatchObject({ x: 505, y: 450 });
+    mk.focus();
     fireEvent.keyDown(mk, { key: 'Delete' });
+    expect(document.activeElement).toBe(document.querySelector('.fp-main'));
     expect(last.plan?.levels[0].pts).toEqual([]);
     expect(toastText()).toBe('Точка удалена');
     act(() => currentToast()?.run?.());
@@ -180,7 +184,7 @@ describe('план квартиры', () => {
     change(screen.getByLabelText('Длина, м'), '10');
     press('Открыть чистый лист');
     expect(last.plan?.levels.map(q => q.name)).toEqual(['Этаж 1', 'Этаж 2']);
-    expect(screen.getByText(/Нажмите на место, где кабели идут между этажами/)).toBeTruthy();
+    expect(screen.getByText(/Нажмите на место стояка/)).toBeTruthy();
     tap(...at(1, 1));
     tap(...at(5, 5));
     expect(last.lines[0].byPlan).toBeUndefined();
@@ -210,6 +214,17 @@ describe('план квартиры', () => {
     fireEvent.click(side().getByRole('radio', { name: 'По полу' }));
     expect(last.plan?.way).toBe('floor');
     expect(Number(last.lines[0].len)).toBeLessThan(Number(was.len) + (was.byPlan?.br ?? []).reduce((s, m) => s + m, 0));
+  });
+
+  it('коробку в подобранном месте можно сдвинуть стрелками и вернуть обратно', () => {
+    const l = sockets();
+    const pts = [[500, 200], [700, 600]].map(([x, y], i) => ({ id: 'q' + i, k: 's' as const, line: l.id, x, y }));
+    render(<Host p={withPlan([l], { levels: [sheet({ panels: [{ board: '', x: 100, y: 100 }], pts })] })} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Коробка, место подобрано, группа 01' }), { key: 'ArrowRight', shiftKey: true });
+    expect(last.plan?.levels[0].boxes).toEqual([{ line: l.id, x: 550, y: 200 }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Коробка, группа 01' }));
+    press('Вернуть подобранное место');
+    expect(last.plan?.levels[0].boxes).toEqual([]);
   });
 
   it('поворачивает лист вместе с точками и меняет название и потолок', () => {
@@ -278,7 +293,6 @@ describe('план в остальных разделах', () => {
 
   it('список групп показывает строку плана, только когда он есть', () => {
     const open = vi.fn();
-    const nop = () => undefined;
     const list = (p: Project) => <GroupList p={p} a={calcAll(p.lines, p.cfg)} sel={null} onSelect={nop} onAdd={nop} onOpenProj={nop} onOpenNet={nop} onOpenOld={nop} onOpenFloorPlan={open} onSample={nop} onRooms={nop} onBlank={nop} onDelete={nop} onFix={nop} />;
     const { rerender } = render(list(drawn));
     press(/^План квартиры ?, 1.из.2 длин по плану/);

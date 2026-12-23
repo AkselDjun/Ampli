@@ -68,26 +68,28 @@ function PointBox({ p, lv, lines, nos, onSet }: { p: PlanPoint; lv: PlanLevel; l
   const max = gangMax(p.k);
   return (
     <>
-      <div className="fp-two">
+      <div className="fp-two n-last">
         <Field id={id + 'k'} label="Что стоит">
           <select id={id + 'k'} value={p.k} onChange={e => onSet({ k: e.target.value as PlanMark })}>
             {MARKS.map(k => <option key={k} value={k}>{MARK_NAME[k]}</option>)}
           </select>
         </Field>
-        <Field id={id + 'g'} label="Группа">
-          <select id={id + 'g'} value={p.line} onChange={e => onSet({ line: e.target.value })}>
-            {lines.filter(l => !l.feed).map(l => <option key={l.id} value={l.id}>{nos.get(l.id)} {l.name}</option>)}
-          </select>
-        </Field>
-        <NumField key={p.id + p.k} label="Высота от пола, см" start={inCm(p.h)} placeholder={base === null ? 'под потолком' : inCm(base)} bound={heightBound(lv.ceil)} onValue={v => onSet({ h: v === undefined ? undefined : Math.round(v * CM) })} />
         <div className="f">
-          <span className="lbl">{p.k === 'l' ? 'Светильников, шт' : 'Постов в рамке, шт'}</span>
+          <span className="lbl">{p.k === 'l' ? 'Штук' : 'Постов'}</span>
           <Stepper label={p.k === 'l' ? 'Светильников, шт' : 'Постов в рамке, шт'} value={p.n ?? 1} d={1} min={1} max={max} onChange={v => onSet({ n: Math.min(max, Math.max(1, Math.round(pn(v, 1)))) })} onStep={d => onSet({ n: Math.min(max, Math.max(1, (p.n ?? 1) + d)) })} />
         </div>
       </div>
-      <Field id={id + 't'} label="Подпись">
-        <input id={id + 't'} list={id + 'a'} maxLength={PLAN_T_MAX} placeholder={names[0] ? 'Например, ' + names[0].toLowerCase() : 'Необязательно'} value={p.t ?? ''} onChange={e => onSet({ t: e.target.value })} />
+      <Field id={id + 'g'} label="Группа">
+        <select id={id + 'g'} value={p.line} onChange={e => onSet({ line: e.target.value })}>
+          {lines.filter(l => !l.feed).map(l => <option key={l.id} value={l.id}>{nos.get(l.id)} {l.name}</option>)}
+        </select>
       </Field>
+      <div className="fp-two n-first">
+        <NumField key={p.id + p.k} label="Высота от пола, см" start={inCm(p.h)} placeholder={base === null ? 'потолок' : inCm(base)} bound={heightBound(lv.ceil)} onValue={v => onSet({ h: v === undefined ? undefined : Math.round(v * CM) })} />
+        <Field id={id + 't'} label="Подпись">
+          <input id={id + 't'} list={id + 'a'} maxLength={PLAN_T_MAX} placeholder={names[0] ?? 'Необязательно'} value={p.t ?? ''} onChange={e => onSet({ t: e.target.value })} />
+        </Field>
+      </div>
       <datalist id={id + 'a'}>{names.map(n => <option key={n} value={n} />)}</datalist>
     </>
   );
@@ -158,7 +160,7 @@ export function LineBox({ l, no, r, plan, loop, onLoop, onTake }: { l: Line; no:
     <section className="fp-sec" aria-label="Выбранная группа">
       <h3><span className="no" data-t={l.type}>{no.replace(/^.* /, '')}</span><span className="fp-ln">{l.name || 'Без названия'}</span></h3>
       {isRoute(r) ? (
-        <dl className="fp-len">
+        <dl className="fp-len" aria-live="polite" aria-atomic="true">
           <div><dt>{r.box ? 'До коробки' : loop && many ? 'Шлейф целиком' : 'До точки'}</dt><dd>{metresText(r.len)}</dd></div>
           {r.box && <div><dt>Отводы</dt><dd>{metresText(br)}</dd></div>}
           {r.box && <div><dt>Всего</dt><dd>{metresText(r.len + br)}</dd></div>}

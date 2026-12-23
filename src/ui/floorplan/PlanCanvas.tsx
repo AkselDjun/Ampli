@@ -4,7 +4,7 @@ import type { Line } from '../../core/types';
 import type { SitePlan } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
 import type { Snap, Target } from '../../core/planedit';
-import { moveTarget, snapTo, spotOf } from '../../core/planedit';
+import { moveTarget, snapTo } from '../../core/planedit';
 import { isRoute, planRoutes, unitMm } from '../../core/floorplan';
 import { boardName } from '../../core/boards';
 import { NB, fmt } from '../../core/format';
@@ -75,7 +75,8 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const box = useRef<HTMLDivElement>(null);
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
   const hold = useRef<Hold | null>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const bar = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0, bar: 0 });
   const [view, setView] = useState<View>(HOME);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [finger, setFinger] = useState(false);
@@ -89,7 +90,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const w = Math.max(40, Math.min((size.w || 800) - PAD * 2, ((size.h || 600) - PAD * 2) / lv.ratio));
   const h = w * lv.ratio;
   const left = ((size.w || 800) - w) / 2;
-  const top = ((size.h || 600) - h) / 2;
+  const top = Math.min(((size.h || 600) - h) / 2, Math.max(PAD / 2, (size.h || 600) - h - size.bar));
   const mm = unitMm(lv);
 
   const clamp = (v: View): View => {
@@ -117,7 +118,10 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    const measure = () => {
+      const b = bar.current;
+      setSize({ w: el.clientWidth, h: el.clientHeight, bar: b && b.offsetWidth > b.offsetHeight ? el.clientHeight - b.offsetTop + PAD / 2 : 0 });
+    };
     measure();
     const onWheel = (e: WheelEvent) => wheel.current(e);
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -201,18 +205,17 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     if (x >= 0 && y >= 0 && x <= PLAN_GRID && y <= PLAN_GRID * lv.ratio) onTap(s.x, s.y);
     else onSel(null);
   };
-  const keys = (e: ReactKeyboardEvent, t: Target) => {
+  const keys = (e: ReactKeyboardEvent, t: Target, x: number, y: number) => {
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       onDrop(t);
       return;
     }
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    const at = d && spotOf(shown.levels[i], t);
-    if (!d || !at) return;
+    if (!d) return;
     e.preventDefault();
     const step = (mm ? NUDGE_MM / mm : 2) * (e.shiftKey ? 10 : 1);
-    onMove(t, at[0] + d[0] * step, at[1] + d[1] * step);
+    onMove(t, x + d[0] * step, y + d[1] * step);
   };
   const zoom = (k: number) => setView(v => zoomAt(v, k, (size.w || 800) / 2, (size.h || 600) / 2));
 
@@ -235,7 +238,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       aria-pressed={sameTarget(t, sel)}
       style={place100(x, y)}
       onClick={() => onSel(t)}
-      onKeyDown={e => keys(e, t)}
+      onKeyDown={e => keys(e, t, x, y)}
     >
       <span className="pl-mk-b"><Glyph k={k} />{n && n > 1 ? <span className="pl-mk-n">{n}</span> : null}</span>
       {no && <span className="pl-mk-no">{no}</span>}
@@ -299,7 +302,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
           />
         );
       })()}
-      <div className="pl-zoom" role="group" aria-label="Масштаб просмотра">
+      <div className="pl-zoom" ref={bar} role="group" aria-label="Масштаб просмотра">
         <IconButton label="Ближе" tip="Ближе" disabled={view.z >= ZOOM_MAX} onClick={() => zoom(ZOOM_STEP)}><IconPlus /></IconButton>
         <IconButton label="Дальше" tip="Дальше" disabled={view.z <= 1} onClick={() => zoom(1 / ZOOM_STEP)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></IconButton>
         <IconButton label="Весь план" tip="Весь план" disabled={view.z === 1 && !view.x && !view.y} onClick={() => setView(HOME)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></IconButton>

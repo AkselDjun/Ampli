@@ -116,13 +116,6 @@ export const dropTarget = (plan: SitePlan, i: number, t: Target): SitePlan =>
     return { ...lv, pts: lv.pts.filter(p => p.id !== t.id) };
   });
 
-export function spotOf(lv: PlanLevel, t: Target): [number, number] | null {
-  if (t.k === 'riser') return lv.riser ?? null;
-  if (t.k === 'cal') return lv.cal ? [lv.cal[t.end * 2], lv.cal[t.end * 2 + 1]] : null;
-  const p = t.k === 'pt' ? lv.pts.find(x => x.id === t.id) : t.k === 'panel' ? lv.panels.find(x => x.board === t.board) : lv.boxes.find(x => x.line === t.line);
-  return p ? [p.x, p.y] : null;
-}
-
 export function turnLevel(lv: PlanLevel): PlanLevel {
   const s = 1 / lv.ratio;
   const turn = (x: number, y: number): [number, number] => [(PLAN_GRID * lv.ratio - y) * s, x * s];

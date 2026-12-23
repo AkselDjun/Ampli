@@ -71,6 +71,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   useEffect(() => { if (open) resync(); }, [open, key, resync]);
 
   const side = useRef<HTMLElement>(null);
+  const main = useRef<HTMLDivElement>(null);
   const toTop = () => { if (side.current) side.current.scrollTop = 0; };
 
   const drop = (t: Target) => {
@@ -80,6 +81,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     if (!own) return;
     commit(dropTarget(plan, i, t));
     setSel(null);
+    main.current?.focus({ preventScroll: true });
     if (t.k === 'box') return;
     toast(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : 'Масштаб убран', { label: 'Вернуть', run: () => commit(was) });
   };
@@ -194,7 +196,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setSel(null);
     setTool(null);
     setAt(0);
-    toast('План удалён, длины остались как типовые', { label: 'Вернуть', run: () => commit(was) });
+    toast('План удалён. Длины остались типовыми', { label: 'Вернуть', run: () => commit(was) });
   };
   const dropSheet = () => {
     if (!plan) return;
@@ -234,7 +236,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
         }} onCancel={adding ? () => setAdding(null) : undefined} />
       ) : (
         <div className="fp">
-          <div className="fp-main">
+          <div className="fp-main" ref={main} tabIndex={-1}>
             <div className="fp-tools" role="radiogroup" aria-label="Что поставить на план">
               {tools.map(t => (
                 <label key={t} className="fp-tool" data-tip={TOOL_NAME[t]}>

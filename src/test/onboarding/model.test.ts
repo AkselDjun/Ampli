@@ -193,7 +193,7 @@ describe('what is new in the tour', () => {
     expect(byId('editor').text).toMatch(/насоса.*кривую C/);
     expect(byId('editor').tip).toMatch(/«Линия и аппарат»/);
     expect(byId('rooms').text).toMatch(/планировки/);
-    expect(byId('rooms').tip).toMatch(/Прикинуть цену/);
+    expect(byId('rooms').tip).toMatch(/План квартиры/);
     expect(byId('walk').text).toMatch(/До штукатурки.*дополнительные работы/);
     expect(byId('panel').text).toMatch(/отключающая способность/);
     expect(byId('work').text).toMatch(/Даты работ в актах ставятся сами/);

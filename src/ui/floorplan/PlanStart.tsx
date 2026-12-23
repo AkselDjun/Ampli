@@ -71,7 +71,7 @@ export function PlanStart({ house, more, onImage, onBlank, onCancel }: {
     try {
       const r = await pdfPages(f, PDF_PAGES);
       if (!live.current) return;
-      if (r.total > r.pages.length) toastBad('Показаны первые ' + r.pages.length + ' страниц из ' + r.total + '. Нужную страницу дальше приложите скриншотом');
+      if (r.total > r.pages.length) toastBad('Показаны первые ' + r.pages.length + ' страниц из ' + r.total + '. Если плана среди них нет, приложите его скриншотом');
       if (r.pages.length === 1) await store(r.pages[0]);
       else setPages(r.pages.map(p => ({ file: p, url: URL.createObjectURL(p) })));
     } catch {

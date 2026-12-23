@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import { PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS } from '../../core/planpoints';
 import { blankLevel, unitMm } from '../../core/floorplan';
-import { addLevel, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLoop, setPoint, setRiser, snapTo, spotOf, turnLevel } from '../../core/planedit';
+import { addLevel, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLoop, setPoint, setRiser, snapTo, turnLevel } from '../../core/planedit';
 
 const pt = (id: string, x: number, y: number, more: Partial<PlanPoint> = {}): PlanPoint => ({ id, k: 's', line: 'g', x, y, ...more });
 const level = (more: Partial<PlanLevel> = {}): PlanLevel => ({ ...blankLevel('a', 'Этаж 1', 10, 8), ...more });
@@ -65,15 +65,6 @@ describe('правка плана', () => {
     expect(on.loops).toEqual(['g']);
     expect(setLoop(on, 'g', true).loops).toEqual(['g']);
     expect(setLoop(on, 'g', false)).not.toHaveProperty('loops');
-  });
-
-  it('находит место выбранной детали', () => {
-    const lv = level({ pts: [pt('p', 3, 4)], panels: [{ board: '', x: 5, y: 6 }], cal: [1, 2, 3, 4, 0], boxes: [{ line: 'g', x: 7, y: 8 }] });
-    expect(spotOf(lv, { k: 'pt', id: 'p' })).toEqual([3, 4]);
-    expect(spotOf(lv, { k: 'panel', board: '' })).toEqual([5, 6]);
-    expect(spotOf(lv, { k: 'cal', end: 1 })).toEqual([3, 4]);
-    expect(spotOf(lv, { k: 'box', line: 'g' })).toEqual([7, 8]);
-    expect(spotOf(lv, { k: 'riser' })).toBeNull();
   });
 });
 
