@@ -42,6 +42,17 @@
 .coil-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s-2);align-items:baseline}
 .coil-cuts li>.mono:first-child{color:var(--ink-2)}
 .coil-nm{overflow-wrap:anywhere}
+.shop-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--s-2);margin-bottom:var(--s-3)}
+.shop-plan{display:grid;gap:var(--s-0-5);align-content:start;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.shop-plan[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.shop-plan b{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.shop-plan-n{font-size:var(--t-sm);font-weight:600}
+.shop-plan small{font-size:var(--t-sm);color:var(--ink-2)}
+.shop-open{display:inline-flex;align-items:center;gap:var(--s-1);font-size:var(--t-sm);font-weight:600;color:var(--accent)}
+.shop-open svg{width:14px;height:14px}
+.shop-doubt{flex:1 1 100%;font-size:var(--t-sm);color:var(--warn)}
+.shop-from{margin-bottom:var(--s-2)}
+@media (--touch){.shop-open,.shop-from .chip{min-height:var(--tap)}}
 @media (--touch){.shop-ref .chip,.shop-left .chip{min-height:var(--tap)}}
 @media (--phone){
   .shop-set>.shop-where,.shop-brand{flex:1 1 100%}
@@ -54,14 +65,3 @@
   .shop-h{flex-wrap:wrap}
   .shop-act{margin-left:auto}
 }
-.shop-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--s-2);margin-bottom:var(--s-3)}
-.shop-plan{display:grid;gap:var(--s-0-5);align-content:start;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.shop-plan[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
-.shop-plan b{font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.shop-plan-n{font-size:var(--t-sm);font-weight:600}
-.shop-plan small{font-size:var(--t-sm);color:var(--ink-2)}
-.shop-open{display:inline-flex;align-items:center;gap:var(--s-1);font-size:var(--t-sm);font-weight:600;color:var(--accent)}
-.shop-open svg{width:14px;height:14px}
-.shop-doubt{flex:1 1 100%;font-size:var(--t-sm);color:var(--warn)}
-.shop-from{margin-bottom:var(--s-2)}
-@media (--touch){.shop-open,.shop-from .chip{min-height:var(--tap)}}

@@ -47,7 +47,7 @@ function Plans({ buy }: { buy: Buy }) {
           <span className="shop-plan-n">{PLAN_NAME[x.id]}</span>
           <b>{fmt(x.total, 2)}{BYN}</b>
           <small>{shopsText(x.shops)}</small>
-          <small>{['цен ' + x.n + ' из ' + buy.rows.length, x.over >= 0.01 ? 'дороже на ' + fmt(x.over, 2) + BYN + (x.n < most ? ' за те же позиции' : '') : ''].filter(Boolean).join(', ')}</small>
+          <small>{['цен ' + x.n + ' из ' + buy.rows.length + (x.n < most ? ', на ' + (most - x.n) + ' меньше' : ''), x.over >= 0.01 ? 'дороже на ' + fmt(x.over, 2) + BYN + (x.n < most ? ' за те же позиции' : '') : ''].filter(Boolean).join(', ')}</small>
         </button>
       ))}
     </div>
