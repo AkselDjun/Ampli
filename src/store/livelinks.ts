@@ -25,6 +25,7 @@ export const useLiveLinks = (): LiveInfo[] | null => useSyncExternalStore(subscr
 export interface Closing {
   uid: string;
   id: string;
+  pass?: boolean;
 }
 
 export function readClosing(): Closing[] {

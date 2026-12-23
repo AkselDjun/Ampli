@@ -1,6 +1,6 @@
 import type { CloudDoc, MineDoc, PushItem } from '../core/cloudtypes';
 import { SCHEMA } from '../core/migrate';
-import { wipeLinks } from './liverest';
+import { wipeOwned } from './liverest';
 
 export type CloudCode = 'offline' | 'signed-out' | 'unverified' | 'denied' | 'missing' | 'busy' | 'failed';
 
@@ -146,5 +146,6 @@ async function wipeAll(who: Who, at: Shelf): Promise<void> {
 export async function wipe(who: Who): Promise<void> {
   await wipeAll(who, 'projects');
   await wipeAll(who, 'mydata');
-  await wipeLinks(who);
+  await wipeOwned(who, 'links');
+  await wipeOwned(who, 'passports');
 }

@@ -28,7 +28,7 @@ export function fakeFirestore(): FakeFirestore {
       if (path.endsWith(':runQuery') && body?.structuredQuery) {
         const q = body.structuredQuery;
         const home = path.replace(':runQuery', '') + '/' + (q.from[0] as { collectionId: string }).collectionId + '/';
-        if (home.endsWith('/links/')) {
+        if (/\/(links|passports)\/$/.test(home)) {
           const owner = q.where?.fieldFilter.value.stringValue;
           const from = q.startAt?.values[0].referenceValue ?? '';
           return { status: 200, json: [...docs.values()].filter(d => d.name.startsWith(home) && d.fields.owner.stringValue === owner && d.name > from).sort((a, b) => a.name.localeCompare(b.name)).slice(0, q.limit).map(document => ({ document })) };

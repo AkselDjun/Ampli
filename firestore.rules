@@ -93,5 +93,31 @@ service cloud.firestore {
       allow update: if (owner() && published()) || (open() && (firstLook() || answer()));
       allow delete: if resource == null || owner();
     }
+
+    match /passports/{id} {
+      function owner() {
+        return request.auth != null && resource.data.owner == request.auth.uid;
+      }
+
+      function written() {
+        let d = request.resource.data;
+        return request.auth != null
+          && verified()
+          && id.matches('^[A-Za-z0-9_-]{22}$')
+          && d.keys().hasOnly(['owner', 'data', 'at'])
+          && d.keys().hasAll(['owner', 'data', 'at'])
+          && d.owner == request.auth.uid
+          && d.data is string
+          && d.data.size() > 0
+          && d.data.size() <= 300000
+          && d.at == request.time;
+      }
+
+      allow get: if resource != null;
+      allow list: if owner() && request.query.limit <= 100;
+      allow create: if written();
+      allow update: if owner() && written();
+      allow delete: if resource == null || owner();
+    }
   }
 }
