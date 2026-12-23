@@ -67,6 +67,7 @@
   @keyframes tour-pulse{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 14px transparent}}
   @keyframes tour-dev{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   @media (--upto-639){.tour-card{padding:var(--s-4)}.tour-art{max-width:200px;margin:var(--s-2) auto var(--s-3)}.tour-chapters{margin:var(--s-3) 0}.tour-hero h2{font-size:var(--t-l)}}
-  @media (max-height:500px){.tour-step{width:min(640px,calc(100vw - 24px));padding:var(--s-3) var(--s-4)}.tour-facts{margin-top:var(--s-2)}.tour-facts>div{padding:var(--s-1-5) 0}.tour-actions{margin-top:var(--s-2)}}
+  @media (max-height:600px){.tour-step{padding:var(--s-3) var(--s-4)}.tour-facts{margin-top:var(--s-2)}.tour-facts>div{gap:var(--s-2);padding:var(--s-1-5) 0}.tour-actions{margin-top:var(--s-2)}}
+  @media (max-height:500px){.tour-step{width:min(640px,calc(100vw - 24px))}}
   @media (prefers-reduced-motion:reduce){.tour-card,.tour-body,.tour-shade,.tour-spot,.tour-spot::after,.ta-dev{animation:none;transition:none}}
 }
