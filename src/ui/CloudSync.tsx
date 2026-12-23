@@ -15,7 +15,8 @@ import type { LibIo } from '../cloud/libsync';
 import { createEngine } from '../cloud/engine';
 import type { Engine } from '../cloud/engine';
 import { openPort } from '../cloud/port';
-import { toast } from './toast';
+import { toast, toastWhenFree } from './toast';
+import { syncLinks } from '../cloud/live';
 import { backoffMs } from '../core/backoff';
 
 export const PUSH_DELAY_MS = 4_000;
@@ -28,6 +29,7 @@ export interface CloudProps {
   sync?: number;
   dispatch: Dispatch<Action>;
   stopped: boolean;
+  onEstimate?: (id: string) => void;
 }
 
 const tellClash = (names: string[]): void => toast(names.length === 1
@@ -47,7 +49,9 @@ const alone = (run: () => Promise<void>): Promise<boolean> =>
       return true;
     });
 
-export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
+export function CloudSync({ list, sync, dispatch, stopped, onEstimate }: CloudProps) {
+  const goEstimate = useRef(onEstimate);
+  const told = useRef(new Map<string, number>());
   const engine = useRef<Engine | null>(null);
   const latest = useRef({ list, sync });
   const { lib, dispatch: libDispatch } = useLib();
@@ -134,6 +138,13 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
             const phase = await syncLib(port.ask, uid, libIo);
             const s = readLibCloud();
             setCloudView({ lib: phase, img: s?.want ?? s?.img ?? false });
+            const links = await syncLinks(port.ask, uid);
+            for (const p of latest.current.list) {
+              const n = links?.find(l => l.id === p.live?.id)?.n ?? 0;
+              if (n <= Math.max(p.live?.got ?? 0, told.current.get(p.id) ?? 0)) continue;
+              told.current.set(p.id, n);
+              toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goEstimate.current?.(p.id) });
+            }
           }
         });
         e.list(latest.current.list, latest.current.sync);
@@ -175,6 +186,8 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
       release();
     };
   }, [stopped, dispatch, libDispatch]);
+
+  useEffect(() => { goEstimate.current = onEstimate; }, [onEstimate]);
 
   useEffect(() => {
     latest.current = { list, sync };

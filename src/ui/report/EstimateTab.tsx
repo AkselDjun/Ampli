@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import { fmt, plural } from '../../core/format';
@@ -20,6 +20,8 @@ import { LaborTable, OptMark, totals } from '../Labor';
 import '../../styles/client.css';
 import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
+import { LiveLink } from '../parts';
+import { ACCOUNT_ON, useAccount } from '../account';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
 import { ClientNotes } from './ClientNotes';
@@ -28,8 +30,9 @@ import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 import '../../styles/kpis.css';
 
-export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void }) {
+export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
+  const signed = useAccount() !== null && ACCOUNT_ON && !p.sample;
   const [pick, setPick] = useState(false);
   const marked = p.opt?.length ?? 0;
   const skip = dropSet(p.deal);
@@ -88,7 +91,15 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">
           <TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} />
-          <ShareBlock p={p} kind="estimate" />
+          {signed && onReply ? (
+            <>
+              <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} /></Suspense>
+              <details className="live-long">
+                <summary>Обычная ссылка, вся смета внутри адреса</summary>
+                <ShareBlock p={p} kind="estimate" />
+              </details>
+            </>
+          ) : <ShareBlock p={p} kind="estimate" />}
         </section>
         <ClientNotes a={a} skip={skip} />
       </>

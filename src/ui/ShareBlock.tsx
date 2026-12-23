@@ -1,12 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
-import { execContacts, execReqs, execTitle } from '../core/profile';
-import { cabinetOf } from '../core/cabinet';
 import type { Project } from '../core/types';
 import { estimateUrl, ownerUrl, shareUrl } from '../core/share';
-import { buildSpec } from '../core/spec';
-import { calcAll } from '../core/calc';
-import { markPrices, tierMarkup, tierPriceNames } from '../core/tiers';
-import { priceBook } from '../core/refprices';
+import { estimateShareOf } from './estimateShare';
 import { useLib } from '../store/LibContext';
 import { IconDownload, IconLink, IconQr, IconSend, IconShare } from './Icons';
 import { toast, toastOk } from './toast';
@@ -48,15 +43,7 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
     const base = window.location.href;
     if (k === 'owner') return ownerUrl(p, base);
     if (k === 'project') return shareUrl(p, base);
-    const spec = buildSpec(calcAll(p.lines, p.cfg, p)).map(i => i.name);
-    const book = priceBook([...spec, ...tierPriceNames(p)], lib.prices, lib.labor, p.market, p.address);
-    const names = lib.tiers.on ? tierPriceNames(p) : new Set(spec);
-    const prices: Record<string, number> = {};
-    Object.entries(book.prices).forEach(([n, v]) => {
-      if (names.has(n)) prices[n] = v;
-    });
-    const sale = lib.tiers.on ? prices : markPrices(prices, tierMarkup(lib.tiers.markup, p.deal)[0]);
-    return estimateUrl({ p, prices: sale, labor: book.labor, company: execTitle(lib.brand), contacts: execContacts(lib.brand), at, ref: p.id, cab: cabinetOf(p, execTitle(lib.brand), execReqs(lib.brand)), ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
+    return estimateUrl(estimateShareOf(p, lib, at), base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {

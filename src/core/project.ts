@@ -16,6 +16,7 @@ import { normSent } from './sent';
 import { normStage } from './stage';
 import { normDev, normUzoSet } from './devset';
 import { normDeal, normNames } from './deal';
+import { normLive } from './links';
 import { normMarket } from './market';
 import { normSigns } from './signs';
 import { normExtras, normOrders } from './changes';
@@ -200,7 +201,8 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normGrid(x.grid) ? { grid: normGrid(x.grid) } : {}),
     ...(normTime(x.archived) ? { archived: normTime(x.archived) } : {}),
     ...(normTime(x.normsOk) ? { normsOk: normTime(x.normsOk) } : {}),
-    ...(normTime(x.nudged) ? { nudged: normTime(x.nudged) } : {})
+    ...(normTime(x.nudged) ? { nudged: normTime(x.nudged) } : {}),
+    ...(keep && normLive(x.live) ? { live: normLive(x.live) } : {})
   };
 }
 

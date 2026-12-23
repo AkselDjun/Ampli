@@ -27,6 +27,27 @@ export interface PushItem extends CloudDoc {
   base: number | null;
 }
 
+export interface LiveInfo {
+  id: string;
+  at: number;
+  till: number;
+  seen: number | null;
+  replied: number | null;
+  n: number;
+  reply: string;
+}
+
+export interface LivePage extends LiveInfo {
+  data: string;
+}
+
+export interface LivePush {
+  id: string;
+  data: string;
+  till: number;
+  n: number;
+}
+
 export const freshCloud = (uid: string): CloudState => ({ uid, since: '', base: {}, sent: {}, del: [], away: [] });
 
 const numbers = (o: unknown): Record<string, number> => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter((e): e is [string, number] => typeof e[1] === 'number'));

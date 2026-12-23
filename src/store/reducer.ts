@@ -1,5 +1,6 @@
 import { SIP_LEN_DEF } from '../core/house';
 import type { Acts, Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
+import type { Live } from '../core/links';
 import type { Deal } from '../core/deal';
 import { normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
@@ -147,6 +148,8 @@ export type Action =
   | { t: 'archiveProject'; id: string; on: boolean }
   | { t: 'normsOk'; id: string; at: number }
   | { t: 'nudged'; id: string; at: number }
+  | { t: 'live'; id: string; live?: Live }
+  | { t: 'liveGot'; id: string; n: number }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
@@ -712,6 +715,13 @@ function reduce(s: State, a: Action): State {
       });
     case 'normsOk':
       return patchOf(s, a.id, q => ({ ...q, normsOk: a.at }));
+    case 'live':
+      return patchOf(s, a.id, ({ live, ...q }) => {
+        void live;
+        return a.live ? { ...q, live: a.live } : q;
+      });
+    case 'liveGot':
+      return patchOf(s, a.id, q => (q.live ? { ...q, live: { ...q.live, got: a.n } } : q));
     case 'nudged':
       return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {

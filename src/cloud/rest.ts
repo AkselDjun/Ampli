@@ -1,5 +1,6 @@
 import type { CloudDoc, MineDoc, PushItem } from '../core/cloudtypes';
 import { SCHEMA } from '../core/migrate';
+import { wipeLinks } from './liverest';
 
 export type CloudCode = 'offline' | 'signed-out' | 'unverified' | 'denied' | 'missing' | 'busy' | 'failed';
 
@@ -21,8 +22,8 @@ export interface Pulled {
   at: string;
 }
 
-interface Value { referenceValue?: string;  integerValue?: string; stringValue?: string; booleanValue?: boolean; timestampValue?: string }
-interface Doc { name: string; fields?: Record<string, Value>; updateTime?: string }
+export interface Value { referenceValue?: string;  integerValue?: string; stringValue?: string; booleanValue?: boolean; timestampValue?: string }
+export interface Doc { name: string; fields?: Record<string, Value>; updateTime?: string }
 
 const PAGE = 100;
 const REQUEST_MS = 45_000;
@@ -30,16 +31,16 @@ const API = 'https://firestore.googleapis.com/v1/';
 
 export const projectOf = (domain: string): string => domain.split('.')[0];
 
-const root = (): string => 'projects/' + projectOf(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) + '/databases/(default)/documents';
+export const root = (): string => 'projects/' + projectOf(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) + '/databases/(default)/documents';
 const home = (uid: string): string => root() + '/users/' + encodeURIComponent(uid);
 type Shelf = 'projects' | 'mydata';
 const nameOf = (uid: string, id: string, at: Shelf): string => home(uid) + '/' + at + '/' + encodeURIComponent(id);
 
-interface Fault { error?: { status?: string; details?: { reason?: string }[] } }
+export interface Fault { error?: { status?: string; details?: { reason?: string }[] } }
 
-const faultOf = (body: unknown): Fault => (Array.isArray(body) ? body[0] : body) as Fault;
+export const faultOf = (body: unknown): Fault => (Array.isArray(body) ? body[0] : body) as Fault;
 
-const codeOf = (status: number, body: Fault): CloudCode => {
+export const codeOf = (status: number, body: Fault): CloudCode => {
   if (body.error?.details?.some(d => d.reason === 'SERVICE_DISABLED')) return 'missing';
   if (status === 401) return 'signed-out';
   if (status === 403) return 'denied';
@@ -48,10 +49,10 @@ const codeOf = (status: number, body: Fault): CloudCode => {
   return 'failed';
 };
 
-const call = async (who: Who, path: string, body?: object): Promise<{ status: number; json: unknown }> => {
+export const call = async (who: Who | null, path: string, body?: object): Promise<{ status: number; json: unknown }> => {
   let r: Response;
   try {
-    r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + who.token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), cache: 'no-store', signal: AbortSignal.timeout(REQUEST_MS) });
+    r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { ...(who ? { authorization: 'Bearer ' + who.token } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), cache: 'no-store', signal: AbortSignal.timeout(REQUEST_MS) });
   } catch (e) {
     void e;
     throw new CloudError('offline');
@@ -59,7 +60,7 @@ const call = async (who: Who, path: string, body?: object): Promise<{ status: nu
   return { status: r.status, json: await r.json().catch(() => ({})) };
 };
 
-const ask = async (who: Who, path: string, body?: object): Promise<unknown> => {
+export const ask = async (who: Who | null, path: string, body?: object): Promise<unknown> => {
   const { status, json } = await call(who, path, body);
   if (status !== 200) throw new CloudError(codeOf(status, faultOf(json)));
   return json;
@@ -145,4 +146,5 @@ async function wipeAll(who: Who, at: Shelf): Promise<void> {
 export async function wipe(who: Who): Promise<void> {
   await wipeAll(who, 'projects');
   await wipeAll(who, 'mydata');
+  await wipeLinks(who);
 }

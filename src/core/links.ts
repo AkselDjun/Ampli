@@ -8,6 +8,7 @@ export const SHARE_PREFIX = '#p=';
 export const OWNER_PREFIX = '#o=';
 export const ESTIMATE_PREFIX = '#e=';
 export const APPROVE_PREFIX = '#a=';
+export const LIVE_PREFIX = '#v=';
 export const APPROVE_LIMIT = 6000;
 export const LOCKED_VERSION = 's1.';
 
@@ -47,7 +48,34 @@ export const readEstimateHash = (hash: string): string | null => readHash(hash, 
 
 export const readApprovalHash = (hash: string): string | null => readHash(hash, APPROVE_PREFIX);
 
-export const hasLink = (hash: string): boolean => readShareHash(hash) !== null || readOwnerHash(hash) !== null || readEstimateHash(hash) !== null || readApprovalHash(hash) !== null;
+const LIVE_PART = /^[A-Za-z0-9_-]{22}$/;
+
+export interface LiveAddress {
+  id: string;
+  key: string;
+}
+
+export interface Live extends LiveAddress {
+  at: number;
+  till: number;
+  mark: string;
+  got?: number;
+}
+
+export function readLiveHash(hash: string): LiveAddress | null {
+  const [id, key, ...rest] = (readHash(hash, LIVE_PREFIX) ?? '').split('.');
+  return !rest.length && LIVE_PART.test(id) && LIVE_PART.test(key ?? '') ? { id, key } : null;
+}
+
+export function normLive(v: unknown): Live | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const { id, key, at, till, mark, got } = v as Partial<Record<keyof Live, unknown>>;
+  const time = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;
+  if (typeof id !== 'string' || typeof key !== 'string' || !LIVE_PART.test(id) || !LIVE_PART.test(key) || !time(at) || !time(till)) return undefined;
+  return { id, key, at, till, mark: typeof mark === 'string' ? mark.slice(0, 40) : '', ...(time(got) ? { got } : {}) };
+}
+
+export const hasLink = (hash: string): boolean => readShareHash(hash) !== null || readOwnerHash(hash) !== null || readEstimateHash(hash) !== null || readApprovalHash(hash) !== null || readLiveHash(hash) !== null;
 
 const toB64 = (u: Uint8Array): string => {
   let s = '';

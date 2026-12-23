@@ -9,6 +9,7 @@ import type { House } from './house';
 import type { Note } from './notes';
 import type { Sent } from './sent';
 import type { Deal } from './deal';
+import type { Live } from './links';
 import type { Signs } from './signs';
 
 export type LineType = 'light' | 'socket' | 'power';
@@ -225,6 +226,7 @@ export interface Project {
   archived?: number;
   normsOk?: number;
   nudged?: number;
+  live?: Live;
 }
 
 export interface Content {

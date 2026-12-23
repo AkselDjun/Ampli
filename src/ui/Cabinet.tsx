@@ -1,6 +1,7 @@
 import type { Acts } from '../core/types';
 import type { EstimateShare } from '../core/links';
-import { orderReplyUrl } from '../core/links';
+import { orderReplyUrl, packOrderReply } from '../core/links';
+import type { LiveReply } from './EstimateView';
 import type { CabOrder, Cabinet } from '../core/cabinet';
 import { cabPay, cabSteps } from '../core/cabinet';
 import { extraSum } from '../core/changes';
@@ -38,9 +39,11 @@ export function orderText(data: EstimateShare, o: CabOrder, url: string): string
   return 'Согласую изменения № ' + o.n + ' к смете «' + (p.name || 'Без названия') + '»' + (p.address ? ', ' + p.address : '') + ': сумма с изменениями ' + money(o.total) + (o.base !== null ? ' (было ' + money(o.base) + ')' : '') + '. ' + url;
 }
 
+const replyOf = (data: EstimateShare, o: CabOrder) => ({ ref: data.ref ?? '', name: data.p.name, n: o.n, total: o.total, base: o.base, at: Date.now() });
+
 function replyUrl(data: EstimateShare, o: CabOrder): string {
   const here = window.location.href;
-  return data.ref ? orderReplyUrl({ ref: data.ref, name: data.p.name, n: o.n, total: o.total, base: o.base, at: Date.now() }, here) : here;
+  return data.ref ? orderReplyUrl(replyOf(data, o), here) : here;
 }
 
 export function CabWaiting({ list, onOpen }: { list: CabOrder[]; onOpen: () => void }) {
@@ -52,7 +55,7 @@ export function CabWaiting({ list, onOpen }: { list: CabOrder[]; onOpen: () => v
   );
 }
 
-export function CabSteps({ cab, acts }: { cab: Cabinet; acts: Acts | undefined }) {
+export function CabSteps({ cab, acts, live = false }: { cab: Cabinet; acts: Acts | undefined; live?: boolean }) {
   const steps = cabSteps(cab.stage, acts, cab.deal);
   return (
     <section className="cab-sec" aria-labelledby="cab-steps-h">
@@ -70,15 +73,16 @@ export function CabSteps({ cab, acts }: { cab: Cabinet; acts: Acts | undefined }
           </li>
         ))}
       </ol>
-      <p className="pp-note">Этап отмечает мастер. Если что-то изменилось, попросите его отправить новую ссылку.</p>
+      <p className="pp-note">{live ? 'Этап отмечает мастер. Новые данные появятся по этой же ссылке.' : 'Этап отмечает мастер. Если что-то изменилось, попросите его отправить новую ссылку.'}</p>
     </section>
   );
 }
 
-export function CabChanges({ data, onFallback }: { data: EstimateShare; onFallback: (t: string | null) => void }) {
+export function CabChanges({ data, live, onFallback }: { data: EstimateShare; live?: LiveReply; onFallback: (t: string | null) => void }) {
   const cab = data.cab;
   if (!cab) return null;
-  const agree = (o: CabOrder) => sendToMaster(orderText(data, o, replyUrl(data, o)), onFallback, 'Текст согласования изменений № ' + o.n + ' скопирован. Отправьте его мастеру');
+  const agree = (o: CabOrder) => (live ? live.send(packOrderReply(replyOf(data, o))) : sendToMaster(orderText(data, o, replyUrl(data, o)), onFallback, 'Текст согласования изменений № ' + o.n + ' скопирован. Отправьте его мастеру'));
+  const okOf = (o: CabOrder) => o.ok ?? live?.orders.get(o.n);
   return (
     <section className="cab-sec" aria-labelledby="cab-chg-h">
       <h2 id="cab-chg-h">Изменения после сметы</h2>
@@ -89,7 +93,7 @@ export function CabChanges({ data, onFallback }: { data: EstimateShare; onFallba
             <li key={o.n} className="box cab-order">
               <div className="cab-order-h">
                 <h3>Изменения №&nbsp;{o.n} <small>от {dfmt(o.at)}</small></h3>
-                {o.ok ? <Pill tone="ok">Согласовано {dfmt(o.ok)}</Pill> : <Pill tone="warn">Ждёт согласования</Pill>}
+                {okOf(o) ? <Pill tone="ok">Согласовано {dfmt(okOf(o) as number)}</Pill> : <Pill tone="warn">Ждёт согласования</Pill>}
               </div>
               {n > 0 ? (
                 <ul className="cab-items">
@@ -102,16 +106,16 @@ export function CabChanges({ data, onFallback }: { data: EstimateShare; onFallba
                 <div><dt>С изменениями</dt><dd>{money(o.total)}</dd></div>
                 {o.base !== null && <div><dt>Разница</dt><dd>{signed(o.total - o.base)} BYN</dd></div>}
               </dl>
-              {!o.ok && (
+              {!okOf(o) && (
                 <div className="cab-order-a">
-                  <Button variant="primary" onClick={() => void agree(o)}>Согласовать изменения № {o.n}</Button>
+                  <Button variant="primary" disabled={live?.busy} onClick={() => void agree(o)}>Согласовать изменения № {o.n}</Button>
                 </div>
               )}
             </li>
           );
         })}
       </ul>
-      <p className="pp-note">Записано {cab.orders.length} {plural(cab.orders.length, ['изменение', 'изменения', 'изменений'])}. Мастер получит ваше согласование ссылкой и отметит его в проекте. Бумажный лист изменений можно подписать на объекте.</p>
+      <p className="pp-note">Записано {cab.orders.length} {plural(cab.orders.length, ['изменение', 'изменения', 'изменений'])}. {live ? 'Мастер увидит ваше согласование в Ampli и отметит его в проекте.' : 'Мастер получит ваше согласование ссылкой и отметит его в проекте.'} Бумажный лист изменений можно подписать на объекте.</p>
     </section>
   );
 }
