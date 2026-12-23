@@ -96,3 +96,20 @@ test('old report links open the estimate and the acceptance tabs', async ({ page
   await expect(page.getByRole('dialog', { name: 'Приёмка' }).getByRole('tab', { name: 'Расчёт' })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => hash(page)).toBe('#work/calc');
 });
+
+test('после перезагрузки прокрученной страницы нижние вкладки остаются на экране', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'нижние вкладки есть только на телефоне');
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+  await page.goto('/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.reload();
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(page.locator('nav.tabs')).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(500);
+  await expect(page.locator('nav.tabs')).toBeInViewport({ ratio: 1 });
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 200);
+  await expect(page.locator('nav.tabs')).toHaveClass(/hide/);
+});
