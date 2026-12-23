@@ -31,7 +31,8 @@ const proj = (): Project => ({ ...newProject({ cfg: defaultCfg(), lines: [mkLine
 function Changes({ start }: { start: Project }) {
   const [s, dispatch] = useReducer(reducer, { cur: start.id, list: [start] }, init);
   const p = s.list.find(x => x.id === s.cur) as Project;
-  return <ChangesCard p={p} a={calcAll(p.lines, p.cfg)} dispatch={dispatch} book={priceBook([], {}, {}, { ref: true }, '')} />;
+  const ref = priceBook([], {}, {}, { ref: true }, '');
+  return <ChangesCard p={p} a={calcAll(p.lines, p.cfg)} dispatch={dispatch} book={{ sale: ref.prices, labor: ref.labor }} />;
 }
 
 describe('field limits across the app', () => {

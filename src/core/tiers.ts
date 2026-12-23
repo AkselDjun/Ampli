@@ -6,7 +6,8 @@ import type { LaborEstimate, WorkPrices } from './labor';
 import type { Markup } from './links';
 
 import { TIER_TITLE, tierCfg } from './deal';
-import type { DealTier } from './deal';
+import type { Deal, DealTier } from './deal';
+import { extrasTotal, billExtras } from './changes';
 
 export { tierCfg };
 
@@ -75,8 +76,16 @@ export function markPrices(prices: Record<string, number>, markup: number): Reco
   return out;
 }
 
+const TIER_INDEX: Record<DealTier, 0 | 1 | 2> = { base: 0, safe: 1, max: 2 };
+
+export function tierMarkup(markup: Markup, deal: Deal | undefined): Markup {
+  const from = deal ? TIER_INDEX[deal.tier] : 0;
+  return [markup[from], markup[Math.max(1, from)], markup[2]];
+}
+
 export function tierEstimates(p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup, skip?: ReadonlySet<string>): TierEstimate[] {
   const out: TierEstimate[] = [];
+  const extras = extrasTotal(billExtras(p));
   let baseSpec: SpecItem[] = [];
   TIERS.forEach((def, i) => {
     const cfg = tierCfg(p.cfg, def.id);
@@ -93,9 +102,10 @@ export function tierEstimates(p: Project, prices: Record<string, number>, labor:
       if (markup[i] > prev.markup) perks.push(PERKS.brand);
     } else baseSpec = spec;
     const live = est.rows.filter(r => !r.off);
-    const total = grandTotal(materials, le.total);
+    const works = r2(le.total + extras);
+    const total = grandTotal(materials, works);
     out.push({
-      def, cfg, calc, markup: markup[i], materials, works: le.total, total, missing: est.missing,
+      def, cfg, calc, markup: markup[i], materials, works, total, missing: est.missing,
       noPrice: live.filter(r => r.item.n !== null && r.price === null).length,
       onSite: live.filter(r => r.item.n === null).length,
       delta: prev ? r2(total - out[0].total) : 0,

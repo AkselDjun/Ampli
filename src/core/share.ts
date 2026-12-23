@@ -7,6 +7,7 @@ import { ESTIMATE_PREFIX, OWNER_PREFIX, SHARE_PREFIX, LOCKED_VERSION, normMarkup
 import { openBytes } from './crypto';
 import type { EstimateShare } from './links';
 import { normCabinet } from './cabinet';
+import { EXTRA_MAX, ORDER_MAX, billExtras, normExtras } from './changes';
 
 export * from './links';
 
@@ -127,16 +128,19 @@ const priceMap = (o: unknown): Record<string, number> => {
 };
 
 export function packEstimate(e: EstimateShare): string {
-  return packJson({ p: slimProject(e.p), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}) });
+  const extras = billExtras(e.p);
+  return packJson({ p: slimProject(e.p), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}) });
 }
 
 export function unpackEstimate(text: string): EstimateShare | null {
   try {
-    const o = unpackJson(text) as Partial<Record<keyof EstimateShare, unknown>> | null;
-    const p = o ? normProject(newerGuard(o.p)) : null;
-    if (!o || !p) return null;
+    const o = unpackJson(text) as Partial<Record<keyof EstimateShare | 'extras', unknown>> | null;
+    const q = o ? normProject(newerGuard(o.p)) : null;
+    if (!o || !q) return null;
     const tiers = normMarkup(o.tiers);
     const cab = normCabinet(o.cab);
+    const extras = o.extras === undefined ? cab?.orders.flatMap(x => x.extras) : normExtras(o.extras, EXTRA_MAX * (ORDER_MAX + 1));
+    const p: Project = { ...q, ...(extras?.length ? { extras } : {}) };
     return {
       p,
       prices: priceMap(o.prices),

@@ -69,7 +69,8 @@ export function houseSample(now = Date.now()): Project {
   const cfg = houseCfg();
   const { lines, ev, pump } = houseLines(now);
   const sentLines = lines.filter(l => l.id !== ev.id).map(l => (l.id === pump.id ? { ...l, len: 25 } : l));
-  const sent = snapshot(calcAll(sentLines, cfg).rows, now - 30 * DAY);
+  const was = calcAll(sentLines, cfg);
+  const sent = snapshot(was.rows, now - 30 * DAY, undefined, { c: was.c, work: { switch: 16 } });
   const a = calcAll(lines, cfg);
   const share = (x: Row): number => (x.r.uzo === null ? 1 : 1 / Math.max(1, a.uzos[x.r.uzo]?.groups.length ?? 1));
   const measured = lines.map((l, k) => (l.id === ev.id ? l : { ...l, meas: measOf(a.rows[k], k, share(a.rows[k])) }));

@@ -4,7 +4,7 @@ import type { Deal } from '../core/deal';
 import { normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
 import { setSign } from '../core/signs';
-import { snapshot } from '../core/sent';
+import { factsOf, snapshot } from '../core/sent';
 import { PHOTO_LIMIT } from '../core/photos';
 import { normRef, normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
@@ -470,7 +470,10 @@ function reduce(s: State, a: Action): State {
       return patch(s, q => {
         const cfg = tierCfg(q.cfg, deal.tier);
         const stage = Math.max(q.stage ?? 0, 1);
-        const sent = q.sent && (q.stage ?? 0) >= 1 ? q.sent : snapshot(calcAll(q.lines, cfg, q).rows, deal.at);
+        const calc = calcAll(q.lines, cfg, q);
+        const now = { c: calc.c, work: q.work };
+        const { vr, spd, afdd } = factsOf(calc.c);
+        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(calc.rows, deal.at, undefined, now);
         return { ...q, cfg, deal, stage, sent };
       });
     }
@@ -506,9 +509,10 @@ function reduce(s: State, a: Action): State {
     case 'orderAdd':
       return patch(s, q => {
         const at = Date.now();
-        const rows = calcAll(q.lines, q.cfg, { at }).rows;
-        const orders = normOrders([...(q.orders ?? []), makeOrder(q, rows, a.total, at)]);
-        const sent = snapshot(rows, at, a.total);
+        const { rows, c } = calcAll(q.lines, q.cfg, { at });
+        const now = { c, work: q.work };
+        const orders = normOrders([...(q.orders ?? []), makeOrder(q, rows, a.total, at, now)]);
+        const sent = snapshot(rows, at, a.total, now);
         const { extras: _e, ...rest } = q;
         void _e;
         return { ...rest, sent, ...(orders ? { orders } : {}) };

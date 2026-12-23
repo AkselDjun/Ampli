@@ -33,8 +33,8 @@ export function documents(p: Project) {
     acts: { runs: cableRuns(a), works: hiddenWorks(a), materials: hiddenMaterials(a) },
     labor: { auto: autoQty(a), est: laborEstimate(a, p.work, LABOR) },
     tiers: tierEstimates(p, PRICES, LABOR, MARKUP),
-    report: reportText(p, a, PRICES),
-    csv: toCsv(...exportTables(a, PRICES, LABOR, p.work)),
+    report: reportText(p, a, PRICES, LABOR),
+    csv: toCsv(...exportTables(a, PRICES, LABOR, p)),
     fit: powerFit(p, a)
   });
 }

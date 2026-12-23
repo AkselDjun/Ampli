@@ -42,7 +42,8 @@ function Harness({ start, view }: { start: Project; view: 'changes' | 'walk' }) 
   const p = s.list.find(x => x.id === s.cur) as Project;
   useEffect(() => { seen.p = p; }, [p]);
   const a = calcAll(p.lines, p.cfg);
-  const book = priceBook([], { 'Работа': 1 }, {}, { ref: true }, p.address);
+  const ref = priceBook([], { 'Работа': 1 }, {}, { ref: true }, p.address);
+  const book = { sale: ref.prices, labor: ref.labor };
   return view === 'changes'
     ? <ChangesCard p={p} a={a} dispatch={dispatch} book={book} onPrint={m => printed.push(m)} />
     : <WalkTab p={p} dispatch={dispatch} onPrint={m => printed.push(m)} />;
@@ -61,7 +62,7 @@ describe('changes after the estimate', () => {
     const p = { ...p0, lines: p0.lines.map((l, i) => (i === 1 ? { ...l, len: 25 } : l)).filter((_, i) => i !== 2) };
     render(withLib(<Harness start={p} view="changes" />));
     const c = box();
-    expect(within(c).getByRole('list', { name: 'Что изменилось в группах' }).textContent).toContain('длина 12 → 25 м');
+    expect(within(c).getByRole('list', { name: 'Что изменилось' }).textContent).toContain('длина 12 → 25 м');
     expect(c.textContent).toContain('группа удалена');
     fireEvent.click(within(c).getByRole('button', { name: '+ Работа' }));
     fireEvent.change(within(c).getByRole('textbox', { name: 'Работа 1' }), { target: { value: 'Перенос розетки' } });

@@ -34,7 +34,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
   const marked = p.opt?.length ?? 0;
   const skip = dropSet(p.deal);
   const book = usePriceBook(p, a);
-  const est = estimate(buildSpec(a), book.prices, skip);
+  const est = estimate(buildSpec(a), book.sale, skip);
   const have = haveList(a);
   const deal = p.deal;
   const counted = est.rows.filter(r => r.item.n !== null);
@@ -42,7 +42,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
   const priced = counted.filter(r => r.price !== null).length;
   const noPrice = counted.filter(r => !r.off && r.price === null).length;
   const all = n > 0 && priced === n;
-  const sum = totals(a, p, book.prices, book.labor);
+  const sum = totals(a, p, book.sale, book.labor);
   const split = sum.materials > 0 && sum.works > 0;
   const parts = [['m', 'Материалы', sum.materials], ['w', 'Работы', sum.works]] as const;
   const refM = est.rows.filter(r => book.refPrices[r.item.name] !== undefined).length;
@@ -54,7 +54,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
   };
   const typ = a.rows.filter(x => !x.r.empty && x.l.lenTyp).length;
   const saveFile = (kind: 'xlsx' | 'csv') => {
-    const tables = exportTables(a, book.prices, book.labor, p.work, skip);
+    const tables = exportTables(a, book.sale, book.labor, p);
     if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     else download(exportName(p.name, 'csv'), toCsv(...tables), 'text/csv;charset=utf-8');
     toastOk(kind === 'xlsx' ? 'Файл Excel сохранён' : 'Файл CSV сохранён');
@@ -63,7 +63,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
     <div className="ks-page">
       {est.rows.length > 0 && (
         <KpiStrip label="Итог сметы" className="est-ks">
-          <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? 'по спецификации' : 'цены не заданы')} />
+          <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? (book.markup > 0 ? 'с наценкой ' + fmt(book.markup, 0) + ' %' : 'по спецификации') : 'цены не заданы')} />
           <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
           <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? (book.on && refM + refW > 0 ? 'ориентировочно, ' + REF_AT : 'материалы и работы') : 'цены не заданы')} action={!book.on && !(sum.total > 0) ? <Button size="sm" variant="tonal" onClick={() => setRef(true)}>Показать ориентировочные цены</Button> : undefined} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
           <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
@@ -126,7 +126,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
       </div>
       <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>} foot={(
         <tr>
-          <td className="c-t" colSpan={3}>Материалы</td>
+          <td className="c-t" colSpan={3}>Материалы{book.markup > 0 && <small className="dt-note">Суммы с наценкой {fmt(book.markup, 0)} %, цены в полях закупочные</small>}</td>
           <td className={'num c-v' + (est.total > 0 ? '' : ' muted')}>{est.total > 0 ? fmt(est.total, 2) + ' BYN' : 'цены не заданы'}</td>
         </tr>
       )}>

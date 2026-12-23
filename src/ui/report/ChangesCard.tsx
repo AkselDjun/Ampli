@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
-import type { PriceBook } from '../../core/refprices';
+import type { SaleBook } from '../priceBook';
 import type { PrintMode } from '../WorkSheet';
 import type { SignRole } from '../../core/signs';
 import { SIGN_LABEL } from '../../core/signs';
-import { baseTotal, changeList, extraSum, newExtra } from '../../core/changes';
+import { baseTotal, changeList, extraSum, newExtra, sumMoved } from '../../core/changes';
 import { stageOf, SENT_STAGE } from '../../core/stage';
 import { dfmt, fmt, plural } from '../../core/format';
 import { Err, Tip, errAttrs } from '../common';
@@ -41,30 +41,31 @@ function DraftInput({ id, value, label, money: isMoney, onCommit }: { id: string
   );
 }
 
-export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: PriceBook; onPrint?: (m: PrintMode) => void }) {
+export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: Pick<SaleBook, 'sale' | 'labor'>; onPrint?: (m: PrintMode) => void }) {
   const [pad, setPad] = useState<{ n: number; role: SignRole } | null>(null);
   if (!((stageOf(p) >= SENT_STAGE && p.sent) || p.extras?.length || p.orders?.length)) return null;
-  const changes = changeList(p.sent, a.rows);
+  const changes = changeList(p.sent, a.rows, { c: a.c, work: p.work });
   const extras = p.extras ?? [];
   const orders = p.orders ?? [];
-  const sum = totals(a, p, book.prices, book.labor);
+  const sum = totals(a, p, book.sale, book.labor);
   const base = baseTotal(p);
-  const can = changes.length > 0 || extras.length > 0;
+  const moved = !changes.length && !extras.length && sumMoved(base, sum.total);
+  const can = changes.length > 0 || extras.length > 0 || moved;
   const nextN = (orders[orders.length - 1]?.n ?? 0) + 1;
   const record = () => {
     dispatch({ t: 'orderAdd', total: sum.total });
     toastOk('Изменения № ' + nextN + ' записаны. Дайте заказчику их подписать');
   };
-  const pending = changes.length + extras.length;
+  const pending = changes.length + extras.length + (moved ? 1 : 0);
   return (
     <section className="box chg" aria-labelledby="chg-h">
       <div className="sec-row">
-        <h3 className="sec-t" id="chg-h">Изменения после сметы<Tip label="Об изменениях">Всё, что поменялось после отправки сметы: группы и дополнительные работы. Запишите изменения и дайте заказчику их подписать, тогда доп. работы войдут в акт сдачи-приёмки без спора.</Tip></h3>
+        <h3 className="sec-t" id="chg-h">Изменения после сметы<Tip label="Об изменениях">Всё, что поменялось после отправки сметы: группы, защита щитка, количество работ и дополнительные работы. Запишите изменения и дайте заказчику их подписать, тогда доп. работы войдут в акт сдачи-приёмки без спора.</Tip></h3>
         <Pill tone={pending ? 'warn' : 'none'}>{pending ? 'Не записано: ' + pending : 'Нет новых'}</Pill>
       </div>
       {changes.length > 0
-        ? <ul className="chg-list" aria-label="Что изменилось в группах">{changes.map(t => <li key={t}>{t}</li>)}</ul>
-        : <p className="muted">{p.sent ? 'Группы не менялись с ' + dfmt(p.sent.at) + '.' : 'Смета ещё не отправлена, поэтому изменения групп не отслеживаются.'}</p>}
+        ? <ul className="chg-list" aria-label="Что изменилось">{changes.map(t => <li key={t}>{t}</li>)}</ul>
+        : <p className="muted">{p.sent ? 'Группы не менялись с ' + dfmt(p.sent.at) + (moved ? ', но сумма другая: изменились цены, наценка или количество.' : '.') : 'Смета ещё не отправлена, поэтому изменения групп не отслеживаются.'}</p>}
       <h4 className="chg-sub">Дополнительные работы</h4>
       {extras.length > 0 && (
         <DataTable label="Дополнительные работы" className="chg-x" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th><th><span className="vh">Удалить</span></th></>}>

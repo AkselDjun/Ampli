@@ -119,6 +119,7 @@ export function CabChanges({ data, onFallback }: { data: EstimateShare; onFallba
 export function CabPay({ cab, total, company, contacts }: { cab: Cabinet; total: number; company: string; contacts: string }) {
   const pay = cabPay(total, cab);
   const wait = pay.total !== pay.agreed;
+  const moved = pay.total > 0 && total > 0 && Math.abs(total - pay.total) >= 0.01;
   return (
     <section className="cab-sec" aria-labelledby="cab-pay-h">
       <h2 id="cab-pay-h">Оплата</h2>
@@ -132,6 +133,7 @@ export function CabPay({ cab, total, company, contacts }: { cab: Cabinet; total:
         <div className="tot-all"><dt>Итого</dt><dd>{pay.total > 0 ? money(pay.total) : 'цены не заданы'}</dd></div>
       </dl>
       {wait && <p className="pp-note">Согласовано {money(pay.agreed)}. Остальное войдёт в оплату после согласования изменений.</p>}
+      {moved && <p className="pp-note">В разделе «Смета» сейчас {money(total)}. Оплата считается по согласованной сумме, разницу уточните у мастера.</p>}
       <div className="box cab-reqs">
         <h3>Реквизиты для оплаты</h3>
         {cab.pay.some(s => s.startsWith('р/с')) ? (

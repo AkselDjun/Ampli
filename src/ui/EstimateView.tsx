@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EstimateShare } from '../core/links';
 import { approvalUrl } from '../core/links';
 import { toggleName, workOpt } from '../core/deal';
-import type { DealTier } from '../core/deal';
+import { billExtras, extraSum, extrasTotal } from '../core/changes';
 import { calcAll } from '../core/calc';
 import { buildSpec, estimate } from '../core/spec';
 import { grandTotal, laborEstimate, unitQty } from '../core/labor';
@@ -10,16 +10,13 @@ import { dfmt, fmt, plural } from '../core/format';
 import { Toaster } from './common';
 import { Totals } from './Labor';
 import { Button, DataTable } from './kit';
-import { markPrices, tierEstimates } from '../core/tiers';
+import { markPrices, tierEstimates, tierMarkup } from '../core/tiers';
 import type { TierDef, TierId } from '../core/tiers';
 import { TierCards } from './Tiers';
 import { Tabs, TabPanel } from './common';
 import { CabChanges, CabPay, CabSteps, CabWaiting, sendToMaster } from './Cabinet';
 import '../styles/client.css';
 import '../styles/cabinet.css';
-
-const TIER_INDEX: Record<DealTier, number> = { base: 0, safe: 1, max: 2 };
-
 
 export function approveText(e: EstimateShare, materials: number, works: number, url: string, tier?: TierDef, dropped = 0): string {
   const p = e.p;
@@ -47,7 +44,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
   const tier = tiers.length > 1 ? tiers.find(t => t.def.id === pick) ?? tiers[0] : null;
   const base = useMemo(() => calcAll(p.lines, p.cfg, p), [p]);
   const a = tier ? tier.calc : base;
-  const mk = tier ? tier.markup : deal && data.tiers ? data.tiers[TIER_INDEX[deal.tier]] : 0;
+  const mk = tier ? tier.markup : data.tiers ? tierMarkup(data.tiers, deal)[0] : 0;
   const prices = useMemo(() => markPrices(data.prices, mk), [data.prices, mk]);
   const opt = useMemo(() => new Set(p.opt ?? []), [p.opt]);
   const flip = (n: string) => {
@@ -56,6 +53,8 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
   const est = useMemo(() => estimate(buildSpec(a), prices, off), [a, prices, off]);
   const full = useMemo(() => laborEstimate(a, p.work, data.labor), [a, p.work, data.labor]);
   const le = useMemo(() => laborEstimate(a, p.work, data.labor, off), [a, p.work, data.labor, off]);
+  const extras = useMemo(() => billExtras(p), [p]);
+  const workSum = useMemo(() => grandTotal(le.total, extrasTotal(extras)), [le, extras]);
   const works = full.rows.filter(r => r.qty > 0 && r.price !== null);
   const groups = a.rows.filter(x => !x.r.empty && x.r.In).length;
   const [fallback, setFallback] = useState<string | null>(null);
@@ -67,8 +66,8 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
     }
   }, [fallback]);
   const approve = () => {
-    const link = data.ref ? approvalUrl({ ref: data.ref, name: p.name, tier: tier?.def.id ?? 'base', drop, total: grandTotal(est.total, le.total), at: Date.now() }, window.location.href) : window.location.href;
-    return sendToMaster(approveText(data, est.total, le.total, link, tier?.def, drop.length), setFallback, 'Текст согласования скопирован. Отправьте его мастеру');
+    const link = data.ref ? approvalUrl({ ref: data.ref, name: p.name, tier: tier?.def.id ?? 'base', drop, total: grandTotal(est.total, workSum), at: Date.now() }, window.location.href) : window.location.href;
+    return sendToMaster(approveText(data, est.total, workSum, link, tier?.def, drop.length), setFallback, 'Текст согласования скопирован. Отправьте его мастеру');
   };
   const [tab, setTab] = useState('est');
   const waiting = cab ? cab.orders.filter(o => !o.ok) : [];
@@ -102,14 +101,14 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
             <TierCards list={tiers} cur={tier.def.id} onPick={setPick} name="tier-client" />
           </>
         )}
-        <Totals materials={est.total} works={le.total} total={grandTotal(est.total, le.total)} />
+        <Totals materials={est.total} works={workSum} total={grandTotal(est.total, workSum)} />
         {opt.size > 0 && !deal && <p className="pp-note">Позиции с флажком «В смете» можно убрать, итог пересчитается.{drop.length ? ' Убрано: ' + drop.length + '.' : ''}</p>}
         <div className="owner-act ev-act">
           {!deal && <Button variant="primary" onClick={() => void approve()}>Отправить согласование мастеру</Button>}
           <Button variant="ghost" onClick={() => window.print()}>Сохранить в PDF</Button>
         </div>
         {fallback !== null && (!cab || tab === 'est') && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст согласования" />}
-        {works.length > 0 && (
+        {works.length + extras.length > 0 && (
           <>
             <h2>Работы</h2>
             <DataTable label="Работы" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена, BYN</th><th className="num">Сумма, BYN</th></>}>
@@ -125,6 +124,14 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
                   </tr>
                 );
               })}
+              {extras.map(e => (
+                <tr key={e.id}>
+                  <td className="c-t">{e.name}<small className="dt-note">дополнительная работа</small></td>
+                  <td className="num c-m">{unitQty(e.qty, e.unit)}</td>
+                  <td className={'num c-m' + (e.price === null ? ' dt-nil' : '')} data-k="Цена">{e.price === null ? 'нет цены' : fmt(e.price, 2)}</td>
+                  <td className={'num c-v' + (e.price === null ? ' dt-nil' : '')}>{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
+                </tr>
+              ))}
             </DataTable>
           </>
         )}
@@ -154,7 +161,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
             <TabPanel scope="cab" id="est" cur={tab}>{estimateBody}</TabPanel>
             <TabPanel scope="cab" id="steps" cur={tab} lazy><CabSteps cab={cab} acts={p.acts} /></TabPanel>
             {cab.orders.length > 0 && <TabPanel scope="cab" id="chg" cur={tab} lazy><CabChanges data={data} onFallback={setFallback} /></TabPanel>}
-            <TabPanel scope="cab" id="pay" cur={tab} lazy><CabPay cab={cab} total={grandTotal(est.total, le.total)} company={data.company} contacts={data.contacts} /></TabPanel>
+            <TabPanel scope="cab" id="pay" cur={tab} lazy><CabPay cab={cab} total={grandTotal(est.total, workSum)} company={data.company} contacts={data.contacts} /></TabPanel>
             {fallback !== null && tab !== 'est' && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст для мастера" />}
           </>
         ) : estimateBody}

@@ -224,7 +224,7 @@ export function App() {
     const dates = [next.start !== was.start ? 'начало работ ' + ruDate(next.start) : '', next.end !== was.end ? 'окончание ' + ruDate(next.end) : ''].filter(Boolean);
     stageSeen.current = { id: p.id, n };
     const sending = n === SENT_STAGE && from < SENT_STAGE;
-    dispatch({ t: 'stage', n, at: now, ...(sending ? { sent: snapshot(a.rows, now) } : {}) });
+    dispatch({ t: 'stage', n, at: now, ...(sending ? { sent: snapshot(a.rows, now, undefined, { c: a.c, work: p.work }) } : {}) });
     if (sending) void import('./sentTotal').then(m => dispatch({ t: 'sentTotal', total: m.sentTotal(p, a, lib) }), () => toastBad('Сумма сметы не запомнилась. Проверьте интернет, верните этап «Расчёт» и отметьте отправку ещё раз'));
     toastOk('Этап: ' + STAGES[n].name + (dates.length ? '. В актах: ' + dates.join(', ') : ''));
   });
