@@ -30,8 +30,10 @@ function Task({ t, now, names, onTick, onEdit }: { t: TaskView; now: number; nam
         <input type="checkbox" checked={t.done} onChange={e => onTick(e.target.checked)} />
         <span className="ck-t"><b>{t.text}</b><small>{info}</small></span>
       </label>
-      {t.late && <Pill tone="warn">Просрочена</Pill>}
-      <Button size="sm" variant="ghost" aria-label={'Изменить задачу: ' + t.text} onClick={onEdit}>Изменить</Button>
+      <div className="tm-do">
+        {t.late && <Pill tone="warn">Просрочена</Pill>}
+        <Button size="sm" variant="ghost" aria-label={'Изменить задачу: ' + t.text} onClick={onEdit}>Изменить</Button>
+      </div>
     </li>
   );
 }
@@ -126,7 +128,7 @@ export function LeadObject({ box, p, dispatch, onOpen, onHome }: { box: TeamBox;
             {people.length > 0 ? (
               <ul className="ck">
                 {people.map(x => (
-                  <li key={x.uid} className={team.who.includes(x.uid) ? 'on' : undefined}>
+                  <li key={x.uid}>
                     <label><input type="checkbox" checked={team.who.includes(x.uid)} onChange={e => edit(q => putWho(q, x.uid, x.name, e.target.checked))} /><span className="ck-t"><b>{x.name}</b><small>{roleName(x.role)}</small></span></label>
                   </li>
                 ))}

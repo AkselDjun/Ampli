@@ -77,17 +77,19 @@ const withSay = (team: TeamShare, id: string, m: TeamMark): TeamShare => {
 };
 
 export function applyMarks(p: Project, marks: Marks): Project {
+  if (!p.team) return p;
   let q = p;
+  let { team } = p;
+  const taken: Marks = {};
   const fresh = Object.entries(marks).filter(([k, m]) => m.at > (p.team?.marks?.[k]?.at ?? 0)).sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1));
   for (const [k, m] of fresh) {
     const a = actionOf(q, k, m);
-    if (!a || !q.team) continue;
+    if (!a) continue;
     if (a !== 'note') q = reducer({ list: [q], cur: q.id, sel: '' }, a).list[0];
-    const team = q.team ?? { who: [], names: {} };
-    const next = kindOf(k) === 'say' ? withSay(team, restOf(k), m) : team;
-    q = { ...q, team: { ...next, marks: { ...next.marks, [k]: m } } };
+    if (kindOf(k) === 'say') team = withSay(team, restOf(k), m);
+    taken[k] = m;
   }
-  return q === p ? p : { ...q, sample: p.sample, updated: p.updated };
+  return Object.keys(taken).length ? { ...q, team: { ...team, marks: { ...team.marks, ...taken } }, sample: p.sample, updated: p.updated } : p;
 }
 
 export function diffMarks(before: Project, after: Project, now: number, seen: Record<string, TeamMark | RawMark> = before.team?.marks ?? {}): Record<string, RawMark> {

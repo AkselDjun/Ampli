@@ -471,3 +471,83 @@ test('заявка магазинам: менеджер вписывает це�
   expect(net.csp).toEqual([]);
   await context.close();
 });
+
+test('бригада: руководитель даёт объект, монтажник вступает по ссылке и отмечает сделанное', async ({ page, browser }) => {
+  test.setTimeout(75_000);
+  const clean = async (at: Page, sel: string) => {
+    await at.waitForTimeout(250);
+    expect((await new AxeBuilder({ page: at }).include(sel).analyze()).violations.map(v => v.id)).toEqual([]);
+    expect(await at.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  };
+  const db = fakeFirestore();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const net = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.goto('/#account');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await page.goto('/#team');
+  const team = page.getByRole('dialog', { name: 'Бригада' });
+  await team.getByLabel('Название бригады').fill('Бригада Иванова');
+  await team.getByRole('button', { name: 'Создать бригаду' }).click();
+  await team.getByRole('button', { name: 'Создать приглашение' }).click();
+  const link = /https?:\S+$/.exec(await team.getByLabel('Текст сообщения').inputValue())?.[0] ?? '';
+  expect(link).toContain('#t=');
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const phone = await context.newPage();
+  const crew = await firebase(phone, { mail: 'petr@mail.by', pass: 'long-enough-2', verified: true, uid: 'u2' }, db);
+  await open(phone, 'dark', link);
+  const call = phone.getByRole('dialog', { name: /Приглашение в бригаду/ });
+  await call.getByRole('button', { name: 'Войти' }).click();
+  await enter(phone, 'petr@mail.by', 'long-enough-2');
+  await call.getByLabel('Ваше имя для бригады').fill('Пётр Сидоров');
+  await clean(phone, '[role=dialog]');
+  await call.getByRole('button', { name: 'Вступить' }).click();
+  const site = phone.getByRole('dialog', { name: 'Бригада' });
+  await expect(site.getByText('Бригада Иванова')).toBeVisible();
+
+  await team.getByRole('button', { name: 'Обновить' }).click();
+  await expect(team.getByText('Пётр Сидоров').first()).toBeVisible();
+  await team.getByLabel('Дать объект бригаде').selectOption({ label: 'Дом Ивановых' });
+  await team.getByRole('button', { name: 'Выбрать людей' }).click();
+  await team.getByRole('checkbox', { name: /Пётр Сидоров/ }).check();
+  await team.getByRole('button', { name: 'Добавить задачу' }).first().click();
+  await team.getByRole('button', { name: 'Собрать щиток' }).click();
+  await team.getByLabel('Кому').selectOption({ label: 'Пётр Сидоров' });
+  await team.getByRole('button', { name: 'Добавить задачу' }).last().click();
+  await expect(team.getByText('Бригада видит щиток, задачи и отметки')).toBeVisible({ timeout: 15_000 });
+  await clean(page, '.sheet');
+  const shared = Object.keys(JSON.parse([...db.docs.values()].find(x => x.name.includes('/objects/'))?.fields.data.stringValue ?? '{}') as object);
+  expect(shared).toContain('lines');
+  for (const own of ['client', 'work', 'acts', 'deal', 'sent', 'extras', 'orders', 'live', 'asks', 'pass', 'signs']) expect(shared).not.toContain(own);
+
+  await site.getByRole('button', { name: 'Обновить' }).click();
+  await site.getByRole('button', { name: /Дом Ивановых/ }).click();
+  await site.getByRole('checkbox', { name: /Собрать щиток/ }).check();
+  await site.getByLabel('Что нужно уточнить').fill('Где взять кабель 3×6?');
+  await site.getByRole('button', { name: 'Отправить вопрос' }).click();
+  await clean(phone, '.sheet');
+  await site.getByRole('tab', { name: 'Обход' }).click();
+  await site.getByRole('button', { name: 'На месте' }).first().click();
+  await clean(phone, '.sheet');
+  await expect(site.getByText('Обновлено', { exact: false })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => [...db.docs.keys()].some(k => k.includes('/marks/')), { timeout: 15_000 }).toBe(true);
+
+  await expect(async () => {
+    await team.getByRole('button', { name: 'Обновить' }).click();
+    await expect(team.getByText('Где взять кабель 3×6?').first()).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(team.getByRole('checkbox', { name: /Собрать щиток/ })).toBeChecked();
+  await expect(team.getByText('все сделаны')).toBeVisible();
+  await clean(page, '.sheet');
+
+  await team.getByRole('checkbox', { name: /^Пётр Сидоров/ }).uncheck();
+  await expect.poll(() => [...db.docs.keys()].some(k => k.includes('/objects/')), { timeout: 15_000 }).toBe(false);
+  await site.getByRole('button', { name: 'Обновить' }).click();
+  await expect(phone.getByText(/больше вам не открыт/)).toBeVisible();
+  await expect(site.getByRole('button', { name: /Дом Ивановых/ })).toHaveCount(0);
+  expect([...net.csp, ...crew.csp]).toEqual([]);
+  await context.close();
+});

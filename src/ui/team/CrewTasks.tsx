@@ -44,8 +44,12 @@ export function CrewTasks({ p, uid, role, mark, onTab }: { p: Project; uid: stri
                 return (
                   <li key={t.id} className={t.done ? 'on' : undefined}>
                     <label><input type="checkbox" checked={t.done} onChange={e => mark('task:' + t.id, e.target.checked ? 'done' : '')} /><span className="ck-t"><b>{t.text}</b><small>{about(t)}</small></span></label>
-                    {t.late && <Pill tone="warn">Просрочена</Pill>}
-                    {go && !t.done && <Button size="sm" variant="tonal" onClick={() => onTab(go.tab)}>{go.go}</Button>}
+                    {(t.late || go && !t.done) && (
+                      <div className="tm-do">
+                        {t.late && <Pill tone="warn">Просрочена</Pill>}
+                        {go && !t.done && <Button size="sm" variant="tonal" onClick={() => onTab(go.tab)}>{go.go}</Button>}
+                      </div>
+                    )}
                   </li>
                 );
               })}
