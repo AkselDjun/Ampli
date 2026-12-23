@@ -587,6 +587,15 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
   return { c, rows, sumInst, P, Itot, ...(prio.on ? { prio: { p: prio.p, s: prio.s } } : {}), phases, imb, inIn, inS, devs, modSum, size, placed, fits, issues, inStep, hint3, uzos, boxes, ...(weakStarted(weak) ? { weak: weakCalc(weak) } : {}), ...(floor.length ? { floor } : {}), ...(house ? { house } : {}) };
 }
 
+export const needMods = (a: Pick<Calc, 'placed' | 'modSum'>): number => a.placed + Math.ceil(a.modSum * 0.2);
+
+export const shieldCount = (a: Pick<Calc, 'placed' | 'modSum' | 'fits' | 'size'>): number => (a.fits ? 1 : Math.ceil(needMods(a) / a.size));
+
+export function newMods(a: Pick<Calc, 'c' | 'devs' | 'rows'>): number {
+  const own = new Set(a.rows.filter(x => has(x.l, 'dev')).map(x => x.l.id));
+  return a.devs.reduce((s, d) => s + ((d.kind === 'in' && a.c.haveIn) || (d.lid !== undefined && own.has(d.lid)) ? 0 : d.mod), 0);
+}
+
 export const PRIO_MOD = 2;
 const CONTACTOR_IN = [16, 20, 25, 32, 40, 63, 80, 100];
 

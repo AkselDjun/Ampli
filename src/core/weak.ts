@@ -1,6 +1,6 @@
 import type { Num, SpecItem } from './types';
 import { nid } from './ids';
-import { fmt, plural, pn } from './format';
+import { fmt, plural, plusTenth, pn } from './format';
 
 export type WeakKind = 'lan' | 'tv' | 'cam' | 'door';
 
@@ -80,7 +80,7 @@ export interface WeakCalc {
 
 const SW = [5, 8, 16, 24, 48];
 const SPLIT = [2, 3, 4, 6, 8];
-const r10 = (m: number): number => Math.ceil(m * 1.1);
+const r10 = (m: number): number => plusTenth(m);
 
 export function weakCalc(w: Weak): WeakCalc {
   const count: Record<WeakKind, number> = { lan: 0, tv: 0, cam: 0, door: 0 };

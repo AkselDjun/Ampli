@@ -1,6 +1,7 @@
 import { COMB_AMPS } from './busbars';
 import type { Calc, SpecItem } from './types';
-import { fs } from './format';
+import { fs, plusTenth } from './format';
+import { has } from './calc';
 import { assembly, jumperS } from './assembly';
 
 export { jumperS };
@@ -67,21 +68,21 @@ export function supplySpec(a: Calc): SpecItem[] {
   wire('синий', nN, a.uzos.length ? 'перемычки N к УЗО и от УЗО на их шины' : 'перемычки N');
   wire('жёлто-зелёный', 2, 'PE от ввода на шину PE');
   const fer = new Map<string, number>();
-  rows.forEach(x => add(fer, String(x.r.S), x.r.three ? 5 : 3));
+  rows.filter(x => !(has(x.l, 'cab') && has(x.l, 'dev'))).forEach(x => add(fer, String(x.r.S), x.r.three ? 5 : 3));
   add(fer, String(js), (nL + nN + 2) * 2);
   [...fer.entries()].map(([s, n]) => [Number(s), n] as const).sort((p, q) => p[0] - q[0]).forEach(([s, n]) => {
     const k = Math.ceil(n * FERRULE_SPARE);
     items.push({ name: 'Наконечник НШВИ ' + fs(s) + ' мм²', qty: k + ' шт', note: 'на жилы в щитке, запас 20 %; продаются упаковками', n: k, unit: 'шт' });
   });
   const tube = new Map<string, number>();
-  rows.forEach(x => {
+  rows.filter(x => !has(x.l, 'cab')).forEach(x => {
     const cores = x.r.three ? 5 : 3;
     const s = x.r.S as number;
     const k = c.method === 'open' ? 'Короб пластиковый ' + ductSize(cores, s) + ' мм' : 'Труба гофрированная ПВХ ' + tubeD(cores, s) + ' мм';
     add(tube, k, x.r.cable);
   });
   tube.forEach((m, name) => {
-    const len = Math.ceil(m * 1.1);
+    const len = plusTenth(m);
     if (len > 0) items.push({ name, qty: len + ' м', note: (c.method === 'open' ? 'открытая прокладка' : 'скрытая прокладка, по одному кабелю в трубе') + '; запас 10 %', n: len, unit: 'м' });
   });
   return items;

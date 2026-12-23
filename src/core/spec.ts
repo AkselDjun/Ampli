@@ -1,8 +1,8 @@
 import type { Calc, SpecItem } from './types';
-import { fmt, plural } from './format';
+import { fmt, plural, plusTenth } from './format';
 import { cableName, inCableName, inName, inPoles, protFull, spdName, uzoName } from './protection';
 import { BOX_NAME } from './norms';
-import { contactorIn, has, vrRating } from './calc';
+import { contactorIn, has, needMods, shieldCount, vrRating } from './calc';
 import { weakSpec } from './weak';
 import { floorSpec } from './floor';
 import { supplySpec } from './supplies';
@@ -13,8 +13,8 @@ import type { AsmBus } from './assembly';
 export function buildSpec(a: Calc): SpecItem[] {
   const c = a.c;
   const items: SpecItem[] = [];
-  const need = a.placed + Math.ceil(a.modSum * 0.2);
-  const boxes = a.fits ? 1 : Math.ceil(need / a.size);
+  const need = needMods(a);
+  const boxes = shieldCount(a);
   if (!c.haveBox) items.push({ name: 'Щиток на ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']), qty: boxes + ' шт', note: a.fits ? 'с запасом 20 % свободных модулей' : 'аппараты не помещаются в один щиток: с запасом 20 % нужно ' + need + ' ' + plural(need, ['модуль', 'модуля', 'модулей']) + '; разделите на ' + boxes + ' ' + plural(boxes, ['щиток', 'щитка', 'щитков']) + ' или возьмите щиток больше', n: boxes, unit: 'шт' });
   if (a.inIn && !c.haveIn) items.push({ name: 'Вводной автомат ' + inName(c, a.inIn), qty: '1 шт', note: 'ток линии ввода ' + fmt(a.Itot, 0) + ' А', n: 1, unit: 'шт' });
   if (a.inIn && c.vr) {
@@ -67,7 +67,7 @@ export function buildSpec(a: Calc): SpecItem[] {
   });
   dev.forEach(d => items.push({ name: d.name, qty: d.n + ' шт', note: d.g.join(', '), n: d.n, unit: 'шт' }));
   if (a.inS) items.push({ name: inCableName(c, a.inS), qty: 'по месту', note: 'кабель ввода в щиток', n: null, unit: 'м' });
-  cab.forEach(cc => items.push({ name: cc.name, qty: cc.m > 0 ? Math.ceil(cc.m * 1.1) + ' м' : 'длина не задана', note: cc.g.join(', ') + (cc.m > 0 ? '; запас 10 %' : ''), n: cc.m > 0 ? Math.ceil(cc.m * 1.1) : null, unit: 'м' }));
+  cab.forEach(cc => items.push({ name: cc.name, qty: cc.m > 0 ? plusTenth(cc.m) + ' м' : 'длина не задана', note: cc.g.join(', ') + (cc.m > 0 ? '; запас 10 %' : ''), n: cc.m > 0 ? plusTenth(cc.m) : null, unit: 'м' }));
   const asm = assembly(a);
   const holes = (b: AsmBus): string => (b.count > 1 ? b.count + ' × ' : '') + b.holes + ' отв.';
   const nBus = asm.buses.filter(b => b.kind === 'n');

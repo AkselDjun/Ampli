@@ -4,7 +4,7 @@ import { orderReplyUrl } from '../core/links';
 import type { CabOrder, Cabinet } from '../core/cabinet';
 import { cabPay, cabSteps } from '../core/cabinet';
 import { extraSum } from '../core/changes';
-import { dfmt, fmt, plural } from '../core/format';
+import { dfmt, fmt, fmtQty, plural } from '../core/format';
 import { Button, Pill } from './kit';
 import { toast, toastOk } from './toast';
 
@@ -94,7 +94,7 @@ export function CabChanges({ data, onFallback }: { data: EstimateShare; onFallba
               {n > 0 ? (
                 <ul className="cab-items">
                   {o.lines.map((l, i) => <li key={'l' + i}>{l}</li>)}
-                  {o.extras.map(e => <li key={e.id}>{e.name || 'Работа'}: {fmt(e.qty, 2)} {e.unit}{e.price !== null ? ', ' + money(extraSum(e)) : ', цена по месту'}</li>)}
+                  {o.extras.map(e => <li key={e.id}>{e.name || 'Работа'}: {fmtQty(e.qty)} {e.unit}{e.price !== null ? ', ' + money(extraSum(e)) : ', цена по месту'}</li>)}
                 </ul>
               ) : <p className="muted">Пунктов нет, изменилась только сумма.</p>}
               <dl className="cab-sums">

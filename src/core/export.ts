@@ -67,7 +67,7 @@ export function laborTable(a: Calc, prices: Record<string, number>, labor: WorkP
   if (!le.priced && !extras.some(e => e.price !== null)) return null;
   const works = Math.round((le.total + extrasTotal(extras)) * 100) / 100;
   const materials = estimate(buildSpec(a), prices, skip).total;
-  const rows: Cell[][] = le.rows.filter(r => r.qty > 0).map((r, i) => [i + 1, r.def.name, r.qty, r.def.unit, r.price, r.sum]);
+  const rows: Cell[][] = le.rows.filter(r => r.qty > 0).map((r, i) => [i + 1, r.def.name, r.qty, r.def.unit, r.rate, r.sum]);
   extras.forEach(e => rows.push([rows.length + 1, e.name, e.qty, e.unit, e.price, e.price === null ? null : extraSum(e)]));
   rows.push([null, 'Материалы', null, null, null, materials]);
   rows.push([null, 'Работы', null, null, null, works]);

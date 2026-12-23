@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { Trace, Photo, Calc, Project } from '../core/types';
-import { dfmt, fmt, fs, plural, pn, ymd } from '../core/format';
+import { dfmt, fmt, fmtQty, fs, plural, pn, ymd } from '../core/format';
 import { deliveredAt } from '../core/stage';
 import { ROWLEN, STATUS } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
@@ -449,8 +449,8 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
               <td>{i + 1}</td>
               <td>{r.def.name}</td>
               <td>{r.def.unit}</td>
-              <td className="r">{fmt(r.qty, r.qty % 1 ? 1 : 0)}</td>
-              {priced && <td className="r">{r.price === null ? '—' : fmt(r.price, 2)}</td>}
+              <td className="r">{fmtQty(r.qty)}</td>
+              {priced && <td className="r">{r.rate === null ? '—' : fmt(r.rate, 2)}</td>}
               {priced && <td className="r">{r.sum === null ? '—' : fmt(r.sum, 2)}</td>}
             </tr>
           ))}
@@ -459,7 +459,7 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
               <td>{works.length + i + 1}</td>
               <td>{e.name}</td>
               <td>{e.unit}</td>
-              <td className="r">{fmt(e.qty, e.qty % 1 ? 1 : 0)}</td>
+              <td className="r">{fmtQty(e.qty)}</td>
               {priced && <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>}
               {priced && <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>}
             </tr>
@@ -492,7 +492,7 @@ function ExtraTable({ list }: { list: Extra[] }) {
             <td>{i + 1}</td>
             <td>{e.name || '—'}</td>
             <td>{e.unit}</td>
-            <td className="r">{fmt(e.qty, e.qty % 1 ? 1 : 0)}</td>
+            <td className="r">{fmtQty(e.qty)}</td>
             <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>
             <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
           </tr>
@@ -842,8 +842,9 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const est = estimate(buildSpec(a), book.sale, skip);
   const priced = Object.keys(book.sale).length > 0;
   const le = laborEstimate(a, p.work, book.labor, skip);
-  const works = le.rows.filter(r => r.qty > 0 && r.price !== null);
-  const extras = billExtras(p).filter(e => e.price !== null);
+  const works = le.rows.filter(r => r.qty > 0);
+  const extras = billExtras(p);
+  const noRate = works.filter(r => r.price === null).length + extras.filter(e => e.price === null).length;
   const workSum = le.total + extrasTotal(extras);
   const now = dfmt(useNow());
   return (
@@ -957,16 +958,16 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
                 <tr key={r.def.key}>
                   <td>{r.def.name}</td>
                   <td className="r">{unitQty(r.qty, r.def.unit)}</td>
-                  <td className="r">{fmt(r.price as number, 2)}</td>
-                  <td className="r">{fmt(r.sum as number, 2)}</td>
+                  <td className="r">{r.rate === null ? '—' : fmt(r.rate, 2)}</td>
+                  <td className="r">{r.sum === null ? '—' : fmt(r.sum, 2)}</td>
                 </tr>
               ))}
               {extras.map(e => (
                 <tr key={e.id}>
                   <td>{e.name}</td>
-                  <td className="r">{fmt(e.qty, e.qty % 1 ? 1 : 0) + ' ' + e.unit}</td>
-                  <td className="r">{fmt(e.price as number, 2)}</td>
-                  <td className="r">{fmt(extraSum(e), 2)}</td>
+                  <td className="r">{fmtQty(e.qty) + ' ' + e.unit}</td>
+                  <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>
+                  <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -975,6 +976,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
               <tr><td colSpan={3}>Итого: работы и материалы</td><td className="r">{fmt(grandTotal(est.total, workSum), 2)}</td></tr>
             </tfoot>
           </table>
+          {noRate > 0 && <p className="pd-note">Для {noRate} {plural(noRate, ['работы', 'работ', 'работ'])} не задана цена, они не входят в итог.</p>}
         </>
       )}
       <p className="pd-note">
