@@ -35,11 +35,18 @@ const findTarget = (s: TaskStep): HTMLElement | null => {
   return all.find(shown) ?? all[0] ?? null;
 };
 
+const scrolls = (el: HTMLElement): boolean => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight;
+
+const scrollerOf = (el: HTMLElement): HTMLElement | null => {
+  for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) if (scrolls(up)) return up;
+  return null;
+};
+
 const clipOf = (el: HTMLElement): { top: number; bottom: number } => {
   let top = TOP_EDGE;
   let bottom = window.innerHeight - BOTTOM_EDGE;
   for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
-    if (!/auto|scroll/.test(getComputedStyle(up).overflowY) || up.scrollHeight <= up.clientHeight) continue;
+    if (!scrolls(up)) continue;
     const r = up.getBoundingClientRect();
     top = Math.max(top, r.top);
     bottom = Math.min(bottom, r.bottom);
@@ -180,9 +187,7 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
         const spot = shown(el) && !lifted && !el.closest(FIXED) ? spotBox(boxOf(cur, el), viewOf()) : null;
         if (spot && card.current && needsRoom(spot, viewOf(), { width: card.current.offsetWidth, height: card.current.offsetHeight })) {
           lifted = true;
-          el.style.scrollMarginTop = clip.top - (el.closest('.sheet-panel')?.getBoundingClientRect().top ?? 0) + 'px';
-          el.scrollIntoView?.({ block: 'start' });
-          el.style.scrollMarginTop = '';
+          (scrollerOf(el) ?? window).scrollBy({ top: r.top - clip.top });
           measure();
           return;
         }

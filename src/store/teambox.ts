@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react';
 import type { TeamMark, TeamRole } from '../core/team';
 import type { RawMark } from '../core/teamwork';
 import type { LeadDoc } from '../core/teamtypes';
-import { TEAM_KEY, flagTeam } from './teamflag';
 
 export const TEAM_DB = 'ampli-team';
 
@@ -70,7 +69,7 @@ async function within<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore, don
 let box: TeamBox | null = null;
 let turn = 0;
 const subs = new Set<() => void>();
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(TEAM_KEY);
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(TEAM_DB);
 
 const show = (next: TeamBox | null): void => {
   box = next;
@@ -98,15 +97,10 @@ const reload = async (uid: string): Promise<void> => {
 };
 
 export async function editTeam(uid: string, fn: (m: TeamMeta) => TeamMeta): Promise<void> {
-  const next = await within<TeamMeta>('readwrite', (s, done) => {
+  await within<null>('readwrite', s => {
     const r = s.get(metaKey(uid)) as IDBRequest<TeamMeta | undefined>;
-    r.onsuccess = () => {
-      const m = fn({ ...freshTeam(uid), ...r.result });
-      s.put(m, metaKey(uid));
-      done(m);
-    };
+    r.onsuccess = () => { s.put(fn({ ...freshTeam(uid), ...r.result }), metaKey(uid)); };
   });
-  flagTeam(next.lead || next.crews.length ? uid : '');
   await reload(uid);
 }
 
@@ -125,7 +119,6 @@ export async function editObject(uid: string, lead: string, id: string, fn: (o: 
 
 export async function dropTeams(): Promise<void> {
   await within<null>('readwrite', s => { s.clear(); });
-  flagTeam('');
   show(null);
 }
 

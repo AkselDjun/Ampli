@@ -24,7 +24,7 @@ export function TeamState({ box, unsent = false }: { box: TeamBox; unsent?: bool
   return (
     <div className={cx('tm-st', bad && 'warn')}>
       <span role={bad ? 'status' : undefined}>{text}</span>
-      {view.phase !== 'other-tab' && view.phase !== 'conflict' && <button type="button" className="link" disabled={view.phase === 'busy'} onClick={pullTeam}>Обновить</button>}
+      {view.phase !== 'other-tab' && view.phase !== 'conflict' && <button type="button" className="link" onClick={pullTeam}>Обновить</button>}
     </div>
   );
 }

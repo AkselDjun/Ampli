@@ -171,6 +171,22 @@ describe('Бригада у руководителя', () => {
     expect(await lookInvite('anna', at?.code ?? '')).toBeNull();
   });
 
+  it('«Обновить» во время обмена не теряется, а сделанное во время обмена перечитывается', async () => {
+    await show('anna');
+    const flush = vi.fn(() => Promise.resolve('' as const));
+    setCloudHand({ ask: askAs('anna'), leave: () => Promise.resolve(true), flush });
+    type('Название бригады', 'Ток');
+    await press('Создать бригаду');
+    await screen.findByRole('heading', { name: 'Ток' });
+    expect(flush).toHaveBeenCalledTimes(1);
+    await press('Создать приглашение');
+    await screen.findByLabelText('Текст сообщения');
+    expect(flush).toHaveBeenCalledTimes(2);
+    act(() => setCloudView({ phase: 'busy' }));
+    await press('Обновить');
+    expect(flush).toHaveBeenCalledTimes(3);
+  });
+
   it('без связи не создаёт бригаду и говорит почему', async () => {
     await show('anna');
     type('Название бригады', 'Ток');
