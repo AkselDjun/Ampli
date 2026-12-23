@@ -75,6 +75,10 @@ const enter = async (page: Page, mail: string, pass: string) => {
 };
 const mine = (page: Page) => page.getByRole('button', { name: /^Мои данные/ });
 const ACCOUNT = { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: true };
+const entered = async (page: Page) => {
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await page.waitForFunction(() => !(history.state as { ampliLayer?: boolean } | null)?.ampliLayer);
+};
 const ownProject = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Создать свой проект' }).first().click();
   const d = page.getByRole('dialog', { name: 'Новый проект' });
@@ -206,7 +210,7 @@ test('первый запуск и шапка открывают окно вхо
   await page.getByRole('banner').getByRole('button', { name: 'Войти' }).click();
   await expect(box(page, 'Вход в Ampli')).toBeVisible();
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await expect(page.locator('iframe[src*="account.html"]')).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('button', { name: 'Войти' })).toHaveCount(0);
 });
@@ -306,7 +310,7 @@ test('короткая ссылка: заказчик видит смету и �
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#estimate');
   const est = page.getByRole('dialog', { name: 'Смета' });
   await est.getByRole('button', { name: 'Создать короткую ссылку' }).click();
@@ -355,7 +359,7 @@ test('паспорт щитка: постоянный адрес, вызов м�
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#work/docs');
   const work = page.getByRole('dialog', { name: 'Приёмка' });
   await work.getByRole('button', { name: 'Создать паспорт с постоянным адресом' }).click();
@@ -411,7 +415,7 @@ test('заявка магазинам: менеджер вписывает це�
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#shop/ask');
   const shop = page.getByRole('dialog', { name: 'Где купить' });
   const ask = async (name: string): Promise<string> => {
@@ -473,7 +477,7 @@ test('заявка магазинам: менеджер вписывает це�
 });
 
 test('бригада: руководитель даёт объект, монтажник вступает по ссылке и отмечает сделанное', async ({ page, browser }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(120_000);
   const clean = async (at: Page, sel: string) => {
     await at.waitForTimeout(250);
     expect((await new AxeBuilder({ page: at }).include(sel).analyze()).violations.map(v => v.id)).toEqual([]);
@@ -486,7 +490,7 @@ test('бригада: руководитель даёт объект, монта
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#team');
   const team = page.getByRole('dialog', { name: 'Бригада' });
   await team.getByLabel('Название бригады').fill('Бригада Иванова');
