@@ -119,6 +119,28 @@ describe('route of a group', () => {
     expect(ok(p, g, [bath, g]).len).toBeCloseTo(1.2 + 1 + 2.4);
   });
 
+  it('leads a daisy chain from point to point without a box', () => {
+    const p = { ...plan(level({ pts: [pt('b', 's', 500, 100), pt('a', 's', 300, 100)] })), loops: ['g'] };
+    const r = ok(p);
+    expect(r.box).toBeNull();
+    expect(r.run).toEqual({ far: 0, br: [], s: 2, w: 0, l: 0, o: 0 });
+    expect(r.len).toBeCloseTo(1.2 + 2 + 2.4 + 2.4 + 2 + 2.4);
+    expect(r.legs.map(g => g.pts[0])).toEqual([100, 300]);
+  });
+
+  it('finds the shortest order of a daisy chain', () => {
+    const spots: [number, number][] = [[340, 150], [720, 410], [510, 90], [260, 640], [880, 700], [610, 300]];
+    const pts = spots.map(([x, y], i) => pt('p' + i, 's', x, y));
+    const got = ok({ ...plan(level({ pts })), loops: ['g'] }).len;
+    const drops = 1.2 + 2.4 * (2 * spots.length - 1);
+    const all = (left: [number, number][], x: number, y: number): number => (left.length ? Math.min(...left.map((q, i) => (Math.abs(q[0] - x) + Math.abs(q[1] - y)) / 100 + all(left.filter((_v, k) => k !== i), q[0], q[1]))) : 0);
+    expect(got).toBeLessThanOrEqual(drops + all(spots, 100, 100) + 0.11);
+  });
+
+  it('ignores the daisy chain mark of a group with one point', () => {
+    expect(ok({ ...plan(level({ pts: [pt('a', 's', 300, 200)] })), loops: ['g'] }).run.br).toEqual([]);
+  });
+
   it('names what is missing instead of a wrong length', () => {
     const gap = (p: SitePlan, l = line()) => {
       const r = routeOf(p, [l], l);
@@ -217,6 +239,17 @@ describe('reading a saved plan', () => {
     const p = normPlan({ levels: [{ ...level(), ratio: 0.5, pts: [pt('a', 's', -5, 900), { ...pt('b', 's', 1, 1), line: 'zzz' }, { ...pt('c', 's', 1, 1), k: 'x' }], panels: [{ board: 'zzz', x: 1, y: 1 }, { board: '', x: 2000, y: 1 }] }] }, same);
     expect(p?.levels[0].pts).toEqual([pt('a', 's', 0, 500)]);
     expect(p?.levels[0].panels).toEqual([{ board: '', x: 1000, y: 1 }]);
+  });
+
+  it('keeps up to fifty lamps in one point and five sockets in one frame', () => {
+    const p = normPlan(plan(level({ pts: [pt('a', 'l', 1, 1, { n: 80 }), pt('b', 's', 1, 1, { n: 80 })] })), id => (id === 'g' ? 'g' : undefined));
+    expect(p?.levels[0].pts.map(x => x.n)).toEqual([50, 5]);
+  });
+
+  it('keeps daisy chains of known groups only', () => {
+    const p = normPlan({ ...plan(level()), loops: ['g', 'x', 'g', 5] }, id => (id === 'g' ? 'new' : undefined));
+    expect(p?.loops).toEqual(['new']);
+    expect(normPlan({ ...plan(level()), loops: ['x'] }, () => undefined)).not.toHaveProperty('loops');
   });
 
   it('is empty for rubbish', () => {

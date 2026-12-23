@@ -43,6 +43,7 @@ export interface PlanLevel {
 export interface SitePlan {
   levels: PlanLevel[];
   way?: 'floor';
+  loops?: string[];
 }
 
 export interface PlanRun {
@@ -60,6 +61,7 @@ export const PLAN_LEVELS = 4;
 export const PLAN_POINTS = 200;
 export const PLAN_LINE_POINTS = 60;
 export const PLAN_GANG = 5;
+export const PLAN_LAMPS = 50;
 export const PLAN_T_MAX = 40;
 export const CEIL_DEF = 2700;
 export const CEIL_MIN = 2000;
@@ -67,6 +69,8 @@ export const CEIL_MAX = 6000;
 const MARKS: readonly PlanMark[] = ['s', 'w', 'l', 'o'];
 const PIECE_MAX = 200;
 const COUNT_MAX = 999;
+
+export const gangMax = (k: PlanMark): number => (k === 'l' ? PLAN_LAMPS : PLAN_GANG);
 
 type Raw = Record<string, unknown>;
 type Find = (id: unknown) => string | undefined;
@@ -118,7 +122,7 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
       let id = keepId(typeof p.id === 'string' ? p.id.slice(0, 64) : undefined);
       if (ids.has(id)) id = nid();
       ids.add(id);
-      const n = Math.round(between(p.n, 1, PLAN_GANG, 1));
+      const n = Math.round(between(p.n, 1, gangMax(p.k as PlanMark), 1));
       const t = typeof p.t === 'string' ? p.t.slice(0, PLAN_T_MAX) : '';
       return [{ id, k: p.k as PlanMark, line: l, ...at(p), ...h(p), ...(n > 1 ? { n } : {}), ...(t.trim() ? { t } : {}) }];
     }),
@@ -132,7 +136,8 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
 export function normPlan(v: unknown, line: Find): SitePlan | undefined {
   const o = raw(v);
   const levels = rows(o?.levels, PLAN_LEVELS).map((x, i) => normLevel(x, line, i));
-  return o && levels.length ? { levels, ...(o.way === 'floor' ? { way: 'floor' as const } : {}) } : undefined;
+  const loops = [...new Set((Array.isArray(o?.loops) ? o.loops : []).flatMap(id => line(id) ?? []))];
+  return o && levels.length ? { levels, ...(o.way === 'floor' ? { way: 'floor' as const } : {}), ...(loops.length ? { loops } : {}) } : undefined;
 }
 
 export const planImages = (p: { plan?: SitePlan }): string[] => (p.plan?.levels ?? []).flatMap(l => (l.img ? [l.img] : []));

@@ -85,6 +85,33 @@ function between(plan: SitePlan, a: Spot, b: Spot, floor: boolean): Way {
   return { mm: one.mm + rise + two.mm, legs: [...one.legs, ...two.legs] };
 }
 
+function chain(cost: number[][]): number[] {
+  const n = cost.length;
+  const left = new Set(Array.from({ length: n - 1 }, (_x, i) => i + 1));
+  const path = [0];
+  while (left.size) {
+    const from = cost[path[path.length - 1]];
+    const next = [...left].reduce((a, b) => (from[b] < from[a] ? b : a));
+    path.push(next);
+    left.delete(next);
+  }
+  for (let better = true; better;) {
+    better = false;
+    for (let i = 1; i < n - 1; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const tail = path[j + 1];
+        const was = cost[path[i - 1]][path[i]] + (tail === undefined ? 0 : cost[path[j]][tail]);
+        const now = cost[path[i - 1]][path[j]] + (tail === undefined ? 0 : cost[path[i]][tail]);
+        if (now < was - 1e-6) {
+          path.splice(i, j - i + 1, ...path.slice(i, j + 1).reverse());
+          better = true;
+        }
+      }
+    }
+  }
+  return path.slice(1);
+}
+
 export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
   const floor = byFloor(plan, l.type);
   const drop = (lv: number, h: number | null): number => (floor ? h ?? plan.levels[lv].ceil : Math.max(0, plan.levels[lv].ceil - (h ?? plan.levels[lv].ceil)));
@@ -120,6 +147,19 @@ export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
     const { p, at } = pts[0];
     const w = between(plan, from, at, floor);
     return { len: metres(up + w.mm + drop(at.lv, pointH(p))), run, box: null, legs: legs(w, 'main') };
+  }
+  if (plan.loops?.includes(l.id)) {
+    const spots = [{ at: from as Spot, d: up }, ...pts.map(({ p, at }) => ({ at, d: drop(at.lv, pointH(p)) }))];
+    const cost = spots.map(a => spots.map(b => between(plan, a.at, b.at, floor).mm));
+    let mm = 0;
+    let was = 0;
+    const way = chain(cost).flatMap(i => {
+      const w = between(plan, spots[was].at, spots[i].at, floor);
+      mm += spots[was].d + w.mm + spots[i].d;
+      was = i;
+      return legs(w, 'main');
+    });
+    return { len: metres(mm), run, box: null, legs: way };
   }
   const moved = plan.levels.flatMap((lv, i) => lv.boxes.filter(b => b.line === l.id).map((b: PlanBox) => ({ lv: i, x: b.x, y: b.y, own: true as const })))[0];
   const most = plan.levels.map((_, i) => pts.filter(q => q.at.lv === i).length);
