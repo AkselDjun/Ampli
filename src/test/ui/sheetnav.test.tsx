@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, isOpen, openCompare, wide, openNetwork, openProjects, netCard, netOpen } from './util';
+import { dlg, isOpen, openCompare, wide, openNetwork, openProjects, netCard, netOpen, oldCard, oldOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -37,12 +37,12 @@ describe('back arrow between sheets', () => {
     openNetwork();
     expect(within(netCard()).queryByRole('button', { name: /^Назад/ })).toBeNull();
     fireEvent.click(netCard().querySelector('#nc-tp-lines .nc-go') as HTMLElement);
-    expect(isOpen('Старая проводка')).toBe(true);
+    expect(oldOpen()).toBe(true);
     expect(netOpen()).toBe(false);
-    const back = within(dlg('Старая проводка')).getByRole('button', { name: 'Назад: Параметры сети' });
+    const back = within(oldCard()).getByRole('button', { name: 'Назад: Параметры сети' });
     fireEvent.click(back);
     expect(netOpen()).toBe(true);
-    expect(isOpen('Старая проводка')).toBe(false);
+    expect(oldOpen()).toBe(false);
     expect(within(netCard()).queryByRole('button', { name: /^Назад/ })).toBeNull();
   });
 

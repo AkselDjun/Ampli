@@ -109,6 +109,14 @@ export const netCard = (): HTMLElement => {
   return d;
 };
 
+export const oldOpen = (): boolean => !!document.querySelector('.owc');
+
+export const oldCard = (): HTMLElement => {
+  const d = document.querySelector<HTMLElement>('.owc')?.closest<HTMLElement>('#editor');
+  if (!d) throw new Error('no old wiring card');
+  return d;
+};
+
 export const edTab = (name: string): HTMLElement => {
   const ed = document.querySelector('#editor') as HTMLElement;
   const b = Array.from(ed.querySelectorAll<HTMLElement>('[role="tab"]')).find(x => x.firstChild?.textContent === name);

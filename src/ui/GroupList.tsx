@@ -16,6 +16,8 @@ import { HomeSkeleton } from './Skeleton';
 import { MenuButton } from './MenuButton';
 import { lineChanges } from '../core/sent';
 import { BP, mediaMatches, useMedia } from './media';
+import { OLD_LABEL } from '../core/oldwire';
+import type { OldVerdict } from '../core/oldwire';
 import { floorSummary } from '../core/floor';
 import { weakSummary } from '../core/weak';
 import { roomGroups } from '../core/zonelist';
@@ -111,9 +113,10 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldLabel, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false
 }: {
   net?: boolean;
+  old?: boolean;
   onTodo?: () => void;
   onRenumber?: () => void;
   onPanel?: () => void;
@@ -131,7 +134,7 @@ export const GroupList = memo(function GroupList({
   onOpenOld: () => void;
   onOpenFloor?: () => void;
   onOpenWeak?: () => void;
-  oldLabel: string;
+  oldVerd?: Pick<OldVerdict, 'status' | 'label'>;
   hot?: string | null;
   onHot?: (id: string | null) => void;
   onRooms: () => void;
@@ -243,9 +246,8 @@ export const GroupList = memo(function GroupList({
         </div>
       )}
       {count > 0 && !desk && <div className="home"><Suspense fallback={<HomeSkeleton tall={showsStage(p)} />}><HomeCard p={p} a={a} onNet={onOpenNet} onStage={onStage} onAct={onStageAct} onPanel={onPanel} onTodo={onTodo} /></Suspense></div>}
-      {(oldLabel || floorSummary(p.floor) || weakSummary(p.weak)) && (
+      {(floorSummary(p.floor) || weakSummary(p.weak)) && (
         <div className="extras">
-          {oldLabel && <button className="xchip" type="button" onClick={onOpenOld}><IconWire /><span className="vh">Старая проводка: </span>{oldLabel}</button>}
           {floorSummary(p.floor) && <button className="xchip" type="button" onClick={onOpenFloor}><IconHeat /><span className="vh">Тёплый пол: </span>{floorSummary(p.floor)}</button>}
           {weakSummary(p.weak) && <button className="xchip" type="button" onClick={onOpenWeak}><IconLan /><span className="vh">Слаботочка: </span>{weakSummary(p.weak)}</button>}
         </div>
@@ -292,6 +294,13 @@ export const GroupList = memo(function GroupList({
             </>
           )}
         </button>
+        {(old || oldVerd) && (
+          <button type="button" className={'nrow orow' + (old ? ' sel' : '')} aria-current={old || undefined} onClick={onOpenOld}>
+            <span className="no nc-no" aria-hidden="true"><IconWire /></span>
+            <span className="row-main"><span className="row-name">Старая проводка</span></span>
+            <span className={'pill ' + (oldVerd?.status ?? 'none')}><span className="vh">, </span>{oldVerd?.label ?? OLD_LABEL.none}</span>
+          </button>
+        )}
         <div className="rows" onMouseOver={peekOver} onMouseLeave={peekOut} onPointerDown={peekOut} onScroll={peekOut}>
           {count && !shown.length ? (
             <div className="rows-none">
