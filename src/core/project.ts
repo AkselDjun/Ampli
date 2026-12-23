@@ -17,6 +17,7 @@ import { normStage } from './stage';
 import { normDev, normUzoSet } from './devset';
 import { normDeal, normNames } from './deal';
 import { normLive } from './links';
+import { normBoard } from './boards';
 import { normMarket } from './market';
 import { normSigns } from './signs';
 import { normExtras, normOrders } from './changes';
@@ -105,7 +106,8 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
     len: numField(l.len, LINE_MAX.len),
     apps: (l.apps as unknown[]).slice(0, MAX_APPS).map(obj).filter((a): a is Loose => !!a).map(normApp),
     ...(notes.length ? { notes } : {}),
-    ...(have.length ? { have } : {})
+    ...(have.length ? { have } : {}),
+    ...(l.type === 'power' && normBoard(l.feed) ? { feed: normBoard(l.feed) } : {})
   };
 }
 
@@ -166,6 +168,12 @@ export function normProject(o: unknown, keep = false): Project | null {
     const z = raw.trim();
     const zone = z ? (seen.get(z.toLowerCase()) === undefined || seen.get(z.toLowerCase()) === z ? raw : (seen.get(z.toLowerCase()) as string)).slice(0, TEXT_MAX.zone) : undefined;
     return normLine(l, id, zone);
+  });
+  const at = new Map<unknown, string>();
+  (src as Loose[]).forEach((l, i) => { if (l.feed && !at.has(l.id)) at.set(l.id, lines[i].id); });
+  (src as Loose[]).forEach((l, i) => {
+    const board = lines[i].feed || typeof l.board !== 'string' ? undefined : at.get(l.board);
+    if (board) lines[i] = { ...lines[i], board };
   });
   return {
     schema: SCHEMA,

@@ -1,6 +1,6 @@
 import type { Calc } from './types';
-import { fmt, groupNo, plural } from './format';
-import { ALL_STEPS, STD_IN } from './norms';
+import { fmt, fs, groupNo, plural } from './format';
+import { ALL_STEPS, STD, STD_IN } from './norms';
 import { houseChecks } from './house';
 import { allocAmps } from './powerfit';
 
@@ -18,17 +18,18 @@ export function checksOf(a: Calc): Check[] {
   const c = a.c;
   const out: Check[] = [];
   const three = a.rows.filter(x => !x.r.empty && x.r.three);
-  if (a.hint3) out.push({ k: 'warn', t: 'Расчётная нагрузка ' + fmt(a.P / 1000, 1) + ' кВт больше 12 кВт. ' + (c.house ? 'Для дома' : 'Для квартиры') + ' нужен трёхфазный ввод (СН 4.04.01-2019, п. 9.12).', fix: 'phase3' });
+  if (c.sub) out.push(...feedChecks(a));
+  else if (a.hint3) out.push({ k: 'warn', t: 'Расчётная нагрузка ' + fmt(a.P / 1000, 1) + ' кВт больше 12 кВт. ' + (c.house ? 'Для дома' : 'Для квартиры') + ' нужен трёхфазный ввод (СН 4.04.01-2019, п. 9.12).', fix: 'phase3' });
   else if (c.supply === 3 && a.P > 0 && a.P <= 12000 && three.length) out.push({ k: 'ok', t: 'Трёхфазный ввод нужен для трёхфазных приборов: ' + three.map(x => groupNo(a.rows.indexOf(x))).join(', ') + '.' });
   else if (c.supply === 3 && a.P > 0 && a.P <= 12000) out.push({ k: 'warn', t: 'Расчётная нагрузка ' + fmt(a.P / 1000, 1) + ' кВт не больше 12 кВт: по СН 4.04.01-2019, п. 9.12 достаточно однофазного ввода.', fix: 'phase1' });
   else if (a.P > 0) out.push({ k: 'ok', t: 'Тип ввода соответствует нагрузке (до 12 кВт однофазный, больше трёхфазный, СН п. 9.12).' });
-  if (a.Itot > 0 && !a.inIn) out.push({ k: 'bad', t: 'Вводной автомат не подобран: расчётный ток ввода ' + fmt(a.Itot, 0) + ' А больше 100 А. Уменьшите нагрузку или Ко' + (c.supply === 1 ? ', либо перейдите на трёхфазный ввод' : '') + '.', fix: c.supply === 1 ? 'phase3' : 'net' });
-  if (a.P > 0 && a.P > c.alloc * 1000) out.push({ k: 'bad', t: 'Расчётная мощность ' + fmt(a.P / 1000, 1) + ' кВт больше выделенной ' + fmt(c.alloc, 1) + ' кВт. Варианты в «Параметрах сети»: реле приоритета нагрузки, три фазы или увеличение мощности.', fix: 'net', power: true });
+  if (!c.sub && a.Itot > 0 && !a.inIn) out.push({ k: 'bad', t: 'Вводной автомат не подобран: расчётный ток ввода ' + fmt(a.Itot, 0) + ' А больше 100 А. Уменьшите нагрузку или Ко' + (c.supply === 1 ? ', либо перейдите на трёхфазный ввод' : '') + '.', fix: c.supply === 1 ? 'phase3' : 'net' });
+  if (!c.sub && a.P > 0 && a.P > c.alloc * 1000) out.push({ k: 'bad', t: 'Расчётная мощность ' + fmt(a.P / 1000, 1) + ' кВт больше выделенной ' + fmt(c.alloc, 1) + ' кВт. Варианты в «Параметрах сети»: реле приоритета нагрузки, три фазы или увеличение мощности.', fix: 'net', power: true });
   const pr = a.rows.filter(x => !x.r.empty && x.l.prio);
   if (pr.length && !a.prio) out.push({ k: 'warn', t: 'Реле приоритета не работает: отметьте и приоритетную группу, и хотя бы одну отключаемую (карточка группы, «Линия и аппарат», «Автомат»).', groups: pr.map(x => x.l.id) });
   if (a.prio) out.push({ k: 'ok', t: 'Реле приоритета нагрузки: ' + a.prio.s.map(i => groupNo(i)).join(', ') + ' отключаются при работе ' + a.prio.p.map(i => groupNo(i)).join(', ') + ', в расчётной мощности учитывается большая из этих нагрузок (допущение по практике).' });
   const allocA = allocAmps(a);
-  if (a.inIn && a.inIn > allocA * 1.05 && a.P <= c.alloc * 1000) {
+  if (!c.sub && a.inIn && a.inIn > allocA * 1.05 && a.P <= c.alloc * 1000) {
     const sel = inputBySelectivity(a);
     if (sel) {
       const big = sel.groups.map(x => x.l.id);
@@ -46,7 +47,7 @@ export function checksOf(a: Calc): Check[] {
   const kzBad = act.filter(x => x.r.len > 0 && x.r.ik < x.r.ikNeed);
   const kzNo = act.filter(x => x.r.len === 0);
   if (kzBad.length) out.push({ k: 'bad', t: 'Короткое замыкание: автомат может не отключить ' + kzBad.map(x => groupNo(a.rows.indexOf(x))).join(', ') + ' за 0,4 с. Сократите линию.', groups: kzBad.map(x => x.l.id) });
-  else if (act.length && !kzNo.length) out.push({ k: 'ok', t: 'Короткое замыкание в конце каждой линии отключается за 0,4 с (ТКП 339-2022, п. 4.3.5.4). Петля питающей сети ' + fmt(c.zs, 2) + ' Ом: если её не замеряли, замерьте на вводе или уточните у энергоснабжающей организации.' });
+  else if (act.length && !kzNo.length) out.push({ k: 'ok', t: 'Короткое замыкание в конце каждой линии отключается за 0,4 с (ТКП 339-2022, п. 4.3.5.4). ' + (c.sub ? 'Петля до подщитка ' : 'Петля питающей сети ') + fmt(c.zs, 2) + ' Ом' + (c.sub ? ': это петля сети и линия питания, уточните её замером в подщитке.' : ': если её не замеряли, замерьте на вводе или уточните у энергоснабжающей организации.') });
   else if (kzNo.length) out.push({ k: 'warn', t: 'Короткое замыкание не проверено для ' + kzNo.map(x => groupNo(a.rows.indexOf(x))).join(', ') + ': не задана длина.', groups: kzNo.map(x => x.l.id) });
   if (a.devs.length && !a.fits && !c.haveBox) out.push({ k: 'info', t: 'Место в щитке: аппараты с запасом 20 % не помещаются в один корпус на ' + a.size + ' мод. Нужен второй корпус, в спецификации он уже учтён.' });
   else if (a.devs.length && c.haveBox) out.push({ k: 'info', t: 'Место в щитке: аппаратам с запасом 20 % нужен корпус не меньше ' + a.size + ' мод. Проверьте, что уже стоящий не меньше.' });
@@ -55,6 +56,16 @@ export function checksOf(a: Calc): Check[] {
   if (gr.length) out.push({ k: gr.some(x => x.r.status === 'bad') ? 'bad' : 'warn', t: 'Замечания в ' + plural(gr.length, ['группе', 'группах', 'группах']) + ' ' + gr.map(x => groupNo(a.rows.indexOf(x))).join(', ') + '. Подробности в карточке группы.', groups: gr.map(x => x.l.id) });
   const adv = adviceTopics(a);
   if (adv.length) out.push({ k: 'info', t: 'Советы: ' + adv.map(x => x.topic + (x.room ? '' : ' (' + x.groups.map(id => groupNo(a.rows.findIndex(r => r.l.id === id))).join(', ') + ')')).join('; ') + '. Это не нарушения норм.', groups: [...new Set(adv.flatMap(x => x.groups))] });
+  return out;
+}
+
+function feedChecks(a: Calc): Check[] {
+  const s = a.c.sub;
+  if (!s || a.P <= 0) return [];
+  if (!s.In || !s.S) return [{ k: 'bad', t: 'Питание подщитка не подобрано: ток ' + fmt(a.Itot, 0) + ' А больше ' + STD[STD.length - 1] + ' А. Уменьшите нагрузку или Ко подщитка' + (a.c.supply === 1 ? ', либо питайте его тремя фазами' : '') + '.' }];
+  const out: Check[] = [{ k: 'ok', t: 'Питание от главного щитка: автомат C' + s.In + ', кабель ' + fs(s.S) + ' мм², потеря напряжения ' + fmt(s.drop, 1) + ' %.' }];
+  out.push({ k: 'info', t: 'Автомат питания в главном щитке и вводной подщитка одного номинала стоят в одной цепи: при КЗ может отключиться любой, другие группы дома это не затронет.' });
+  if (s.away) out.push({ k: 'info', t: 'Отдельная постройка: ведите к ней кабель с отдельной жилой PE, на вводе в постройку поставьте УЗИП и сделайте повторное заземление PE. Это совет по практике, место и способ заземления уточните в проекте.' });
   return out;
 }
 

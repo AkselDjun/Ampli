@@ -10,7 +10,7 @@ const calc = (ls: Line[]) => calcAll(ls, defaultCfg());
 describe('куски кабеля', () => {
   it('каждая группа даёт кусок с запасом 10 %, округлённый вверх до метра', () => {
     expect(cutPieces(calc([sock(18), sock(10)]))).toEqual([
-      { cable: 'ВВГнг(А)-LS 3×2,5', pieces: [{ g: 0, name: 'Розетки', m: 20 }, { g: 1, name: 'Розетки', m: 11 }] }
+      { cable: 'ВВГнг(А)-LS 3×2,5', pieces: [{ no: 'Г1', name: 'Розетки', m: 20 }, { no: 'Г2', name: 'Розетки', m: 11 }] }
     ]);
   });
 
@@ -27,7 +27,7 @@ describe('куски кабеля', () => {
 });
 
 describe('раскрой по бухтам', () => {
-  const pc = (...m: number[]) => m.map((x, g) => ({ g, name: 'Г', m: x }));
+  const pc = (...m: number[]) => m.map((x, g) => ({ no: 'Г' + (g + 1), name: 'Г', m: x }));
 
   it('длинные куски кладёт первыми, короткими заполняет остаток', () => {
     const p = coilPlan(pc(30, 20, 25, 25), 50);

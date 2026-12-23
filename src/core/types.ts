@@ -153,6 +153,20 @@ export interface Line {
   dev?: DevSet;
   notes?: Note[];
   have?: HaveKey[];
+  board?: string;
+  feed?: Board;
+}
+
+export interface Board {
+  prot?: LineProt;
+  ko?: Num;
+  box?: BoxType;
+  vr?: true;
+  spd?: true;
+  away?: true;
+  haveBox?: true;
+  haveIn?: true;
+  uzoSet?: Record<string, UzoSet>;
 }
 
 export type HaveKey = 'dev' | 'cab';
@@ -264,6 +278,15 @@ export interface CfgN {
   haveBox: boolean;
   haveIn: boolean;
   walls: Walls;
+  sub?: SubInput;
+}
+
+export interface SubInput {
+  name: string;
+  away: boolean;
+  In: number | null;
+  S: number | null;
+  drop: number;
 }
 
 export interface LineResult {
@@ -376,6 +399,12 @@ export interface Calc {
   floor?: FloorRoom[];
   house?: House;
   prio?: { p: number[]; s: number[] };
+  subs?: SubCalc[];
+}
+
+export interface SubCalc {
+  l: Line;
+  a: Calc;
 }
 
 export interface SpecItem {

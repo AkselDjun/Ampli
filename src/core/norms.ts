@@ -1,4 +1,4 @@
-import type { LineType } from './types';
+import type { BoxType, LineType } from './types';
 
 export const STD = [6, 10, 16, 20, 25, 32, 40, 50, 63];
 export const STD_IN = [16, 20, 25, 32, 40, 50, 63, 80, 100];
@@ -85,3 +85,5 @@ export const KO_HOUSE = 0.5;
 export const koDefault = (house: boolean): number => (house ? KO_HOUSE : KO_FLAT);
 
 export const CLIMITS: Record<string, [number, number]> = { ko: [0.3, 1], k: [0.5, 1], alloc: [1, 500], zs: [0.05, 2], feeder: [0, 3], margin: [1, 1.5], sip: [0, 500], rz: [0, 500] };
+
+export const isBox = (b: unknown): b is BoxType => b === 'brick' || b === 'gkl' || b === 'surface';

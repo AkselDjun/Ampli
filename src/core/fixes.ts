@@ -38,7 +38,7 @@ export function maxLenFor(l: Line, c: CfgN): number | null {
 }
 
 export function fixFor(l: Line, r: LineResult, c: CfgN): Fix | null {
-  if (r.empty) return null;
+  if (r.empty || l.feed) return null;
   if (r.In === null) {
     if (canSplit(l)) return { text: 'Нагрузка слишком велика для одной группы: разделите её на две.', label: 'Разделить', act: { k: 'half' } };
     return { text: 'Нагрузка слишком велика для одной группы: уменьшите мощность прибора.', label: null, act: null };

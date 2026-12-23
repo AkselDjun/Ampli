@@ -1,8 +1,9 @@
 import type { Calc, SpecItem } from './types';
-import { fmt, plural, plusTenth } from './format';
+import { fmt, fmtQty, plural, plusTenth } from './format';
 import { cableName, inCableName, inName, inPoles, protFull, spdName, uzoName } from './protection';
 import { BOX_NAME } from './norms';
 import { contactorIn, has, needMods, shieldCount, vrRating } from './calc';
+import { allCalcs } from './boards';
 import { weakSpec } from './weak';
 import { floorSpec } from './floor';
 import { supplySpec } from './supplies';
@@ -10,7 +11,23 @@ import { houseSpec } from './house';
 import { assembly } from './assembly';
 import type { AsmBus } from './assembly';
 
-export function buildSpec(a: Calc): SpecItem[] {
+const merged = (parts: { sub?: string; items: SpecItem[] }[]): SpecItem[] => {
+  const by = new Map<string, SpecItem>();
+  parts.forEach(({ sub, items }) => items.forEach(i => {
+    const note = sub ? (i.note ? sub + ': ' + i.note : sub) : i.note;
+    const had = by.get(i.name);
+    if (!had) by.set(i.name, { ...i, note });
+    else {
+      const n = had.n === null && i.n === null ? null : Math.round(((had.n ?? 0) + (i.n ?? 0)) * 100) / 100;
+      by.set(i.name, { ...had, n, qty: n === null ? had.qty : fmtQty(n) + ' ' + had.unit, note: [had.note, note].filter(Boolean).join('; ') });
+    }
+  }));
+  return [...by.values()];
+};
+
+export const buildSpec = (a: Calc): SpecItem[] => (a.subs ? merged(allCalcs(a).map(x => ({ sub: x.c.sub?.name, items: panelSpec(x) }))) : panelSpec(a));
+
+function panelSpec(a: Calc): SpecItem[] {
   const c = a.c;
   const items: SpecItem[] = [];
   const need = needMods(a);
@@ -66,7 +83,7 @@ export function buildSpec(a: Calc): SpecItem[] {
     cc.g.push('Г' + (idx + 1));
   });
   dev.forEach(d => items.push({ name: d.name, qty: d.n + ' шт', note: d.g.join(', '), n: d.n, unit: 'шт' }));
-  if (a.inS) items.push({ name: inCableName(c, a.inS), qty: 'по месту', note: 'кабель ввода в щиток', n: null, unit: 'м' });
+  if (a.inS && !c.sub) items.push({ name: inCableName(c, a.inS), qty: 'по месту', note: 'кабель ввода в щиток', n: null, unit: 'м' });
   cab.forEach(cc => items.push({ name: cc.name, qty: cc.m > 0 ? plusTenth(cc.m) + ' м' : 'длина не задана', note: cc.g.join(', ') + (cc.m > 0 ? '; запас 10 %' : ''), n: cc.m > 0 ? plusTenth(cc.m) : null, unit: 'м' }));
   const asm = assembly(a);
   const holes = (b: AsmBus): string => (b.count > 1 ? b.count + ' × ' : '') + b.holes + ' отв.';
@@ -84,7 +101,9 @@ export function buildSpec(a: Calc): SpecItem[] {
   return items;
 }
 
-export function haveList(a: Calc): string[] {
+export const haveList = (a: Calc): string[] => allCalcs(a).flatMap(x => panelHave(x).map(t => (x.c.sub ? x.c.sub.name + ': ' + t : t)));
+
+function panelHave(a: Calc): string[] {
   const out: string[] = [];
   if (a.c.haveBox) out.push('корпус щитка');
   if (a.c.haveIn && a.inIn) out.push('вводной автомат');

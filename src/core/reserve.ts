@@ -28,7 +28,7 @@ const lastOk = (from: number, to: number, ok: (n: number) => boolean): number =>
 
 export function lineReserve(line: Line, r: LineResult, c: CfgN, sipDrop: number): Reserve | null {
   const main = pn(line.len, 0);
-  if (r.empty || !r.In || !r.S || main <= 0) return null;
+  if (line.feed || r.empty || !r.In || !r.S || main <= 0) return null;
   const l: Line = { ...line, meas: undefined };
   const at = (len: number, w = 0): LineResult =>
     calcLine({ ...l, len, apps: w ? [...l.apps, { id: 'reserve', name: '', w, n: 1 }] : l.apps }, c, r.ma);

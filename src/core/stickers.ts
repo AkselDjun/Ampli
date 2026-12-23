@@ -36,7 +36,7 @@ function cellOf(a: Calc, d: Device, marks: boolean, uzoNo: number): StkCell {
   const g = fixed ? '' : d.sub.split(' ')[0];
   const line = g ? a.rows[Number(g.slice(1)) - 1] : undefined;
   const k = fixed ? d.kind : (line?.l.type ?? 'socket');
-  const nm = d.kind === 'in' ? (a.c.house ? 'Весь дом' : 'Вся квартира')
+  const nm = d.kind === 'in' ? (a.c.sub ? a.c.sub.name : a.c.house ? 'Весь дом' : 'Вся квартира')
     : d.kind === 'uzo' ? (d.zone ?? '')
       : d.kind === 'spd' ? 'Защита от перенапряжений'
         : d.kind === 'vr' ? (vrContactor(d) ? 'Отключение ввода' : 'Контроль напряжения')

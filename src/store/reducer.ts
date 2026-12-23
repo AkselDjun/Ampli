@@ -1,5 +1,5 @@
 import { SIP_LEN_DEF } from '../core/house';
-import type { Acts, Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
+import type { Acts, Appliance, Board, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
 import type { Live } from '../core/links';
 import type { Deal } from '../core/deal';
 import { dealProtection, dropGuards, guardsAdded, normDeal, tierCfg, toggleName } from '../core/deal';
@@ -39,6 +39,7 @@ import { callSetCause, callSetLine, callSetSym, gridSetStep, gridSetText, normCa
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
 import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
+import { FEED_LEN, boardLines, boardOf } from '../core/boards';
 import { WEAK_EMPTY, newWeakPt } from '../core/weak';
 import { MAT_WPM, defaultWpm, floorAppName, floorCalc, newFloorRoom } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
@@ -46,6 +47,7 @@ import type { WeakKind, WeakPt } from '../core/weak';
 
 export interface State extends Store {
   sel: string | null;
+  board?: string;
   sync?: number;
   full?: Full;
 }
@@ -62,6 +64,10 @@ export type MeasField = 'zs' | 'ins' | 'leak' | 'rcd';
 export type Action =
   | { t: 'select'; id: string }
   | { t: 'addLine'; type: AddKind }
+  | { t: 'addBoard' }
+  | { t: 'board'; id: string }
+  | { t: 'boardSet'; id: string; field: keyof Omit<Board, 'uzoSet'>; value: string | boolean | null }
+  | { t: 'lineBoard'; id: string; board: string }
   | { t: 'delLine'; id: string }
   | { t: 'restoreLine'; was: Removed }
   | { t: 'lineLenOk'; id: string }
@@ -225,11 +231,38 @@ function reduce(s: State, a: Action): State {
     case 'addLine': {
       const kind = a.type === 'general' ? 'socket' : a.type;
       const st = newLineFrom(p.lines, s.sel, kind, a.type === 'general' ? GEN_LEN : 15);
-      const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st, lenTyp: true };
+      const board = s.board ?? '';
+      const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st, lenTyp: true, ...(board ? { board } : {}) };
       let next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
       next = { ...next, sel: nl.id };
       if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
       return next;
+    }
+    case 'addBoard': {
+      const name = uniqName(p.lines.filter(l => l.feed).map(l => l.name), 'Подщиток');
+      const three = pn(p.cfg.supply, 1) === 3;
+      const nl: Line = { ...mkLine(name, 'power', FEED_LEN, [], three ? '3' : 'L1'), lenTyp: true, feed: {} };
+      const next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
+      return { ...next, sel: nl.id, board: nl.id };
+    }
+    case 'board': {
+      const own = boardLines(p.lines, a.id);
+      return { ...s, board: a.id, sel: own[0]?.id ?? (a.id || null) };
+    }
+    case 'boardSet':
+      return patchLine(s, a.id, l => {
+        if (!l.feed) return l;
+        const { [a.field]: _was, ...rest } = l.feed;
+        void _was;
+        if (a.value === null || a.value === false || a.value === '') return { ...l, feed: rest };
+        return { ...l, feed: { ...rest, [a.field]: a.field === 'ko' ? numIn(String(a.value), CLIMITS.ko[1]) : a.value } };
+      });
+    case 'lineBoard': {
+      if (a.board && !p.lines.some(l => l.id === a.board && l.feed)) return s;
+      return patchLine(s, a.id, ({ board, ...l }) => {
+        void board;
+        return a.board && !l.feed ? { ...l, board: a.board } : l;
+      });
     }
     case 'delLine': {
       const i = p.lines.findIndex(l => l.id === a.id);
@@ -237,7 +270,11 @@ function reduce(s: State, a: Action): State {
       const lines = p.lines.filter(l => l.id !== a.id);
       const next = patch(s, q => ({ ...q, lines, photos: (q.photos ?? []).filter(ph => ph.line !== a.id) }));
       if (s.sel !== a.id) return next;
-      return { ...next, sel: lines.length ? lines[Math.min(i, lines.length - 1)].id : null };
+      const board = boardOf(p.lines, a.id);
+      const was = boardLines(p.lines, board);
+      const left = was.filter(l => l.id !== a.id);
+      const at = left[Math.min(was.findIndex(l => l.id === a.id), left.length - 1)];
+      return { ...next, sel: at?.id ?? (board || (lines[0]?.id ?? null)) };
     }
     case 'restoreLine': {
       const { project, line, at, photos } = a.was;
@@ -305,6 +342,7 @@ function reduce(s: State, a: Action): State {
         ...mkLine(a.mode === 'largest' ? (parts.move[0].name || 'Силовая') : (src.name || 'Без названия') + ' (2)', a.mode === 'largest' ? 'power' : src.type, pn(src.len, 15), [], src.phase),
         wet: src.wet,
         ...(src.out ? { out: true } : {}),
+        ...(src.board ? { board: src.board } : {}),
         ...(src.prot ? { prot: src.prot } : {}),
         apps: parts.move.map(x => ({ ...x, id: nid() }))
       };
@@ -327,7 +365,7 @@ function reduce(s: State, a: Action): State {
     case 'moveLine': {
       const from = p.lines.findIndex(l => l.id === a.id);
       const to = p.lines.findIndex(l => l.id === a.to);
-      if (from < 0 || to < 0 || from === to) return s;
+      if (from < 0 || to < 0 || from === to || boardOf(p.lines, a.id) !== boardOf(p.lines, a.to)) return s;
       const zk = (l: Line): string => zoneOf(l).toLowerCase();
       if (zk(p.lines[from]) === zk(p.lines[to])) {
         const slots = p.lines.map((l, i) => (zk(l) === zk(p.lines[from]) ? i : -1)).filter(i => i >= 0);
@@ -360,6 +398,7 @@ function reduce(s: State, a: Action): State {
       return patchLine(s, a.id, measuredLen);
     case 'lineType':
       return patchLine(s, a.id, l => {
+        if (l.feed) return l;
         const prev = TYPES[l.type];
         const d = TYPES[a.type];
         return {
@@ -373,7 +412,7 @@ function reduce(s: State, a: Action): State {
       return patchLine(s, a.id, l => {
         const { prot, ...rest } = l;
         void prot;
-        return (a.prot === 'rcd') === (cur(s).cfg.prot === 'rcd') ? rest : { ...rest, prot: a.prot };
+        return (a.prot === 'rcd') === ((p.lines.find(x => x.id === boardOf(p.lines, a.id))?.feed?.prot ?? p.cfg.prot) === 'rcd') ? rest : { ...rest, prot: a.prot };
       });
     case 'lineDev':
       return patchLine(s, a.id, l => {
@@ -382,6 +421,13 @@ function reduce(s: State, a: Action): State {
         return next ? { ...rest, dev: next } : rest;
       });
     case 'uzoDev':
+      if (s.board) {
+        return patchLine(s, s.board, l => {
+          const { uzoSet, ...rest } = l.feed ?? {};
+          const next = normUzoSet({ ...uzoSet, [a.zone]: { ...uzoSet?.[a.zone], [a.field]: a.value } });
+          return { ...l, feed: next ? { ...rest, uzoSet: next } : rest };
+        });
+      }
       return patch(s, q => {
         const { uzoSet, ...rest } = q.cfg;
         const next = normUzoSet({ ...uzoSet, [a.zone]: { ...uzoSet?.[a.zone], [a.field]: a.value } });
@@ -811,8 +857,16 @@ function overflow(was: State, now: State): FullKind | null {
   return appsGrew(b.lines, a.lines) || appsGrew(b.rooms, a.rooms) ? 'apps' : null;
 }
 
+function settle(s: State): State {
+  const lines = s.list.find(x => x.id === s.cur)?.lines ?? [];
+  const has = (id: string): boolean => lines.some(l => l.id === id && l.feed);
+  const kept = s.board && has(s.board) ? s.board : '';
+  const board = !s.sel || s.sel === kept ? kept : lines.some(l => l.id === s.sel) ? boardOf(lines, s.sel) : kept;
+  return board === (s.board ?? '') ? s : { ...s, board };
+}
+
 export function reducer(s: State, a: Action): State {
-  const next = reduce(s, a);
+  const next = settle(reduce(s, a));
   if (a.t === 'hydrate' || a.t === 'sync') return next;
   const what = overflow(s, next);
   return what ? { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } } : next;

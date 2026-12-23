@@ -45,8 +45,8 @@ export function pickSip(c: CfgN, I: number, inIn: number | null, len: number): S
 
 export function houseDrop(rows: Row[], sip: Sip): void {
   if (!sip.S || sip.len <= 0) return;
-  rows.forEach(({ r }) => {
-    if (r.empty || !r.In || !r.S || r.drop + sip.drop <= r.limit) return;
+  rows.forEach(({ l, r }) => {
+    if (l.feed || r.empty || !r.In || !r.S || r.drop + sip.drop <= r.limit) return;
     r.status = r.status === 'bad' ? 'bad' : 'warn';
     r.notes.push('От опоры до конца линии потеря напряжения ' + fmt(sip.drop + r.drop, 1) + ' %: ' + fmt(sip.drop, 1) + ' % на вводе ' + sip.name + ' и ' + fmt(r.drop, 1) + ' % в группе, больше ' + fmt(r.limit, 1) + ' % (СН 4.04.01-2019, п. 9.14, предел считается от опоры). Увеличьте сечение ввода или группы либо сократите линию.');
   });

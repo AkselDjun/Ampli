@@ -15,7 +15,7 @@ export const CFG_KEYS = {
 } satisfies Record<keyof Cfg, 1>;
 
 export const LINE_KEYS = {
-  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, lenTyp: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1
+  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, lenTyp: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1, board: 1, feed: 1
 } satisfies Record<keyof Line, 1>;
 
 export const APP_KEYS = { id: 1, name: 1, w: 1, n: 1, br: 1, m: 1, cos: 1, alt: 1 } satisfies Record<keyof Appliance, 1>;
@@ -39,7 +39,10 @@ function raw(): Project {
     ...base.lines,
     { ...stove, phase: '3', zone: 'Кухня', prio: 'p' },
     { ...mkLine('Котёл', 'power', 8, [['Электрокотёл', 6000, 1]]), phase: 'L2', zone: 'Котельная', prio: 's', prot: 'rcbo', dev: { curve: 'C', poles: '2P', icu: 6, rt: 'A', brand: 'ABB' } },
-    { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000, have: ['cab'], lenTyp: true }
+    { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000, have: ['cab'], lenTyp: true },
+    { ...mkLine('Баня', 'power', 32, []), id: 'bath', phase: 'L3', feed: { prot: 'rcd', ko: 0.8, box: 'surface', vr: true, spd: true, away: true, haveIn: true, uzoSet: { Парилка: { rt: 'A' } } } },
+    { ...mkLine('Свет бани', 'light', 9, [['Светильник', 20, 4]]), zone: 'Предбанник', board: 'bath' },
+    { ...mkLine('Розетки бани', 'socket', 12, [['Чайник', 2000, 1]]), zone: 'Парилка', wet: true, board: 'bath' }
   ];
   const i = lines.findIndex(l => l.type === 'socket');
   lines[i] = {
@@ -69,7 +72,7 @@ function raw(): Project {
       prot: 'rcd', box: 'gkl', inCable: 'frls', spd: 'on', vr: 'on', afdd: 'sock', margin: 1.1, grpCable: 'nym',
       obj: 'house', sip: 35, rz: 8, uzoSet: { Кухня: { rt: 'A', In: 40, brand: 'IEK' } }, haveBox: '', haveIn: 'on', walls: 'concrete'
     },
-    lines: lines.map((l, k) => ({ ...l, id: ids[k], apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
+    lines: lines.map((l, k) => ({ ...l, id: ids[k], ...(l.board ? { board: ids[lines.findIndex(x => x.id === l.board)] } : {}), apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
     stage: 2,
     archived: 1765000000000,
     normsOk: 1796590800000,
@@ -123,7 +126,7 @@ export function withoutIds(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutIds);
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = withoutIds(x);
+    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = k === 'board' ? true : withoutIds(x);
     return out;
   }
   return v;

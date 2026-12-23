@@ -7,6 +7,7 @@ import { grandTotal, laborEstimate } from './labor';
 import type { WorkPrices } from './labor';
 import { billExtras, extraSum, extrasTotal } from './changes';
 import { dropSet } from './deal';
+import { numbered } from './boards';
 
 export type Cell = string | number | null;
 
@@ -41,10 +42,10 @@ export function groupsTable(a: Calc): Table {
   return {
     name: 'Группы',
     head: ['№', 'Название', 'Установлено, Вт', 'Ток, А', 'Защита', 'Кабель', 'ΔU, %', 'Статус'],
-    rows: a.rows.map((x, i) => {
+    rows: numbered(a).map(({ x, no, sub }, i) => {
       const r = x.r;
       return [
-        i + 1,
+        sub ? no : i + 1,
         x.l.name,
         Math.round(r.pInst),
         Math.round(r.I * 10) / 10,

@@ -145,3 +145,17 @@ describe('schema 8: service call and house connection', () => {
     expect(p?.grid).toEqual({ tuNo: '7', done: { ask: true } });
   });
 });
+
+describe('schema 14: sub-panels, reminders and short client links', () => {
+  it('opens a schema 13 project unchanged and keeps the new fields through normalisation', () => {
+    const p13 = { ...v1(), schema: 13, lines: [{ id: 'a', name: 'Баня', type: 'power', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p13)).toEqual(p13);
+    const live = { id: 'A'.repeat(22), key: 'B'.repeat(22), at: 1765000000000, till: 1772776000000 };
+    const p = normProject({ ...p13, nudged: 1765000000000, live, lines: [{ ...p13.lines[0], feed: { prot: 'rcd', x: 1 } }, { ...p13.lines[0], id: 'b', board: 'a' }] }, true);
+    expect(p?.schema).toBe(SCHEMA);
+    expect(p?.nudged).toBe(1765000000000);
+    expect(p?.live).toMatchObject(live);
+    expect(p?.lines[0].feed).toEqual({ prot: 'rcd' });
+    expect(p?.lines[1].board).toBe(p?.lines[0].id);
+  });
+});
