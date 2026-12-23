@@ -1,4 +1,5 @@
 import type { Line, Photo, PhotoTag } from './types';
+import { docNo, lineNos } from './boards';
 import { normRef, normTraces } from './traces';
 
 export const PHOTO_TAGS: [PhotoTag, string][] = [
@@ -38,7 +39,7 @@ export const groupPhotos = (list: Photo[] | undefined): Photo[] => (list ?? []).
 export function photoCaption(ph: Photo, lines: Line[]): string {
   if (ph.tag === 'old') return PHOTO_TAG_LABEL.old + (ph.note ? ' · ' + ph.note : '');
   const i = lines.findIndex(l => l.id === ph.line);
-  const where = i >= 0 ? 'Г' + (i + 1) + ' ' + lines[i].name : 'Группа удалена';
+  const where = i >= 0 ? docNo(lineNos(lines)[i]) + ' ' + lines[i].name : 'Группа удалена';
   return where + ' · ' + PHOTO_TAG_LABEL[ph.tag] + (ph.note ? ' · ' + ph.note : '');
 }
 
@@ -59,7 +60,7 @@ export function actPhotos(photos: Photo[] | undefined, lines: Line[]): ActPhoto[
     .filter(ph => ph.tag === 'wall' || ph.tag === 'before')
     .map(ph => {
       const i = lines.findIndex(l => l.id === ph.line);
-      return { ph, room: i >= 0 ? (lines[i].zone ?? '').trim() : '', group: i >= 0 ? 'Г' + (i + 1) + ' ' + (lines[i].name || 'Без названия') : '' };
+      return { ph, room: i >= 0 ? (lines[i].zone ?? '').trim() : '', group: i >= 0 ? docNo(lineNos(lines)[i]) + ' ' + (lines[i].name || 'Без названия') : '' };
     })
     .sort((x, y) => (x.ph.tag === y.ph.tag ? 0 : x.ph.tag === 'wall' ? -1 : 1) || x.room.localeCompare(y.room, 'ru') || x.ph.at - y.ph.at);
 }

@@ -85,6 +85,7 @@ export const WorkSheet = part(() => import('./WorkSheet').then(m => m.WorkSheet)
 export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc), PRINT_FAIL_TEXT);
 export const DrawingA3 = part(() => import('./DrawingA3').then(m => m.DrawingA3));
 export const NetMark = part(() => import('./NetMark').then(m => m.NetMark));
+export const FeedCard = part(() => import('./FeedCard').then(m => m.FeedCard));
 export const NetCard = part(() => import('./NetCard').then(m => m.NetCard));
 export const AutoBackupSheet = part(() => import('./AutoBackupSheet').then(m => m.AutoBackupSheet));
 export const ProjectsSheet = part(() => import('./sheets').then(m => m.ProjectsSheet));

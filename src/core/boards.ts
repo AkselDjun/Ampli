@@ -88,6 +88,8 @@ export interface Numbered {
 export const numbered = (a: Calc): Numbered[] =>
   allCalcs(a).flatMap(q => q.rows.map((x, i) => ({ x, no: panelNo(q, groupNo(i)), doc: panelNo(q, 'Г' + (i + 1)), ...(q.c.sub ? { sub: q.c.sub.name } : {}) })));
 
+export const rowNo = (a: Calc, id: string): string => numbered(a).find(n => n.x.l.id === id)?.no ?? '';
+
 export function rowNos(rows: readonly Pick<Row, 'l'>[]): string[] {
   const names = new Map(rows.filter(x => x.l.feed).map(x => [x.l.id, boardName(x.l)]));
   const seen = new Map<string, number>();
@@ -98,6 +100,10 @@ export function rowNos(rows: readonly Pick<Row, 'l'>[]): string[] {
     return (b ? names.get(b) + ' ' : '') + groupNo(i);
   });
 }
+
+export const docNo = (no: string): string => no.replace(/(\d+)$/, (n: string) => 'Г' + Number(n));
+
+export const lineNos = (lines: readonly Line[]): string[] => rowNos(lines.map(l => ({ l })));
 
 export const boardOf = (lines: Line[], id: string | null | undefined): string => {
   const b = lines.find(l => l.id === id)?.board;

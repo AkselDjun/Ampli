@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { allCalcs } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { Gap } from '../core/ready';
@@ -85,7 +86,7 @@ export function TapeBox({ p, a }: { p: Project; a: Calc }) {
   const [w, setW] = useState<TapeWidth>(12);
   const [cut, setCut] = useState<TapeCut>('row');
   const [busy, setBusy] = useState(false);
-  const rows = stickerRows(a);
+  const rows = allCalcs(a).flatMap(stickerRows);
   const devs = rows.reduce((s, r) => s + r.length, 0);
   const n = cut === 'row' ? rows.filter(r => r.length).length : devs;
   const run = async () => {

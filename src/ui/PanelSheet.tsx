@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { panelView } from '../core/boards';
+import { PanelPick } from './PanelPick';
 import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { ymd } from '../core/format';
@@ -26,12 +28,14 @@ export interface MeasFocus {
 }
 
 export function PanelSheet({
-  open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onNet, onBalance, onAdd, onRooms, focus
+  open, onClose, p, a: whole, board = '', onBoard = () => undefined, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onNet, onBalance, onAdd, onRooms, focus
 }: {
   open: boolean;
   onClose: () => void;
   p: Project;
   a: Calc;
+  board?: string;
+  onBoard?: (id: string) => void;
   dispatch: (x: Action) => void;
   onPrint: (m: PrintMode) => void;
   tab?: string;
@@ -67,7 +71,8 @@ export function PanelSheet({
     const t = window.setTimeout(() => document.getElementById(focus.id)?.focus(), 0);
     return () => window.clearTimeout(t);
   }, [open, focus]);
-  const rows = protocolRows(a);
+  const a = panelView(p, whole, board).a;
+  const rows = protocolRows(whole);
   const done = rows.filter(r => r.verdict !== 'none').length;
   const proto = p.proto ?? { date: '', device: '', by: '' };
   const today = localDay(useNow());
@@ -84,20 +89,21 @@ export function PanelSheet({
         <Button variant="primary" disabled={empty} onClick={() => onPrint('assembly')}>Печать листа</Button>
       </>
     ) : undefined} bar={<Tabs scope="pnl" label="Разделы щитка" cur={bar} onChange={setTab} items={[{ id: 'board', label: 'Состав' }, { id: 'assembly', label: 'Сборка' }, { id: 'meas', label: rows.length ? 'Замеры ' + done + '/' + rows.length : 'Замеры' }]} />} tip="«Состав» показывает щиток по рядам: нажмите на аппарат, чтобы увидеть его группы. В «Сборке» слева порядок сборки: «Весь щиток» показывает монтажную схему и таблицы, шаги ведут от корпуса до кабеля каждой группы. В «Замерах» нажмите на автомат и введите результаты: зелёный рычажок соответствует, красный нет, серый ещё не измерено. Пока открыты «Сборка» или «Замеры», экран не гаснет.">
+      <PanelPick lines={p.lines} a={whole} cur={board} onPick={onBoard} />
       <TabPanel scope="pnl" id="board" cur={bar}>
         {empty ? (
-          <Empty className="rep-empty" action={<><Button variant="primary" onClick={onAdd}>Добавить группу</Button><Button onClick={onRooms}>Собрать по комнатам</Button></>}>Щиток соберётся, когда в проекте появится группа с приборами.</Empty>
+          <Empty className="rep-empty" action={<><Button variant="primary" onClick={onAdd}>Добавить группу</Button>{!board && <Button onClick={onRooms}>Собрать по комнатам</Button>}</>}>{board ? 'Подщиток соберётся, когда в нём появится группа с приборами.' : 'Щиток соберётся, когда в проекте появится группа с приборами.'}</Empty>
         ) : <div className="pnl-board">
-          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onNet={onNet} onBalance={onBalance} />} />
+          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onNet={board ? () => onOpenGroup(board) : onNet} onBalance={onBalance} />} />
         </div>}
       </TabPanel>
       <TabPanel scope="pnl" id="assembly" cur={bar} lazy>
         {empty
           ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится сборка щитка: монтажная схема и шаги от корпуса и аппаратов до кабеля каждой группы.</Empty>
-          : <BuildStepsView key={tab === 'steps' ? 'steps' : 'all'} a={a} start={tab === 'steps' ? 0 : -1} />}
+          : <BuildStepsView key={(tab === 'steps' ? 'steps' : 'all') + board} a={a} start={tab === 'steps' ? 0 : -1} />}
       </TabPanel>
       <TabPanel scope="pnl" id="meas" cur={bar}>
-        <MeasBoard open={open && bar === 'meas'} a={a} dispatch={dispatch}>
+        <MeasBoard key={'mb-' + board} open={open && bar === 'meas'} a={a} dispatch={dispatch}>
           <details className="bd-help proto-d" open={protoOpen} onToggle={e => setProtoOpen(e.currentTarget.open)}>
             <summary>Данные протокола{proto.date || proto.by || proto.device ? ': ' + [proto.date ? ymd(proto.date) : '', proto.by, proto.device].filter(Boolean).join(', ') : ''}</summary>
             <div className="meta-grid">

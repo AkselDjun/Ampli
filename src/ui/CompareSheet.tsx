@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { lineNos } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import { ADDONS, compareRows, variantCalc } from '../core/compare';
-import { fmt, groupNo } from '../core/format';
+import { fmt } from '../core/format';
 import { Sheet } from './common';
 import { Button, DataTable } from './kit';
 
@@ -13,6 +14,7 @@ export function CompareSheet({ open, onClose, p, a }: { open: boolean; onClose: 
   const rows = compareRows(a, alt);
   const changed = excluded.length + addons.length > 0;
   const diff = changed ? rows.filter(r => r.now !== r.alt).length : 0;
+  const nos = lineNos(p.lines);
   return (
     <Sheet open={open} onClose={onClose} title="Сравнение вариантов" footer={(
       <>
@@ -49,7 +51,7 @@ export function CompareSheet({ open, onClose, p, a }: { open: boolean; onClose: 
           <li key={l.id}>
             <label>
               <input type="checkbox" checked={excluded.includes(l.id)} onChange={() => toggle(excluded, setExcluded, l.id)} />
-              <span className="ck-t"><b>{groupNo(i)} {l.name || 'Без названия'}</b></span>
+              <span className="ck-t"><b>{nos[i]} {l.name || 'Без названия'}</b></span>
             </label>
           </li>
         ))}

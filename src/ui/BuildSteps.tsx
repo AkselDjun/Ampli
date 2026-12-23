@@ -243,7 +243,7 @@ export function BuildStepsDoc({ p, a }: { p: Project; a: Calc }) {
     <>
       {plan.steps.map((s, i) => (
         <section key={i} className="bs-page">
-          <p className="pd-sub">{p.name || 'Без названия'}{p.address ? ', ' + p.address : ''} · Сборка щитка по шагам</p>
+          <p className="pd-sub">{p.name || 'Без названия'}{p.address ? ', ' + p.address : ''} · Сборка {a.c.sub ? 'подщитка «' + a.c.sub.name + '»' : 'щитка'} по шагам</p>
           <h2>Шаг {i + 1} из {plan.steps.length}. {s.title}</h2>
           <div className="mnt-wrap"><MountSvg m={plan.m} title={stepTitle(plan, i)} st={k => partState(plan, i, k)} view={stepView(plan, i)} /></div>
           <StepText s={s} />

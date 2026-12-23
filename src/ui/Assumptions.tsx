@@ -1,4 +1,5 @@
 import { devSummary } from '../core/devset';
+import { boardName, docNo, hasBoards, lineNos } from '../core/boards';
 import type { Project } from '../core/types';
 import type { Assumption, Basis } from '../core/assumptions';
 import { BASIS_LABEL, assumptions } from '../core/assumptions';
@@ -10,7 +11,8 @@ import { DataTable } from './kit';
 
 export function assumptionsOf(p: Project): Assumption[] {
   const cfg = cfgN(p.cfg, deliveredAt(p));
-  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, cfg.uzoSet), typ: p.lines.filter(l => l.lenTyp && l.apps.length > 0).length });
+  const uzo = p.lines.reduce((all, l) => ({ ...all, ...Object.fromEntries(Object.entries(l.feed?.uzoSet ?? {}).map(([z, u]) => [boardName(l) + ', ' + z, u])) }), cfg.uzoSet ?? {});
+  return assumptions(cfg, { ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, uzo, lineNos(p.lines).map(docNo)), sub: hasBoards(p.lines), typ: p.lines.filter(l => l.lenTyp && l.apps.length > 0).length });
 }
 
 export function Assumptions({ list, only }: { list: Assumption[]; only?: Basis | null }) {

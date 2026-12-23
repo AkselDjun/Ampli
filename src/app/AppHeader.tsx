@@ -24,7 +24,7 @@ export function AppHeader({ name, nav, selected, selectedIndex, card, backTo, sa
         <div className="ab-edit">
           <button className="ab-back" type="button" onClick={onBack} aria-label={backTo ? 'Назад: ' + backTo : 'Группы, назад к списку'}><IconBack /><span aria-hidden="true">{backTo ? 'Назад' : 'Группы'}</span></button>
           <div className="ab-tw">
-            <h1 className="ab-title">{card ? card : selected ? 'Группа ' + String(selectedIndex + 1).padStart(2, '0') : ''}</h1>
+            <h1 className="ab-title">{card ? card : selected?.feed ? 'Подщиток' : selected ? 'Группа ' + String(selectedIndex + 1).padStart(2, '0') : ''}</h1>
             <div id="ab-sub" className="ab-sub" />
           </div>
           <Button variant="primary" size="sm" onClick={onDone ?? onBack}>Готово</Button>

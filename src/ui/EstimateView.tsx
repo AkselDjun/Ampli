@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { allRows } from '../core/boards';
 import type { EstimateShare } from '../core/links';
 import { approvalUrl, packApproval } from '../core/links';
 import { toggleName, workOpt } from '../core/deal';
@@ -63,7 +64,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
   const workSum = useMemo(() => grandTotal(le.total, extrasTotal(extras)), [le, extras]);
   const works = full.rows.filter(r => r.qty > 0 && full.priced);
   const noRate = works.filter(r => r.price === null).length + extras.filter(e => e.price === null).length;
-  const groups = a.rows.filter(x => !x.r.empty && x.r.In).length;
+  const groups = allRows(a).filter(x => !x.r.empty && x.r.In && !x.l.feed).length;
   const [fallback, setFallback] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {

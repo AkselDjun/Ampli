@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { allRows } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import { plural } from '../core/format';
 import { checkGroups, nextCheck, progress } from '../core/checklist';
@@ -81,8 +82,8 @@ export function WorkSheet({
   const book = usePriceBook(p, a);
   const [fallback, setFallback] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
-  const noCalc = !a.rows.some(x => x.r.In);
-  const bad = a.rows.some(x => !x.r.empty && x.r.status === 'bad');
+  const noCalc = !allRows(a).some(x => x.r.In);
+  const bad = allRows(a).some(x => !x.r.empty && x.r.status === 'bad');
   useEffect(() => {
     if (fallback !== null && ta.current) {
       ta.current.focus();

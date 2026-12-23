@@ -1,4 +1,5 @@
 import { Suspense, useState } from 'react';
+import { allRows } from '../../core/boards';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import { fmt, plural } from '../../core/format';
@@ -56,7 +57,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
     dispatch({ t: 'market', market: { ref: on ? true : undefined } });
     if (on) toastOk('Пустые цены посчитаны по ориентировочным. Сверьте их перед отправкой сметы');
   };
-  const typ = a.rows.filter(x => !x.r.empty && x.l.lenTyp).length;
+  const typ = allRows(a).filter(x => !x.r.empty && x.l.lenTyp).length;
   const saveFile = (kind: 'xlsx' | 'csv') => {
     const tables = exportTables(a, book.sale, book.labor, p);
     if (kind === 'xlsx') download(exportName(p.name, 'xlsx'), buildXlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

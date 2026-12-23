@@ -1,11 +1,12 @@
 import type { JSX, ReactNode } from 'react';
+import { rowNo } from '../core/boards';
 import { memo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { CheckFix } from '../core/checks';
 import type { StageAct } from '../core/stage';
 import type { Todo, TodoKind } from '../core/todo';
 import '../styles/cockpit.css';
-import { NB, fmt, groupNo, plural } from '../core/format';
+import { NB, fmt, plural } from '../core/format';
 import { inOf } from '../core/protection';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { pulse, stageCtx, todoList } from '../core/todo';
@@ -45,7 +46,7 @@ function Scale({ label, value, unit, pct, tone, left, right }: { label: string; 
 }
 
 export function TodoItems({ list, a, onGroup, onFix }: { list: Todo[]; a: Calc; onGroup: (id: string) => void; onFix: (f: CheckFix) => void }) {
-  const no = (id: string): string => groupNo(a.rows.findIndex(x => x.l.id === id));
+  const no = (id: string): string => rowNo(a, id);
   return (
     <ol className="td-l">
       {list.map((x, i) => {

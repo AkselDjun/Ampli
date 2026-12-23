@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
-import type { Trace, Photo, Calc, Project } from '../core/types';
+import { MAIN_PANEL, allCalcs, boardName, numbered, panels } from '../core/boards';
+import type { Trace, Photo, Calc, Project, SubCalc } from '../core/types';
 import { dfmt, fmt, fmtQty, fs, plural, pn, ymd } from '../core/format';
 import { deliveredAt } from '../core/stage';
 import { RCD_STD_REF, ROWLEN, STATUS, rcdTripMs } from '../core/norms';
@@ -190,11 +191,15 @@ function StkIcon({ k }: { k: string }) {
 }
 
 function StickersDoc({ p, a }: { p: Project; a: Calc }) {
+  return <>{allCalcs(a).filter(q => q === a || live(q)).map((q, i) => <StickersPart key={i} p={p} a={q} />)}</>;
+}
+
+function StickersPart({ p, a }: { p: Project; a: Calc }) {
   const rl = ROWLEN[a.size];
   const rows = stickerRows(a);
   return (
     <>
-      <h1>Наклейки для щитка</h1>
+      <h1>Наклейки для {a.c.sub ? 'подщитка «' + a.c.sub.name + '»' : 'щитка'}</h1>
       <p className="pd-sub">{p.name || 'Без названия'}. Наклейки разложены по рядам щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}: каждую полосу можно вырезать целиком, длинные ряды разбиты на части по ширине листа. Ширина ячейки равна ширине аппарата (1 модуль = 17,5 мм).{rows.some(r => r.some(x => x.rcd)) ? ' На наклейке автомата указано УЗО, от которого он питается, на наклейке УЗО его группы.' : ''}</p>
       <div className="stk-legend">
         {['in', 'vr', 'spd', 'prio', 'uzo', 'light', 'socket', 'power'].filter(k => rows.some(r => r.some(x => x.k === k))).map(k => (
@@ -237,7 +242,12 @@ function AssemblyDoc({ p, a }: { p: Project; a: Calc }) {
     <>
       <h1>Сборка щитка</h1>
       <p className="pd-sub">{p.name || 'Без названия'}{p.address ? ', ' + p.address : ''}. Монтажная схема, порядок аппаратов, гребёнки, шины и подключение кабелей групп.</p>
-      <AssemblyView a={a} />
+      {allCalcs(a).filter(live).map((q, i) => (
+        <div key={i}>
+          {a.subs && <h2>{q.c.sub ? 'Подщиток «' + q.c.sub.name + '»' : MAIN_PANEL}</h2>}
+          <AssemblyView a={q} />
+        </div>
+      ))}
       <div className="pd-foot">{stamp(dfmt(now), deliveredAt(p))}</div>
     </>
   );
@@ -246,15 +256,15 @@ function AssemblyDoc({ p, a }: { p: Project; a: Calc }) {
 const STK_MAX = 10;
 
 function TagsDoc({ p, a }: { p: Project; a: Calc }) {
-  const rows = a.rows.map((x, i) => ({ x, i })).filter(o => !o.x.r.empty && o.x.r.In);
+  const rows = numbered(a).filter(o => !o.x.r.empty && o.x.r.In);
   return (
     <>
       <h1>Бирки кабелей</h1>
       <p className="pd-sub">{p.name || 'Без названия'}. На каждую группу по две бирки: для щитка и для конца линии.</p>
       <div className="tag-grid">
-        {rows.flatMap(({ x, i }) => [0, 1].map(k => (
+        {rows.flatMap(({ x, doc }) => [0, 1].map(k => (
           <div className="tag" key={x.l.id + k}>
-            <b>Г{i + 1} {x.l.name || 'Без названия'}</b>
+            <b>{doc} {x.l.name || 'Без названия'}</b>
             <span>{cableName(x.r)}</span>
             {x.l.zone?.trim() && <span>{x.l.zone.trim()}</span>}
             <small>{k === 0 ? 'Конец у щитка' : 'Конец у потребителя'}{x.r.len ? ' · до дальней точки ' + fmt(x.r.len, 0) + ' м' : ''}</small>
@@ -274,7 +284,7 @@ export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?
   if (mode === 'hidden') return <div className="printdoc act" aria-hidden="true"><HiddenDoc p={p} a={a} /></div>;
   if (mode === 'wiring') return <div className="printdoc" aria-hidden="true"><BrandHead /><WiringDoc p={p} /></div>;
   if (mode === 'old') return <div className="printdoc act" aria-hidden="true"><OldDoc p={p} a={a} /></div>;
-  if (mode === 'steps') return <div className="printdoc" aria-hidden="true"><BrandHead /><BuildStepsDoc p={p} a={a} /></div>;
+  if (mode === 'steps') return <div className="printdoc" aria-hidden="true"><BrandHead />{allCalcs(a).map((q, i) => <BuildStepsDoc key={i} p={p} a={q} />)}</div>;
   if (mode === 'assembly') return <div className="printdoc" aria-hidden="true"><BrandHead /><AssemblyDoc p={p} a={a} /></div>;
   if (mode === 'accept') return <div className="printdoc act" aria-hidden="true"><AcceptDoc p={p} a={a} /></div>;
   if (mode === 'order') return <div className="printdoc act" aria-hidden="true"><OrderDoc p={p} /></div>;
@@ -703,11 +713,11 @@ function CallDoc({ p, a }: { p: Project; a: Calc }) {
       <table>
         <thead><tr><th>№</th><th>Группа</th><th>Результат</th><th className="r">Изоляция, МОм</th><th className="r">Утечка, мА</th></tr></thead>
         <tbody>
-          {a.rows.map((x, i) => {
+          {numbered(a).map(({ x, doc }) => {
             const g = c?.lines?.[x.l.id];
             return (
               <tr key={x.l.id}>
-                <td>Г{i + 1}</td>
+                <td>{doc}</td>
                 <td>{x.l.name || 'Группа'}{x.l.zone ? ', ' + x.l.zone : ''}</td>
                 <td>{markLabel(sym, g?.m)}{g?.m === 'app' && g.app ? ': ' + g.app : ''}</td>
                 <td className="r">{g?.ins ? g.ins.replace('.', ',') : '—'}</td>
@@ -780,7 +790,8 @@ function GegnDoc({ p, a }: { p: Project; a: Calc }) {
   const proto = protocolRows(a);
   const left = proto.filter(r => r.verdict === 'none');
   const bad = proto.filter(r => r.verdict === 'bad');
-  const kept = a.rows.filter(x => (x.l.have ?? []).length > 0);
+  const all = numbered(a);
+  const kept = all.filter(({ x }) => (x.l.have ?? []).length > 0);
   const ground = houseSpec(a).filter(x => /ГЗШ|PEN|Электрод|Полоса/.test(x.name));
   return (
     <>
@@ -803,9 +814,9 @@ function GegnDoc({ p, a }: { p: Project; a: Calc }) {
       <table>
         <thead><tr><th>№</th><th>Группа</th><th>Электроприёмники</th><th className="r">Руст, кВт</th><th>Защита</th><th>Кабель</th></tr></thead>
         <tbody>
-          {a.rows.map((x, i) => (
+          {all.map(({ x, doc }) => (
             <tr key={x.l.id}>
-              <td>Г{i + 1}</td>
+              <td>{doc}</td>
               <td>{x.l.name || 'Группа'}{x.l.zone ? ', ' + x.l.zone : ''}</td>
               <td>{x.l.apps.filter(ap => ap.name.trim()).map(ap => ap.name.trim()).join(', ') || '—'}</td>
               <td className="r">{fmt(x.r.pInst / 1000, 2)}</td>
@@ -832,7 +843,7 @@ function GegnDoc({ p, a }: { p: Project; a: Calc }) {
       <ul>
         <li>Измерено групп: {proto.length - left.length} из {proto.length}{left.length ? '; без замеров: ' + left.map(r => r.no).join(', ') : ''}.</li>
         <li>{bad.length ? 'Не соответствуют по замерам: ' + bad.map(r => r.no).join(', ') + '. Устраните до осмотра.' : 'Замечаний по замерам нет.'}</li>
-        <li>{kept.length ? 'Существующее оборудование оставлено: ' + kept.map(x => 'Г' + (a.rows.indexOf(x) + 1)).join(', ') + '.' : 'Всё оборудование щитка новое.'}{a.c.haveBox ? ' Корпус щитка существующий.' : ''}{a.c.haveIn ? ' Вводной автомат существующий.' : ''}</li>
+        <li>{kept.length ? 'Существующее оборудование оставлено: ' + kept.map(k => k.doc).join(', ') + '.' : 'Всё оборудование щитка новое.'}{a.c.haveBox ? ' Корпус щитка существующий.' : ''}{a.c.haveIn ? ' Вводной автомат существующий.' : ''}</li>
         <li>Однолинейная схема щитка А3 и протокол замеров приложены и совпадают с перечнем групп выше.</li>
       </ul>
       <p className="pd-note">Материалы собраны из расчёта электрощита и не заменяют проектную документацию, если её требуют технические условия. Результат предварительный.</p>
@@ -841,9 +852,17 @@ function GegnDoc({ p, a }: { p: Project; a: Calc }) {
   );
 }
 
+const live = (a: Calc): boolean => a.rows.some(x => !x.r.empty && !!x.r.In);
+
+function feedText(a: Calc, s: SubCalc): string {
+  const n = numbered(a).find(y => y.x.l.id === s.l.id);
+  if (!n || n.x.r.empty || !n.x.r.In) return 'групп с приборами пока нет.';
+  return 'питание от ' + n.doc + ', автомат ' + protName(n.x.r) + ', кабель ' + cableName(n.x.r) + ', ' + fmt(n.x.r.len, 0) + ' м, потеря напряжения ' + fmt(n.x.r.drop, 1) + ' %. Вводной автомат ' + inOf(s.a) + ', расчётная мощность ' + fmt(s.a.P / 1000, 1) + ' кВт, корпус на ' + s.a.size + ' ' + plural(s.a.size, ['модуль', 'модуля', 'модулей']) + '.';
+}
+
 function A3Doc({ p, a }: { p: Project; a: Calc }) {
   const { lib } = useLib();
-  return <div className="printdoc a3doc" aria-hidden="true"><DrawingA3 p={p} a={a} company={execTitle(lib.brand)} /></div>;
+  return <div className="printdoc a3doc" aria-hidden="true">{panels(p, a).filter(v => live(v.a)).map(v => <DrawingA3 key={v.id} p={v.p} a={v.a} company={execTitle(lib.brand)} />)}</div>;
 }
 
 function ReportDoc({ p, a }: { p: Project; a: Calc }) {
@@ -881,11 +900,11 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
           </tr>
         </thead>
         <tbody>
-          {a.rows.map((x, i) => {
+          {numbered(a).map(({ x, doc }) => {
             const r = x.r;
             return (
               <tr key={x.l.id}>
-                <td>Г{i + 1}</td>
+                <td>{doc}</td>
                 <td>{x.l.name || 'Без названия'}</td>
                 {three && <td>{r.three ? '3Ф' : phaseKey(x.l, false)}</td>}
                 {r.empty ? (
@@ -925,12 +944,15 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
         <p>Токи по фазам: L1 {fmt(a.phases.L1, 1)} А, L2 {fmt(a.phases.L2, 1)} А, L3 {fmt(a.phases.L3, 1)} А; перекос {fmt(a.imb, 0)} %.</p>
       )}
       <p>Выделенная мощность {fmt(c.alloc, 1)} кВт: {a.P / 1000 <= c.alloc * 0.9 ? 'укладывается' : (a.P / 1000 <= c.alloc ? 'на пределе' : 'превышение')}.</p>
-      {Array.from({ length: schemParts(a) }, (_, k) => (
-        <div className="pd-keep" key={k}>
-          <h2>Схема щитка{k ? ', продолжение' : ''}</h2>
-          <Schematic a={a} part={k} />
-        </div>
+      {(a.subs ?? []).map(s => (
+        <p key={s.l.id}><b>Подщиток «{boardName(s.l)}»:</b> {feedText(a, s)}</p>
       ))}
+      {allCalcs(a).filter(q => q === a || live(q)).flatMap((q, n) => Array.from({ length: schemParts(q) }, (_, k) => (
+        <div className="pd-keep" key={n + '-' + k}>
+          <h2>Схема щитка{q.c.sub ? ' «' + q.c.sub.name + '»' : ''}{k ? ', продолжение' : ''}</h2>
+          <Schematic a={q} part={k} />
+        </div>
+      )))}
       {hasMeasurements(a) && (
         <>
           <h2>Протокол замеров</h2>

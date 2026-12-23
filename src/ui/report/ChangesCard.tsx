@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { allRows } from '../../core/boards';
 import type { Calc, Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import type { SaleBook } from '../priceBook';
@@ -44,7 +45,7 @@ function DraftInput({ id, value, label, money: isMoney, onCommit }: { id: string
 export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: Pick<SaleBook, 'sale' | 'labor'>; onPrint?: (m: PrintMode) => void }) {
   const [pad, setPad] = useState<{ n: number; role: SignRole } | null>(null);
   if (!((stageOf(p) >= SENT_STAGE && p.sent) || p.extras?.length || p.orders?.length)) return null;
-  const changes = changeList(p.sent, a.rows, { c: a.c, work: p.work });
+  const changes = changeList(p.sent, allRows(a), { c: a.c, work: p.work });
   const extras = p.extras ?? [];
   const orders = p.orders ?? [];
   const sum = totals(a, p, book.sale, book.labor);

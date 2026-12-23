@@ -68,8 +68,10 @@ function Tile({ k, on, onFx, label, val, unit, tone, sub, main, bar }: { sub?: s
 }
 
 export function Editor({
-  l, idx, a, dispatch, onPick, onDelete, photos, sent
+  l, idx, a, dispatch, onPick, onDelete, photos, sent, boards = [], sip
 }: {
+  boards?: Line[];
+  sip?: number;
   sent?: Sent;
   photos: Photo[];
   l: Line | null;
@@ -141,7 +143,7 @@ export function Editor({
   }
   const x = a.rows.find(y => y.l.id === l.id);
   const r = x ? x.r : null;
-  const reserve = r ? lineReserve(l, r, a.c, a.house?.sip.drop ?? 0) : null;
+  const reserve = r ? lineReserve(l, r, a.c, sip ?? a.house?.sip.drop ?? 0) : null;
   const tag = TYPES[l.type].tag;
   const keepChips = (fn: () => void) => {
     const sl = chips.current ? chips.current.scrollLeft : 0;
@@ -492,7 +494,7 @@ export function Editor({
           </div>
         </TabPanel>
         <TabPanel scope="ed" id="line" cur={cur}>
-          <LineCards
+          <LineCards boards={boards}
             key={'c-' + l.id}
             l={l}
             r={r}

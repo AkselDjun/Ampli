@@ -39,7 +39,7 @@ import { callSetCause, callSetLine, callSetSym, gridSetStep, gridSetText, normCa
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
 import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
-import { FEED_LEN, boardLines, boardOf } from '../core/boards';
+import { FEED_LEN, allRows, boardLines, boardOf } from '../core/boards';
 import { WEAK_EMPTY, newWeakPt } from '../core/weak';
 import { MAT_WPM, defaultWpm, floorAppName, floorCalc, newFloorRoom } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
@@ -527,7 +527,7 @@ function reduce(s: State, a: Action): State {
         const calc = calcAll(q.lines, cfg, q);
         const now = { c: calc.c, work: q.work };
         const { vr, spd, afdd } = factsOf(calc.c);
-        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(calc.rows, deal.at, undefined, now);
+        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(allRows(calc), deal.at, undefined, now);
         return { ...q, cfg, deal, stage, sent };
       });
     }

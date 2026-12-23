@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { allRows, boardName, panelView } from '../core/boards';
 import { calcAll } from '../core/calc';
 import type { AddKind } from '../core/gensock';
 import { GEN_NAME } from '../core/gensock';
@@ -17,7 +18,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, NetCard, OldCard, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, preloadParts } from './parts';
+import { CallSheet, CompareSheet, Editor, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -94,8 +95,11 @@ export function App() {
   const checkOpen = (() => { const pr = progress(dp.checks); return pr.total - pr.done; })();
   const oldLabel = oldStarted(p.old) ? oldVerdict(p.old, a).label : '';
   const dOldVerd = useMemo(() => (oldStarted(dp.old) ? oldVerdict(dp.old, da) : undefined), [dp.old, da]);
+  const board = state.board ?? '';
+  const pv = useMemo(() => panelView(p, a, board), [p, a, board]);
+  const dv = useMemo(() => panelView(dp, da, board), [dp, da, board]);
   const selected = p.lines.find(l => l.id === state.sel) || null;
-  const idx = selected ? p.lines.indexOf(selected) : -1;
+  const idx = selected ? pv.p.lines.findIndex(l => l.id === selected.id) : -1;
   const viewOnly = !!shared || !!owner || !!loc.live;
   const [replyOf, setReplyOf] = useState<{ id: string; n: number } | null>(null);
   const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
@@ -230,7 +234,17 @@ export function App() {
     dispatch({ t: 'addLine', type: t });
     goEdit();
     const room = (selected?.zone ?? '').trim();
-    toast('Добавлена группа: ' + (t === 'general' ? GEN_NAME : TYPES[t].label) + (room ? ' · ' + room : ''));
+    toast((board ? pv.name + ', добавлена группа: ' : 'Добавлена группа: ') + (t === 'general' ? GEN_NAME : TYPES[t].label) + (room ? ' · ' + room : ''));
+  });
+  const addBoard = useStable(() => {
+    if (card) setSheet(null);
+    dispatch({ t: 'addBoard' });
+    goEdit();
+    toast('Добавлен подщиток. Назовите его и добавьте группы');
+  });
+  const openBoard = useStable((id: string) => {
+    if (card) setSheet(null);
+    dispatch({ t: 'board', id });
   });
   const pick = useStable((id: string) => { if (card) setSheet(null); dispatch({ t: 'select', id }); goEdit(); });
   const selectLine = useStable((id: string) => dispatch({ t: 'select', id }));
@@ -238,7 +252,7 @@ export function App() {
   const deleteLine = useStable((id: string) => {
     const was = removedLine(state, id);
     dispatch({ t: 'delLine', id });
-    if (was) toast('Группа удалена: ' + (was.line.name || 'без названия'), { tone: 'ok', label: 'Вернуть', run: () => { dispatch({ t: 'restoreLine', was }); toastOk('Группа возвращена'); } });
+    if (was) toast(was.line.feed ? 'Подщиток удалён: ' + boardName(was.line) + (p.lines.some(l => l.board === id) ? '. Его группы теперь в главном щитке' : '') : 'Группа удалена: ' + (was.line.name || 'без названия'), { tone: 'ok', label: 'Вернуть', run: () => { dispatch({ t: 'restoreLine', was }); toastOk(was.line.feed ? 'Подщиток возвращён' : 'Группа возвращена'); } });
   });
   const stageSeen = useRef({ id: p.id, n: stageOf(p) });
   const onStage = useStable((n: number) => {
@@ -249,7 +263,7 @@ export function App() {
     const dates = [next.start !== was.start ? 'начало работ ' + ruDate(next.start) : '', next.end !== was.end ? 'окончание ' + ruDate(next.end) : ''].filter(Boolean);
     stageSeen.current = { id: p.id, n };
     const sending = n === SENT_STAGE && from < SENT_STAGE;
-    dispatch({ t: 'stage', n, at: now, ...(sending ? { sent: snapshot(a.rows, now, undefined, { c: a.c, work: p.work }) } : {}) });
+    dispatch({ t: 'stage', n, at: now, ...(sending ? { sent: snapshot(allRows(a), now, undefined, { c: a.c, work: p.work }) } : {}) });
     if (sending) void import('./sentTotal').then(m => dispatch({ t: 'sentTotal', total: m.sentTotal(p, a, lib) }), () => toastBad('Сумма сметы не запомнилась. Проверьте интернет, верните этап «Расчёт» и отметьте отправку ещё раз'));
     toastOk('Этап: ' + STAGES[n].name + (dates.length ? '. В актах: ' + dates.join(', ') : ''));
   });
@@ -447,8 +461,13 @@ export function App() {
           {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onTodo={threeCols ? undefined : openTodo} onNew={openNew} onBlank={onBlank} /></Suspense>}
           <GroupList
             key={pk}
-            p={dp}
-            a={da}
+            p={dv.p}
+            a={dv.a}
+            all={dp}
+            whole={da}
+            board={board}
+            onBoard={openBoard}
+            onAddBoard={addBoard}
             sel={card ? null : state.sel}
             net={net}
             old={old}
@@ -485,13 +504,19 @@ export function App() {
               <Suspense fallback={<EditorSkeleton />}>
                 <OldCard key={'old-' + pk} p={p} a={a} dispatch={dispatch} onClose={closeCard} onPrint={doPrint} back={loc.nav.back} backTo={loc.nav.to} />
               </Suspense>
+            ) : selected?.feed && (beside || view === APP_VIEW.EDITOR) ? (
+              <Suspense fallback={<EditorSkeleton />}>
+                <FeedCard key={'fc-' + selected.id} l={selected} p={p} a={a} open={board === selected.id} dispatch={dispatch} onOpen={id => { openBoard(id); if (!mediaMatches(BP.desktop)) goBack(); }} onDelete={id => { deleteLine(id); if (!mediaMatches(BP.desktop)) goBack(); }} />
+              </Suspense>
             ) : beside || view === APP_VIEW.EDITOR ? (
             <Suspense fallback={<EditorSkeleton />}>
             <Editor
               key={pk}
               l={selected}
               idx={idx}
-              a={a}
+              a={pv.a}
+              boards={p.lines}
+              sip={a.house?.sip.drop}
               dispatch={dispatch}
               onPick={pick}
               onDelete={id => { deleteLine(id); if (!mediaMatches(BP.desktop)) goBack(); }}
@@ -503,7 +528,7 @@ export function App() {
             <aside className="col col-res" aria-label="Итоги расчёта">
               {wide && (
                 <Suspense fallback={<SideSkeleton />}>
-                  <PanelPane key={'pp-' + pk} mini a={da} sel={card ? null : state.sel} hot={hot} onHot={setHot} onMore={openPanel} />
+                  <PanelPane key={'pp-' + pk} mini a={dv.a} sel={card ? null : state.sel} hot={hot} onHot={setHot} onMore={openPanel} />
                   <TodoBox key={'td-' + pk} a={da} onGroup={pick} onFix={onCheckFix} />
                   <Summary key={'s-side-' + pk} a={da} onBalance={balance} />
                 </Suspense>
@@ -526,7 +551,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} onReply={openReply} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
+        <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} board={board} onBoard={openBoard} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
         <Toaster />

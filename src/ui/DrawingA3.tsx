@@ -109,7 +109,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
     return vals;
   };
   const inLabel = inOf(a);
-  const boardName = c.house ? 'Щиток дома ЩК' : 'Щиток квартирный ЩК';
+  const boardName = c.sub ? 'Подщиток «' + c.sub.name + '»' : c.house ? 'Щиток дома ЩК' : 'Щиток квартирный ЩК';
   const inCab = a.inS ? inCableName(c, a.inS) : IN_CABLE[c.inCable];
   const date = new Date();
   const dd = String(date.getDate()).padStart(2, '0') + '.' + String(date.getMonth() + 1).padStart(2, '0') + '.' + String(date.getFullYear()).slice(2);
@@ -137,7 +137,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
       <text x={TX0} y="19" {...t} fontSize="2.4">{three ? '~3 × 400/230 В, 50 Гц' : '~230 В, 50 Гц'}</text>
       {first ? (
         <>
-          <text x={TX0} y="27" {...t} fontSize="2.4">{c.house ? 'От ВРУ или ящика учёта' : 'От этажного щита ЩЭ'}</text>
+          <text x={TX0} y="27" {...t} fontSize="2.4">{c.sub ? 'От главного щитка' : c.house ? 'От ВРУ или ящика учёта' : 'От этажного щита ЩЭ'}</text>
           <path d={'M' + (TX0 + 6) + ' 29V33'} strokeWidth="0.5" />
           <Breaker x={TX0 + 6} y={33} h={14} diff={false} />
           <text x={TX0 + 10} y="39" {...t} fontSize="2.4" fontWeight="700">QF0</text>
@@ -224,7 +224,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
       {first && <g>
         <text x={TX0} y={tableBottom + 8} {...t} fontSize="2.8" fontWeight="700">Итого по щитку</text>
         <text x={TX0} y={tableBottom + 13} {...t} fontSize="2.5">Руст = {fmt(a.sumInst / 1000, 2)} кВт; Ко = {fs(c.ko)}; Рр = {fmt(a.P / 1000, 2)} кВт; Iр = {fmt(a.Itot, 1)} А{three ? ' (наиболее загруженная фаза)' : ''}.</text>
-        <text x={TX0} y={tableBottom + 17.5} {...t} fontSize="2.5">Выделенная мощность {fmt(c.alloc, 1)} кВт. Корпус щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{vr ? ' Реле напряжения KV1' + (three ? ' по одному на фазу' : '') + (vrA ? ', ' + vrA + ' А.' : ', через контактор KM1 ' + inPoles(c) + ' ' + contactorIn(a.inIn ?? 0) + ' А.') : ''}{spd ? ' УЗИП FV1 тип ' + spdType(c) + ' ' + (three ? '3P+N.' : '1P+N.') : ''}</text>
+        <text x={TX0} y={tableBottom + 17.5} {...t} fontSize="2.5">{c.sub ? '' : 'Выделенная мощность ' + fmt(c.alloc, 1) + ' кВт. '}Корпус щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{vr ? ' Реле напряжения KV1' + (three ? ' по одному на фазу' : '') + (vrA ? ', ' + vrA + ' А.' : ', через контактор KM1 ' + inPoles(c) + ' ' + contactorIn(a.inIn ?? 0) + ' А.') : ''}{spd ? ' УЗИП FV1 тип ' + spdType(c) + ' ' + (three ? '3P+N.' : '1P+N.') : ''}</text>
         <text x={TX0} y={tableBottom + 25} {...t} fontSize="2.8" fontWeight="700">Примечания</text>
         {[
           '1. Схема выполнена по ГОСТ 21.613-2014. Расчёт по ТКП 339-2022 с изм. № 1 и СН 4.04.01-2019.',

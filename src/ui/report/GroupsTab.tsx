@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { numbered } from '../../core/boards';
 import type { Calc, LineType } from '../../core/types';
-import { fmt, groupNo, plural } from '../../core/format';
+import { fmt, plural } from '../../core/format';
 import { LOAD_WARN, STATUS, TYPES } from '../../core/norms';
 import { cableName, inOf, protName } from '../../core/protection';
 import { NO_ZONE, OTHER, groupBars, inputUse, roomShares, sortBars, typeShares } from '../../core/repstats';
@@ -32,10 +33,11 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const [room, setRoom] = useState<string | null>(null);
   const [roomHot, setRoomHot] = useState<string | null>(null);
   const three = a.c.supply === 3;
-  const live = a.rows.filter(x => !x.r.empty);
+  const nums = numbered(a);
+  const live = nums.map(n => n.x).filter(x => !x.r.empty);
   const nBad = live.filter(x => x.r.status === 'bad').length;
   const nWarn = live.filter(x => x.r.status === 'warn').length;
-  const brands = new Set(a.rows.filter(x => x.r.In).map(x => x.r.cab || 'ВВГнг(А)-LS'));
+  const brands = new Set(nums.map(n => n.x).filter(x => x.r.In).map(x => x.r.cab || 'ВВГнг(А)-LS'));
   const brand = brands.size === 1 ? [...brands][0] : '';
   const use = inputUse(a);
   const bars = groupBars(a);
@@ -44,10 +46,10 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const byView = view === 'drop' ? 'drop' : 'load';
   const ordered = sortBars(bars, sort === 'no' ? 'no' : byView);
   const shown = all ? ordered : ordered.slice(0, TOP);
-  const rows = a.rows.map((x, i) => ({ x, i })).filter(({ x }) => !room || zoneKey(x.l.zone ?? '') === room);
+  const rows = nums.filter(({ x }) => !room || zoneKey(x.l.zone ?? '') === room);
   const clean = rows.every(({ x }) => x.r.empty || x.r.status === 'ok');
   const zones = new Map<string, [string, number]>();
-  for (const x of a.rows) {
+  for (const { x } of nums) {
     const k = zoneKey(x.l.zone ?? '');
     zones.set(k, [zones.get(k)?.[0] ?? (x.l.zone?.trim() || NO_ZONE), (zones.get(k)?.[1] ?? 0) + 1]);
   }
@@ -155,10 +157,10 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
       </>
     )}>
       <div className="gt-head">
-        <h3 className="sec-t">Группы линий <span className="sec-n">{rows.length}{room ? ' из ' + a.rows.length : ''}</span></h3>
+        <h3 className="sec-t">Группы линий <span className="sec-n">{rows.length}{room ? ' из ' + nums.length : ''}</span></h3>
         {zones.size > 1 && (
           <div className="chips gt-rooms" role="group" aria-label="Помещение">
-            <button type="button" className="chip" aria-pressed={!room} onClick={() => setRoom(null)}>Все <b>{a.rows.length}</b></button>
+            <button type="button" className="chip" aria-pressed={!room} onClick={() => setRoom(null)}>Все <b>{nums.length}</b></button>
             {[...zones.entries()].map(([k, [t, n]]) => (
               <button key={k} type="button" className="chip" aria-pressed={room === k} onClick={() => setRoom(room === k ? null : k)}>{t} <b>{n}</b></button>
             ))}
@@ -173,12 +175,12 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
           <td colSpan={clean ? 3 : 4} className="c-v">Расчётная мощность {fmt(a.P / 1000, 1)} кВт</td>
         </tr>
       ) : undefined}>
-        {rows.map(({ x, i }) => {
+        {rows.map(({ x, no }) => {
           const r = x.r;
           const on = (hot ?? pick) === x.l.id;
           const head = (
             <>
-              <td className="mono c-k">{groupNo(i)}</td>
+              <td className="mono c-k">{no}</td>
               <td className="c-t">{x.l.name}{x.l.zone?.trim() && <small className="gt-z">{x.l.zone.trim()}</small>}</td>
               {three && <td className="mono c-m" data-k="Фаза">{r.three ? '3Ф' : (x.l.phase === '3' ? '3Ф' : x.l.phase)}</td>}
             </>

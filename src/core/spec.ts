@@ -4,6 +4,7 @@ import { cableName, inCableName, inName, inPoles, protFull, spdName, uzoName } f
 import { BOX_NAME } from './norms';
 import { contactorIn, has, needMods, shieldCount, vrRating } from './calc';
 import { allCalcs } from './boards';
+import { cableMetres } from './labor';
 import { weakSpec } from './weak';
 import { floorSpec } from './floor';
 import { supplySpec } from './supplies';
@@ -25,7 +26,14 @@ const merged = (parts: { sub?: string; items: SpecItem[] }[]): SpecItem[] => {
   return [...by.values()];
 };
 
-export const buildSpec = (a: Calc): SpecItem[] => (a.subs ? merged(allCalcs(a).map(x => ({ sub: x.c.sub?.name, items: panelSpec(x) }))) : panelSpec(a));
+export const buildSpec = (a: Calc): SpecItem[] => {
+  if (!a.subs) return panelSpec(a);
+  const metres = cableMetres(a);
+  return merged(allCalcs(a).map(x => ({ sub: x.c.sub?.name, items: panelSpec(x) }))).map(i => {
+    const m = metres.get(i.name);
+    return m && i.n !== null ? { ...i, n: plusTenth(m), qty: plusTenth(m) + ' м' } : i;
+  });
+};
 
 function panelSpec(a: Calc): SpecItem[] {
   const c = a.c;

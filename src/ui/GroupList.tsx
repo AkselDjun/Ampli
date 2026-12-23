@@ -6,7 +6,7 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { showsStage, stageOf } from '../core/stage';
@@ -29,6 +29,7 @@ import type { ChipDef } from './ListBar';
 import { ArmButton } from './common';
 import { Button } from './kit';
 import { AddMenu } from './AddMenu';
+import { PanelPick } from './PanelPick';
 import { useSwipe } from './swipe';
 import { same } from './hold';
 
@@ -91,6 +92,7 @@ const GroupRow = memo(function GroupRow({
         <span className="no" data-t={x.l.type}><span className="vh">Группа </span>{no2(i)}<span className="vh">, {TYPES[x.l.type].short}</span></span>
         <span className="row-main">
           <span className="row-name">{x.l.name || 'Без названия'}</span>
+          {x.l.feed && <span className="row-mk sub" data-tip="Подщиток"><IconPanel /><span className="vh">подщиток</span></span>}
           {chg && <span className="row-mk was" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
           {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
           {!x.r.empty && x.l.lenTyp && <span className="row-mk typ" data-tip="Длина типовая, не измерена"><span aria-hidden="true">≈</span><span className="vh">длина типовая</span></span>}
@@ -102,7 +104,7 @@ const GroupRow = memo(function GroupRow({
             <span className="vh">{after}{load !== null && ', загрузка автомата ' + load + ' %'}</span>
           </span>
         )}
-        <span className="row-in mono">{x.r.empty ? <small>нет приборов</small> : x.r.In ? x.r.curve + x.r.In : '—'}</span>
+        <span className="row-in mono">{x.r.empty ? <small>{x.l.feed ? 'нет групп' : 'нет приборов'}</small> : x.r.In ? x.r.curve + x.r.In : '—'}</span>
         <span className={'st ' + st + (tip ? ' tip' : '')} data-tip={tip ? 'Норма, есть совет' : STATUS[st]}>{x.r.empty ? null : (tip ? <IconInfo /> : ST_IC[st])}<span className="vh">{x.r.empty ? '' : ', ' + (tip ? 'норма, есть совет' : STATUS[st])}</span></span>
       </button>
       <div className="row-act">
@@ -113,8 +115,13 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
 }: {
+  whole?: Calc;
+  all?: Project;
+  board?: string;
+  onBoard?: (id: string) => void;
+  onAddBoard?: () => void;
   net?: boolean;
   old?: boolean;
   onTodo?: () => void;
@@ -190,6 +197,8 @@ export const GroupList = memo(function GroupList({
   sub.push(count + ' ' + plural(count, ['группа', 'группы', 'групп']));
   const zoned = roomGroups(a.rows.map(x => x.l));
   const base: ZoneGroup[] = zoned.length > 1 ? zoned : [{ zone: null, items: a.rows.map((_, i) => i) }];
+  const feeder = board ? all.lines.find(l => l.id === board) : undefined;
+  const feedR = feeder && whole.rows.find(x => x.l.id === board)?.r;
   const jumbled = base.flatMap(g => g.items).some((k, j) => k !== j);
   const [filter, setFilter] = useState<ListFilter | null>(null);
   const [sort, setSort] = useState<ListSort>('no');
@@ -245,7 +254,7 @@ export const GroupList = memo(function GroupList({
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}
-      {count > 0 && !desk && <div className="home"><Suspense fallback={<HomeSkeleton tall={showsStage(p)} />}><HomeCard p={p} a={a} onNet={onOpenNet} onStage={onStage} onAct={onStageAct} onPanel={onPanel} onTodo={onTodo} /></Suspense></div>}
+      {all.lines.length > 0 && !desk && <div className="home"><Suspense fallback={<HomeSkeleton tall={showsStage(p)} />}><HomeCard p={all} a={whole} onNet={onOpenNet} onStage={onStage} onAct={onStageAct} onPanel={onPanel} onTodo={onTodo} /></Suspense></div>}
       {(floorSummary(p.floor) || weakSummary(p.weak)) && (
         <div className="extras">
           {floorSummary(p.floor) && <button className="xchip" type="button" onClick={onOpenFloor}><IconHeat /><span className="vh">Тёплый пол: </span>{floorSummary(p.floor)}</button>}
@@ -253,6 +262,7 @@ export const GroupList = memo(function GroupList({
         </div>
       )}
       <div className={'box lst' + (duo ? ' duo' : '')}>
+        <PanelPick lines={all.lines} a={whole} cur={board} onPick={id => { setFilter(null); setRoom(null); onBoard(id); }} />
         {rooms.length > 0 && (
           <div className="folders" role="group" aria-label="Помещения">
             <button type="button" className="rfold" aria-pressed={!curRoom} onClick={() => setRoom(null)}>Все<span className="cnt mono">{count}</span></button>
@@ -281,9 +291,21 @@ export const GroupList = memo(function GroupList({
               renumber={jumbled ? onRenumber : undefined}
             />
           )}
-          {!phone && <AddMenu down onAdd={onAdd} onRooms={onRooms} onFloor={onOpenFloor} onWeak={onOpenWeak} />}
+          {!phone && <AddMenu down onAdd={onAdd} {...(board ? {} : { onRooms, onFloor: onOpenFloor, onWeak: onOpenWeak, onBoard: onAddBoard })} />}
         </div>
-        <button type="button" className={'nrow' + (net ? ' sel' : '')} aria-current={net || undefined} onClick={onOpenNet}>
+        {feeder ? (
+          <button type="button" className={'nrow' + (sel === feeder.id ? ' sel' : '')} aria-current={sel === feeder.id || undefined} onClick={() => onSelect(feeder.id)}>
+            <span className="no nc-no" aria-hidden="true"><IconPanel /></span>
+            <span className="row-main"><span className="row-name">Питание подщитка</span></span>
+            {feedR && !feedR.empty && (
+              <>
+                <span className="row-i mono"><span className="vh">, ток </span>{fmt(feedR.I, 1)}{NB}А</span>
+                <span className="row-in mono"><span className="vh">, автомат </span>{feedR.In ? feedR.curve + feedR.In : '—'}</span>
+                <span className={'st ' + feedR.status}>{ST_IC[feedR.status]}<span className="vh">, {STATUS[feedR.status]}</span></span>
+              </>
+            )}
+          </button>
+        ) : <button type="button" className={'nrow' + (net ? ' sel' : '')} aria-current={net || undefined} onClick={onOpenNet}>
           <span className="no nc-no" aria-hidden="true"><IconPlug /></span>
           <span className="row-main"><span className="row-name">Параметры сети</span></span>
           {a.P > 0 && (
@@ -293,8 +315,8 @@ export const GroupList = memo(function GroupList({
               <Suspense fallback={<span className="st" />}><NetMark a={a} /></Suspense>
             </>
           )}
-        </button>
-        {(old || oldVerd) && (
+        </button>}
+        {!board && (old || oldVerd) && (
           <button type="button" className={'nrow orow' + (old ? ' sel' : '')} aria-current={old || undefined} onClick={onOpenOld}>
             <span className="no nc-no" aria-hidden="true"><IconWire /></span>
             <span className="row-main"><span className="row-name">Старая проводка</span></span>
@@ -314,6 +336,16 @@ export const GroupList = memo(function GroupList({
                 {g.zone !== null ? <div className="zone-b" id={'zone-' + gi} hidden={shut.includes(g.zone)}>{g.items.map(rowOf)}</div> : g.items.map(rowOf)}
               </Fragment>
             ))
+          ) : board ? (
+            <div className="start">
+              <h3 className="start-t">Групп в подщитке пока нет</h3>
+              <div className="start-row" role="group" aria-label="Добавить группу в подщиток">
+                <span className="start-l">Добавьте группу:</span>
+                {(['light', 'socket', 'power'] as LineType[]).map(t => (
+                  <button key={t} className="start-ty" type="button" data-t={t} onClick={() => onAdd(t)}>{TYPE_IC[t]}{TYPES[t].short}</button>
+                ))}
+              </div>
+            </div>
           ) : (
             <div className="start">
               <h3 className="start-t">С чего начать</h3>
@@ -347,7 +379,7 @@ export const GroupList = memo(function GroupList({
         const since = showChg && p.sent ? lineChanges(p.sent.lines.find(y => y.id === x.l.id), x) : [];
         return <Suspense fallback={null}><RowPeek x={x} no={k + 1} top={peek.top} left={peek.left} since={since} notes={x.l.notes ?? []} /></Suspense>;
       })()}
-      {phone && <AddMenu fab onAdd={onAdd} onRooms={onRooms} onFloor={onOpenFloor} onWeak={onOpenWeak} />}
+      {phone && <AddMenu fab onAdd={onAdd} {...(board ? {} : { onRooms, onFloor: onOpenFloor, onWeak: onOpenWeak, onBoard: onAddBoard })} />}
     </section>
   );
 });

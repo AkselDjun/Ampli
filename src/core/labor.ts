@@ -55,17 +55,23 @@ export function normWork(o: unknown): WorkQty {
   return out;
 }
 
+export function cableMetres(a: Calc): Map<string, number> {
+  const out = new Map<string, number>();
+  allCalcs(a).forEach(q => q.rows.forEach(x => {
+    if (!x.r.empty && x.r.In && !has(x.l, 'cab')) out.set(cableName(x.r), (out.get(cableName(x.r)) ?? 0) + x.r.cable);
+  }));
+  return out;
+}
+
 export function autoQty(a: Calc): Record<WorkKey, number> {
   const [first, ...rest] = allCalcs(a).map(panelQty);
   rest.forEach(q => WORK_KEYS.forEach(k => { first[k] = Math.round((first[k] + q[k]) * 100) / 100; }));
-  return first;
+  const cable = Array.from(cableMetres(a).values()).reduce((s, m) => s + Math.ceil(m), 0);
+  return { ...first, cable, chase: first.chase + (a.c.method === 'wall' ? cable : 0) };
 }
 
 function panelQty(a: Calc): Record<WorkKey, number> {
   const groups = a.rows.filter(x => !x.r.empty && x.r.In);
-  const byCable = new Map<string, number>();
-  groups.filter(x => !has(x.l, 'cab')).forEach(x => byCable.set(cableName(x.r), (byCable.get(cableName(x.r)) ?? 0) + x.r.cable));
-  const cable = Array.from(byCable.values()).reduce((s, m) => s + Math.ceil(m), 0);
   const weakM = (a.weak?.cables ?? []).reduce((s, c) => s + Math.ceil(c.m), 0);
   const points = (t: LineType): number =>
     a.rows
@@ -78,8 +84,8 @@ function panelQty(a: Calc): Record<WorkKey, number> {
     visit: 0,
     panel: groups.length && !a.c.haveBox ? shieldCount(a) : 0,
     module: groups.length ? newMods(a) : 0,
-    chase: a.c.method === 'wall' ? cable + weakM : 0,
-    cable,
+    chase: a.c.method === 'wall' ? weakM : 0,
+    cable: 0,
     socket: a.rows.some(x => x.l.type === 'socket' && x.r.sockets > 0) ? a.rows.reduce((s, x) => s + (x.l.type === 'socket' ? (x.r.sockets || points1(x)) : 0), 0) : points('socket'),
     switch: 0,
     light: points('light'),

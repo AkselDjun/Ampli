@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
+import { allCalcs, numbered } from '../../core/boards';
 import type { Calc, SpecItem } from '../../core/types';
 import { assembly } from '../../core/assembly';
 import { buildSpec } from '../../core/spec';
@@ -23,10 +24,12 @@ describe('documents of one project agree with each other', () => {
   const p = fullProject();
   const a = calc(p);
   const spec = buildSpec(a);
-  const groups = a.rows.map((x, i) => ({ ...x, no: 'Г' + (i + 1) })).filter(x => !x.r.empty && x.r.In);
+  const groups = numbered(a).map(n => ({ ...n.x, no: n.doc })).filter(x => !x.r.empty && x.r.In);
+  const devs = allCalcs(a).flatMap(q => q.devs);
+  const uzos = allCalcs(a).flatMap(q => q.uzos);
 
   it('lists every group once on the panel, in the passport and in the protocol', () => {
-    const onPanel = a.devs.filter(d => d.kind === 'mcb' || d.kind === 'rcd');
+    const onPanel = devs.filter(d => d.kind === 'mcb' || d.kind === 'rcd');
     expect(onPanel.map(d => d.lid).sort()).toEqual(groups.map(x => x.l.id).sort());
     expect(passportRows(a).map(r => r.no)).toEqual(groups.map(x => x.no));
     expect(protocolRows(a).map(r => r.no)).toEqual(groups.map(x => x.no));
@@ -35,9 +38,9 @@ describe('documents of one project agree with each other', () => {
   it('buys exactly the breakers and RCDs that sit on the panel', () => {
     const prot = new Set(groups.map(x => protFull(x.r)));
     expect(count(spec, prot)).toBe(groups.length);
-    const uzo = new Set(a.uzos.map(uzoName));
-    expect(count(spec, uzo)).toBe(a.devs.filter(d => d.kind === 'uzo').length);
-    expect(a.uzos.length).toBe(a.devs.filter(d => d.kind === 'uzo').length);
+    const uzo = new Set(uzos.map(uzoName));
+    expect(count(spec, uzo)).toBe(devs.filter(d => d.kind === 'uzo').length);
+    expect(uzos.length).toBe(devs.filter(d => d.kind === 'uzo').length);
   });
 
   it('names the same input breaker on the panel, in the spec, the passport and the report', () => {
@@ -71,7 +74,7 @@ describe('documents of one project agree with each other', () => {
     render(<PrintDoc p={p} a={a} mode="report" />);
     const text = document.body.textContent ?? '';
     expect(text).toContain('УЗИП тип 1+2 после вводного автомата');
-    expect(text).not.toContain('УЗИП тип 2');
+    expect(text.replace(/Подщиток «Баня»[^]*/, '')).not.toContain('УЗИП тип 2');
   });
 
   it('draws the group cable brand that the spec buys', () => {
@@ -82,7 +85,7 @@ describe('documents of one project agree with each other', () => {
     expect(spec.some(i => i.name.startsWith(brand + ' '))).toBe(true);
     expect(sheet).toContain('кабелем ' + brand + ' с медными жилами');
     expect(sheet).not.toContain('ВВГнг(А)-LS 3×');
-    expect(sheet.split(brand).length - 1).toBeGreaterThanOrEqual(groups.length);
+    expect(sheet.split(brand).length - 1).toBeGreaterThanOrEqual(a.rows.filter(x => !x.r.empty && x.r.In).length);
   });
 
   it('fits the panel modules into the panel that is bought', () => {

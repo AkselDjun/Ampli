@@ -68,18 +68,16 @@ export interface CableRun {
 export function cableRuns(a: Calc): CableRun[] {
   const map = new Map<string, CableRun>();
   allCalcs(a).forEach(q => {
-    const own = new Map<string, number>();
     q.rows.forEach((x, i) => {
       if (x.r.empty || !x.r.In || has(x.l, 'cab')) return;
       const k = cableName(x.r);
       const run = map.get(k) ?? { name: k, m: 0, groups: [] };
-      own.set(k, (own.get(k) ?? 0) + x.r.cable);
+      run.m += x.r.cable;
       run.groups.push(panelNo(q, 'Г' + (i + 1)));
       map.set(k, run);
     });
-    own.forEach((m, k) => { (map.get(k) as CableRun).m += Math.ceil(m); });
   });
-  return Array.from(map.values());
+  return Array.from(map.values()).map(r => ({ ...r, m: Math.ceil(r.m) }));
 }
 
 function boxKinds(a: Calc): string[] {

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { panelNo } from '../core/boards';
 import type { ReactNode } from 'react';
 import type { Calc } from '../core/types';
 import { fmt, groupNo, plural, screenNo } from '../core/format';
@@ -36,9 +37,11 @@ const measText = (r: ProtoRow): string => [
 const pillOf = (v: ProtoRow['verdict']): string => (v === 'ok' ? 'ok' : (v === 'bad' ? 'bad' : 'none'));
 
 export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: Calc; dispatch: (x: Action) => void; children?: ReactNode }) {
-  const rows = protocolRows(a).map(r => ({ ...r, no: screenNo(r.no) }));
+  const nos = a.rows.map((_, i) => panelNo(a, groupNo(i)));
+  const own = new Set(nos);
+  const rows = protocolRows(a).map(r => ({ ...r, no: screenNo(r.no) })).filter(r => own.has(r.no));
   const byNo = new Map(rows.map(r => [r.no, r]));
-  const noOf = (lid: string): string => groupNo(a.rows.findIndex(x => x.l.id === lid));
+  const noOf = (lid: string): string => nos[a.rows.findIndex(x => x.l.id === lid)] ?? '';
   const order = a.devs.filter(d => d.lid && byNo.has(noOf(d.lid))).map(d => d.lid as string);
   const firstOpen = order.find(id => byNo.get(noOf(id))?.verdict === 'none') ?? order[0];
   const [pick, setPick] = useState<string | null>(null);
@@ -209,7 +212,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
           <summary>Результаты списком</summary>
           <ul className="ms-list">
             {rows.map(row => {
-              const lid = a.rows[Number(row.no) - 1]?.l.id;
+              const lid = a.rows[nos.indexOf(row.no)]?.l.id;
               const k = lid ? order.indexOf(lid) : -1;
               return (
                 <li key={row.no}>
