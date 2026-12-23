@@ -20,7 +20,7 @@ import type { State } from '../../store/reducer';
 import { fakeFirestore, fetchFrom } from '../firestore';
 import type { FakeFirestore } from '../firestore';
 
-const WHO = { uid: 'u1', token: 't' };
+const WHO = { uid: 'u1', token: 'u1' };
 let db: FakeFirestore;
 let time = 1000;
 
@@ -46,7 +46,7 @@ const device = (list: Project[]): Device => {
           if (m.do === 'who') return { ok: true, value: d.who === null ? null : { id: d.who, email: d.who + '@mail.by', name: '', phone: '' } };
           if (m.do === 'leave') return { ok: true, value: 'ok' };
           if (m.do !== 'pull' && m.do !== 'push') return { ok: false, code: 'failed' };
-          const value = m.do === 'pull' ? await pull({ token: 't', uid: m.uid }, m.since) : await push({ ...WHO, uid: m.uid }, m.item);
+          const value = m.do === 'pull' ? await pull({ token: 'u1', uid: m.uid }, m.since) : await push({ ...WHO, uid: m.uid }, m.item);
           return d.after?.(m) ?? { ok: true, value };
         } catch (e) {
           return { ok: false, code: e instanceof CloudError ? e.code : 'failed' };

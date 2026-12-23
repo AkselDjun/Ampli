@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react';
 import type { TeamMark, TeamRole } from '../core/team';
 import type { RawMark } from '../core/teamwork';
 import type { LeadDoc } from '../core/teamtypes';
+import { TEAM_KEY, flagTeam } from './teamflag';
 
-export const TEAM_KEY = 'ampli-team';
 export const TEAM_DB = 'ampli-team';
 
 export interface CrewObject {
@@ -77,24 +77,6 @@ const show = (next: TeamBox | null): void => {
   subs.forEach(f => f());
 };
 
-const flag = (b: TeamMeta): void => {
-  try {
-    if (b.lead || b.crews.length) localStorage.setItem(TEAM_KEY, b.uid);
-    else localStorage.removeItem(TEAM_KEY);
-  } catch (e) {
-    void e;
-  }
-};
-
-export const hasTeam = (): boolean => {
-  try {
-    return !!localStorage.getItem(TEAM_KEY);
-  } catch (e) {
-    void e;
-    return false;
-  }
-};
-
 export const unsentAt = (b: TeamBox | null): number => (b?.objects ?? []).reduce((m, o) => Object.values(o.mine).reduce((k, x) => Math.max(k, x.at), m), 0);
 
 export const teamBox = (): TeamBox | null => box;
@@ -124,7 +106,7 @@ export async function editTeam(uid: string, fn: (m: TeamMeta) => TeamMeta): Prom
       done(m);
     };
   });
-  flag(next);
+  flagTeam(next.lead || next.crews.length ? uid : '');
   await reload(uid);
 }
 
@@ -143,17 +125,17 @@ export async function editObject(uid: string, lead: string, id: string, fn: (o: 
 
 export async function dropTeams(): Promise<void> {
   await within<null>('readwrite', s => { s.clear(); });
-  try {
-    localStorage.removeItem(TEAM_KEY);
-  } catch (e) {
-    void e;
-  }
+  flagTeam('');
   show(null);
 }
 
 channel?.addEventListener('message', (e: MessageEvent<string>) => {
   if (box?.uid === e.data) void openTeam(e.data).catch(() => undefined);
 });
+
+let looking = '';
+export const lookAt = (id: string): void => { looking = id; };
+export const lookedAt = (): string => looking;
 
 export const closeTeamBox = (): void => {
   turn += 1;

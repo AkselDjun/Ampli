@@ -111,6 +111,8 @@ export const PassView = part(() => import('./PassView').then(m => m.PassView));
 export const AskTab = part(() => import('./AskTab').then(m => m.AskTab));
 export const AskView = part(() => import('./AskView').then(m => m.AskView));
 export const PassBox = part(() => import('./PassBox').then(m => m.PassBox));
+export const TeamSheet = part(() => import('./team/TeamSheet').then(m => m.TeamSheet));
+export const JoinSheet = part(() => import('./team/JoinSheet').then(m => m.JoinSheet));
 export const LiveLink = part(() => import('./LiveLink').then(m => m.LiveLink));
 export const NudgeSheet = part(() => import('./NudgeSheet').then(m => m.NudgeSheet));
 export const ApprovalSheet = part(() => import('./ApprovalSheet').then(m => m.ApprovalSheet));

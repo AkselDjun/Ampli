@@ -4,15 +4,16 @@ import type { FrameLocator, Page, Route } from '@playwright/test';
 import { fakeFirestore } from '../src/test/firestore';
 import type { FakeFirestore } from '../src/test/firestore';
 
-interface Saved { mail: string; pass: string; verified: boolean }
+interface Saved { mail: string; pass: string; verified: boolean; uid?: string }
 
-const token = (verified = false): string => {
+const token = (verified = false, uid = 'u1'): string => {
   const now = Math.floor(Date.now() / 1000);
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  return part({ alg: 'none' }) + '.' + part({ sub: 'u1', user_id: 'u1', email_verified: verified, auth_time: now, iat: now, exp: now + 3600 }) + '.x';
+  return part({ alg: 'none' }) + '.' + part({ sub: uid, user_id: uid, email_verified: verified, auth_time: now, iat: now, exp: now + 3600 }) + '.x';
 };
 
 const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestore = fakeFirestore()) => {
+  const uid = saved?.uid ?? 'u1';
   const net = { hosts: new Set<string>(), letters: [] as string[], saved, csp: [] as string[] };
   page.on('request', r => {
     const { hostname, protocol } = new URL(r.url());
@@ -23,16 +24,16 @@ const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestor
   await page.context().route('https://firestore.googleapis.com/**', r => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
-    return r.fulfill({ ...db.handle(r.request().url(), r.request().postDataJSON() as never), headers });
+    return r.fulfill({ ...db.handle(r.request().url(), r.request().postDataJSON() as never, r.request().headers().authorization ? uid : undefined), headers });
   });
-  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(net.saved?.verified), id_token: token(net.saved?.verified), refresh_token: 'r', expires_in: '3600', user_id: 'u1', token_type: 'Bearer' } }));
+  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(net.saved?.verified, uid), id_token: token(net.saved?.verified, uid), refresh_token: 'r', expires_in: '3600', user_id: uid, token_type: 'Bearer' } }));
   await page.context().route('https://identitytoolkit.googleapis.com/**', async r => {
     const what = new URL(r.request().url()).pathname.split(':').pop();
     const body = r.request().method() === 'POST' ? r.request().postDataJSON() as Record<string, string> : {};
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     const ok = (json: object) => r.fulfill({ headers, json });
     const no = (message: string) => r.fulfill({ status: 400, headers, json: { error: { code: 400, message, errors: [{ message }] } } });
-    const session = () => ok({ localId: 'u1', email: net.saved?.mail, idToken: token(net.saved?.verified), refreshToken: 'r', expiresIn: '3600' });
+    const session = () => ok({ localId: uid, email: net.saved?.mail, idToken: token(net.saved?.verified, uid), refreshToken: 'r', expiresIn: '3600' });
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     if (what === 'signUp') {
       if (net.saved?.mail === body.email) return no('EMAIL_EXISTS');
@@ -40,7 +41,7 @@ const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestor
       return session();
     }
     if (what === 'signInWithPassword') return net.saved?.mail === body.email && net.saved.pass === body.password ? session() : no('INVALID_LOGIN_CREDENTIALS');
-    if (what === 'lookup') return ok({ users: [{ localId: 'u1', email: net.saved?.mail, emailVerified: net.saved?.verified, providerUserInfo: [{ providerId: 'password', rawId: net.saved?.mail, email: net.saved?.mail }] }] });
+    if (what === 'lookup') return ok({ users: [{ localId: uid, email: net.saved?.mail, emailVerified: net.saved?.verified, providerUserInfo: [{ providerId: 'password', rawId: net.saved?.mail, email: net.saved?.mail }] }] });
     if (what === 'sendOobCode') {
       net.letters.push(body.requestType);
       return ok({ email: body.email });

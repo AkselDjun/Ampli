@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initials, recentProjects, whenLabel } from '../../core/recent';
+import { initials, momentLabel, recentProjects, whenLabel } from '../../core/recent';
 
 const day = 86400000;
 const now = new Date(2026, 10, 26, 15, 0).getTime();
@@ -18,6 +18,14 @@ describe('whenLabel', () => {
 
   it('правку из будущего считает сегодняшней', () => {
     expect(whenLabel(now + day, now)).toBe('сегодня');
+  });
+});
+
+describe('momentLabel', () => {
+  it('добавляет время к дню', () => {
+    expect(momentLabel(new Date(2026, 10, 26, 9, 5).getTime(), now)).toBe('сегодня в 09:05');
+    expect(momentLabel(new Date(2026, 10, 25, 18, 30).getTime(), now)).toBe('вчера в 18:30');
+    expect(momentLabel(new Date(2026, 10, 2, 0, 0).getTime(), now)).toBe('02.11 в 00:00');
   });
 });
 

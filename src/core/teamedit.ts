@@ -17,6 +17,8 @@ export function putWho(p: Project, uid: string, name: string, on: boolean): Proj
   return withTeam(p, on ? { who: [...who, uid].slice(0, CREW_MAX), names: { ...names, [uid]: name } } : { who: who.filter(x => x !== uid) });
 }
 
+export const closeCrew = (p: Project): Project => (teamOf(p).who.length ? withTeam(p, { who: [] }) : p);
+
 export const putNote = (p: Project, note: string): Project => withTeam(p, { note: note.slice(0, TEAM_NOTE_MAX) });
 
 export function putTask(p: Project, t: TeamTask): Project {

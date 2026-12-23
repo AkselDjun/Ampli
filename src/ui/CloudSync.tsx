@@ -20,13 +20,14 @@ import { syncLinks } from '../cloud/live';
 import { syncTeam } from '../cloud/teamsync';
 import type { TeamNews } from '../cloud/teamsync';
 import { mergeCrew, stampOwn } from '../store/teammarks';
-import { closeTeamBox, unsentAt, useTeamBox } from '../store/teambox';
+import { closeTeamBox, lookedAt, unsentAt, useTeamBox } from '../store/teambox';
 import { execShort } from '../core/profile';
 import { backoffMs } from '../core/backoff';
 
 export const PUSH_DELAY_MS = 4_000;
 export const POLL_MS = 5 * 60_000;
 export const RETRY_MS = 15_000;
+export const TEAM_RETRY_MS = 60_000;
 const FOCUS_GAP_MS = 20_000;
 
 export interface CloudProps {
@@ -94,6 +95,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
     let fails = 0;
     let till = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let again: ReturnType<typeof setTimeout> | undefined;
     let job: Promise<unknown> | null = null;
     const now = () => {
       const e = engine.current;
@@ -180,9 +182,16 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
               base: () => readCloud()?.base ?? {},
               edit: (id, change) => dispatch({ t: 'edit', id, run: change }),
               name: () => execShort(latestLib.current.brand.name || (readAccount()?.name ?? '')),
-              tell: n => toastWhenFree(teamNote(n), n.k === 'gone' ? {} : { tone: 'ok', label: 'Открыть', run: () => goTo.current.onTeam?.({ id: n.id, ...('lead' in n ? { lead: n.lead } : {}) }) }),
+              tell: n => {
+                if (n.k === 'gone') toastWhenFree(teamNote(n));
+                else if (lookedAt() !== n.id) toastWhenFree(teamNote(n), { tone: 'ok', label: 'Открыть', run: () => goTo.current.onTeam?.({ id: n.id, ...('lead' in n ? { lead: n.lead } : {}) }) });
+              },
               now: Date.now
-            }).catch(() => undefined);
+            }).then(() => setCloudView({ team: 'ok' }), () => {
+              setCloudView({ team: 'error' });
+              clearTimeout(again);
+              again = setTimeout(go, TEAM_RETRY_MS);
+            });
           }
         });
         e.list(latest.current.list, latest.current.sync);
@@ -221,6 +230,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('online', online);
       clearTimeout(retry);
+      clearTimeout(again);
       run.current = () => undefined;
       release();
     };

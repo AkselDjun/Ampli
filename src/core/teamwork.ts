@@ -1,5 +1,5 @@
 import type { Meas, Project, Proto } from './types';
-import type { TeamMark, TeamRole, TeamTask } from './team';
+import type { TaskKind, TeamMark, TeamRole, TeamTask } from './team';
 import { MARK_KEY_MAX, MARK_TEXT_MAX } from './team';
 import { appW } from './calc';
 import { lineNos } from './boards';
@@ -9,9 +9,9 @@ import { WALK_CHECKS, walkPoints, walkStats } from './walk';
 
 export const ROLES: [TeamRole, string][] = [['work', 'Монтажник'], ['meas', 'Замерщик'], ['both', 'Монтажник и замерщик']];
 export const ROLE_TEXT: Record<TeamRole, string> = {
-  work: 'Видит щиток, порядок сборки и точки обхода. Отмечает задачи и обход.',
-  meas: 'Видит группы и чек-лист приёмки. Вносит замеры и данные протокола.',
-  both: 'Видит и отмечает всё, что доступно монтажнику и замерщику.'
+  work: 'Щиток, порядок сборки и точки обхода. Можно отмечать задачи и обход.',
+  meas: 'Группы и чек-лист приёмки. Можно вносить замеры и данные протокола.',
+  both: 'Всё, что доступно монтажнику и замерщику.'
 };
 export const roleName = (r: TeamRole): string => ROLES.find(([id]) => id === r)?.[1] ?? ROLES[0][1];
 
@@ -25,6 +25,24 @@ const MAY: Record<TeamRole, readonly string[]> = {
 export const kindOf = (key: string): string => key.slice(0, key.indexOf(':'));
 export const restOf = (key: string): string => key.slice(key.indexOf(':') + 1);
 export const mayMark = (role: TeamRole, key: string): boolean => key.includes(':') && MAY[role].includes(kindOf(key));
+
+export type CrewTab = 'tasks' | 'panel' | 'walk' | 'meas' | 'check';
+
+const TABS: Record<TeamRole, readonly CrewTab[]> = {
+  work: ['tasks', 'panel', 'walk'],
+  meas: ['tasks', 'meas', 'check'],
+  both: ['tasks', 'panel', 'walk', 'meas', 'check']
+};
+export const crewTabs = (role: TeamRole): readonly CrewTab[] => TABS[role];
+
+export const TASK_KINDS: { kind: TaskKind; text: string; tab: CrewTab; go: string }[] = [
+  { kind: 'build', text: 'Собрать щиток', tab: 'panel', go: 'Открыть щиток' },
+  { kind: 'walk', text: 'Пройти обход с заказчиком', tab: 'walk', go: 'Открыть обход' },
+  { kind: 'meas', text: 'Сделать замеры', tab: 'meas', go: 'Открыть замеры' },
+  { kind: 'check', text: 'Закрыть чек-лист приёмки', tab: 'check', go: 'Открыть чек-лист' }
+];
+
+export const kindInfo = (kind: TaskKind | undefined, role: TeamRole): { tab: CrewTab; go: string } | undefined => TASK_KINDS.find(k => k.kind === kind && TABS[role].includes(k.tab));
 
 const MEAS_FIELDS: readonly (keyof Meas)[] = ['zs', 'ins', 'leak', 'rcd'];
 const PROTO_FIELDS: readonly (keyof Proto)[] = ['date', 'device', 'by'];

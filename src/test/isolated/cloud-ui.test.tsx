@@ -233,6 +233,6 @@ describe('the line about the account', () => {
     expect(screen.getByRole('button', { name: 'Войти' })).toBeVisible();
     act(() => setCloudView({ phase: 'unverified' }));
     expect(screen.getByText(/Подтвердите почту/)).toBeVisible();
-    expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2, lib: 'ok', img: false })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
+    expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2, lib: 'ok', img: false, team: 'ok' })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
   });
 });

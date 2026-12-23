@@ -3,7 +3,7 @@ import type { Project } from '../../core/types';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { SAY_TEXT_MAX, TASKS_MAX, TASK_TEXT_MAX } from '../../core/team';
-import { answerSay, delTask, inviteText, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
+import { answerSay, closeCrew, delTask, inviteText, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
 import { teamCopy, tasksOf } from '../../core/teamwork';
 import { readTeamHash, teamUrl } from '../../core/links';
 
@@ -19,6 +19,13 @@ describe('Правка бригады объекта', () => {
     expect(q.team?.who).toEqual([]);
     expect(q.team?.names).toEqual({ petr: 'Пётр' });
     expect(q.team?.tasks).toHaveLength(1);
+  });
+
+  it('закрывает объект сразу для всех, задачи остаются', () => {
+    const p = putTask(putWho(putWho(project(), 'petr', 'Пётр', true), 'anna', 'Анна', true), { id: 'a', text: 'Собрать щиток' });
+    expect(closeCrew(p).team).toMatchObject({ who: [], tasks: [{ id: 'a' }] });
+    const own = project();
+    expect(closeCrew(own)).toBe(own);
   });
 
   it('добавляет, меняет и удаляет задачу, пустую не сохраняет', () => {

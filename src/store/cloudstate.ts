@@ -18,6 +18,7 @@ export interface CloudView {
   held: number;
   lib: LibView;
   img: boolean;
+  team: 'ok' | 'error';
 }
 
 export function readCloud(): CloudState | null {
@@ -76,7 +77,7 @@ export const cloudHand = (): CloudHand | null => hand;
 export const setCloudHand = (h: CloudHand | null): void => { hand = h; };
 
 const subs = new Set<() => void>();
-const START: CloudView = { phase: 'off', at: 0, big: [], held: 0, lib: 'off', img: false };
+const START: CloudView = { phase: 'off', at: 0, big: [], held: 0, lib: 'off', img: false, team: 'ok' };
 let view = START;
 
 export const cloudView = (): CloudView => view;
@@ -94,5 +95,7 @@ const subscribe = (f: () => void) => {
     subs.delete(f);
   };
 };
+
+export const useCloudUid = (): string => useSyncExternalStore(subscribe, () => readCloud()?.uid ?? '', () => '');
 
 export const useCloudView = (): CloudView => useSyncExternalStore(subscribe, cloudView, cloudView);
