@@ -2,25 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LivePage } from '../core/cloudtypes';
 import type { EstimateShare, LiveAddress } from '../core/links';
 import { unpackApproval, unpackOrderReply } from '../core/links';
-import { REPLIES_MAX, openLive, openReplies, sealReplies } from '../core/live';
+import { openLive, openReplies } from '../core/live';
 import { NewerSchema } from '../core/migrate';
 import { unpackEstimate } from '../core/share';
 import { openPort } from '../cloud/port';
 import type { Port } from '../cloud/port';
+import { replyTo } from '../cloud/reply';
 import { ACCOUNT_ON } from './account';
 import { EstimateView } from './EstimateView';
 import type { LiveReply } from './EstimateView';
-import { Button } from './kit';
+import type { WaitText } from './LinkWait';
+import { LinkWait } from './LinkWait';
 import { toastBad, toastOk } from './toast';
-import '../styles/client.css';
 
 type Fail = 'closed' | 'offline' | 'broken' | 'newer';
 
-const FAIL: Record<Fail, { title: string; text: string; retry: boolean }> = {
-  closed: { title: 'Смета недоступна', text: 'Мастер закрыл доступ по этой ссылке, или срок её действия вышел. Попросите у мастера новую ссылку.', retry: false },
-  offline: { title: 'Не удалось загрузить смету', text: 'Проверьте интернет и загрузите ещё раз.', retry: true },
-  broken: { title: 'Ссылка неполная', text: 'Скопируйте ссылку из сообщения мастера целиком и откройте ещё раз.', retry: false },
-  newer: { title: 'Нужна новая версия Ampli', text: 'Обновите страницу, чтобы открыть эту смету.', retry: true }
+const FAIL: Record<Fail, WaitText> = {
+  closed: { title: 'Смета недоступна', text: 'Мастер закрыл доступ по этой ссылке, или срок её действия вышел. Попросите у мастера новую ссылку.' },
+  offline: { title: 'Не удалось загрузить смету', text: 'Проверьте интернет и загрузите ещё раз.', retry: 'Загрузить ещё раз' },
+  broken: { title: 'Ссылка неполная', text: 'Скопируйте ссылку из сообщения мастера целиком и откройте ещё раз.' },
+  newer: { title: 'Нужна новая версия Ampli', text: 'Обновите страницу, чтобы открыть эту смету.', retry: 'Обновить страницу' }
 };
 
 interface Loaded {
@@ -72,29 +73,14 @@ export function LiveView({ live, own, onClose }: { live: LiveAddress; own: boole
     if (!p) return;
     setBusy(true);
     try {
-      const look = await p.ask({ do: 'look', id: live.id });
-      if (!look.ok) {
-        toastBad('Согласование не отправлено. Проверьте интернет и нажмите ещё раз');
-        return;
+      const r = await replyTo(p, live, old => [...old, text]);
+      if (r === 'closed') setGot('closed');
+      else if (r === 'many') toastBad('По этой ссылке отправлено слишком много ответов. Напишите мастеру');
+      else if (typeof r === 'string') toastBad('Согласование не отправлено. Проверьте интернет и нажмите ещё раз');
+      else {
+        setGot(x => (x && typeof x === 'object' ? { ...x, replies: r } : x));
+        toastOk('Согласование отправлено мастеру');
       }
-      const page = look.value as LivePage | null;
-      if (!page) {
-        setGot('closed');
-        return;
-      }
-      const old = await openReplies(live, page.reply);
-      if (page.n >= REPLIES_MAX) {
-        toastBad('По этой ссылке отправлено слишком много ответов. Напишите мастеру');
-        return;
-      }
-      const replies = [...old, text];
-      const r = await p.ask({ do: 'reply', id: live.id, data: await sealReplies(live, replies), n: page.n + 1 });
-      if (!r.ok || r.value !== 'ok') {
-        toastBad('Согласование не отправлено. Проверьте интернет и нажмите ещё раз');
-        return;
-      }
-      setGot(x => (x && typeof x === 'object' ? { ...x, replies } : x));
-      toastOk('Согласование отправлено мастеру');
     } finally {
       setBusy(false);
     }
@@ -113,19 +99,13 @@ export function LiveView({ live, own, onClose }: { live: LiveAddress; own: boole
   }, [replies, busy, send]);
 
   if (got && typeof got === 'object') return <EstimateView data={got.data} live={reply} onClose={onClose} />;
-  const f = got ? FAIL[got] : null;
-  return (
-    <main className="owner est-view">
-      <div className="live-wait" role="status">
-        <h1>{f ? f.title : 'Загружаем смету'}</h1>
-        <p>{f ? f.text : 'Это займёт несколько секунд.'}</p>
-        {f && (
-          <div className="owner-act">
-            {f.retry && <Button variant="primary" onClick={() => { if (got === 'newer') window.location.reload(); else { setGot(null); setTurn(turn + 1); } }}>{got === 'newer' ? 'Обновить страницу' : 'Загрузить ещё раз'}</Button>}
-            <Button variant="ghost" onClick={onClose}>Открыть Ampli</Button>
-          </div>
-        )}
-      </div>
-    </main>
-  );
+  const retry = () => {
+    if (got === 'newer') {
+      window.location.reload();
+      return;
+    }
+    setGot(null);
+    setTurn(turn + 1);
+  };
+  return <LinkWait className="est-view" wait="Загружаем смету" fail={got && FAIL[got]} onRetry={retry} onClose={onClose} />;
 }

@@ -108,6 +108,8 @@ export const TodoSheet = part(() => import('./Cockpit').then(m => m.TodoSheet));
 export const HomeCard = part(() => import('./Cockpit').then(m => m.HomeCard));
 export const LiveView = part(() => import('./LiveView').then(m => m.LiveView));
 export const PassView = part(() => import('./PassView').then(m => m.PassView));
+export const AskTab = part(() => import('./AskTab').then(m => m.AskTab));
+export const AskView = part(() => import('./AskView').then(m => m.AskView));
 export const PassBox = part(() => import('./PassBox').then(m => m.PassBox));
 export const LiveLink = part(() => import('./LiveLink').then(m => m.LiveLink));
 export const NudgeSheet = part(() => import('./NudgeSheet').then(m => m.NudgeSheet));

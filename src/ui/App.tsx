@@ -18,7 +18,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, preloadParts } from './parts';
+import { AskView, CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -100,7 +100,7 @@ export function App() {
   const dv = useMemo(() => panelView(dp, da, board), [dp, da, board]);
   const selected = p.lines.find(l => l.id === state.sel) || null;
   const idx = selected ? pv.p.lines.findIndex(l => l.id === selected.id) : -1;
-  const viewOnly = !!shared || !!owner || !!loc.live || !!loc.pass;
+  const viewOnly = !!shared || !!owner || !!loc.live || !!loc.pass || !!loc.ask;
   const [replyOf, setReplyOf] = useState<{ id: string; n: number } | null>(null);
   const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
   const { printing, printModes, doPrint } = usePrint(p);
@@ -157,6 +157,10 @@ export function App() {
     setReplyOf(null);
     loc.dropApproval();
   };
+  const openAsksOf = useStable((id: string) => {
+    if (id !== state.cur) dispatch({ t: 'openProject', id });
+    openSheet(APP_SHEET.SHOP, 'ask');
+  });
   const openEstimateOf = useStable((id: string) => {
     if (id !== state.cur) dispatch({ t: 'openProject', id });
     openSheet(APP_SHEET.ESTIMATE);
@@ -179,6 +183,7 @@ export function App() {
 
   const closeSheet = useCallback(() => setSheet(null), [setSheet]);
   const onWorkTab = useCallback((t: string) => setTab(APP_SHEET.WORK, t), [setTab]);
+  const onShopTab = useCallback((t: string) => setTab(APP_SHEET.SHOP, t), [setTab]);
   const onPanelTab = useCallback((t: string) => setTab(APP_SHEET.PANEL, t), [setTab]);
   const [measFocus, setMeasFocus] = useState<MeasFocus | undefined>(undefined);
   const openMeas = useStable((f?: MeasFocus['id']) => {
@@ -424,6 +429,15 @@ export function App() {
     );
   }
 
+  if (loc.ask) {
+    const { ask } = loc;
+    return (
+      <Suspense fallback={null}>
+        <AskView key={ask.id} ask={ask} own={state.list.some(x => x.asks?.some(y => y.id === ask.id))} onClose={loc.closeAsk} />
+      </Suspense>
+    );
+  }
+
   if (owner) {
     return (
       <Suspense fallback={null}>
@@ -569,10 +583,10 @@ export function App() {
         <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} onReply={openReply} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} board={board} onBoard={openBoard} onMove={moveLine} onZone={moveZone} onNet={openNet} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
-        <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} a={a} address={p.address} /></Hold>
+        <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} p={p} a={a} dispatch={dispatch} tab={tabOf(APP_SHEET.SHOP) ?? 'buy'} onTab={onShopTab} /></Hold>
         <Toaster />
         <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !signing && !incoming && !loc.locked} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
-        <CloudSlot ready={ready && !viewOnly} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} onEstimate={openEstimateOf} />
+        <CloudSlot ready={ready && !viewOnly} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} onEstimate={openEstimateOf} onAsks={openAsksOf} />
         <AccountSlot list={state.list} onEntered={onEntered} />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>

@@ -10,6 +10,7 @@ import type { Note } from './notes';
 import type { Sent } from './sent';
 import type { Deal } from './deal';
 import type { Live, PassLink } from './links';
+import type { PriceAsk } from './asks';
 import type { LogEntry } from './worklog';
 import type { Signs } from './signs';
 import type { PlanRun, SitePlan } from './planpoints';
@@ -245,6 +246,7 @@ export interface Project {
   nudged?: number;
   live?: Live;
   pass?: PassLink;
+  asks?: PriceAsk[];
   log?: LogEntry[];
   plan?: SitePlan;
 }

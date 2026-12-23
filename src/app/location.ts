@@ -1,8 +1,9 @@
+import { readAskHash } from '../core/asks';
 import { readApprovalHash, readLiveHash, readEstimateHash, readOwnerHash, readPassHash, readShareHash } from '../core/links';
 import { readSheetHash, sheetHash } from './deepLink';
 import type { AppSheet, SheetId } from './types';
 
-export type LinkKind = 'project' | 'owner' | 'estimate' | 'approval' | 'live' | 'pass';
+export type LinkKind = 'project' | 'owner' | 'estimate' | 'approval' | 'live' | 'pass' | 'ask';
 
 export interface AppLink {
   kind: LinkKind;
@@ -22,7 +23,8 @@ const READERS: [LinkKind, (hash: string) => string | null][] = [
   ['estimate', readEstimateHash],
   ['approval', readApprovalHash],
   ['live', hash => (readLiveHash(hash) ? hash : null)],
-  ['pass', hash => (readPassHash(hash) ? hash : null)]
+  ['pass', hash => (readPassHash(hash) ? hash : null)],
+  ['ask', hash => (readAskHash(hash) ? hash : null)]
 ];
 
 export function parseLocation(hash: string): AppLocation {

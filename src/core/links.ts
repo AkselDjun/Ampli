@@ -68,7 +68,7 @@ export interface PassLink extends LiveAddress {
   mark: string;
 }
 
-const readAddress = (hash: string, prefix: string): LiveAddress | null => {
+export const readAddress = (hash: string, prefix: string): LiveAddress | null => {
   const [id, key, ...rest] = (readHash(hash, prefix) ?? '').split('.');
   return !rest.length && LIVE_PART.test(id) && LIVE_PART.test(key ?? '') ? { id, key } : null;
 };
@@ -76,13 +76,15 @@ const readAddress = (hash: string, prefix: string): LiveAddress | null => {
 export const readLiveHash = (hash: string): LiveAddress | null => readAddress(hash, LIVE_PREFIX);
 export const readPassHash = (hash: string): LiveAddress | null => readAddress(hash, PASS_PREFIX);
 
+export const isLiveAddress = (id: unknown, key: unknown): boolean => typeof id === 'string' && typeof key === 'string' && LIVE_PART.test(id) && LIVE_PART.test(key);
+
 const isTime = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;
 
 export function normPass(v: unknown): PassLink | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const { id, key, at, mark } = v as Partial<Record<keyof PassLink, unknown>>;
-  if (typeof id !== 'string' || typeof key !== 'string' || !LIVE_PART.test(id) || !LIVE_PART.test(key) || !isTime(at)) return undefined;
-  return { id, key, at, mark: typeof mark === 'string' ? mark.slice(0, 40) : '' };
+  if (!isLiveAddress(id, key) || !isTime(at)) return undefined;
+  return { id: id as string, key: key as string, at, mark: typeof mark === 'string' ? mark.slice(0, 40) : '' };
 }
 
 export function normLive(v: unknown): Live | undefined {

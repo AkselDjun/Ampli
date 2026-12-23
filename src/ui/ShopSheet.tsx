@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import type { Calc } from '../core/types';
+import { Suspense, useMemo, useRef, useState } from 'react';
+import type { Calc, Project } from '../core/types';
+import type { Action } from '../store/reducer';
 import { fmt } from '../core/format';
 import { buildSpec } from '../core/spec';
 import { OWN_SHOPS_MAX, SHOPS, bestOffers, orderText, searchUrl, shopQuery, shopSite } from '../core/shop';
@@ -12,6 +13,7 @@ import { useLib } from '../store/LibContext';
 import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { toast, toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
+import { AskTab } from './parts';
 import { CoilCuts } from './CoilCuts';
 import { IconOut } from './Icons';
 import '../styles/shop.css';
@@ -37,15 +39,14 @@ const saveShop = (v: string): void => {
   }
 };
 
-export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; onClose: () => void; a: Calc; address?: string }) {
+export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }: { open: boolean; onClose: () => void; p: Project; a: Calc; dispatch: (x: Action) => void; tab: string; onTab: (id: string) => void }) {
   const { lib, dispatch } = useLib();
   const [lists, setLists] = useState<PriceList[]>(loadLists);
   const [pick, setPick] = useState<Record<string, number>>({});
-  const [tab, setTab] = useState('buy');
   const [shopId, setShopId] = useState(readShop);
   const own = lib.shops.filter(x => !SHOPS.some(y => y.site === x.site));
   const shop = [...SHOPS, ...own].find(x => x.id === shopId);
-  const city = cityOf(address);
+  const city = cityOf(p.address);
   const [site, setSite] = useState('');
   const pickShop = (v: string) => {
     setShopId(v);
@@ -126,7 +127,7 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
     }
     setLists(next);
     setPick({});
-    setTab('buy');
+    onTab('buy');
     note('Загружено позиций: ' + parsed.offers.length + (parsed.skipped ? ', пропущено строк: ' + parsed.skipped : ''));
   };
 
@@ -142,18 +143,17 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
     if (gone) toastOk('Прайс удалён: ' + gone.name);
   };
 
-  const apply = () => {
-    const prev: [string, string][] = [];
-    rows.forEach(r => {
-      if (r.chosen) {
-        prev.push([r.item.name, r.item.name in lib.prices ? String(lib.prices[r.item.name]) : '']);
-        dispatch({ t: 'price', name: r.item.name, value: String(r.chosen.price) });
-      }
-    });
-    const changed = prev.filter(([k, v]) => v !== '' && v !== String(rows.find(r => r.item.name === k)?.chosen?.price)).length;
-    if (!prev.length) note('В прайсах нет цен для позиций сметы', true);
-    else toastUndo('Цены подставлены в смету: ' + prev.length + ' поз.' + (changed ? ', из них заменено ваших цен: ' + changed : ''), () => prev.forEach(([name, value]) => dispatch({ t: 'price', name, value })));
+  const takePrices = (prices: Record<string, number>, none: string) => {
+    const prev = Object.keys(prices).map((name): [string, string] => [name, name in lib.prices ? String(lib.prices[name]) : '']);
+    if (!prev.length) {
+      note(none, true);
+      return;
+    }
+    prev.forEach(([name]) => dispatch({ t: 'price', name, value: String(prices[name]) }));
+    const changed = prev.filter(([name, v]) => v !== '' && v !== String(prices[name])).length;
+    toastUndo('Цены подставлены в смету: ' + prev.length + ' поз.' + (changed ? ', из них заменено ваших цен: ' + changed : ''), () => prev.forEach(([name, value]) => dispatch({ t: 'price', name, value })));
   };
+  const apply = () => takePrices(Object.fromEntries(rows.flatMap(x => (x.chosen ? [[x.item.name, x.chosen.price] as const] : []))), 'В прайсах нет цен для позиций сметы');
 
   return (
     <Sheet open={open} onClose={onClose} title="Где купить" footer={tab === 'buy' && offers.length > 0 ? (
@@ -161,7 +161,7 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
         <span className="foot-st">Найдено цен: <b>{matched}</b> из {rows.length}. Итого: <b>{fmt(total, 2)}{BYN}</b></span>
         <Button variant="primary" onClick={apply} disabled={!matched}>Подставить в смету</Button>
       </>
-    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={setTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы' + (lists.length ? ' (' + lists.length + ')' : '') }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху. Цены берутся только из ваших прайсов, приложение их не угадывает.">
+    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={onTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'ask', label: 'Заявки', n: p.asks?.length }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы', n: lists.length || undefined }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху. Цены берутся из ваших прайсов и ответов магазинов на заявки, приложение их не угадывает.">
       <TabPanel scope="shop" id="lists" cur={tab}>
       <h3 className="sec-t">Прайсы поставщиков</h3>
       <div className="data-row">
@@ -189,6 +189,9 @@ export function ShopSheet({ open, onClose, a, address = '' }: { open: boolean; o
           ))}
         </ul>
       )}
+      </TabPanel>
+      <TabPanel scope="shop" id="ask" cur={tab} lazy>
+        <Suspense fallback={null}><AskTab p={p} spec={items} dispatch={change} onPrices={prices => takePrices(prices, 'В ответах нет цен для позиций сметы')} order={() => void copyOrder()} /></Suspense>
       </TabPanel>
       <TabPanel scope="shop" id="cut" cur={tab} lazy>
         <CoilCuts a={a} />

@@ -1,6 +1,8 @@
 import { SIP_LEN_DEF } from '../core/house';
 import type { Acts, Appliance, Board, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
 import type { Live, PassLink } from '../core/links';
+import type { PriceAsk } from '../core/asks';
+import { ASK_MAX } from '../core/asks';
 import type { LogEntry } from '../core/worklog';
 import { logAdd, logDrop } from '../core/worklog';
 import type { Deal } from '../core/deal';
@@ -162,6 +164,8 @@ export type Action =
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
   | { t: 'pass'; id: string; pass?: PassLink }
+  | { t: 'ask'; id: string; ask: PriceAsk }
+  | { t: 'askDel'; id: string; ask: string }
   | { t: 'logAdd'; date: string; text: string }
   | { t: 'logBack'; entry: LogEntry }
   | { t: 'logDel'; id: string }
@@ -819,6 +823,13 @@ function reduce(s: State, a: Action): State {
       return patchOf(s, a.id, ({ pass, ...q }) => {
         void pass;
         return a.pass ? { ...q, pass: a.pass } : q;
+      });
+    case 'ask':
+      return patchOf(s, a.id, ({ asks = [], ...q }) => ({ ...q, asks: asks.some(x => x.id === a.ask.id) ? asks.map(x => (x.id === a.ask.id ? a.ask : x)) : [...asks, a.ask].slice(0, ASK_MAX) }));
+    case 'askDel':
+      return patchOf(s, a.id, ({ asks = [], ...q }) => {
+        const left = asks.filter(x => x.id !== a.ask);
+        return left.length ? { ...q, asks: left } : q;
       });
     case 'logAdd':
       return setLog(s, log => logAdd(log, { date: a.date, text: a.text }));

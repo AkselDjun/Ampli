@@ -15,15 +15,16 @@ import { ACCOUNT_ON } from './account';
 import { CallMaster } from './CallMaster';
 import { PassportBody } from './Passport';
 import { WorkHistory } from './WorkHistory';
+import type { WaitText } from './LinkWait';
+import { LinkWait } from './LinkWait';
 import { Button } from './kit';
-import '../styles/client.css';
 
 type Fail = 'closed' | 'offline' | 'broken' | 'newer';
 
-const FAIL: Record<Fail, { title: string; text: string; retry: string }> = {
-  closed: { title: 'Паспорт недоступен', text: 'Мастер закрыл доступ по этой ссылке или выдал паспорту новый адрес. Попросите у него новую ссылку или наклейку.', retry: '' },
+const FAIL: Record<Fail, WaitText> = {
+  closed: { title: 'Паспорт недоступен', text: 'Мастер закрыл доступ по этой ссылке или выдал паспорту новый адрес. Попросите у него новую ссылку или наклейку.' },
   offline: { title: 'Не удалось загрузить паспорт', text: 'Проверьте интернет и загрузите ещё раз.', retry: 'Загрузить ещё раз' },
-  broken: { title: 'Ссылка неполная', text: 'Отсканируйте QR-код ещё раз или скопируйте ссылку из сообщения мастера целиком.', retry: '' },
+  broken: { title: 'Ссылка неполная', text: 'Отсканируйте QR-код ещё раз или скопируйте ссылку из сообщения мастера целиком.' },
   newer: { title: 'Нужна новая версия Ampli', text: 'Обновите страницу, чтобы открыть этот паспорт.', retry: 'Обновить страницу' }
 };
 
@@ -114,7 +115,6 @@ export function PassView({ pass, own, onClose }: { pass: LiveAddress; own: boole
   }, [pass, own, turn]);
 
   if (page) return <Page page={page} note={fail === 'offline' ? 'Нет связи с сервером. Показан сохранённый паспорт от ' + dfmt(page.at) + '.' : fail === 'newer' ? 'Мастер обновил паспорт. Обновите страницу, чтобы увидеть изменения.' : ''} onClose={onClose} />;
-  const f = fail && FAIL[fail];
   const retry = () => {
     if (fail === 'newer') {
       window.location.reload();
@@ -123,18 +123,5 @@ export function PassView({ pass, own, onClose }: { pass: LiveAddress; own: boole
     setFail(null);
     setTurn(turn + 1);
   };
-  return (
-    <main className="owner">
-      <div className="live-wait" role="status">
-        <h1>{f ? f.title : 'Загружаем паспорт'}</h1>
-        <p>{f ? f.text : 'Это займёт несколько секунд.'}</p>
-        {f && (
-          <div className="owner-act">
-            {f.retry && <Button variant="primary" onClick={retry}>{f.retry}</Button>}
-            <Button variant="ghost" onClick={() => onClose()}>Открыть Ampli</Button>
-          </div>
-        )}
-      </div>
-    </main>
-  );
+  return <LinkWait wait="Загружаем паспорт" fail={fail && FAIL[fail]} onRetry={retry} onClose={() => onClose()} />;
 }
