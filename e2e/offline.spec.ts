@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { toolsGo } from './drawer';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -34,4 +36,77 @@ test('файлы чтения фото не загружаются заране�
   await page.goto('/');
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   expect(ocr).toEqual([]);
+});
+
+const start = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => { if (location.protocol !== 'about:') localStorage.setItem('ampli-onboarding-v1', 'done'); });
+  await page.goto('/');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+};
+
+const plan = async (page: Page) => {
+  await toolsGo(page, /^По фото или описанию/);
+  const d = page.getByRole('dialog', { name: 'Черновик по фото или описанию' });
+  await expect(d).toBeVisible();
+  return d;
+};
+
+const drawing = (page: Page): Promise<string> => page.evaluate(() => {
+  const c = document.createElement('canvas');
+  c.width = 1200;
+  c.height = 800;
+  const x = c.getContext('2d') as CanvasRenderingContext2D;
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, 1200, 800);
+  x.fillStyle = '#000';
+  x.font = '48px sans-serif';
+  x.fillText('Гостиная', 150, 200);
+  x.fillText('Спальня', 750, 200);
+  x.fillText('Кухня', 150, 600);
+  return c.toDataURL('image/png').split(',')[1];
+});
+
+test('без интернета предупреждает только там, где нужна сеть', async ({ page, context }) => {
+  await start(page);
+  await context.setOffline(true);
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.need-net:visible')).toHaveCount(0);
+  await page.goto('/#shop');
+  const note = page.locator('.need-net:visible');
+  await expect(note).toContainText('Сайты магазинов не откроются');
+  await expect(page.getByRole('button', { name: 'Текст заявки' })).toBeEnabled();
+  expect((await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await context.setOffline(false);
+  await expect(note).toHaveCount(0);
+});
+
+test('фото планировки ждёт связи и читается само, когда она появилась', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await start(page);
+  const buffer = Buffer.from(await drawing(page), 'base64');
+  await context.setOffline(true);
+  const d = await plan(page);
+  await d.locator('.plan-file').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer });
+  await expect(d.getByText(/Прочитаем фото, когда появится связь/)).toBeVisible({ timeout: 15_000 });
+  await context.setOffline(false);
+  await expect(d.getByText('Нашли на фото')).toBeVisible({ timeout: 90_000 });
+});
+
+test('загруженное заранее чтение планировок работает без интернета', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  await start(page);
+  const buffer = Buffer.from(await drawing(page), 'base64');
+  await page.getByRole('button', { name: /^Мои данные/ }).click();
+  const mine = page.getByRole('dialog', { name: 'Мои данные' });
+  await mine.getByRole('button', { name: /^Вид и версия/ }).click();
+  await mine.getByRole('button', { name: /Загрузить, около/ }).click();
+  await expect(mine.getByText(/загружено и работает без интернета/)).toBeVisible({ timeout: 60_000 });
+  await context.setOffline(true);
+  await page.goto('about:blank');
+  await page.goto('/');
+  const d = await plan(page);
+  await d.locator('.plan-file').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer });
+  await expect(d.getByText('Нашли на фото')).toBeVisible({ timeout: 90_000 });
 });

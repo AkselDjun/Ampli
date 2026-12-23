@@ -20,9 +20,12 @@ import { syncLinks } from '../cloud/live';
 import { syncTeam } from '../cloud/teamsync';
 import type { TeamNews } from '../cloud/teamsync';
 import { mergeCrew, stampOwn } from '../store/teammarks';
-import { closeTeamBox, lookedAt, unsentAt, useTeamBox } from '../store/teambox';
+import { closeTeamBox, lookedAt, teamBox, unsentAt, useTeamBox } from '../store/teambox';
 import { execShort } from '../core/profile';
 import { backoffMs } from '../core/backoff';
+import { unsaved } from '../core/cloudsync';
+import { waitNote } from '../core/netwait';
+import { readNetWait, saveNetWait } from '../store/netwait';
 
 export const PUSH_DELAY_MS = 4_000;
 export const POLL_MS = 5 * 60_000;
@@ -59,6 +62,16 @@ const teamNote = (n: TeamNews): string => {
     case 'reply': return 'Ответ на ваш вопрос по объекту ' + at + ': ' + n.text;
     case 'gone': return 'Объект ' + at + ' больше вам не открыт' + (n.lost ? '. Не отправлено отметок: ' + n.lost : '');
   }
+};
+
+const remind = (list: readonly Project[]): void => {
+  if (document.visibilityState !== 'visible') return;
+  const now = Date.now();
+  const w = readNetWait();
+  const text = waitNote(w, now, unsaved(list, readCloud()?.base ?? {}).length, unsentAt(teamBox()) > 0);
+  if (!text) return;
+  saveNetWait({ ...w, told: now });
+  toastWhenFree(text);
 };
 
 const alone = (run: () => Promise<void>): Promise<boolean> =>
@@ -109,6 +122,8 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
       void mine.then(code => {
         if (job === mine) job = null;
         if (!live) return;
+        if (!code) saveNetWait({ ok: Date.now(), told: 0 });
+        if (code === 'offline') remind(latest.current.list);
         if (!code || code === 'signed-out' || code === 'unverified') {
           fails = 0;
           return;

@@ -6,7 +6,7 @@ import { Err, errAttrs } from '../common';
 import { Button, Field } from '../kit';
 import { IconPlan } from '../Icons';
 import { toastBad } from '../toast';
-import { isPdf, pdfPages } from '../planPdf';
+import { isPdf, pdfFail, pdfPages } from '../planPdf';
 import { PHOTO_MAX_BYTES } from '../photoScale';
 import type { PlanImage } from './planImage';
 import { IMAGE_FAIL, imageFail, storePlanImage } from './planImage';
@@ -75,7 +75,8 @@ export function PlanStart({ house, more, onImage, onBlank, onCancel }: {
       if (r.pages.length === 1) await store(r.pages[0]);
       else setPages(r.pages.map(p => ({ file: p, url: URL.createObjectURL(p) })));
     } catch {
-      if (live.current) toastBad('Не получилось открыть PDF. Если он защищён паролем, приложите скриншот плана');
+      const why = await pdfFail('плана');
+      if (live.current) toastBad(why);
     }
     if (live.current) setBusy(false);
   };

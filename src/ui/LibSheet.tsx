@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PWA_ENABLED } from '../core/flags';
 import { InstallBlock } from './InstallBlock';
+import { ReaderBlock } from './ReaderBlock';
 import type { ReactNode } from 'react';
 import { plural } from '../core/format';
 import { EXEC_KINDS, EXEC_KIND_LABEL, execInitials, PROFILE_MAX, RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, toolState, execContacts, execInPerson, execReqs, execShort, execSigner, execTitle, fmtIban, ibanValid, profileDocs, profileSteps, unpValid } from '../core/profile';
@@ -619,8 +620,9 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
                 <div className="md-pad"><Seg<TextSize> name="size" label="Размер текста и кнопок" value={size} onChange={setSize} items={[['m', 'Обычно'], ['l', 'Крупно']]} /></div>
               </Card>
               {PWA_ENABLED && (
-                <Card title="Работа без интернета" sub="Расчёт, замеры и документы работают без сети. Нужен интернет для поиска в магазинах и первой загрузки чтения подписей с фото">
+                <Card title="Работа без интернета" sub="Расчёт, замеры и документы работают без сети. Интернет нужен для аккаунта, бригады, коротких ссылок, заявок и поиска в магазинах">
                   <div className="md-pad md-install"><InstallBlock /></div>
+                  <div className="md-pad md-install"><ReaderBlock /></div>
                 </Card>
               )}
               {STATS_ID && (

@@ -5,7 +5,8 @@ import type { PhotoRoom } from '../core/planlabels';
 import { enoughRooms, readPlanPage } from '../core/planlabels';
 import type { OcrJob } from './planOcr';
 import { readPlanPhoto } from './planOcr';
-import { isPdf, pdfPages } from './planPdf';
+import { isPdf, pdfFail, pdfPages } from './planPdf';
+import { isOnline, useBackOnline } from './online';
 import type { PlanRow } from './PlanRooms';
 import { PlanRooms } from './PlanRooms';
 import { OUTDOOR, PLAN_NOTE_MAX, PLAN_PHOTOS, PLAN_PHOTO_MAX, planDraft, planRooms, readPlanText } from '../core/plan';
@@ -35,6 +36,7 @@ type Scan =
   | { st: 'reading'; share: number }
   | { st: 'done'; got: PhotoRoom[] }
   | { st: 'none' }
+  | { st: 'net' }
   | { st: 'fail' };
 
 interface Photo {
@@ -94,6 +96,7 @@ function ScanBox({ scan, onAgain }: { scan: Scan; onAgain: () => void }) {
         </>
       )}
       {scan.st === 'none' && <span className="plan-scan-t">Названий и площадей на фото не нашли. Соберите список помещений вручную</span>}
+      {scan.st === 'net' && <span className="plan-scan-t">Нет интернета, а чтение подписей на это устройство ещё не загружено. Прочитаем фото, когда появится связь, а пока соберите список помещений вручную</span>}
       {scan.st === 'fail' && (
         <>
           <span className="plan-scan-t">Не получилось прочитать фото. Соберите список помещений вручную или попробуйте ещё раз</span>
@@ -201,13 +204,18 @@ export function PlanSheet({
         const got = readPlanPage(passes, house);
         finish(got.length ? { st: 'done', got } : { st: 'none' });
       },
-      () => finish({ st: 'fail' })
+      () => finish({ st: isOnline() ? 'fail' : 'net' })
     );
   };
   const again = (ph: Photo) => {
     setScan(ph.id, { st: 'wait' });
     next();
   };
+  useBackOnline(() => {
+    if (!live.current.some(x => x.scan.st === 'net')) return;
+    put(live.current.map(x => (x.scan.st === 'net' ? { ...x, scan: { st: 'wait' } } : x)));
+    next();
+  });
   const pickPhotos = async (files: File[]) => {
     if (!files.length || pdf) return;
     const at = swap.current;
@@ -239,7 +247,8 @@ export function PlanSheet({
         add.push(...r.pages);
         extra += r.total - r.pages.length;
       } catch {
-        if (mine === turn.current) toastBad('Не получилось открыть PDF. Если он защищён паролем, приложите скриншот планировки');
+        const why = await pdfFail('планировки');
+        if (mine === turn.current) toastBad(why);
       }
       if (mine !== turn.current) return;
       setPdf(false);

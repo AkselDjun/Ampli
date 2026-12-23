@@ -11,6 +11,7 @@ import { useLib } from '../store/LibContext';
 import { Button, Pill } from './kit';
 import { Sheet, Tip } from './common';
 import { Qr } from './parts';
+import { NeedNet } from './NeedNet';
 import { SendText } from './SendText';
 import { toast, toastBad, toastOk } from './toast';
 
@@ -69,6 +70,7 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
           <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём паспорт…' : 'Создать паспорт с постоянным адресом'}</Button>
           <Tip label="Как работает постоянный адрес">QR-код на дверце щитка всегда открывает последнюю версию паспорта: автоматы, историю работ, срок проверки и вызов мастера. После правок вы обновляете паспорт кнопкой. В нём есть название и адрес объекта, расчёт щитка и ваши контакты, а имени заказчика, подписей и цен нет. Открыть паспорт может любой, кто отсканирует код.</Tip>
         </div>
+        <NeedNet>Паспорт с постоянным адресом можно создать, когда появится связь.</NeedNet>
         {phone}
       </div>
     );
@@ -104,6 +106,7 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
         <b>Паспорт с постоянным адресом</b>
         <span role="status"><Pill tone={changed ? 'warn' : 'ok'}>{changed ? 'Есть изменения' : 'Обновлён ' + dfmt(pass.at)}</Pill></span>
       </div>
+      <NeedNet>Обновить паспорт или закрыть доступ можно, когда появится связь. Наклейка печатается и сейчас.</NeedNet>
       <input readOnly value={url} aria-label="Адрес паспорта" onFocus={e => e.target.select()} />
       {changed && <p className="muted">Владелец видит паспорт от {dfmt(pass.at)}. Обновите его, чтобы показать изменения.</p>}
       {phone}

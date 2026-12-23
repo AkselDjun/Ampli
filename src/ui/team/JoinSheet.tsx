@@ -13,6 +13,7 @@ import { openAccount } from '../accountDialog';
 import { Sheet } from '../common';
 import { Button, Facts, Field } from '../kit';
 import { useNow } from '../now';
+import { useBackOnline } from '../online';
 import { toastOk } from '../toast';
 import { PRIVACY_URL, TEAM_FAIL } from './words';
 import '../../styles/report.css';
@@ -56,6 +57,7 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
     setFail('');
     setTurn(turn + 1);
   };
+  useBackOnline(() => { if (fail) again(); });
   const join = async () => {
     if (!page || !line(me, PERSON_MAX)) return;
     setBusy(true);

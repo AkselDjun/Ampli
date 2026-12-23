@@ -13,6 +13,8 @@ import { estimateShareOf } from './estimateShare';
 import { Button, Pill } from './kit';
 import { Tip } from './common';
 import { Qr } from './parts';
+import { NeedNet } from './NeedNet';
+import { useOnline } from './online';
 import { SendText } from './SendText';
 import { toast, toastBad, toastOk } from './toast';
 import { useNow } from './now';
@@ -32,6 +34,7 @@ const FAIL: Record<LiveFail, string> = {
 export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: Action) => void; onReply: (id: string, n: number, text: string) => void }) {
   const { lib } = useLib();
   const now = useNow();
+  const online = useOnline();
   const links = useLiveLinks();
   const { live } = p;
   const info = links?.find(l => l.id === live?.id);
@@ -77,6 +80,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
           <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
           <Tip label="Как работает короткая ссылка">Адрес остаётся одним и тем же, а смету по нему вы обновляете сами. Видно, когда заказчик открыл смету и согласовал её. Смета хранится на сервере зашифрованной, ключ есть только в самой ссылке. Ссылка действует {LIVE_DAYS} дней, доступ можно закрыть раньше.</Tip>
         </div>
+        <NeedNet>Короткую ссылку можно создать, когда появится связь. Обычная ссылка на смету работает и сейчас.</NeedNet>
       </div>
     );
   }
@@ -89,7 +93,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   const changed = mark !== live.mark;
   const status = gone ? <Pill tone="bad">Доступ закрыт</Pill>
     : !open ? <Pill tone="bad">Срок вышел</Pill>
-      : !info ? <Pill tone="none">Проверяем</Pill>
+      : !info ? <Pill tone="none">{online ? 'Проверяем' : 'Нет связи'}</Pill>
         : fresh ? <Pill tone="ok">Согласовано {dfmt(info.replied ?? now)}</Pill>
           : info.seen ? <Pill tone="ok">Просмотрено {dfmt(info.seen)}</Pill>
             : <Pill tone="none">Ещё не открывали</Pill>;
@@ -129,6 +133,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
         <b>Короткая ссылка</b>
         <span role="status">{status}</span>
       </div>
+      <NeedNet>Обновить смету и увидеть ответ заказчика можно, когда появится связь.</NeedNet>
       {gone ? (
         <>
           <p className="muted">Ссылку закрыли на другом устройстве. Заказчик по ней ничего не увидит.</p>
