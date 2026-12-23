@@ -4,6 +4,7 @@ import { HomeCard, ProjectStrip, TodoBox, TodoSheet } from '../../ui/Cockpit';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine, sample } from '../../core/templates';
 import { newProject } from '../../core/project';
+import { pulse } from '../../core/todo';
 import type { Project } from '../../core/types';
 
 const over = () => calcAll([mkLine('Плита', 'power', 5, [['x', 3500, 1]]), mkLine('Розетки', 'socket', 90, [['Обогреватель', 3000, 1]])], { ...defaultCfg(), alloc: 15 });
@@ -64,6 +65,42 @@ describe('сводка проекта на компьютере', () => {
     fireEvent.click(within(box).getByRole('button', { name: /Изменить выделенную мощность/ }));
     expect(onNet).toHaveBeenCalled();
     expect(box.textContent).toContain('0 нарушений');
+    expect(box.textContent).toContain('этап 1 из 5');
+    expect(box.textContent).toMatch(/запас [\d,]+\u00a0кВт выделено [\d,]+\u00a0кВт/);
+    expect(box.textContent).toMatch(/запас [\d,]+\u00a0А вводной /);
+    expect(within(box).queryByRole('button', { name: /Открыть «Что сделать»/ })).toBeNull();
+  });
+
+  it('считает нарушения, замечания и советы отдельно и открывает «Что сделать»', () => {
+    const p = proj();
+    const a = calcAll([mkLine('Плита', 'power', 5, [['x', 9000, 1]])], { ...defaultCfg(), alloc: 5 });
+    const s = pulse(a);
+    const onTodo = vi.fn();
+    render(<ProjectStrip p={p} a={a} onAct={vi.fn()} onNet={vi.fn()} onTodo={onTodo} onBlank={vi.fn()} />);
+    const btn = screen.getByRole('button', { name: /Проверки по нормам/ });
+    expect([...btn.querySelectorAll('.cp-checks b')].map(x => Number(x.textContent))).toEqual([s.bad, s.warn, s.tips]);
+    expect(s.bad).toBeGreaterThan(0);
+    expect(btn.querySelector('.n-bad')).not.toBeNull();
+    fireEvent.click(btn);
+    expect(onTodo).toHaveBeenCalled();
+  });
+
+  it('подсвечивает ток, когда вводной загружен выше 90 %, и показывает превышение', () => {
+    const p = proj();
+    const a = calcAll(p.lines, p.cfg);
+    const bar = () => document.querySelectorAll('.cp .track i')[1].className;
+    const strip = (x: typeof a) => <ProjectStrip p={p} a={x} onAct={vi.fn()} onNet={vi.fn()} onBlank={vi.fn()} />;
+    const { rerender } = render(strip({ ...a, inIn: 50, Itot: 25 }));
+    expect(bar()).toBe('');
+    rerender(strip({ ...a, inIn: 50, Itot: 48 }));
+    expect(bar()).toBe('warn');
+    rerender(strip({ ...a, inIn: 50, Itot: 60 }));
+    expect(bar()).toBe('bad');
+    expect(document.querySelector('.cp .ks-s em')?.textContent).toMatch(/^больше вводного на 10/);
+    rerender(strip({ ...a, inIn: null }));
+    expect(document.querySelector('.cp .cp-s .bad')).not.toBeNull();
+    rerender(strip(calcAll([], p.cfg)));
+    expect(document.querySelector('.cp')?.textContent).toContain('Нет нагрузки');
   });
 
   it('у примера вместо этапа предлагает создать свой проект', () => {

@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { memo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { CheckFix } from '../core/checks';
@@ -13,7 +13,7 @@ import { allocState } from './Totals';
 import { FIX_LABEL } from './Checks';
 import { IconChev, IconInfo, IconPanel, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
 import { ArmButton, Sheet } from './common';
-import { Button, Kpi, KpiCell, KpiStrip } from './kit';
+import { Button, KpiCell, KpiStrip } from './kit';
 import { StageBar } from './StageBar';
 import { whenLabel } from '../core/recent';
 import { useNow } from './now';
@@ -22,20 +22,24 @@ import '../styles/kpis.css';
 const KIND_IC: Record<TodoKind, JSX.Element> = { bad: <IconStBad />, warn: <IconStWarn />, tip: <IconInfo /> };
 const KIND_NAME: Record<TodoKind, string> = { bad: 'Нарушение', warn: 'Замечание', tip: 'Совет' };
 
+const CHECKS: { k: TodoKind; of: 'bad' | 'warn' | 'tips'; w: [string, string, string] }[] = [
+  { k: 'bad', of: 'bad', w: ['нарушение', 'нарушения', 'нарушений'] },
+  { k: 'warn', of: 'warn', w: ['замечание', 'замечания', 'замечаний'] },
+  { k: 'tip', of: 'tips', w: ['совет', 'совета', 'советов'] }
+];
+
 const count = (n: number, w: [string, string, string]): string => n + NB + plural(n, w);
 const kw = (v: number): string => fmt(v, 1).replace(/,0$/, '');
-const shortName = (s: string): string => s.split(' ')[0];
 
-function Ring({ pct, k }: { pct: number; k: 'ok' | 'warn' | 'bad' }) {
-  const v = Math.max(0, Math.min(100, pct));
+type Tone = '' | 'warn' | 'bad';
+
+function Scale({ label, value, unit, pct, tone, left, right }: { label: string; value: string; unit: string; pct: number; tone: Tone; left: ReactNode; right: ReactNode }) {
   return (
-    <span className={'cp-ring ' + k} aria-hidden="true">
-      <svg viewBox="0 0 48 48">
-        <circle className="cp-ring-t" cx="24" cy="24" r="20" pathLength="100" />
-        <circle className="cp-ring-v" cx="24" cy="24" r="20" pathLength="100" strokeDasharray={v + ' 100'} transform="rotate(-90 24 24)" />
-      </svg>
-      <b className="mono">{Math.round(pct)}<small>%</small></b>
-    </span>
+    <>
+      <span className="cp-h"><span className="cp-k">{label}</span> <span className="cp-v"><b>{value}</b> {unit}</span></span>
+      <span className="track" aria-hidden="true"><i className={tone || undefined} style={{ transform: 'scaleX(' + Math.max(0, Math.min(100, pct)) / 100 + ')' }} /></span>
+      <span className="ks-s cp-s"><span>{left}</span> <span>{right}</span></span>
+    </>
   );
 }
 
@@ -120,21 +124,31 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
   const st = allocState(a);
   const three = a.c.supply === 3;
   const house = p.cfg.obj === 'house';
+  const spareIn = a.inIn ? a.inIn - a.Itot : 0;
+  const inTone: Tone = s.inPct > 100 ? 'bad' : s.inPct > 90 ? 'warn' : '';
+  const checks = (
+    <>
+      <span className="cp-k">Проверки по нормам</span>
+      <span className="cp-checks">
+        {CHECKS.map(x => <span key={x.k} className={s[x.of] ? 'n-' + x.k : 'zero'}><b>{s[x.of]}</b> <small>{plural(s[x.of], x.w)}</small></span>)}
+      </span>
+    </>
+  );
   return (
     <KpiStrip label="Сводка проекта" className="cp" data-tour="summary">
       <KpiCell className="cp-stage">
         {showsStage(p) ? (
           <>
-            <span className="ks-k" id="cp-stage-k">Этап проекта</span>
-            <ol className="cp-steps" aria-labelledby="cp-stage-k" data-stage={n}>
+            <span className="cp-h" aria-hidden="true"><b className="cp-now">{STAGES[n].name}</b><span className="ks-k">этап {n + 1} из {STAGES.length}</span></span>
+            <ol className="cp-steps" aria-label="Этап проекта" data-stage={n}>
               {STAGES.map((x, i) => (
                 <li key={x.name} className={i < n ? 'done' : (i === n ? 'cur' : undefined)} aria-current={i === n ? 'step' : undefined}>
-                  <i aria-hidden="true" /><span>{shortName(x.name)}</span>
+                  <i aria-hidden="true" /><span className="vh">{x.name}</span>
                 </li>
               ))}
             </ol>
             <div className="cp-next">
-              <p><b>Следующий шаг.</b> {next}</p>
+              <p><span className="vh">Следующий шаг: </span>{next}</p>
               {act && <Button variant="tonal" size="sm" onClick={() => onAct(act)}>{act.label}</Button>}
             </div>
           </>
@@ -149,13 +163,30 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
           </>
         )}
       </KpiCell>
-      <Kpi label="Мощность" className="cp-pow" onClick={onNet} lead={<Ring pct={s.pct} k={st.k} />} value={fmt(a.P / 1000, 1)} unit={'из ' + kw(a.c.alloc) + NB + 'кВт'} sub={a.P <= 0 ? 'Нет нагрузки' : s.spare < 0 ? <em>больше выделенной на {kw(-s.spare) + NB}кВт</em> : 'запас ' + kw(s.spare) + NB + 'кВт'}>
+      <button type="button" className="ks-c" onClick={onNet}>
+        <Scale
+          label="Мощность"
+          value={fmt(a.P / 1000, 1)}
+          unit="кВт"
+          pct={s.pct}
+          tone={st.k === 'ok' ? '' : st.k}
+          left={a.P <= 0 ? 'Нет нагрузки' : s.spare < 0 ? <em>больше выделенной на {kw(-s.spare) + NB}кВт</em> : 'запас ' + kw(s.spare) + NB + 'кВт'}
+          right={'выделено ' + kw(a.c.alloc) + NB + 'кВт'}
+        />
         <span className="vh">. Изменить выделенную мощность</span>
-      </Kpi>
-      <Kpi label={three ? 'Ток самой загруженной фазы' : 'Ток ввода'} value={fmt(a.Itot, 1)} unit="А" sub={<>вводной <b className={!a.inIn && a.P > 0 ? 'bad' : undefined}>{inOf(a)}</b> · {three ? '3 фазы' : '1 фаза'}</>} meter={<span className="track" aria-hidden="true"><i className={s.inPct > 90 ? 'warn' : ''} style={{ transform: 'scaleX(' + Math.min(100, s.inPct) / 100 + ')' }} /></span>} />
-      <Kpi label="Проверки по нормам" tone={s.bad ? 'bad' : undefined} value={<><span className={'st ' + (s.bad ? 'bad' : 'ok')} aria-hidden="true">{s.bad ? <IconStBad /> : <IconStOk />}</span>{s.bad}</>} unit={plural(s.bad, ['нарушение', 'нарушения', 'нарушений'])} sub={[s.warn ? count(s.warn, ['замечание', 'замечания', 'замечаний']) : '', s.tips ? count(s.tips, ['совет', 'совета', 'советов']) : '', 'ТКП 339-2022'].filter(Boolean).join(' · ')} onClick={onTodo}>
-        {onTodo && <span className="vh">. Открыть «Что сделать»</span>}
-      </Kpi>
+      </button>
+      <KpiCell>
+        <Scale
+          label={three ? 'Ток самой загруженной фазы' : 'Ток ввода'}
+          value={fmt(a.Itot, 1)}
+          unit="А"
+          pct={s.inPct}
+          tone={inTone}
+          left={!a.inIn ? '' : spareIn < 0 ? <em>больше вводного на {fmt(-spareIn, 1) + NB}А</em> : 'запас ' + fmt(spareIn, 1) + NB + 'А'}
+          right={<>вводной <span className={!a.inIn && a.P > 0 ? 'bad' : undefined}>{inOf(a)}</span></>}
+        />
+      </KpiCell>
+      {onTodo ? <button type="button" className="ks-c" onClick={onTodo}>{checks}<span className="vh">. Открыть «Что сделать»</span></button> : <KpiCell>{checks}</KpiCell>}
     </KpiStrip>
   );
 });

@@ -19,8 +19,6 @@ button.ks-c:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
 .ks-s b{font-family:var(--font-num);font-weight:600;color:var(--ink)}
 .ks-s b.bad{color:var(--bad)}
 .ks-s em{font-style:normal;color:var(--bad)}
-.ks-row{display:flex;align-items:center;gap:var(--s-3);min-width:0}
-.ks-col{display:flex;flex-direction:column;gap:var(--s-1);min-width:0}
 .ks-c>.meter,.ks-c>.track{height:4px;margin-top:var(--s-1)}
 .ks-a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:auto;padding-top:var(--s-1-5)}
 .ks-k i{flex:none;width:10px;height:10px;border-radius:var(--r-2xs)}

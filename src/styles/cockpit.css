@@ -1,44 +1,43 @@
 @import './media.css';
 
 .ks.cp{grid-column:1/-1;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}
-.cp .ks-c{gap:var(--s-1-5)}
-.cp .ks-c>.track{margin-top:auto}
-.cp-ring{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px}
-.cp-ring svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5}
-.cp-ring-t{stroke:var(--line-soft)}
-.cp-ring-v{stroke:var(--accent);stroke-linecap:round}
-.cp-ring.warn .cp-ring-v{stroke:var(--warn-mark)}
-.cp-ring.bad .cp-ring-v{stroke:var(--bad)}
-.cp-ring b{position:relative;font-size:var(--t-xs);font-weight:600}
-.cp-ring b small{font-size:var(--t-2xs);font-weight:400}
-.cp-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-1);margin:var(--s-0-5) 0 0;padding:0;list-style:none}
-.cp-steps li{display:flex;flex-direction:column;gap:var(--s-1);min-width:0;font-size:var(--t-2xs);color:var(--ink-2)}
-.cp-steps li i{display:block;height:5px;border-radius:var(--r-pill);background:var(--line-soft)}
+.cp .ks-c{gap:var(--s-2);padding-block:var(--s-3-5)}
+.cp-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-2);min-width:0}
+.cp-now{font-size:var(--t-base);font-weight:600;line-height:1.35}
+.cp-h .ks-k{flex:none}
+.cp-k{font-size:var(--t-sm);font-weight:600}
+.cp-v{flex:none;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap}
+.cp-v b{font-family:var(--font-num);font-size:var(--t-l);font-weight:600;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
+.cp .ks-c>.track{height:6px;margin-top:0;border-radius:var(--r-pill);background:var(--line-soft)}
+.cp .track i.warn{background:var(--warn-mark)}
+.cp-s{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s-2)}
+.cp-s .bad{color:var(--bad)}
+.cp-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-1);margin:0;padding:0;list-style:none}
+.cp-steps li{position:relative;min-width:0}
+.cp-steps li i{display:block;height:6px;border-radius:var(--r-pill);background:var(--line-soft)}
 .cp-steps li.done i,.cp-steps li.cur i{background:var(--accent)}
 .cp-steps[data-stage="4"] li i{background:var(--ok)}
-.cp-steps li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cp-steps li.cur span{color:var(--ink);font-weight:600}
+.cp-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2)}
+.cp-checks>span{display:flex;flex-direction:column;min-width:0;padding:var(--s-1-5) var(--s-2-5);border-radius:var(--r-s);background:var(--subtle)}
+.cp-checks b{font-family:var(--font-num);font-size:var(--t-l);font-weight:600;line-height:1.2}
+.cp-checks small{font-size:var(--t-2xs);color:var(--ink-2)}
+.cp-checks .zero b{color:var(--ink-2)}
+.cp-checks .n-bad{background:var(--bad-soft)}
+.cp-checks .n-bad b{color:var(--bad)}
+.cp-checks .n-warn{background:var(--warn-soft)}
+.cp-checks .n-warn b{color:var(--warn)}
 .cp-next{display:flex;align-items:center;gap:var(--s-3);margin-top:auto;min-width:0}
 .cp-next p{flex:1;min-width:0;margin:0;font-size:var(--t-sm);line-height:1.35}
-.cp-next p b{font-weight:600}
 .cp-next .btn{flex:none}
 .cp-sample{margin:0;font-size:var(--t-sm);color:var(--ink-2);line-height:1.4}
 @media (--desktop) and (max-width:1199px){
-  .ks.cp{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
-  .cp .ks-c{padding:var(--s-3)}
-  .cp .ks-v{font-size:var(--t-l)}
-  .cp-ring{width:44px;height:44px}
+  .ks.cp{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)) minmax(0,1.2fr)}
+  .cp .ks-c{padding-inline:var(--s-3)}
+  .cp-checks{gap:var(--s-1)}
+  .cp-checks>span{padding-inline:var(--s-1-5)}
   .cp-next{flex-wrap:wrap;gap:var(--s-2)}
 }
-@media (--wide){
-  .ks.cp{grid-template-columns:subgrid}
-  .cp .ks-row{gap:var(--s-2-5)}
-}
-@media (--wide) and (max-width:1799px){
-  .cp .ks-c:nth-child(2),.cp .ks-c:nth-child(3){padding-inline:var(--s-3) 0}
-  .cp .ks-v{font-size:var(--t-l)}
-  .cp-ring{width:44px;height:44px}
-}
+@media (--wide){.ks.cp{grid-template-columns:subgrid}}
 
 .todo .box-h{gap:var(--s-1-5)}
 .todo .box-h h2{flex:none}

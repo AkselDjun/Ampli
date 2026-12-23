@@ -48,7 +48,7 @@ describe('kit', () => {
     const { container } = render(
       <KpiStrip label="Сводка" className="cp" data-tour="summary">
         <KpiCell className="cp-stage"><span>Этап</span></KpiCell>
-        <Kpi label="Мощность" value="9,4" unit="кВт" sub="из 12" lead={<i className="ring" />} onClick={onClick} className="cp-pow" meter={<span className="track" />} />
+        <Kpi label="Мощность" value="9,4" unit="кВт" sub="из 12" onClick={onClick} className="cp-pow" meter={<span className="track" />} />
         <Kpi label="Ток" value="41" tone="bad" action={<button type="button">Разделить</button>}>доп</Kpi>
         <Kpi label="Копия" value="Сегодня" text tone="none" />
         <Kpi label="Ноль" value={0} unit={0} />
@@ -60,8 +60,7 @@ describe('kit', () => {
     expect(container.querySelector('.ks-c.cp-stage')).not.toBeNull();
     const pow = screen.getByRole('button', { name: /Мощность/ });
     expect(pow).toHaveClass('ks-c', 'cp-pow');
-    expect(pow.querySelector('.ks-row .ring')).not.toBeNull();
-    expect(pow.querySelector('.ks-col .ks-v')?.textContent).toBe('9,4 кВт');
+    expect(pow.querySelector('.ks-v')?.textContent).toBe('9,4 кВт');
     expect(pow.querySelector('.ks-s')?.textContent).toBe('из 12');
     expect(pow.querySelector('.track')).not.toBeNull();
     fireEvent.click(pow);
