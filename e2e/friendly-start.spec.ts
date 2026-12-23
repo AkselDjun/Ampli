@@ -82,7 +82,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto('about:blank');
         await page.goto('/' + hash);
         await expect(page.locator('.rows .row').first()).toBeAttached();
-        if (hash) await expect(page.getByRole('dialog').locator('.ks').first()).toBeVisible();
+        if (hash) await expect(page.getByRole('dialog').locator('.ks, .walk-sum').first()).toBeVisible();
         expect(await sideways(page), hash).toBeLessThanOrEqual(1);
         const low = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.btn,.step,.seg label')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 55.5).map(e => e.className + ' ' + (e.textContent ?? '').slice(0, 30)));
         expect(low, hash).toEqual([]);
