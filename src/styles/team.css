@@ -13,7 +13,7 @@ p.tm-p.tm-pad{border-top:1px solid var(--line-soft)}
 .tm-obj:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
 .tm-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-1)}
 .tm-head-t{min-width:0;overflow-wrap:anywhere}
-.tm-head h3{margin:0;font-size:var(--t-l);line-height:1.3}
+.tm-head h3{scroll-margin-top:var(--s-10);margin:0;font-size:var(--t-l);line-height:1.3}
 .tm-head p{margin:0;font-size:var(--t-sm);color:var(--ink-2)}
 .tm-head .icon-btn{margin-left:calc(-1 * var(--s-3))}
 .tm-head .tm-st:not(.warn) span{flex:none}

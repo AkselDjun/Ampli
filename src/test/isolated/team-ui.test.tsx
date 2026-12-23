@@ -250,6 +250,19 @@ describe('Бригада у руководителя', () => {
     expect([...db.docs.keys()].some(k => k.includes('/members/'))).toBe(false);
   });
 
+  it('фокус идёт за человеком: в объект на его название, обратно на строку объекта', async () => {
+    await hire('petr', 'Пётр', 'work');
+    await show('anna', [await share(['petr'])]);
+    const row = await screen.findByRole('button', { name: /^Квартира на Лесной/ });
+    row.focus();
+    await act(async () => { fireEvent.click(row); });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: /^Квартира на Лесной/ }));
+    const back = screen.getByRole('button', { name: 'К списку объектов' });
+    back.focus();
+    await act(async () => { fireEvent.click(back); });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Квартира на Лесной/ }));
+  });
+
   it('закрывает доступ к объекту, которого нет на устройстве', async () => {
     await hire('petr', 'Пётр', 'work');
     await share(['petr']);

@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Project } from '../../core/types';
 import type { CrewTab } from '../../core/teamwork';
 import type { Action } from '../../store/reducer';
@@ -65,6 +65,15 @@ export function TeamSheet({ open, onClose, list, dispatch, place, onPlace, onPro
     lookAt(eye);
     return () => lookAt('');
   }, [eye]);
+  const page = useRef<HTMLDivElement>(null);
+  const left = useRef(eye);
+  useEffect(() => {
+    const was = left.current;
+    left.current = eye;
+    if (was === eye || !page.current || (document.activeElement && document.activeElement !== document.body)) return;
+    const row = [...page.current.querySelectorAll<HTMLElement>('.tm-obj')].find(x => x.dataset.obj === was);
+    (eye ? page.current.querySelector<HTMLElement>('.tm-head h3') : row)?.focus();
+  }, [eye]);
   const home = () => onPlace({ id: '', ...(side === 'crew' ? { lead: place?.lead ?? '' } : {}) });
   useBackClose(open && deep, home);
 
@@ -96,7 +105,7 @@ export function TeamSheet({ open, onClose, list, dispatch, place, onPlace, onPro
   const sub = crew ? name : own ? own.name || 'Без названия' : side === 'lead' ? box?.lead?.name : undefined;
   return (
     <Sheet open={open} onClose={onClose} title="Бригада" kind="page" name="team" sub={sub} bar={tabs.length ? <Tabs scope="tm" label={crew ? 'Разделы объекта' : 'Бригады'} cur={crew ? tab : side} onChange={onTab} items={tabs} /> : undefined} tip="Руководитель открывает людям объекты и ставит задачи. Монтажник видит щиток и обход, замерщик вносит замеры и чек-лист. Цены, смета, контакты заказчика и подписи бригаде не передаются. Отметки сохраняются на устройстве и без интернета, а уходят, когда он появится.">
-      <div className="tm">{body()}</div>
+      <div className="tm" ref={page}>{body()}</div>
     </Sheet>
   );
 }

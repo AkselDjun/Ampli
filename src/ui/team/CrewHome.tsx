@@ -23,7 +23,7 @@ function Row({ o, uid, today, onOpen }: { o: CrewObject; uid: string; today: str
   const wait = Object.keys(mine).length;
   return (
     <li>
-      <button type="button" className="tm-obj" onClick={onOpen}>
+      <button type="button" className="tm-obj" data-obj={o.id} onClick={onOpen}>
         <span className="tm-obj-t"><b>{p?.name || 'Объект'}</b><small>{p ? p.address || 'Адрес не указан' : 'Обновите страницу, чтобы открыть'}</small></span>
         <span className="tm-obj-s">{tasks.length ? <span>Ваших задач: {tasks.length}</span> : <span>Открытых задач нет</span>}{wait > 0 && <span>Не отправлено отметок: {wait}</span>}</span>
         {late > 0 && <span className="tm-obj-w">Просрочено: {late}</span>}

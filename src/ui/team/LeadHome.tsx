@@ -93,7 +93,7 @@ export function LeadHome({ box, uid, list, onObject }: { box: TeamBox; uid: stri
               <ul className="tm-objs">
                 {rows.map(({ p, s }) => (
                   <li key={p.id}>
-                    <button type="button" className="tm-obj" onClick={() => onObject(p.id)}>
+                    <button type="button" className="tm-obj" data-obj={p.id} onClick={() => onObject(p.id)}>
                       <span className="tm-obj-t"><b>{p.name || 'Без названия'}</b><small>{p.address || people.filter(x => p.team?.who.includes(x.uid)).map(x => x.name).join(', ')}</small></span>
                       <span className="tm-obj-s">{[share('Задачи', s.tasks), share('Обход', s.walk), share('Замеры', s.meas), share('Чек-лист', s.check)].filter(Boolean).map(t => <span key={t}>{t}</span>)}</span>
                       {(s.says > 0 || s.tasks.late > 0) && <span className="tm-obj-w">{[s.says ? 'Вопросов: ' + s.says : '', s.tasks.late ? 'Просрочено: ' + s.tasks.late : ''].filter(Boolean).join(', ')}</span>}
