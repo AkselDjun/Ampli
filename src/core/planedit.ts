@@ -1,0 +1,173 @@
+import type { PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
+import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
+import { unitMm } from './floorplan';
+
+export type Target =
+  | { k: 'pt'; id: string }
+  | { k: 'panel'; board: string }
+  | { k: 'box'; line: string }
+  | { k: 'riser' }
+  | { k: 'cal'; end: 0 | 1 };
+
+export type PlanStep = 'scale' | 'panel' | 'riser' | 'points';
+
+export interface Snap {
+  x: number;
+  y: number;
+  gx?: number;
+  gy?: number;
+}
+
+const fit = (v: number, max: number): number => Math.round(Math.min(max, Math.max(0, v)) * 10) / 10;
+const inside = (lv: PlanLevel, x: number, y: number): [number, number] => [fit(x, PLAN_GRID), fit(y, PLAN_GRID * lv.ratio)];
+
+const at = (plan: SitePlan, i: number, fn: (lv: PlanLevel) => PlanLevel): SitePlan => ({ ...plan, levels: plan.levels.map((lv, k) => (k === i ? fn(lv) : lv)) });
+
+export const setLevel = (plan: SitePlan, i: number, v: Partial<PlanLevel>): SitePlan => at(plan, i, lv => ({ ...lv, ...v }));
+
+export const planOf = (plan: SitePlan | undefined, lv: PlanLevel): SitePlan => (plan ? addLevel(plan, lv) : { levels: [lv] });
+
+const FLAT = 'Квартира';
+
+export const addLevel = (plan: SitePlan, lv: PlanLevel): SitePlan =>
+  plan.levels.length < PLAN_LEVELS ? { ...plan, levels: [...plan.levels.map((q, k) => (k === 0 && q.name === FLAT ? { ...q, name: 'Этаж 1' } : q)), lv] } : plan;
+
+export function dropLevel(plan: SitePlan, i: number): SitePlan | undefined {
+  const levels = plan.levels.filter((_lv, k) => k !== i);
+  return levels.length ? { ...plan, levels } : undefined;
+}
+
+export function levelName(plan: SitePlan | undefined, house: boolean): string {
+  if (!plan) return house ? 'Этаж 1' : FLAT;
+  let n = plan.levels.length + 1;
+  while (plan.levels.some(l => l.name === 'Этаж ' + n)) n++;
+  return 'Этаж ' + n;
+}
+
+function clean(p: PlanPoint): PlanPoint {
+  const { h, n, t, ...rest } = p;
+  const count = Math.min(gangMax(p.k), Math.max(1, Math.round(n ?? 1)));
+  return { ...rest, ...(h === undefined ? {} : { h }), ...(count > 1 ? { n: count } : {}), ...(t?.trim() ? { t } : {}) };
+}
+
+export const putPoint = (plan: SitePlan, i: number, p: PlanPoint): SitePlan =>
+  at(plan, i, lv => {
+    const [x, y] = inside(lv, p.x, p.y);
+    return { ...lv, pts: [...lv.pts, clean({ ...p, x, y })] };
+  });
+
+export const setPoint = (plan: SitePlan, i: number, id: string, v: Partial<Pick<PlanPoint, 'k' | 'line' | 'h' | 'n' | 't'>>): SitePlan =>
+  at(plan, i, lv => ({ ...lv, pts: lv.pts.map(p => (p.id === id ? clean({ ...p, ...v }) : p)) }));
+
+export function putPanel(plan: SitePlan, i: number, board: string, x: number, y: number): SitePlan {
+  const was = plan.levels.flatMap(lv => lv.panels).find(p => p.board === board);
+  return {
+    ...plan,
+    levels: plan.levels.map((lv, k) => {
+      const panels = lv.panels.filter(p => p.board !== board);
+      if (k !== i) return panels.length === lv.panels.length ? lv : { ...lv, panels };
+      const [px, py] = inside(lv, x, y);
+      return { ...lv, panels: [...panels, { ...was, board, x: px, y: py }] };
+    })
+  };
+}
+
+export const setRiser = (plan: SitePlan, i: number, x: number, y: number): SitePlan => at(plan, i, lv => ({ ...lv, riser: inside(lv, x, y) }));
+
+export const setCal = (plan: SitePlan, i: number, cal: NonNullable<PlanLevel['cal']>): SitePlan =>
+  at(plan, i, lv => ({ ...lv, cal: [...inside(lv, cal[0], cal[1]), ...inside(lv, cal[2], cal[3]), cal[4]] }));
+
+export function setLoop(plan: SitePlan, line: string, on: boolean): SitePlan {
+  const { loops, ...rest } = plan;
+  const next = [...(loops ?? []).filter(id => id !== line), ...(on ? [line] : [])];
+  return next.length ? { ...rest, loops: next } : rest;
+}
+
+export function moveTarget(plan: SitePlan, i: number, t: Target, x: number, y: number): SitePlan {
+  if (t.k === 'riser') return setRiser(plan, i, x, y);
+  if (t.k === 'panel') return putPanel(plan, i, t.board, x, y);
+  if (t.k === 'box') {
+    return {
+      ...plan,
+      levels: plan.levels.map((lv, k) => {
+        const boxes = lv.boxes.filter(b => b.line !== t.line);
+        if (k !== i) return boxes.length === lv.boxes.length ? lv : { ...lv, boxes };
+        const [bx, by] = inside(lv, x, y);
+        return { ...lv, boxes: [...boxes, { line: t.line, x: bx, y: by }] };
+      })
+    };
+  }
+  return at(plan, i, lv => {
+    const [px, py] = inside(lv, x, y);
+    if (t.k === 'pt') return { ...lv, pts: lv.pts.map(p => (p.id === t.id ? { ...p, x: px, y: py } : p)) };
+    if (!lv.cal) return lv;
+    const [x1, y1, x2, y2, mm] = lv.cal;
+    return { ...lv, cal: t.end ? [x1, y1, px, py, mm] : [px, py, x2, y2, mm] };
+  });
+}
+
+export const dropTarget = (plan: SitePlan, i: number, t: Target): SitePlan =>
+  at(plan, i, lv => {
+    const { cal, riser, ...rest } = lv;
+    if (t.k === 'riser') return { ...rest, ...(cal ? { cal } : {}) };
+    if (t.k === 'cal') return { ...rest, ...(riser ? { riser } : {}) };
+    if (t.k === 'panel') return { ...lv, panels: lv.panels.filter(p => p.board !== t.board) };
+    if (t.k === 'box') return { ...lv, boxes: lv.boxes.filter(b => b.line !== t.line) };
+    return { ...lv, pts: lv.pts.filter(p => p.id !== t.id) };
+  });
+
+export function spotOf(lv: PlanLevel, t: Target): [number, number] | null {
+  if (t.k === 'riser') return lv.riser ?? null;
+  if (t.k === 'cal') return lv.cal ? [lv.cal[t.end * 2], lv.cal[t.end * 2 + 1]] : null;
+  const p = t.k === 'pt' ? lv.pts.find(x => x.id === t.id) : t.k === 'panel' ? lv.panels.find(x => x.board === t.board) : lv.boxes.find(x => x.line === t.line);
+  return p ? [p.x, p.y] : null;
+}
+
+export function turnLevel(lv: PlanLevel): PlanLevel {
+  const s = 1 / lv.ratio;
+  const turn = (x: number, y: number): [number, number] => [(PLAN_GRID * lv.ratio - y) * s, x * s];
+  const move = <T extends { x: number; y: number }>(p: T): T => {
+    const [x, y] = turn(p.x, p.y);
+    return { ...p, x, y };
+  };
+  return {
+    ...lv,
+    ratio: s,
+    ...(lv.cal ? { cal: [...turn(lv.cal[0], lv.cal[1]), ...turn(lv.cal[2], lv.cal[3]), lv.cal[4]] as PlanLevel['cal'] } : {}),
+    ...(lv.riser ? { riser: turn(...lv.riser) } : {}),
+    panels: lv.panels.map(move),
+    pts: lv.pts.map(move),
+    boxes: lv.boxes.map(move)
+  };
+}
+
+export function snapTo(lv: PlanLevel, x: number, y: number, r: number, skip?: Target): Snap {
+  const spots: [number, number][] = [
+    ...lv.pts.filter(p => !(skip?.k === 'pt' && skip.id === p.id)).map((p): [number, number] => [p.x, p.y]),
+    ...lv.panels.filter(p => !(skip?.k === 'panel' && skip.board === p.board)).map((p): [number, number] => [p.x, p.y]),
+    ...(lv.riser && skip?.k !== 'riser' ? [lv.riser] : [])
+  ];
+  const near = (v: number, k: 0 | 1): number | undefined => {
+    const best = spots.map(s => s[k]).reduce<number | undefined>((a, b) => (a === undefined || Math.abs(b - v) < Math.abs(a - v) ? b : a), undefined);
+    return best !== undefined && Math.abs(best - v) <= r ? best : undefined;
+  };
+  const gx = near(x, 0);
+  const gy = near(y, 1);
+  return { x: gx ?? x, y: gy ?? y, ...(gx === undefined ? {} : { gx }), ...(gy === undefined ? {} : { gy }) };
+}
+
+export function planStep(plan: SitePlan, i: number, board: string): PlanStep {
+  const lv = plan.levels[i];
+  if (!unitMm(lv)) return 'scale';
+  const home = plan.levels.findIndex(l => l.panels.some(p => p.board === board));
+  if (home < 0) return 'panel';
+  const split = home !== i || plan.levels.some((l, k) => k !== i && l.riser);
+  return split && !lv.riser ? 'riser' : 'points';
+}
+
+export function placeLimit(plan: SitePlan, i: number, line: string): 'line' | 'level' | null {
+  if (plan.levels[i].pts.length >= PLAN_POINTS) return 'level';
+  return plan.levels.reduce((n, lv) => n + lv.pts.filter(p => p.line === line).length, 0) >= PLAN_LINE_POINTS ? 'line' : null;
+}
+
+export const MARK_FOR: Record<'light' | 'socket' | 'power', PlanMark> = { light: 'l', socket: 's', power: 'o' };
