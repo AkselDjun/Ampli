@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { deflateSync, strToU8, zipSync } from 'fflate';
 import { normProject, sampleProject } from '../../core/project';
 import { calcAll, calcLine, cfgN } from '../../core/calc';

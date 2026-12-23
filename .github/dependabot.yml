@@ -10,7 +10,7 @@ updates:
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "babel-plugin-react-compiler"]
       build:
-        patterns: ["vite", "vite-plugin-pwa", "@vitejs/*", "@rolldown/*", "workbox-*", "@babel/*", "typescript"]
+        patterns: ["vite", "vite-plugin-pwa", "@vitejs/*", "@rolldown/*", "workbox-*", "@babel/*", "typescript", "@typescript/native"]
       test:
         patterns: ["vitest", "@vitest/*", "@testing-library/*", "@playwright/test", "happy-dom", "fake-indexeddb"]
       lint:
