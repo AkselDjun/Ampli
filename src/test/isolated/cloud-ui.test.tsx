@@ -21,6 +21,7 @@ import { LibContext } from '../../store/LibContext';
 import { emptyLib, libReducer } from '../../store/lib';
 import type { Lib } from '../../store/lib';
 import { freshLibCloud, readLibCloud, saveLibCloud } from '../../store/libcloud';
+import { Toaster } from '../../ui/common';
 import { CloudSync, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
 
 const ME = { id: 'u1', email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' };
@@ -65,6 +66,23 @@ describe('syncing while the application is open', () => {
     expect(pulls()).toBe(n + 2);
     unmount();
     expect(port.close).toHaveBeenCalledOnce();
+  });
+
+  it('tells once that a shop has answered and opens the requests of that project', async () => {
+    locks(true);
+    const live = { id: 'a'.repeat(22), key: 'b'.repeat(22) };
+    const ask = { ...live, shop: 'Мир света', note: '', at: 1, till: 2, mark: '' };
+    const link = { id: live.id, at: 1, till: 2, seen: 1, reply: 'x', n: 1 };
+    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'links' ? [link] : 'ok' }));
+    const onAsks = vi.fn();
+    render(<><CloudSync list={[{ ...make('a'), asks: [ask] }]} dispatch={vi.fn()} stopped={false} onAsks={onAsks} /><Toaster /></>);
+    await pass(0);
+    await pass(1000);
+    expect(screen.getByText('«Мир света» прислал цены для проекта «a»')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Сравнить цены' }));
+    expect(onAsks).toHaveBeenCalledExactlyOnceWith('a');
+    await pass(POLL_MS + 1000);
+    expect(screen.queryByText('«Мир света» прислал цены для проекта «a»')).toBeNull();
   });
 
   it('waits longer after each failure, edits do not break the pause, the network does', async () => {

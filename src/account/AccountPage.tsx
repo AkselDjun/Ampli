@@ -304,7 +304,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       {removing && (
         <form className="ac-del" onSubmit={drop} noValidate>
           <h2 ref={ask} tabIndex={-1}>Удалить аккаунт?</h2>
-          <p>Почта, имя, способ входа, проекты и «Мои данные» в аккаунте удалятся, короткие ссылки для заказчиков закроются. Вернуть их нельзя. Проекты на ваших устройствах останутся.</p>
+          <p>Почта, имя, способ входа, проекты и «Мои данные» в аккаунте удалятся, короткие ссылки, заявки и паспорта щитков закроются. Вернуть их нельзя. Проекты на ваших устройствах останутся.</p>
           {account.password
             ? <><input type="email" autoComplete="username" value={account.email} readOnly hidden /><Password id="acDelPass" label="Пароль для подтверждения" value={pass} onChange={setPass} /></>
             : <p>Для подтверждения откроется окно Google.</p>}

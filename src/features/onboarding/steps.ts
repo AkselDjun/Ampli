@@ -47,7 +47,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     ],
     news: [
       { name: 'Короткая ссылка', text: 'адрес не меняется, видно просмотр и ответ заказчика', account: true },
-      { name: 'Напоминание', text: 'если заказчик не ответил за три дня' },
+      { name: 'Заявка магазинам', text: 'магазин впишет цены по ссылке, вы сравните ответы', account: true },
       { name: 'Раскрой кабеля', text: 'какие куски отрезать от каждой бухты' }
     ],
     hint: 'estimate',

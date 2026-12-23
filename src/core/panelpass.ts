@@ -155,4 +155,4 @@ export const telUrl = (phone: string): string => link(phone, n => 'tel:' + n);
 export const smsUrl = (phone: string, msg: string): string => link(phone, n => 'sms:' + n + '?&body=' + encodeURIComponent(msg));
 export const viberChat = (phone: string): string => link(phone, n => 'viber://chat?number=' + encodeURIComponent(n));
 export const telegramChat = (phone: string, msg: string): string => link(phone, n => 'https://t.me/' + n + '?text=' + encodeURIComponent(msg));
-export const mailUrl = (email: string, msg: string): string => (email.trim() && !emailErr(email) ? 'mailto:' + encodeURIComponent(email.trim()).replace('%40', '@') + '?subject=' + encodeURIComponent('Вызов электрика') + '&body=' + encodeURIComponent(msg) : '');
+export const mailUrl = (email: string, msg: string, subject = 'Вызов электрика'): string => (email.trim() && !emailErr(email) ? 'mailto:' + encodeURIComponent(email.trim()).replace('%40', '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(msg) : '');

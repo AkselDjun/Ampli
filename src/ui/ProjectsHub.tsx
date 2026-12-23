@@ -346,10 +346,10 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
         <Sheet open={!!del} onClose={() => setDel(null)} title="Удалить проект?" kind="dialog" footer={del && (
           <>
             <Button variant="quiet" onClick={() => setDel(null)}><IconClose />Оставить</Button>
-            <Button variant="danger" onClick={() => { if (del.live || del.pass) void import('../cloud/live').then(m => m.closeWithProject(del)); dispatch({ t: 'delProject', id: del.id }); setDel(null); }}><IconTrash />Удалить проект</Button>
+            <Button variant="danger" onClick={() => { if (del.live || del.pass || del.asks) void import('../cloud/live').then(m => m.closeWithProject(del)); dispatch({ t: 'delProject', id: del.id }); setDel(null); }}><IconTrash />Удалить проект</Button>
           </>
         )}>
-          {del && <p className="pjh-del">«{del.name || 'Без названия'}» исчезнет {cloud ? 'со всех устройств с вашим аккаунтом' : 'с этого устройства'} вместе с фото и замерами. Если проект может понадобиться, уберите его в архив или сохраните файлом.{del.pass ? ' QR-код на дверце щитка перестанет открывать паспорт у владельца.' : ''}</p>}
+          {del && <p className="pjh-del">«{del.name || 'Без названия'}» исчезнет {cloud ? 'со всех устройств с вашим аккаунтом' : 'с этого устройства'} вместе с фото и замерами. Если проект может понадобиться, уберите его в архив или сохраните файлом.{del.pass ? ' QR-код на дверце щитка перестанет открывать паспорт у владельца.' : ''}{del.asks ? ' Магазины больше не откроют заявки по этому проекту.' : ''}</p>}
         </Sheet>
         </>,
         document.body

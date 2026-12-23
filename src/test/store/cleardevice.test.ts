@@ -3,6 +3,7 @@ import { freshCloud } from '../../core/cloudtypes';
 import { newProject } from '../../core/project';
 import { blank } from '../../core/templates';
 import type { Photo, Project } from '../../core/types';
+import { ASK_DRAFTS_KEY, askDraft, saveAskDraft } from '../../store/askdrafts';
 import { autoBackup, autoCopies, lastAuto } from '../../store/autobackup';
 import { clearDevice, libIsFrom, notInCloud, photosHere } from '../../store/cleardevice';
 import { readCloud, saveCloud } from '../../store/cloudstate';
@@ -41,6 +42,8 @@ it('erases own projects, photos and copies and keeps what belongs to another acc
   const mine = await seed();
   await autoBackup([make('a', 5)], 1000, true);
   expect(await autoCopies()).toHaveLength(1);
+  saveAskDraft({ id: 'z', at: 1, who: 'Ольга', note: '', rows: {} });
+  expect(askDraft('z')?.who).toBe('Ольга');
   const was = localStorage.getItem(REVISION_KEY);
   await clearDevice(false);
   expect(await readProjects()).toEqual([]);
@@ -49,7 +52,7 @@ it('erases own projects, photos and copies and keeps what belongs to another acc
   expect(await autoCopies()).toEqual([]);
   expect(lastAuto()).toBe(0);
   expect(readCloud()).toBeNull();
-  for (const k of ['ampli-boot', 'ampli-premigrate-3']) expect(localStorage.getItem(k)).toBeNull();
+  for (const k of ['ampli-boot', 'ampli-premigrate-3', ASK_DRAFTS_KEY]) expect(localStorage.getItem(k)).toBeNull();
   expect(localStorage.getItem('ampli-lib-v1')).not.toBeNull();
   expect(localStorage.getItem(CLEARED_KEY)).not.toBeNull();
   const now = localStorage.getItem(REVISION_KEY);

@@ -401,3 +401,72 @@ test('паспорт щитка: постоянный адрес, вызов м�
   expect(net.csp).toEqual([]);
   await context.close();
 });
+
+test('заявка магазинам: менеджер вписывает цены по ссылке, мастер сравнивает и берёт их в смету', async ({ page, browser }) => {
+  const db = fakeFirestore();
+  await page.setViewportSize({ width: 1366, height: 860 });
+  const net = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.goto('/#account');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await page.goto('/#shop/ask');
+  const shop = page.getByRole('dialog', { name: 'Где купить' });
+  const ask = async (name: string): Promise<string> => {
+    await shop.getByRole('button', { name: 'Новая заявка' }).click();
+    const form = page.getByRole('dialog', { name: 'Новая заявка' });
+    await form.getByLabel('Магазин', { exact: true }).fill(name);
+    await form.getByRole('button', { name: 'Создать заявку' }).click();
+    await expect(form).toHaveCount(0);
+    const text = await shop.getByRole('listitem').filter({ hasText: name }).getByLabel('Текст сообщения').inputValue();
+    return /https?:\S+$/.exec(text)?.[0] ?? '';
+  };
+  const first = await ask('Мир света');
+  const second = await ask('Электро');
+  expect(first).toContain('#z=');
+  expect(JSON.stringify([...db.docs.values()].filter(x => x.name.includes('/links/')))).not.toMatch(/Ивановых|Мир света|Автомат/);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const phone = await context.newPage();
+  const guest = await firebase(phone, null, db);
+  const answer = async (link: string, prices: string[]) => {
+    await phone.goto('about:blank');
+    await phone.goto(link);
+    await expect(phone.getByRole('heading', { name: 'Заявка на материалы для щитка' })).toBeVisible();
+    for (const [i, x] of prices.entries()) await phone.getByRole('textbox', { name: /^Цена/ }).nth(i).fill(x);
+    await phone.getByRole('textbox', { name: /^Цена/ }).nth(5).press('Enter');
+    const seen = await phone.evaluate(() => [document.activeElement!.getBoundingClientRect().bottom, document.querySelector('.ask-foot')!.getBoundingClientRect().top]);
+    expect(seen[0]).toBeLessThanOrEqual(seen[1]);
+    await phone.getByRole('button', { name: 'Отправить цены мастеру' }).click();
+    await expect(phone.getByText(/Цены отправлены мастеру \d/)).toBeVisible();
+  };
+  await answer(first, ['60,50', '30']);
+  await phone.waitForTimeout(250);
+  expect((await new AxeBuilder({ page: phone }).analyze()).violations.map(v => v.id)).toEqual([]);
+  expect(await phone.evaluate(() => document.querySelector('.owner')!.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await answer(second, ['55', '40']);
+  expect(guest.csp).toEqual([]);
+
+  await page.reload();
+  await expect(shop.getByText('Ответили: 2 из')).toHaveCount(2);
+  await expect(shop.getByRole('radio', { name: /Самые низкие цены.*85,00 BYN/ })).toBeChecked();
+  await page.waitForTimeout(250);
+  expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
+  await shop.getByRole('button', { name: 'Подставить цены в смету' }).click();
+  await expect(page.getByText('Цены подставлены в смету: 2 поз.')).toBeVisible();
+  await page.goto('/#estimate');
+  const prices = page.getByRole('dialog', { name: 'Смета' }).locator('input.price-in');
+  await expect(prices.nth(0)).toHaveValue('55');
+  await expect(prices.nth(1)).toHaveValue('30');
+
+  await page.goto('/#shop/ask');
+  const card = shop.getByRole('listitem').filter({ hasText: 'Электро' }).first();
+  await card.getByRole('button', { name: 'Удалить' }).click();
+  await page.getByRole('dialog', { name: 'Удалить заявку?' }).getByRole('button', { name: 'Удалить заявку' }).click();
+  await expect(shop.getByText('Ответили: 2 из')).toHaveCount(1);
+  await phone.reload();
+  await expect(phone.getByText('Заявка закрыта')).toBeVisible();
+  expect(net.csp).toEqual([]);
+  await context.close();
+});

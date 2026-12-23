@@ -30,6 +30,7 @@ export interface CloudProps {
   dispatch: Dispatch<Action>;
   stopped: boolean;
   onEstimate?: (id: string) => void;
+  onAsks?: (id: string) => void;
 }
 
 const tellClash = (names: string[]): void => toast(names.length === 1
@@ -49,8 +50,8 @@ const alone = (run: () => Promise<void>): Promise<boolean> =>
       return true;
     });
 
-export function CloudSync({ list, sync, dispatch, stopped, onEstimate }: CloudProps) {
-  const goEstimate = useRef(onEstimate);
+export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }: CloudProps) {
+  const goTo = useRef({ onEstimate, onAsks });
   const told = useRef(new Map<string, number>());
   const engine = useRef<Engine | null>(null);
   const latest = useRef({ list, sync });
@@ -139,11 +140,15 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate }: CloudPr
             const s = readLibCloud();
             setCloudView({ lib: phase, img: s?.want ?? s?.img ?? false });
             const links = await syncLinks(port.ask, uid);
+            const answered = (id: string | undefined, got: number | undefined): boolean => {
+              const n = links?.find(l => l.id === id)?.n ?? 0;
+              if (!id || n <= Math.max(got ?? 0, told.current.get(id) ?? 0)) return false;
+              told.current.set(id, n);
+              return true;
+            };
             for (const p of latest.current.list) {
-              const n = links?.find(l => l.id === p.live?.id)?.n ?? 0;
-              if (n <= Math.max(p.live?.got ?? 0, told.current.get(p.id) ?? 0)) continue;
-              told.current.set(p.id, n);
-              toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goEstimate.current?.(p.id) });
+              if (answered(p.live?.id, p.live?.got)) toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goTo.current.onEstimate?.(p.id) });
+              for (const x of p.asks ?? []) if (answered(x.id, x.got)) toastWhenFree('«' + x.shop + '» прислал цены для проекта «' + p.name + '»', { tone: 'ok', label: 'Сравнить цены', run: () => goTo.current.onAsks?.(p.id) });
             }
           }
         });
@@ -187,7 +192,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate }: CloudPr
     };
   }, [stopped, dispatch, libDispatch]);
 
-  useEffect(() => { goEstimate.current = onEstimate; }, [onEstimate]);
+  useEffect(() => { goTo.current = { onEstimate, onAsks }; }, [onEstimate, onAsks]);
 
   useEffect(() => {
     latest.current = { list, sync };

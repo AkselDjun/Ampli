@@ -187,3 +187,15 @@ describe('schema 16: panel passport address and work log', () => {
     expect(kept?.log).toEqual(log);
   });
 });
+
+describe('schema 17: price requests to shops', () => {
+  it('opens a schema 16 project unchanged and keeps the requests with the answers', () => {
+    const p16 = { ...v1(), schema: 16, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p16)).toEqual(p16);
+    const asks = [{ id: 'A'.repeat(22), key: 'B'.repeat(22), shop: 'Мир света', note: 'Нужно к пятнице', at: 1765000000000, till: 1767592000000, mark: 'm', skip: ['Дюбели'], got: 1, quote: { at: 1765000900000, who: 'Анна', note: '', lines: [{ name: 'Автомат 1P C16', price: 6.7, stock: 'have' }] } }];
+    const kept = normProject({ ...p16, asks }, true);
+    expect(kept?.schema).toBe(SCHEMA);
+    expect(kept?.asks).toEqual(asks);
+    expect(normProject({ ...p16, asks })?.asks).toBeUndefined();
+  });
+});

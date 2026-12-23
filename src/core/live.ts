@@ -28,14 +28,14 @@ const random = (n: number): Uint8Array<ArrayBuffer> => crypto.getRandomValues(ne
 
 export const newLive = (): LiveAddress => ({ id: toB64(random(KEY)), key: toB64(random(KEY)) });
 
-const addressUrl = (l: LiveAddress, prefix: string, base: string): string => base.split('#')[0] + prefix + l.id + '.' + l.key;
+export const addressUrl = (l: LiveAddress, prefix: string, base: string): string => base.split('#')[0] + prefix + l.id + '.' + l.key;
 
 export const liveUrl = (l: LiveAddress, base: string): string => addressUrl(l, LIVE_PREFIX, base);
 export const passUrl = (l: LiveAddress, base: string): string => addressUrl(l, PASS_PREFIX, base);
 
 export const liveOpen = (l: { till: number } | undefined, now: number): boolean => !!l && l.till > now;
 
-export type LiveKind = 'estimate' | 'reply' | 'pass';
+export type LiveKind = 'estimate' | 'reply' | 'pass' | 'ask';
 
 const about = (l: LiveAddress, kind: LiveKind, iv: Uint8Array<ArrayBuffer>): AesGcmParams => ({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('ampli-live-v1:' + l.id + ':' + kind) });
 
