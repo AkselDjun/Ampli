@@ -130,7 +130,8 @@
   .fp-tool{flex:1;width:auto;min-width:0}
   .fp-hint{padding:var(--s-1-5) var(--s-3)}
   .fp-side{border-top:1px solid var(--line);border-left:0}
-  .fp-all,.sheet-panel:has(.fp) .foot-st{display:none}
+  .fp-all{display:none}
+  .sheet-panel:has(.fp) .foot-st{position:absolute;flex:none;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media (--phone){.sheet .sheet-panel:has(.fp){height:calc(100dvh - var(--s-3))}}
 @media (max-height:500px) and (orientation:landscape){
