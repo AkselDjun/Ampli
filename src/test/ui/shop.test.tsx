@@ -41,7 +41,7 @@ describe('Where to buy', () => {
     const links = Array.from(items[1].querySelectorAll('a')) as HTMLAnchorElement[];
     expect(links.map(a => a.textContent)).toEqual(['Найти']);
     const where = screen.getByRole('combobox', { name: 'Искать' }) as HTMLSelectElement;
-    expect(Array.from(where.options).map(o => o.textContent)).toEqual(['на Onliner', 'на 21vek', 'на shop.by', 'на Mile', 'на elemor.by', 'на mapelectrika.by', 'на 7amper.by · Брест', 'на ksk.by · Гомель', 'во всех магазинах']);
+    expect(Array.from(where.options).map(o => o.textContent)).toEqual(['на Onliner', 'на 21vek', 'на shop.by', 'на Mile', 'на wsd.by', 'на ankron.by', 'на mirelectriki.by', 'на 220shop.by', 'на ekk.by', 'на oek.by', 'на set-light.by', 'на elemor.by', 'на mapelectrika.by', 'на 7amper.by · Брест', 'на ksk.by · Гомель', 'во всех магазинах']);
     fireEvent.change(where, { target: { value: 'onliner' } });
     expect((items[1].querySelector('a') as HTMLAnchorElement).getAttribute('aria-label')).toMatch(/на Onliner$/);
     expect(localStorage.getItem('ampli-shop')).toBe('onliner');
@@ -105,6 +105,35 @@ describe('Where to buy', () => {
     expect(Object.values(lib().prices as Record<string, number>)).toContain(3);
   });
 
+  it('offers the best prices of the shops, a plan with fewer shops and a list to copy', async () => {
+    const at = new Date().toISOString().slice(0, 10);
+    const shops = [
+      { id: 'wsd', at, goods: [['Кабель ВВГнг(А)-LS 3x2,5', 4, '/cable'], ['Автомат 1P C16', 9, '/c16']] },
+      { id: 'ankron', at, goods: [['Автомат 1P C16', 5, '/c16a']] }
+    ];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ v: 1, shops }))));
+    const write = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    const p = sampleProject();
+    localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
+    render(<App />);
+    const d = openShop();
+    const open = () => Array.from(d.querySelectorAll<HTMLAnchorElement>('.shop-open')).map(a => a.href);
+    await waitFor(() => expect(open()).toContain('https://ankron.by/c16a'));
+    expect(open()).toContain('https://wsd.by/cable');
+    const plans = within(d).getByRole('group', { name: 'Как покупать' });
+    expect(within(plans).getAllByRole('button')).toHaveLength(2);
+    fireEvent.click(within(plans).getByRole('button', { name: /В одном магазине/ }));
+    expect(open()).toContain('https://wsd.by/c16');
+    expect(localStorage.getItem('ampli-shop-plan')).toBe('one');
+    click(d, 'Список по магазинам');
+    await waitFor(() => expect(write).toHaveBeenCalledWith(expect.stringContaining('https://wsd.by/cable')));
+    fireEvent.click(within(d).getByRole('tab', { name: /Прайсы/ }));
+    fireEvent.click(within(d).getByRole('button', { name: /^wsd\.by/ }));
+    expect(open()).toEqual(['https://ankron.by/c16a']);
+    expect(JSON.parse(localStorage.getItem('ampli-shop-off') as string)).toEqual(['wsd']);
+  });
+
   it('says so when the file has no prices and when nothing in the lists matches', async () => {
     render(<App />);
     const d = openShop();
@@ -112,7 +141,7 @@ describe('Where to buy', () => {
     await waitFor(() => expect(toastText()).toMatch(/нет колонок/));
     await upload(d, csv('Наименование;Цена\nРозетка;5'));
     await waitFor(() => expect(d.querySelector('.sheet-foot')).toBeTruthy());
-    expect(d.querySelectorAll('.shop-offer .muted')[0].textContent).toMatch(/Нет в прайсах/);
+    expect(d.querySelectorAll('.shop-offer .muted')[0].textContent).toMatch(/Цены не нашлось/);
     expect(within(d).getByRole('button', { name: 'Подставить в смету' })).toBeDisabled();
   });
 

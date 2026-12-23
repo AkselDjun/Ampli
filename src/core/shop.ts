@@ -1,7 +1,7 @@
 import { fs, plural } from './format';
 import type { SpecItem } from './types';
 import type { Attrs, Kind } from './partname';
-import { fold, fromBrand, matches, norm, packOf, parseAttrs, setBrand, takesBrand } from './partname';
+import { fold, fromBrand, isSure, matches, norm, packOf, parseAttrs, setBrand, takesBrand } from './partname';
 import { refPrice } from './refprices';
 
 export { BRANDS, matches, norm, parseAttrs } from './partname';
@@ -11,6 +11,7 @@ export interface Offer {
   name: string;
   price: number;
   src: string;
+  url?: string;
 }
 
 export { OWN_SHOPS_MAX, SHOPS, normShops, ownShop, shopSite } from './market';
@@ -20,6 +21,7 @@ export type { Shop };
 export interface Found extends Offer {
   pack: number;
   whole: number;
+  doubt?: 'price' | 'name' | 'coil';
 }
 
 interface Entry {
@@ -54,15 +56,47 @@ export function unitPrice(item: SpecItem, offer: Offer): Found {
   return { ...offer, price: split ? one : offer.price, pack: split ? pack : 1, whole: offer.price };
 }
 
-export function findOffers(item: SpecItem, index: OfferIndex, like = ''): Found[] {
+const PRICED: ReadonlySet<Kind> = new Set<Kind>(['breaker', 'rcbo', 'rcd', 'cable', 'wire', 'sip', 'contactor']);
+const ODD_LOW = 0.3;
+const ODD_HIGH = 4;
+export const COIL_MIN = 20;
+
+export const packsOf = (item: SpecItem, o: Found): number => (o.pack > 1 ? Math.max(1, Math.ceil((item.n ?? 1) / o.pack - 1e-9)) : 1);
+
+export function buyCost(item: SpecItem, o: Found): number {
+  const n = item.n ?? 1;
+  return n > 0 ? (o.pack > 1 ? packsOf(item, o) * o.whole : n * o.price) : 0;
+}
+
+function wantOf(item: SpecItem): Attrs {
   const want = parseAttrs(item.name);
+  if (want.kind === 'bus') {
+    const sizes = [...item.note.matchAll(/(\d+)\s?отв/g)].map(m => Number(m[1]));
+    if (sizes.length) want.holes = Math.max(...sizes);
+  }
+  return want;
+}
+
+function doubtOf(item: SpecItem, want: Attrs, got: Attrs, o: Found): Found['doubt'] {
+  const ref = PRICED.has(want.kind) ? refPrice(item.name) : null;
+  if (ref !== null && (o.price < ref * ODD_LOW || o.price > ref * ODD_HIGH)) return 'price';
+  if (!isSure(want, got)) return 'name';
+  return item.unit === 'м' && o.pack > 1 && o.pack < COIL_MIN && o.pack < (item.n ?? 0) ? 'coil' : undefined;
+}
+
+export function findOffers(item: SpecItem, index: OfferIndex, like = ''): Found[] {
+  const want = wantOf(item);
   const own = setBrand(item);
   const first = own || !takesBrand(want.kind) ? '' : like;
-  const rank = (o: Offer): number => (first && !fromBrand(o.name, first) ? 1 : 0);
+  const rank = (o: Found): number => (o.doubt === 'price' ? 4 : 0) + (o.doubt ? 2 : 0) + (first && !fromBrand(o.name, first) ? 1 : 0);
   return (index.kinds.get(want.kind) ?? [])
     .filter(e => matches(want, e.got) && (!own || fromBrand(e.offer.name, own)))
-    .map(e => unitPrice(item, e.offer))
-    .sort((a, b) => rank(a) - rank(b) || a.price - b.price);
+    .map(e => {
+      const o = unitPrice(item, e.offer);
+      const doubt = doubtOf(item, want, e.got, o);
+      return doubt ? { ...o, doubt } : o;
+    })
+    .sort((a, b) => rank(a) - rank(b) || buyCost(item, a) - buyCost(item, b) || a.price - b.price);
 }
 
 export const bestOffers = (item: SpecItem, offers: Offer[]): Offer[] =>

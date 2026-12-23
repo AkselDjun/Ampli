@@ -1,15 +1,18 @@
 import { useId, useState } from 'react';
 import { fmt } from '../core/format';
+import type { PlanId } from '../core/bestprice';
+import { shopLists } from '../core/bestprice';
 import { cityOf } from '../core/market';
-import type { Shop } from '../core/shop';
-import { BRANDS, OWN_SHOPS_MAX, SHOPS, byGroup, lookUp, searchUrl, shopQuery, shopSite } from '../core/shop';
+import type { SpecItem } from '../core/types';
+import type { Found, Shop } from '../core/shop';
+import { BRANDS, OWN_SHOPS_MAX, SHOPS, byGroup, lookUp, packsOf, searchUrl, shopQuery, shopSite } from '../core/shop';
 import { useLib } from '../store/LibContext';
 import type { Buy, BuyRow } from './useBuyRows';
 import { Tip } from './common';
 import { IconOut } from './Icons';
 import { Button } from './kit';
 import { keep, kept } from './keep';
-import { toastBad, toastOk } from './toast';
+import { toast, toastBad, toastOk } from './toast';
 
 const BYN = ' BYN';
 const SHOP_KEY = 'ampli-shop';
@@ -18,8 +21,38 @@ const SHOWN = 12;
 
 const per = (unit: string): string => (unit === 'м' ? 'за м' : 'за шт');
 
-const packText = (o: { pack: number; whole: number }, unit: string): string =>
-  (o.pack > 1 ? 'в прайсе ' + fmt(o.whole, 2) + BYN + ' за ' + o.pack + ' ' + unit : '');
+const packText = (o: Found, item: SpecItem): string => {
+  if (o.pack <= 1) return '';
+  const n = packsOf(item, o);
+  return (n > 1 ? n + ' уп. по ' : 'упаковка ') + o.pack + ' ' + item.unit + (n > 1 ? ', каждая ' : ' за ') + fmt(o.whole, 2) + BYN;
+};
+
+const DOUBT: Record<NonNullable<Found['doubt']>, string> = {
+  price: 'цена необычная, проверьте на сайте',
+  name: 'сверьте характеристики: в названии указаны не все',
+  coil: 'короткие куски, на длинную линию не хватит'
+};
+
+const PLAN_NAME: Record<PlanId, string> = { best: 'Самые низкие цены', two: 'В двух магазинах', one: 'В одном магазине' };
+
+const shopsText = (shops: string[]): string => (shops.length > 2 ? 'магазинов: ' + shops.length : shops.join(' и '));
+
+function Plans({ buy }: { buy: Buy }) {
+  if (buy.plans.length < 2) return null;
+  const most = buy.plans[0].n;
+  return (
+    <div className="shop-plans" role="group" aria-label="Как покупать">
+      {buy.plans.map(x => (
+        <button key={x.id} type="button" className="shop-plan" aria-pressed={x.id === buy.plan} onClick={() => buy.setPlan(x.id)}>
+          <span className="shop-plan-n">{PLAN_NAME[x.id]}</span>
+          <b>{fmt(x.total, 2)}{BYN}</b>
+          <small>{shopsText(x.shops)}</small>
+          <small>{['цен ' + x.n + ' из ' + buy.rows.length, x.over >= 0.01 ? 'дороже на ' + fmt(x.over, 2) + BYN + (x.n < most ? ' за те же позиции' : '') : ''].filter(Boolean).join(', ')}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Refine({ row, buy, query, own, city, onQuery }: { row: BuyRow; buy: Buy; query: string; own: Shop[]; city: string; onQuery: (v: string) => void }) {
   const id = useId();
@@ -39,19 +72,19 @@ function Refine({ row, buy, query, own, city, onQuery }: { row: BuyRow; buy: Buy
         <a className="chip" href={searchUrl(q, undefined, city)} target="_blank" rel="noopener noreferrer">Все магазины</a>
       </div>
       {buy.priced && (hits.length > 0 ? (
-        <ul className="shop-hits" aria-label={'Найдено в прайсах для «' + item.name + '»'}>
+        <ul className="shop-hits" aria-label={'Найдено в ценах для «' + item.name + '»'}>
           {hits.map((o, i) => {
             const on = row.chosen?.name === o.name && row.chosen.src === o.src;
             return (
               <li key={i}>
-                <span className="shop-hit"><span>{o.name}</span><small className="muted">{[o.src, packText(o, item.unit)].filter(Boolean).join(' · ')}</small></span>
+                <span className="shop-hit"><span>{o.name}</span><small className="muted">{[o.src, packText(o, item)].filter(Boolean).join(' · ')}</small></span>
                 <span className="shop-price">{fmt(o.price, 2)}</span>
                 <Button size="sm" variant={on ? 'quiet' : 'tonal'} aria-pressed={on} aria-label={(on ? 'Выбрано: ' : 'Выбрать: ') + o.name} onClick={() => buy.choose(item.name, o)}>{on ? 'Выбрано' : 'Выбрать'}</Button>
               </li>
             );
           })}
         </ul>
-      ) : <p className="muted shop-none">В прайсах нет похожих позиций. Сократите запрос, например до номинала или сечения.</p>)}
+      ) : <p className="muted shop-none">Похожих позиций с ценой нет. Сократите запрос, например до номинала или сечения.</p>)}
     </div>
   );
 }
@@ -79,18 +112,20 @@ function Row({ row, buy, shop, own, city }: { row: BuyRow; buy: Buy; shop: Shop 
           {chosen && (
             <>
               <span className="shop-price">{fmt(chosen.price, 2)}{BYN}</span>
-              <span className="muted">{[per(item.unit), chosen.src, packText(chosen, item.unit)].filter(Boolean).join(' · ')}</span>
+              <span className="muted">{[per(item.unit), chosen.src, packText(chosen, item)].filter(Boolean).join(' · ')}</span>
+              {chosen.url && <a className="shop-open" href={chosen.url} target="_blank" rel="noopener noreferrer" aria-label={'Открыть «' + chosen.name + '» на ' + chosen.src}>Открыть<IconOut /></a>}
+              {chosen.doubt && <span className="shop-doubt">{DOUBT[chosen.doubt]}</span>}
             </>
           )}
           {found.length > 0 ? (
-            <select aria-label={'Вариант для ' + item.name} value={off ? 'none' : String(at)} onChange={e => buy.choose(item.name, e.target.value === 'none' ? null : found[Number(e.target.value)])}>
+            <select aria-label={'Вариант для ' + item.name} value={off || at < 0 ? 'none' : String(at)} onChange={e => buy.choose(item.name, e.target.value === 'none' ? null : found[Number(e.target.value)])}>
               {shown.map(o => {
                 const i = found.indexOf(o);
-                return <option key={i} value={i}>{fmt(o.price, 2)} · {o.src} · {o.name.slice(0, 60)}</option>;
+                return <option key={i} value={i}>{fmt(o.price, 2)} · {o.src} · {o.name.slice(0, 60)}{o.doubt === 'price' ? ' · проверьте цену' : ''}</option>;
               })}
-              <option value="none">Не брать цену из прайса</option>
+              <option value="none">Без цены</option>
             </select>
-          ) : <span className="muted">Нет в прайсах</span>}
+          ) : <span className="muted">Цены не нашлось</span>}
         </div>
       )}
       <div id={id} hidden={!open}>
@@ -113,6 +148,16 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
   const pickShop = (v: string) => {
     setShopId(v);
     keep(SHOP_KEY, v);
+  };
+  const copyLists = async () => {
+    const text = shopLists(buy.rows);
+    try {
+      await navigator.clipboard.writeText(text);
+      toastOk('Скопировано: что и где купить, со ссылками');
+    } catch (e) {
+      void e;
+      toast(text);
+    }
   };
   const addShop = () => {
     const s = shopSite(site);
@@ -140,6 +185,7 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
       <div className="shop-top">
         <h3 className="sec-t">Что купить</h3>
         <span className="shop-order">
+          {buy.matched > 0 && <Button variant="tonal" size="sm" onClick={() => void copyLists()}>Список по магазинам</Button>}
           <Button variant="tonal" size="sm" disabled={!order} onClick={onOrder}>Текст заявки</Button>
           <Tip label="Что в заявке">Список позиций с количеством для менеджера магазина: без цен, адреса и данных заказчика. Вставьте его в Viber, Telegram или почту.</Tip>
         </span>
@@ -170,9 +216,10 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
               {BRANDS.map(x => <option key={x} value={x}>{x}</option>)}
             </select>
           </label>
-          <Tip label="Как работает производитель">Добавляется к запросу для аппаратов и корпуса щитка, а в прайсах его позиции идут первыми. Если у группы задан свой производитель, ищется он.</Tip>
+          <Tip label="Как работает производитель">Добавляется к запросу для аппаратов и корпуса щитка, а среди найденных цен его позиции идут первыми. Если у группы задан свой производитель, ищется он.</Tip>
         </div>
       </div>
+      <Plans buy={buy} />
       <details className="shop-own">
         <summary>Свой магазин{own.length ? ' · ' + own.length : ''}</summary>
         <div className="shop-own-add">

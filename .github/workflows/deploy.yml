@@ -40,6 +40,17 @@ jobs:
         with:
           name: dist
           path: dist
+      - uses: actions/cache/restore@v4
+        with:
+          path: prices
+          key: shop-prices-${{ github.run_id }}
+          restore-keys: shop-prices-
+      - name: Add shop prices
+        run: |
+          if [ -f prices/shops.json ]; then
+            mkdir -p dist/prices
+            cp prices/shops.json dist/prices/shops.json
+          fi
       - name: Publish to Firebase Hosting
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

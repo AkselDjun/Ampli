@@ -51,9 +51,9 @@ describe('matches and bestOffers', () => {
     { name: 'Автомат C16 без полюсов', price: 4, src: 'A' },
     { name: 'Цена 0', price: 0, src: 'A' }
   ];
-  it('picks the matching positions sorted by price', () => {
+  it('picks the matching positions with exact names first, then by price', () => {
     const r = bestOffers(it_('Автомат 1P C16'), offers);
-    expect(r.map(o => o.price)).toEqual([4, 6.2, 9.5]);
+    expect(r.map(o => o.price)).toEqual([6.2, 9.5, 4]);
   });
   it('requires the same current and pole count and ignores zero prices', () => {
     const r = bestOffers(it_('Автомат 1P C16'), offers);
@@ -137,8 +137,8 @@ describe('surge protector type and cable brand', () => {
   it('takes the cable price only from the same brand', () => {
     const offers = [{ name: 'Кабель NYM 3х2,5', price: 2.1, src: 'a' }, { name: 'ВВГнг(А)-LS 3х2,5', price: 1.6, src: 'a' }, { name: 'ВВГнг(А)-FRLS 3х2,5', price: 2.9, src: 'a' }, { name: 'Кабель 3х2,5', price: 1.2, src: 'a' }];
     expect(bestOffers(it_('ВВГнг(А)-LS 3×2,5'), offers).map(o => o.price)).toEqual([1.2, 1.6]);
-    expect(bestOffers(it_('NYM 3×2,5'), offers).map(o => o.price)).toEqual([1.2, 2.1]);
-    expect(bestOffers(it_('ВВГнг(А)-FRLS 3×2,5'), offers).map(o => o.price)).toEqual([1.2, 2.9]);
+    expect(bestOffers(it_('NYM 3×2,5'), offers).map(o => o.price)).toEqual([2.1, 1.2]);
+    expect(bestOffers(it_('ВВГнг(А)-FRLS 3×2,5'), offers).map(o => o.price)).toEqual([2.9, 1.2]);
   });
 
   it('keeps the group cable brand in the search query', () => {

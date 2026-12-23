@@ -36,6 +36,8 @@ class MemStorage implements Storage {
 const COLD_IMPORT_MS = 60_000;
 
 beforeAll(async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => (input === 'prices/shops.json' ? Promise.resolve(new Response('', { status: 404 })) : real(input, init))) as typeof fetch;
   await preloadParts();
   await loadCodec();
 }, COLD_IMPORT_MS);

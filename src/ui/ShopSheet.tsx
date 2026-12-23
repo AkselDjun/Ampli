@@ -24,7 +24,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
   const [lists, setLists] = useState<PriceList[]>(loadLists);
   const file = useRef<HTMLInputElement>(null);
   const items = useMemo(() => buildSpec(a), [a]);
-  const buy = useBuyRows(items, lists);
+  const buy = useBuyRows(items, lists, open);
   const { rows, total, matched } = buy;
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
   const order = orderText(items);
@@ -95,7 +95,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
     const changed = prev.filter(([name, v]) => v !== '' && v !== String(prices[name])).length;
     toastUndo('Цены подставлены в смету: ' + prev.length + ' поз.' + (changed ? ', из них заменено ваших цен: ' + changed : ''), () => prev.forEach(([name, value]) => dispatch({ t: 'price', name, value })));
   };
-  const apply = () => takePrices(Object.fromEntries(rows.flatMap(x => (x.chosen ? [[x.item.name, x.chosen.price] as const] : []))), 'В прайсах нет цен для позиций сметы');
+  const apply = () => takePrices(Object.fromEntries(rows.flatMap(x => (x.chosen ? [[x.item.name, x.chosen.price] as const] : []))), 'Цен для позиций сметы не нашлось');
 
   return (
     <Sheet open={open} onClose={onClose} title="Где купить" footer={tab === 'buy' && buy.priced ? (
@@ -103,8 +103,19 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
         <span className="foot-st">Найдено цен: <b>{matched}</b> из {rows.length}. Итого: <b>{fmt(total, 2)}{BYN}</b></span>
         <Button variant="primary" onClick={apply} disabled={!matched}>Подставить в смету</Button>
       </>
-    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={onTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'ask', label: 'Заявки', n: p.asks?.length }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы', n: lists.length || undefined }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху, «Уточнить» меняет запрос и открывает другие магазины. Цены берутся из ваших прайсов и ответов магазинов на заявки, приложение их не угадывает.">
+    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={onTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'ask', label: 'Заявки', n: p.asks?.length }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы', n: lists.length || undefined }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху, «Уточнить» меняет запрос и открывает другие магазины. Цены магазинов обновляются раз в сутки, рядом учитываются ваши прайсы. Наличие, доставку и цену проверьте на сайте магазина.">
       <TabPanel scope="shop" id="lists" cur={tab}>
+      {buy.shops.length > 0 && (
+        <>
+          <h3 className="sec-t">Цены магазинов</h3>
+          <div className="chips shop-from" role="group" aria-label="Чьи цены учитывать">
+            {buy.shops.map(s => (
+              <button key={s.id} type="button" className="chip" aria-pressed={!buy.off.includes(s.id)} onClick={() => buy.toggleShop(s.id)}>{s.name + ' · ' + s.offers.length + ' · ' + s.at.slice(8) + '.' + s.at.slice(5, 7)}</button>
+            ))}
+          </div>
+          <p className="muted shop-none">Число позиций и день, когда собраны цены. Нажмите магазин, чтобы не учитывать его.</p>
+        </>
+      )}
       <h3 className="sec-t">Прайсы поставщиков</h3>
       <div className="data-row">
         <Button onClick={() => file.current?.click()}>Загрузить прайс</Button>
