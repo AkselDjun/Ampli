@@ -10,7 +10,7 @@ import { toast, toastBad, toastOk, toastUndo } from './toast';
 import { MAX_APPS, MAX_LINES, MAX_PROJECTS, MAX_ROOMS } from '../core/limits';
 import type { FullKind } from '../store/reducer';
 import { loadBoot } from '../store/storage';
-import { libReducer, loadLib, saveLib } from '../store/lib';
+import { LIB_KEY, libReducer, loadLib, saveLib } from '../store/lib';
 import { LibContext } from '../store/LibContext';
 import { useBackClose } from './back';
 import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
@@ -107,6 +107,14 @@ export function App() {
   useEffect(() => {
     if (!viewOnly) onSaved(saveLib(lib));
   }, [lib, viewOnly, onSaved]);
+
+  useEffect(() => {
+    const other = (e: StorageEvent) => {
+      if (e.key === LIB_KEY && e.newValue) libDispatch({ t: 'storedLib', lib: loadLib() });
+    };
+    window.addEventListener('storage', other);
+    return () => window.removeEventListener('storage', other);
+  }, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => { preloadParts().catch(() => undefined); }, 1500);

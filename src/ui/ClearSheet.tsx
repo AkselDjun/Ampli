@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import { plural } from '../core/format';
 import { clearLocation } from '../app/location';
-import { cloudHand, cloudView } from '../store/cloudstate';
+import { cloudHand, cloudView, useCloudView } from '../store/cloudstate';
 import { useLib } from '../store/LibContext';
 import { libData, libSummary } from '../store/libfile';
 import { clearDevice, libIsFrom, notInCloud, photosHere } from '../store/cleardevice';
@@ -59,6 +59,9 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
   useEffect(() => { latest.current = list; }, [list]);
   const own = list.filter(p => !p.sample);
   const fromAccount = libIsFrom(lib, account);
+  const view = useCloudView();
+  const inCloud = view.lib === 'ok';
+  const images = view.img || (!lib.brand.sign && !lib.brand.stamp);
 
   useEffect(() => {
     let live = true;
@@ -83,6 +86,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
     if (code) return WHY[code] ?? FAILED;
     const names = await notInCloud(latest.current);
     if (names.length) return 'Не сохранены в аккаунт: ' + names.map(n => '«' + n + '»').join(', ') + '. Сохраните их файлом и удалите или выйдите обычной кнопкой «Выйти».' + KEPT;
+    if (withLib && inCloud && cloudView().lib !== 'ok') return 'Не удалось сохранить последние правки «Моих данных» в аккаунт. Повторите через минуту или снимите отметку.' + KEPT;
     return (await hand.leave()) ? '' : FAILED;
   };
 
@@ -132,7 +136,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
         {!fromAccount && (
           <label className="clr-lib">
             <input type="checkbox" checked={withLib} disabled={busy} onChange={e => setWithLib(e.target.checked)} />
-            <span>Удалить и «Мои данные»: реквизиты, подпись, цены и шаблоны ({libSummary(lib)}). В аккаунте их нет</span>
+            <span>Удалить и «Мои данные»: реквизиты, подпись, цены и шаблоны ({libSummary(lib)}). {inCloud ? (images ? 'В аккаунте они останутся' : 'В аккаунте они останутся, кроме подписи и печати') : 'В аккаунте их нет'}</span>
           </label>
         )}
         {folder && <p className="clr-note">Файлы автокопий в папке «{folder}» останутся на диске.</p>}

@@ -37,7 +37,7 @@ beforeEach(() => {
   reload.mockReset();
   vi.spyOn(window.location, 'reload').mockImplementation(reload);
   resetCloudView();
-  setCloudHand({ flush, leave });
+  setCloudHand({ flush, leave, ask: vi.fn() });
   saveAccount({ email: 'ivan@mail.by', name: '', phone: '' });
   saveConsent();
   sessionStorage.clear();

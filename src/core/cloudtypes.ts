@@ -19,6 +19,10 @@ export interface CloudDoc {
   data: string;
 }
 
+export interface MineDoc extends CloudDoc {
+  schema: number;
+}
+
 export interface PushItem extends CloudDoc {
   base: number | null;
 }

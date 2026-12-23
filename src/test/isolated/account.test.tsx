@@ -213,7 +213,7 @@ describe('the account itself', () => {
     expect(localStorage.getItem(ACCOUNT_KEY)).toContain('ivan@mail.by');
     type('Пароль для подтверждения', 'long-enough-1');
     fireEvent.click(button('Удалить навсегда'));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Аккаунт и проекты в нём удалены'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Аккаунт, проекты и «Мои данные» в нём удалены'));
     expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
   });

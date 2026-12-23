@@ -4,6 +4,7 @@ import { emailErr } from '../core/limits';
 import { PROFILE_MAX } from '../core/profile';
 import { clearConsent, hasConsent, readAccount, saveAccount, saveConsent } from '../ui/account';
 import { SYNC_LOCK, forgetCloud } from '../store/cloudstate';
+import { saveLibCloud } from '../store/libcloud';
 import { tellHost } from './host';
 import { Button, Field, Pill } from '../ui/kit';
 import { leave, prepareGoogle, refresh, remove, resetPassword, sendVerify, signIn, signInGoogle, signUp, watch } from './auth';
@@ -25,7 +26,7 @@ const FIELD: Record<Exclude<Bad, ''>, string> = { email: 'acEmail', pass: 'acPas
 const TITLE: Record<Mode, string> = { in: 'Вход в Ampli', up: 'Новый аккаунт', reset: 'Восстановление пароля' };
 const LEAD: Record<Mode, string> = {
   in: 'Проекты из аккаунта откроются здесь, а проекты с этого устройства сохранятся в аккаунт.',
-  up: 'Проекты будут сами сохраняться в аккаунт и открываться на телефоне и на компьютере.',
+  up: 'Проекты, реквизиты и цены будут сами сохраняться в аккаунт и открываться на телефоне и на компьютере.',
   reset: 'Пришлём на почту ссылку, по которой можно задать новый пароль.'
 };
 const DO: Record<Mode, string> = { in: 'Войти', up: 'Создать аккаунт', reset: 'Отправить письмо' };
@@ -190,7 +191,7 @@ function SignForm({ gone, onSent }: { gone: string; onSent: (ok: boolean) => voi
           <div className="ac-consent">
             <label htmlFor="acConsent">
               <input id="acConsent" type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} aria-invalid={!!at('consent')} aria-describedby={at('consent') ? 'acConsentErr' : undefined} />
-              <span>Согласен на передачу почты и имени (серверы в США) и проектов (сервер в Варшаве) в Google Firebase. Заказчики, чьи данные есть в проектах, на это согласны</span>
+              <span>Согласен на передачу почты и имени (серверы в США), проектов и «Моих данных» (сервер в Варшаве) в Google Firebase. Заказчики, чьи данные есть в проектах, на это согласны</span>
             </label>
             <a href="./privacy.html" target="_blank" rel="noopener">Какие данные хранятся и как их удалить</a>
             {at('consent') && <small id="acConsentErr" className="f-err">{at('consent')}</small>}
@@ -259,7 +260,8 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       }
       clearConsent();
       forgetCloud();
-      onGone('Аккаунт и проекты в нём удалены. Проекты на этом устройстве остались.');
+      saveLibCloud(null);
+      onGone('Аккаунт, проекты и «Мои данные» в нём удалены, ссылки для заказчиков закрыты. Проекты на этом устройстве остались.');
     }, '', 'pass');
   };
   const alert = <div role="alert">{bad && <p className="ac-msg bad">{bad}</p>}</div>;
@@ -302,7 +304,7 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       {removing && (
         <form className="ac-del" onSubmit={drop} noValidate>
           <h2 ref={ask} tabIndex={-1}>Удалить аккаунт?</h2>
-          <p>Почта, имя, способ входа и проекты в аккаунте удалятся, вернуть их нельзя. Проекты на ваших устройствах останутся.</p>
+          <p>Почта, имя, способ входа, проекты и «Мои данные» в аккаунте удалятся, короткие ссылки для заказчиков закроются. Вернуть их нельзя. Проекты на ваших устройствах останутся.</p>
           {account.password
             ? <><input type="email" autoComplete="username" value={account.email} readOnly hidden /><Password id="acDelPass" label="Пароль для подтверждения" value={pass} onChange={setPass} /></>
             : <p>Для подтверждения откроется окно Google.</p>}

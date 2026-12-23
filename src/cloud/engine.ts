@@ -22,6 +22,8 @@ export interface EngineIo {
   view: (v: Partial<CloudView>) => void;
   clash: (names: string[]) => void;
   now: () => number;
+  arranged?: (uid: string) => Promise<void>;
+  after?: (uid: string) => Promise<void>;
 }
 
 export interface Engine {
@@ -169,8 +171,10 @@ export function createEngine(io: EngineIo): Engine {
       if (!me) throw new Halt('signed-out');
       io.me(me);
       await arrange(me.id);
+      await io.arranged?.(me.id);
       let mode: 'done' | 'again' | 'full' = 'again';
       for (let i = 0; i < ROUNDS && mode !== 'done'; i++) mode = await round(mode === 'full');
+      if (!stopped) await io.after?.(me.id);
       if (stopped) return '';
       io.view(mode === 'done' ? { phase: 'ok', at: io.now() } : { phase: 'wait' });
       return mode === 'done' ? '' : 'busy';

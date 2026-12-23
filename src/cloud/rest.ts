@@ -1,4 +1,4 @@
-import type { CloudDoc, PushItem } from '../core/cloudtypes';
+import type { CloudDoc, MineDoc, PushItem } from '../core/cloudtypes';
 import { SCHEMA } from '../core/migrate';
 
 export type CloudCode = 'offline' | 'signed-out' | 'unverified' | 'denied' | 'missing' | 'busy' | 'failed';
@@ -32,7 +32,8 @@ export const projectOf = (domain: string): string => domain.split('.')[0];
 
 const root = (): string => 'projects/' + projectOf(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) + '/databases/(default)/documents';
 const home = (uid: string): string => root() + '/users/' + encodeURIComponent(uid);
-const nameOf = (uid: string, id: string): string => home(uid) + '/projects/' + encodeURIComponent(id);
+type Shelf = 'projects' | 'mydata';
+const nameOf = (uid: string, id: string, at: Shelf): string => home(uid) + '/' + at + '/' + encodeURIComponent(id);
 
 interface Fault { error?: { status?: string; details?: { reason?: string }[] } }
 
@@ -104,9 +105,9 @@ export async function pull(who: Who, since: string): Promise<Pulled> {
   }
 }
 
-export async function push(who: Who, item: PushItem): Promise<'ok' | 'stale'> {
-  const name = nameOf(who.uid, item.id);
-  const seen = await call(who, home(who.uid) + '/projects/' + encodeURIComponent(encodeURIComponent(item.id)) + '?mask.fieldPaths=updated');
+export async function push(who: Who, item: PushItem, at: Shelf = 'projects'): Promise<'ok' | 'stale'> {
+  const name = nameOf(who.uid, item.id, at);
+  const seen = await call(who, home(who.uid) + '/' + at + '/' + encodeURIComponent(encodeURIComponent(item.id)) + '?mask.fieldPaths=updated');
   if (seen.status !== 200 && seen.status !== 404) throw new CloudError(codeOf(seen.status, faultOf(seen.json)));
   const now = seen.status === 200 ? seen.json as Doc : null;
   const updated = now ? Number(now.fields?.updated?.integerValue) : null;
@@ -125,10 +126,23 @@ export async function push(who: Who, item: PushItem): Promise<'ok' | 'stale'> {
   throw new CloudError(codeOf(status, fault));
 }
 
-export async function wipe(who: Who): Promise<void> {
+export async function mine(who: Who): Promise<MineDoc[]> {
+  const { documents = [] } = await ask(who, home(who.uid) + '/mydata?pageSize=' + PAGE) as { documents?: Doc[] };
+  return documents.flatMap(d => {
+    const doc = parse(d);
+    return doc ? [{ ...doc, schema: Number(d.fields?.schema?.integerValue) || 0 }] : [];
+  });
+}
+
+async function wipeAll(who: Who, at: Shelf): Promise<void> {
   for (;;) {
-    const { documents = [] } = await ask(who, home(who.uid) + '/projects?pageSize=' + PAGE + '&mask.fieldPaths=updated') as { documents?: Doc[] };
+    const { documents = [] } = await ask(who, home(who.uid) + '/' + at + '?pageSize=' + PAGE + '&mask.fieldPaths=updated') as { documents?: Doc[] };
     if (!documents.length) return;
     await ask(who, root() + ':commit', { writes: documents.map(d => ({ delete: d.name })) });
   }
+}
+
+export async function wipe(who: Who): Promise<void> {
+  await wipeAll(who, 'projects');
+  await wipeAll(who, 'mydata');
 }

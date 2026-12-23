@@ -2,7 +2,7 @@ import { signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from '../account/session';
 import { personOf } from '../account/person';
-import { CloudError, pull, push } from './rest';
+import { CloudError, mine, pull, push } from './rest';
 import type { AskMessage, CloudReply } from './protocol';
 
 const tokenOf = async (u: User): Promise<string> => {
@@ -28,7 +28,8 @@ const answer = async (m: AskMessage): Promise<CloudReply> => {
       throw new CloudError((e as { code?: string }).code === 'auth/network-request-failed' ? 'offline' : 'signed-out');
     });
     const who = { uid: u.uid, token };
-    return { ok: true, value: m.do === 'pull' ? await pull(who, m.since) : await push(who, m.item) };
+    if (m.do === 'mine') return { ok: true, value: await mine(who) };
+    return { ok: true, value: m.do === 'pull' ? await pull(who, m.since) : await push(who, m.item, m.do === 'keep' ? 'mydata' : 'projects') };
   } catch (e) {
     return { ok: false, code: e instanceof CloudError ? e.code : 'failed' };
   }

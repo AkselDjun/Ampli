@@ -53,7 +53,7 @@ export function fakeFirestore(): FakeFirestore {
         }
         return { status: 200, json: {} };
       }
-      if (path.endsWith('/projects')) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
+      if (/\/(projects|mydata)$/.test(path)) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
       const doc = docs.get(path);
       return doc ? { status: 200, json: doc } : no(404, 'NOT_FOUND');
     }

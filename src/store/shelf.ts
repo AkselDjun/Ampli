@@ -2,6 +2,10 @@ import type { CloudState } from '../core/cloudtypes';
 import { normCloud } from '../core/cloudtypes';
 import { normProject } from '../core/project';
 import type { Project } from '../core/types';
+import { normLib } from './lib';
+import type { Lib } from './lib';
+import { normLibCloud } from './libcloud';
+import type { LibCloud } from './libcloud';
 
 export interface Shelf {
   state: CloudState | null;
@@ -55,5 +59,17 @@ export async function putShelf(uid: string, add: Shelf): Promise<void> {
 export const dropShelf = async (uid: string): Promise<void> => {
   await run('readwrite', s => s.delete(uid));
 };
+
+const libKey = (uid: string): string => 'lib:' + uid;
+
+export async function getLibShelf(uid: string): Promise<{ lib: Lib; state: LibCloud } | null> {
+  const o = await run('readonly', s => s.get(libKey(uid)) as IDBRequest<{ lib?: unknown; state?: unknown } | undefined>);
+  const state = normLibCloud(o?.state);
+  return state && { lib: normLib(o?.lib), state };
+}
+
+export async function putLibShelf(uid: string, v: { lib: Lib; state: LibCloud }): Promise<void> {
+  await run('readwrite', s => s.put({ lib: { ...v.lib, usage: {} }, state: v.state }, libKey(uid)));
+}
 
 export const shelved = async (): Promise<Project[]> => (await run('readonly', s => s.getAll() as IDBRequest<unknown[]>)).flatMap(o => norm(o)?.list ?? []);

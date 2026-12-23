@@ -21,6 +21,7 @@ import type { AccountInfo } from './account';
 import { openAccount } from './accountDialog';
 import { useCloudView } from '../store/cloudstate';
 import { cloudBad, cloudText } from './CloudLine';
+import { ImagesInCloud, LibConsent, libCloudText } from './CloudLib';
 import { STATS_ID } from './statsId';
 import { setStatsChoice, useStatsChoice } from './stats';
 import type { StatsChoice } from './stats';
@@ -58,7 +59,7 @@ const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
   { id: 'prices', title: 'Цены и наценки', group: 'Для расчёта и сметы', lead: 'Свои цены материалов, расценки работ и наценки вариантов действуют во всех проектах. Цена, вписанная в смете, тоже появляется здесь.' },
   { id: 'tpl', title: 'Шаблоны и магазины', group: 'Для расчёта и сметы', lead: 'Свои шаблоны появляются в окне «Новый проект» при создании вручную, свои магазины в «Где купить».' },
-  { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом. Проекты переносятся резервной копией в «Проектах».' },
+  { id: 'move', title: 'Перенос и копия', group: 'Приложение', lead: 'Реквизиты, подпись, печать, приборы, цены, шаблоны и магазины переносятся на другой телефон или компьютер одним файлом или сами через аккаунт. Проекты переносятся резервной копией в «Проектах».' },
   { id: 'app', title: 'Вид и версия', group: 'Приложение', lead: 'Тема и размер хранятся на этом устройстве.' }
 ];
 
@@ -297,6 +298,7 @@ function Kit({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) 
       </Card>
       {pad && <SignPad role="master" open onClose={() => setPad(false)} onSave={img => { dispatch({ t: 'brandImg', field: 'sign', value: img }); setPad(false); toastOk('Подпись сохранена'); }} />}
       <ImgCard id="mdStamp" title="Печать" sub="По желанию. Фото оттиска на белом фоне" alt="Ваша печать" value={b.stamp} empty="Нет печати" pick="Загрузить печать" replace="Заменить печать" drop="Убрать печать" done="Печать загружена, она встанет рядом с подписью" dropped="Печать убрана" onSet={v => dispatch({ t: 'brandImg', field: 'stamp', value: v })} />
+      <ImagesInCloud />
     </>
   );
 }
@@ -472,8 +474,8 @@ function AccountRow({ account }: { account: AccountInfo | null }) {
   const v = useCloudView();
   const lost = v.phase === 'signed-out';
   return (
-    <div className={'md-acc' + (account && cloudBad(v) ? ' warn' : '')}>
-      <span>{account ? <><b>{account.email}</b><br />{cloudText(v)}</> : 'Войдите, чтобы проекты открывались на всех ваших устройствах, а имя и почта подставились сюда сами'}</span>
+    <div className={'md-acc' + (account && (cloudBad(v) || v.lib === 'error' || v.lib === 'big' || v.lib === 'newer') ? ' warn' : '')}>
+      <span>{account ? <><b>{account.email}</b><br />{[cloudText(v), libCloudText(v)].filter(Boolean).join('. ')}</> : 'Войдите, чтобы проекты, цены и реквизиты открывались на всех ваших устройствах, а имя и почта подставились сюда сами'}</span>
       <Button size="sm" variant={account && !lost ? 'default' : 'primary'} onClick={() => openAccount('in')}>{account && !lost ? 'Аккаунт' : 'Войти'}</Button>
     </div>
   );
@@ -574,7 +576,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
             <span className="md-av" aria-hidden="true">{execInitials(b) || account?.email.slice(0, 1).toUpperCase() || 'Я'}</span>
             <div><b>{who || 'Исполнитель не указан'}</b><span>{execContacts(b) || 'Заполните реквизиты один раз для всех документов'}</span></div>
           </div>
-          {ACCOUNT_ON && <AccountRow account={account} />}
+          {ACCOUNT_ON && <><AccountRow account={account} /><LibConsent /></>}
           <Meter done={done} total={steps.length} label={'Заполнено ' + done + ' из ' + steps.length} />
           <p className="md-prog">{left.length ? 'Заполнено ' + done + ' из ' + steps.length + '. Осталось: ' + left.map(s => s.id === 'who' && b.kind === 'org' ? 'название' : LOW[s.id]).join(', ') : 'Всё для документов заполнено'}</p>
           {next && <Button variant="tonal" className="md-next" onClick={() => go(...STEP_SEC[next.id])}>Заполнить: {next.id === 'who' && b.kind === 'org' ? 'название' : LOW[next.id]}</Button>}
