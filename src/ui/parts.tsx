@@ -104,4 +104,5 @@ export const ProjectStrip = part(() => import('./Cockpit').then(m => m.ProjectSt
 export const TodoBox = part(() => import('./Cockpit').then(m => m.TodoBox));
 export const TodoSheet = part(() => import('./Cockpit').then(m => m.TodoSheet));
 export const HomeCard = part(() => import('./Cockpit').then(m => m.HomeCard));
+export const NudgeSheet = part(() => import('./NudgeSheet').then(m => m.NudgeSheet));
 export const ApprovalSheet = part(() => import('./ApprovalSheet').then(m => m.ApprovalSheet));

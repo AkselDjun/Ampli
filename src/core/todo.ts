@@ -2,6 +2,8 @@ import type { Calc } from './types';
 import type { CheckFix } from './checks';
 import { adviceTopics, checksOf, tipTopic } from './checks';
 import type { StageCtx } from './stage';
+import type { WaitInfo } from './nudge';
+import { waitLabel } from './nudge';
 import { groupNo, plural } from './format';
 
 export type TodoKind = 'bad' | 'warn' | 'tip';
@@ -43,14 +45,14 @@ export function todoList(a: Calc): Todo[] {
   return out.map((x, i) => ({ x, i })).sort((p, q) => RANK[p.x.k] - RANK[q.x.k] || p.i - q.i).map(v => v.x);
 }
 
-export function stageCtx(a: Calc): StageCtx {
+export function stageCtx(a: Calc, wait?: WaitInfo | null): StageCtx {
   const live = a.rows.filter(x => !x.r.empty).length;
   const bad = todoList(a).filter(x => x.k === 'bad');
   const lens = typicalLens(a).length;
   const id = bad[0]?.groups[0];
   const over = a.P / 1000 - a.c.alloc;
   const first = id ? { group: { id, no: groupNo(a.rows.findIndex(x => x.l.id === id)) } } : over > 0 ? { over } : undefined;
-  return { live, bad: bad.length, ...(bad.length && first ? { first } : {}), ...(lens ? { lens } : {}) };
+  return { live, bad: bad.length, ...(bad.length && first ? { first } : {}), ...(lens ? { lens } : {}), ...(wait?.due ? { wait: waitLabel(wait) } : {}) };
 }
 
 export interface Pulse {

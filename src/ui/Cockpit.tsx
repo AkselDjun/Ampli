@@ -9,6 +9,7 @@ import { NB, fmt, groupNo, plural } from '../core/format';
 import { inOf } from '../core/protection';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { pulse, stageCtx, todoList } from '../core/todo';
+import { waitInfo } from '../core/nudge';
 import { allocState } from './Totals';
 import { FIX_LABEL } from './Checks';
 import { IconChev, IconInfo, IconPanel, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
@@ -119,7 +120,8 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
   onBlank: () => void;
 }) {
   const n = stageOf(p);
-  const { next, act } = stageNext(n, stageCtx(a));
+  const now = useNow();
+  const { next, act } = stageNext(n, stageCtx(a, waitInfo(p, now)));
   const s = pulse(a);
   const st = allocState(a);
   const three = a.c.supply === 3;
@@ -202,7 +204,7 @@ export const HomeCard = memo(function HomeCard({ p, a, onNet, onStage, onAct, on
 }) {
   const now = useNow();
   const n = stageOf(p);
-  const ctx = stageCtx(a);
+  const ctx = stageCtx(a, waitInfo(p, now));
   const { next, act } = stageNext(n, ctx);
   const s = pulse(a);
   const st = allocState(a);

@@ -8,6 +8,7 @@ import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { stageCtx } from '../core/todo';
+import { waitInfo } from '../core/nudge';
 import { canShareProject, shareProjectFile } from '../ui/projectFile';
 import { netLine } from '../core/netline';
 import { RECENT_LIMIT } from './drawerItems';
@@ -19,7 +20,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
   const name = p.name || 'Без названия';
   const net = netLine(calc.c);
   const n = stageOf(p);
-  const ctx = stageCtx(calc);
+  const ctx = stageCtx(calc, waitInfo(p, now));
   const staged = showsStage(p) && p.lines.length > 0;
   const { next, act } = stageNext(n, ctx);
   const others = recentProjects(list, cur, RECENT_LIMIT + 1).filter(x => x.id !== cur).slice(0, RECENT_LIMIT - 1);

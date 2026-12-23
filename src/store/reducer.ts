@@ -146,6 +146,7 @@ export type Action =
   | { t: 'meta'; field: 'name' | 'address' | 'client' | 'author'; value: string; id?: string }
   | { t: 'archiveProject'; id: string; on: boolean }
   | { t: 'normsOk'; id: string; at: number }
+  | { t: 'nudged'; id: string; at: number }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
@@ -711,6 +712,8 @@ function reduce(s: State, a: Action): State {
       });
     case 'normsOk':
       return patchOf(s, a.id, q => ({ ...q, normsOk: a.at }));
+    case 'nudged':
+      return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {
       const next = patch(s, q => ({ ...q, cfg: a.content.cfg, lines: a.content.lines, ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
       const np = cur(next);

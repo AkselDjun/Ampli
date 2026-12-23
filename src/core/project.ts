@@ -199,7 +199,8 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normCall(x.call) ? { call: normCall(x.call) } : {}),
     ...(normGrid(x.grid) ? { grid: normGrid(x.grid) } : {}),
     ...(normTime(x.archived) ? { archived: normTime(x.archived) } : {}),
-    ...(normTime(x.normsOk) ? { normsOk: normTime(x.normsOk) } : {})
+    ...(normTime(x.normsOk) ? { normsOk: normTime(x.normsOk) } : {}),
+    ...(normTime(x.nudged) ? { nudged: normTime(x.nudged) } : {})
   };
 }
 

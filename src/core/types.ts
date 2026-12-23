@@ -224,6 +224,7 @@ export interface Project {
   grid?: Grid;
   archived?: number;
   normsOk?: number;
+  nudged?: number;
 }
 
 export interface Content {

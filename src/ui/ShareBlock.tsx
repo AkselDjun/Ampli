@@ -10,7 +10,8 @@ import { priceBook } from '../core/refprices';
 import { useLib } from '../store/LibContext';
 import { IconDownload, IconLink, IconQr, IconSend, IconShare } from './Icons';
 import { toast, toastOk } from './toast';
-import { shareText, telegramUrl, viberUrl } from '../core/message';
+import { shareText } from '../core/message';
+import { SendText } from './SendText';
 import { Button } from './kit';
 import { Tip } from './common';
 import { Qr } from './parts';
@@ -85,39 +86,11 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
     }
     setQr(url());
   };
-  const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toastOk('Текст скопирован');
-    } catch (e) {
-      void e;
-      toast('Выделите текст и скопируйте его вручную');
-    }
-  };
-  const other = async (text: string) => {
-    try {
-      await navigator.share({ text });
-    } catch (e) {
-      void e;
-    }
-  };
-  const canShare = typeof navigator.share === 'function';
   const panels = (
     <>
       {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.name} />}
       {qr !== null && <Suspense fallback={null}><Qr text={qr} label={t.qr} tooBig={t.big} /></Suspense>}
-      {send && (
-        <div className="send">
-          <label className="lbl" htmlFor={'msg-' + k}>Текст сообщения</label>
-          <textarea id={'msg-' + k} className="send-text" value={send.text} onChange={e => setSend({ ...send, text: e.target.value })} />
-          <div className="data-row">
-            <a className="btn ghost send-viber" href={viberUrl(send.text)}>Viber</a>
-            <a className="btn ghost send-tg" href={telegramUrl(send.text, send.url)} target="_blank" rel="noopener noreferrer">Telegram</a>
-            {canShare && <Button variant="ghost" onClick={() => void other(send.text)}>Другое приложение</Button>}
-            <Button variant="ghost" onClick={() => void copyText(send.text)}>Копировать текст</Button>
-          </div>
-        </div>
-      )}
+      {send && <SendText id={'msg-' + k} text={send.text} url={send.url} onText={text => setSend({ ...send, text })} />}
     </>
   );
   if (file) {

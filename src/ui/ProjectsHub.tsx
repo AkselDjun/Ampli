@@ -15,6 +15,7 @@ import { TIER_TITLE } from '../core/deal';
 import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFilter, matchQuery, projCtx, projMoney, projNext, projSummary, sortProjects } from '../core/projlist';
 import type { ProjFilter, ProjSort } from '../core/projlist';
 import { normImpact } from '../core/normdiff';
+import { waitInfo } from '../core/nudge';
 import { ArmButton, Sheet, Tip } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
 import { ShareBlock } from './ShareBlock';
@@ -23,7 +24,7 @@ import { useAccount } from './account';
 import { Button, Field, Kpi, KpiStrip } from './kit';
 import { MenuButton } from './MenuButton';
 import type { MenuGroup } from './MenuButton';
-import { IconClose, IconCopy, IconDown, IconDownload, IconBook, IconFolder, IconGrid, IconSearch, IconShare, IconSort, IconTrash, IconUpload } from './Icons';
+import { IconClose, IconCopy, IconDown, IconDownload, IconBook, IconFolder, IconGrid, IconSearch, IconSend, IconShare, IconSort, IconTrash, IconUpload } from './Icons';
 import { BP, useMedia } from './media';
 import '../styles/projects.css';
 import '../styles/kpis.css';
@@ -43,6 +44,7 @@ export interface HubActions {
   open: (id: string) => void;
   act: (a: StageAct) => void;
   link: (id: string) => void;
+  nudge: (id: string) => void;
   save: (p: Project) => void;
   tpl: (p: Project) => void;
   file: () => void;
@@ -90,7 +92,7 @@ function Sum({ p, now }: { p: Project; now: number }) {
   );
 }
 
-function menuOf(p: Project, cur: string, go: HubActions, dispatch: (a: Action) => void, onDel: (p: Project) => void, onCard?: (id: string) => void): MenuGroup[] {
+function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: (a: Action) => void, onDel: (p: Project) => void, onCard?: (id: string) => void): MenuGroup[] {
   const arch = isArchived(p);
   return [
     {
@@ -99,6 +101,7 @@ function menuOf(p: Project, cur: string, go: HubActions, dispatch: (a: Action) =
         ...(p.id !== cur ? [{ id: 'open', label: 'Открыть', run: () => go.open(p.id) }] : []),
         ...(onCard ? [{ id: 'card', label: 'Карточка объекта', hint: 'Этап, смета, адрес и заказчик', run: () => onCard(p.id) }] : []),
         { id: 'link', label: 'Ссылка для заказчика', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) },
+        ...(waitInfo(p, now) ? [{ id: 'nudge', label: 'Напомнить о смете', hint: 'Готовый текст для Viber или Telegram', icon: <IconSend />, run: () => go.nudge(p.id) }] : []),
         { id: 'save', label: 'Сохранить файлом', icon: <IconDownload />, run: () => go.save(p) },
         { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => dispatch({ t: 'dupProject', id: p.id }) },
         { id: 'tpl', label: 'Сохранить как шаблон', icon: <IconGrid />, run: () => go.tpl(p) }
@@ -163,7 +166,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
         </div>
         <div className={'pjh-next' + (nx.tone ? ' ' + nx.tone : '')}>
           <span>{nx.text}</span>
-          {act && <Button size="sm" variant="tonal" onClick={() => go.act(act)}>{act.label}</Button>}
+          {waitInfo(p, now)?.due ? <Button size="sm" variant="tonal" onClick={() => go.nudge(p.id)}>Напомнить</Button> : act && <Button size="sm" variant="tonal" onClick={() => go.act(act)}>{act.label}</Button>}
         </div>
         <NormsBox p={p} cur={cur} now={now} go={go} dispatch={dispatch} />
         {facts.length > 0 && <dl className="pjh-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
@@ -287,7 +290,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
         </div>
         <KpiStrip label="Сводка по объектам" className="pjh-kpis">
           <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
-          <Kpi className="pjh-kpi" label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
+          <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
           <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'} />
           <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
           <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
@@ -324,7 +327,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
                   {nx && <span className={'pjh-c-next pjh-next-t' + (nx.tone ? ' ' + nx.tone : '')}>{nx.text}</span>}
                   <Sum p={p} now={now} />
                   <span className="pjh-when">{whenLabel(p.updated, now)}</span>
-                  <MenuButton className="icon-btn pjh-menu" box="pjh-mb" label={'Действия: ' + (p.name || 'Без названия')} tip="Действия с проектом" trigger={<span aria-hidden="true" className="pjh-dots3">•••</span>} groups={() => menuOf(p, cur, go, dispatch, onDel, desk ? undefined : setCard)} end />
+                  <MenuButton className="icon-btn pjh-menu" box="pjh-mb" label={'Действия: ' + (p.name || 'Без названия')} tip="Действия с проектом" trigger={<span aria-hidden="true" className="pjh-dots3">•••</span>} groups={() => menuOf(p, cur, now, go, dispatch, onDel, desk ? undefined : setCard)} end />
                 </li>
               );
             })}

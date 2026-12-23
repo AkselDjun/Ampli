@@ -7,6 +7,7 @@ import { recheckLabel, recheckState } from './recheck';
 import { ruDate } from './acts';
 import { dfmt } from './format';
 import { normImpact } from './normdiff';
+import { waitInfo, waitLabel } from './nudge';
 
 export const PROJ_FILTERS = ['all', 'work', 's0', 's1', 's2', 's3', 's4', 'due', 'norms', 'archive'] as const;
 export type ProjFilter = typeof PROJ_FILTERS[number];
@@ -30,7 +31,7 @@ export interface ProjNext {
 export interface ProjSummary {
   work: number;
   byStage: number[];
-  waiting: { n: number; total: number; since?: number };
+  waiting: { n: number; total: number; since?: number; late?: number };
   agreed: { n: number; total: number };
   due: { n: number; first?: Project };
 }
@@ -92,6 +93,8 @@ export function projSummary(list: readonly Project[], now: number): ProjSummary 
   const byStage = [0, 0, 0, 0];
   const waiting: ProjSummary['waiting'] = { n: 0, total: 0 };
   const agreed = { n: 0, total: 0 };
+  const late = live.filter(p => waitInfo(p, now)?.due).length;
+  if (late) waiting.late = late;
   for (const p of live) {
     const n = stageOf(p);
     if (n < byStage.length) byStage[n] += 1;
@@ -139,7 +142,11 @@ export function projNext(p: Project, now: number): ProjNext {
     const ctx = projCtx(p);
     return { text: stageNext(0, ctx).next, tone: ctx.live && ctx.bad ? 'bad' : '' };
   }
-  if (n === 1) return { text: 'Ждём ответа заказчика', tone: '' };
+  if (n === 1) {
+    const w = waitInfo(p, now);
+    if (w) return { text: waitLabel(w), tone: w.due ? 'warn' : '' };
+    return { text: p.deal ? 'Смета согласована, начинайте монтаж' : 'Ждём ответа заказчика', tone: '' };
+  }
   if (n < STAGES.length - 1) return { text: STAGES[n].next, tone: '' };
   const end = p.acts?.end ?? '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(end) && p.acts?.warranty) return { text: 'Гарантия до ' + ruDate(addMonths(end, p.acts.warranty)), tone: '' };
