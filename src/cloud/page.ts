@@ -1,7 +1,7 @@
 import { CloudError } from './rest';
 import { look, markSeen, sendReply, tryCode } from './liverest';
 import { lookPass } from './passrest';
-import type { AskMessage, CloudReply } from './protocol';
+import type { AskMessage, CloudAsk, CloudReply } from './protocol';
 
 const LIVE_ID = /^[A-Za-z0-9_-]{22}$/;
 const USER_ID = /^[A-Za-z0-9]{1,128}$/;
@@ -13,13 +13,13 @@ const lost = (e: unknown): never => {
 const signed = () => import('./signed').catch(lost);
 const teams = () => import('./teamrest').catch(lost);
 
-const badId = (m: AskMessage): boolean => {
+const badId = (m: CloudAsk): boolean => {
   if (m.do === 'invite') return !LIVE_ID.test(m.code) || !USER_ID.test(m.lead);
   const id = 'id' in m ? m.id : m.do === 'keepPass' || m.do === 'publish' || m.do === 'try' ? m.item.id : null;
   return id !== null && !LIVE_ID.test(id);
 };
 
-const answer = async (m: AskMessage): Promise<CloudReply> => {
+const answer = async (m: CloudAsk): Promise<CloudReply> => {
   try {
     if (badId(m)) return { ok: false, code: 'failed' };
     if (m.do === 'look') return { ok: true, value: await look(m.id) };
@@ -36,7 +36,7 @@ const answer = async (m: AskMessage): Promise<CloudReply> => {
 
 export function serve(): void {
   window.addEventListener('message', (e: MessageEvent<AskMessage>) => {
-    if (window.parent === window || e.source !== window.parent || e.origin !== window.location.origin) return;
-    void answer(e.data).then(r => window.parent.postMessage({ ...r, n: e.data.n }, window.location.origin));
+    if (window.parent === window || e.source !== window.parent || e.origin !== window.location.origin || !e.data.ask) return;
+    void answer(e.data.ask).then(r => window.parent.postMessage({ ...r, n: e.data.n }, window.location.origin));
   });
 }

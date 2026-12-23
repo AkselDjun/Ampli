@@ -24,6 +24,7 @@ import { ShareBlock } from '../ShareBlock';
 import { SignCode } from '../SignCode';
 import { LiveLink } from '../parts';
 import { ACCOUNT_ON, useAccount } from '../account';
+import { openAccount } from '../accountDialog';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
 import { DealClear } from './DealClear';
@@ -99,13 +100,15 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
             <>
               <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} /></Suspense>
               <details className="live-long">
-                <summary>Обычная ссылка, вся смета внутри адреса</summary>
+                <summary>Запасная ссылка, работает без сервера</summary>
+                <p className="muted">Ответ по ней сам не придёт: заказчику нужно отправить вам готовое сообщение.</p>
                 <ShareBlock p={p} kind="estimate" onCode={setCode} />
               </details>
             </>
           ) : (
             <>
               <ShareBlock p={p} kind="estimate" onCode={p.sample ? undefined : setCode} />
+              {ACCOUNT_ON && !p.sample && <p className="muted">Ответ по этой ссылке заказчик отправляет вам сообщением. С аккаунтом согласование приходит в Ampli само. <button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
               <SignCode p={p} onNew={p.live ? undefined : setCode} />
             </>
           )}

@@ -181,6 +181,10 @@ export default defineConfig({
           urlPattern: /\/ocr\/[^/]+$/,
           handler: 'CacheFirst',
           options: { cacheName: OCR_CACHE, cacheableResponse: { statuses: [200] } }
+        }, {
+          urlPattern: /\/prices\/shops\.json$/,
+          handler: 'NetworkFirst',
+          options: { cacheName: 'shop-prices', networkTimeoutSeconds: 5, cacheableResponse: { statuses: [200] } }
         }],
         cleanupOutdatedCaches: true
       }

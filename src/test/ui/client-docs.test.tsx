@@ -89,6 +89,24 @@ describe('estimate approval by the client', () => {
     expect(await checkReply(p.id, '048213', text.slice(text.indexOf(APPROVE_PREFIX) + APPROVE_PREFIX.length))).toBe('ok');
   });
 
+  it('keeps the code when the customer closes the share window and says what is left to do', async () => {
+    const share1 = vi.fn(() => Promise.reject(new DOMException('no', 'AbortError')));
+    Object.defineProperty(navigator, 'share', { value: share1, configurable: true });
+    render(<EstimateView data={{ ...share({ ...mine(), signCode: '048213' }, {}), code: true }} onClose={() => undefined} />);
+    const v = document.querySelector('.est-view') as HTMLElement;
+    expect(v.textContent).toContain('ответ не приходит мастеру сам');
+    click(v, 'Отправить согласование мастеру');
+    const d = dlg('Согласовать смету');
+    fireEvent.change(within(d).getByLabelText('Код от мастера'), { target: { value: '048213' } });
+    await act(async () => { click(d, 'Отправить мастеру'); });
+    await waitFor(() => expect(d.textContent).toContain('Сообщение мастеру не отправлено'));
+    expect(v.textContent).not.toContain('Сообщение для мастера готово');
+    share1.mockImplementation(() => Promise.resolve() as Promise<never>);
+    await act(async () => { click(d, 'Отправить мастеру'); });
+    await waitFor(() => expect(v.textContent).toContain('Сообщение для мастера готово'));
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+
   it('tells the master whether the approval came with the right code', async () => {
     const p = { ...mine(), signCode: '048213' };
     const a = { ref: p.id, name: p.name, tier: 'base' as const, drop: [], total: 1, at: 1 };
