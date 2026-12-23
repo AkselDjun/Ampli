@@ -50,8 +50,9 @@ describe('NetCard', () => {
       const inp = byLabel(d, l);
       const row = inp.parentElement as HTMLElement;
       const before = inp.value;
-      fireEvent.click(row.querySelectorAll('button')[1]);
-      fireEvent.click(row.querySelectorAll('button')[0]);
+      const btns = row.querySelectorAll('button');
+      expect(btns, l).toHaveLength(l === 'Выделенная мощность, кВт' ? 2 : 0);
+      btns.forEach(b => fireEvent.click(b));
       change(inp, '0.9');
       expect(inp.value).not.toBe('');
       expect(before).not.toBeUndefined();
@@ -72,7 +73,8 @@ describe('NetCard', () => {
     click(d, 'Щиток');
     expect([at('in').hidden, at('panel').hidden]).toEqual([true, false]);
     expect(d.querySelector('.ed-res')).toHaveTextContent(/ВводнойC\d+.*Мощность.*выделено 12/);
-    expect(d.querySelectorAll('.nc-t .tip').length).toBeGreaterThan(6);
+    expect(d.querySelectorAll('.nc-t .tip')).toHaveLength(0);
+    d.querySelectorAll('.nc-r').forEach(r => expect(r.querySelectorAll('.nc-l small, .nc-l .err'), r.textContent ?? '').toHaveLength(1));
   });
 
   it('stands first in the group list and gives way to a picked or a new group', () => {

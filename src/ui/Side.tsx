@@ -211,9 +211,9 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   });
   const rowLids = a.rows.map(x => x.l.id);
   const lids = a.devs.filter(x => x.lid).map(x => x.lid as string);
-  const desktop = useMedia(BP.desktop, true);
+  const wide = useMedia(BP.wide2);
   const [listPick, setListOpen] = useState<boolean | null>(null);
-  const listOpen = listPick ?? desktop;
+  const listOpen = wide || (listPick ?? false);
   const rows = Math.max(1, Math.round(a.size / rl));
   const selRow = sel ? a.rows.findIndex(x => x.l.id === sel) : -1;
   const idx = new Map(a.rows.map((x, i) => [x.l.id, i]));
@@ -504,18 +504,22 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       )) : (
       <>
         {aside}
-        <div className="legend">
-          <span><i className="dev-in" />Ввод</span>
-          {(['light', 'socket', 'power'] as const).filter(t => a.rows.some(x => x.l.type === t && x.r.In)).map(t => <span key={t}><i className="lg-ty" data-t={t} />{t === 'light' ? 'Свет' : (t === 'socket' ? 'Розетки' : 'Силовая')}</span>)}
-          {kinds.has('uzo') && <span><i className="dev-uzo" />УЗО</span>}
-          {kinds.has('vr') && <span><i className="dev-vr" />Реле напряжения</span>}
-          {kinds.has('spd') && <span><i className="dev-spd" />УЗИП</span>}
-          {a.devs.some(d => d.arc) && <span><i className="lg-arc" />УЗДП</span>}
-          <span><i className="dev-free" />Резерв</span>
-          {!cover && <span><i className="lg-comb" />Гребёнка</span>}
-          {buses.length > 0 && <span><i className="lg-n" />Шина N</span>}
-          {buses.length > 0 && <span><i className="lg-pe" />Шина PE</span>}
-          <Tip label="Как пользоваться щитком">Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё: список, отводы, порядок» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. «КЗ в группе» показывает, какие аппараты отключит короткое замыкание в выбранном месте линии и есть ли селективность с вводным. Без крышки видны гребёнки, провода групп с цветом фазы по ГОСТ 33542-2015 и шины N и PE: при наведении на аппарат подсвечиваются его провода и отверстия шин. С крышкой щиток выглядит так, как его увидит заказчик.</Tip>
+        <div className="pp-foot">
+          <span className="pp-help">Обозначения<Tip label="Обозначения и как пользоваться щитком">
+            <span className="legend">
+              <span><i className="dev-in" />Ввод</span>
+              {(['light', 'socket', 'power'] as const).filter(t => a.rows.some(x => x.l.type === t && x.r.In)).map(t => <span key={t}><i className="lg-ty" data-t={t} />{t === 'light' ? 'Свет' : (t === 'socket' ? 'Розетки' : 'Силовая')}</span>)}
+              {kinds.has('uzo') && <span><i className="dev-uzo" />УЗО</span>}
+              {kinds.has('vr') && <span><i className="dev-vr" />Реле напряжения</span>}
+              {kinds.has('spd') && <span><i className="dev-spd" />УЗИП</span>}
+              {a.devs.some(d => d.arc) && <span><i className="lg-arc" />УЗДП</span>}
+              <span><i className="dev-free" />Резерв</span>
+              {!cover && <span><i className="lg-comb" />Гребёнка</span>}
+              {buses.length > 0 && <span><i className="lg-n" />Шина N</span>}
+              {buses.length > 0 && <span><i className="lg-pe" />Шина PE</span>}
+            </span>
+            Нажмите на автомат, чтобы открыть группу, или на УЗО и вводной, чтобы увидеть, что они питают. Порядок групп меняется перетаскиванием (на телефоне удерживайте модуль), клавишами Alt и стрелка или в меню «Ещё: список, отводы, порядок» карточки группы. Автомат, перенесённый под другое УЗО, переходит в его помещение после подтверждения. «Что отключится» показывает, какие группы останутся без питания. «КЗ в группе» показывает, какие аппараты отключит короткое замыкание в выбранном месте линии и есть ли селективность с вводным. Без крышки видны гребёнки, провода групп с цветом фазы по ГОСТ 33542-2015 и шины N и PE: при наведении на аппарат подсвечиваются его провода и отверстия шин. С крышкой щиток выглядит так, как его увидит заказчик.
+          </Tip></span>
           <Button size="sm" className="pp-cover" onClick={() => setCover(!cover)}>{cover ? 'Снять крышку' : 'Поставить крышку'}</Button>
         </div>
         <details className="bd-fold" open={listOpen} onToggle={e => setListOpen(e.currentTarget.open)}>
