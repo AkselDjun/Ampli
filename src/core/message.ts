@@ -5,8 +5,8 @@ export type MsgKind = 'project' | 'owner' | 'estimate';
 export const whereAt = (p: Project): string => (p.address.trim() ? ' по адресу ' + p.address.trim() : '');
 export const hello = (p: Project): string => (p.client.trim() ? 'Здравствуйте, ' + p.client.trim() + '!' : 'Здравствуйте!');
 
-export function shareText(kind: MsgKind, p: Project, url: string): string {
-  if (kind === 'estimate') return hello(p) + ' Подготовил смету на электромонтаж' + whereAt(p) + '. По ссылке смета, этапы работ и реквизиты для оплаты, там же можно согласовать смету: ' + url;
+export function shareText(kind: MsgKind, p: Project, url: string, code = false): string {
+  if (kind === 'estimate') return hello(p) + ' Подготовил смету на электромонтаж' + whereAt(p) + '. По ссылке смета, этапы работ и реквизиты для оплаты, там же можно согласовать смету' + (code ? ' (код для согласования сообщу отдельно)' : '') + ': ' + url;
   if (kind === 'owner') return hello(p) + ' Паспорт электрощитка' + whereAt(p) + ': какая группа на каком автомате, сколько можно включать и что делать, если автомат выключился. Сохраните ссылку: ' + url;
   return 'Проект «' + (p.name.trim() || 'Без названия') + '»' + whereAt(p) + '. Откройте ссылку, чтобы добавить его себе: ' + url;
 }

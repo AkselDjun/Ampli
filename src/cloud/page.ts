@@ -1,5 +1,5 @@
 import { CloudError } from './rest';
-import { look, markSeen, sendReply } from './liverest';
+import { look, markSeen, sendReply, tryCode } from './liverest';
 import { lookPass } from './passrest';
 import type { AskMessage, CloudReply } from './protocol';
 
@@ -15,7 +15,7 @@ const teams = () => import('./teamrest').catch(lost);
 
 const badId = (m: AskMessage): boolean => {
   if (m.do === 'invite') return !LIVE_ID.test(m.code) || !USER_ID.test(m.lead);
-  const id = 'id' in m ? m.id : m.do === 'keepPass' || m.do === 'publish' ? m.item.id : null;
+  const id = 'id' in m ? m.id : m.do === 'keepPass' || m.do === 'publish' || m.do === 'try' ? m.item.id : null;
   return id !== null && !LIVE_ID.test(id);
 };
 
@@ -26,7 +26,8 @@ const answer = async (m: AskMessage): Promise<CloudReply> => {
     if (m.do === 'pass') return { ok: true, value: await lookPass(m.id) };
     if (m.do === 'invite') return { ok: true, value: await (await teams()).lookInvite(m.lead, m.code) };
     if (m.do === 'seen') return { ok: true, value: await markSeen(m.id) };
-    if (m.do === 'reply') return { ok: true, value: await sendReply(m.id, m.data, m.n) };
+    if (m.do === 'reply') return { ok: true, value: await sendReply(m.id, m.data, m.n, m.signed) };
+    if (m.do === 'try') return { ok: true, value: await tryCode(m.item) };
     return await (await signed()).answerSigned(m);
   } catch (e) {
     return { ok: false, code: e instanceof CloudError ? e.code : 'failed' };

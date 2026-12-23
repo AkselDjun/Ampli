@@ -46,6 +46,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await r.getByRole('button', { name: 'Скопировать ссылку для клиента' }).click();
       await expect.poll(() => clip(page)).toContain('#e=');
       const link = await clip(page);
+      const code = (await r.getByRole('group', { name: 'Код для согласования' }).locator('.code-n').innerText()).replace(/\D/g, '');
+      expect(code).toHaveLength(6);
 
       await page.goto(link);
       const cab = page.getByRole('main');
@@ -74,12 +76,17 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await cab.getByRole('tab', { name: /Изменения/ }).click();
       await cab.getByRole('button', { name: 'Согласовать изменения № 1' }).click();
+      const sign = page.getByRole('dialog', { name: 'Согласовать изменения № 1' });
+      await expect(sign).toBeVisible();
+      expect(await scan(page)).toEqual([]);
+      await sign.getByLabel('Код от мастера').fill(code);
+      await sign.getByRole('button', { name: 'Отправить мастеру' }).click();
       await expect.poll(() => clip(page)).toContain('Согласую изменения № 1');
       const reply = (await clip(page)).split(' ').find(w => w.includes('#a='))!;
 
       await page.goto(reply);
       const d = page.getByRole('dialog', { name: 'Заказчик согласовал изменения № 1' });
-      await expect(d).toBeVisible();
+      await expect(d.getByText('Код подтверждён')).toBeVisible();
       expect(await scan(page)).toEqual([]);
       await d.getByRole('button', { name: 'Записать в проект' }).click();
       await expect(page.getByText('Изменения № 1 согласованы заказчиком')).toBeVisible();

@@ -39,6 +39,10 @@ service cloud.firestore {
     }
 
     match /links/{id} {
+      function part(name) {
+        return /databases/$(database)/documents/links/$(id)/gate/$(name);
+      }
+
       function owner() {
         return request.auth != null && resource.data.owner == request.auth.uid;
       }
@@ -48,7 +52,7 @@ service cloud.firestore {
         return request.auth != null
           && verified()
           && id.matches('^[A-Za-z0-9_-]{22}$')
-          && d.keys().hasOnly(['owner', 'data', 'till', 'at'])
+          && d.keys().hasOnly(['owner', 'data', 'till', 'at', 'gate'])
           && d.keys().hasAll(['owner', 'data', 'till', 'at'])
           && d.owner == request.auth.uid
           && d.data is string
@@ -57,16 +61,31 @@ service cloud.firestore {
           && d.till is timestamp
           && d.till > request.time
           && d.till <= request.time + duration.value(100, 'd')
-          && d.at == request.time;
+          && d.at == request.time
+          && (!('gate' in d) || (d.gate == 0 && existsAfter(part('code'))));
       }
 
       function open() {
         return resource.data.till > request.time;
       }
 
+      function gated() {
+        return 'gate' in resource.data;
+      }
+
       function changed(fields) {
         let c = request.resource.data.diff(resource.data).affectedKeys();
         return c.hasOnly(fields) && c.hasAll(fields);
+      }
+
+      function recoded() {
+        let d = request.resource.data;
+        return verified()
+          && d.diff(resource.data).affectedKeys().hasOnly(['gate', 'tries', 'turn'])
+          && d.gate == (gated() ? resource.data.gate : resource.data.get('n', 0))
+          && !('tries' in d)
+          && !('turn' in d)
+          && existsAfter(part('code'));
       }
 
       function firstLook() {
@@ -75,10 +94,28 @@ service cloud.firestore {
           && request.resource.data.seen == request.time;
       }
 
+      function tried() {
+        let d = request.resource.data;
+        return gated()
+          && changed(['tries', 'turn'])
+          && d.tries is int
+          && d.tries == resource.data.get('tries', 0) + 1
+          && d.tries <= 5
+          && d.turn is string
+          && d.turn.matches('^[A-Za-z0-9_-]{22}$')
+          && !exists(part(d.turn))
+          && existsAfter(part(d.turn));
+      }
+
+      function proven() {
+        let t = get(part(resource.data.turn)).data;
+        return t.reply == request.resource.data.reply
+          && t.proof == get(part('code')).data.proof;
+      }
+
       function answer() {
         let d = request.resource.data;
-        return changed(['reply', 'n', 'replied'])
-          && d.reply is string
+        return d.reply is string
           && d.reply.size() > 0
           && d.reply.size() <= 40000
           && d.n is int
@@ -87,11 +124,56 @@ service cloud.firestore {
           && d.replied == request.time;
       }
 
+      function signed() {
+        return gated()
+          ? changed(['reply', 'n', 'replied', 'tries', 'turn']) && request.resource.data.tries == 0 && !('turn' in request.resource.data) && proven()
+          : changed(['reply', 'n', 'replied']);
+      }
+
       allow get: if resource != null && (open() || owner());
       allow list: if owner() && request.query.limit <= 100;
       allow create: if published();
-      allow update: if (owner() && published()) || (open() && (firstLook() || answer()));
+      allow update: if (owner() && (published() || recoded())) || (open() && (firstLook() || tried() || (answer() && signed())));
       allow delete: if resource == null || owner();
+
+      match /gate/{name} {
+        function link() {
+          return /databases/$(database)/documents/links/$(id);
+        }
+
+        function codeSet() {
+          let d = request.resource.data;
+          return name == 'code'
+            && request.auth != null
+            && verified()
+            && getAfter(link()).data.owner == request.auth.uid
+            && d.keys().hasOnly(['proof'])
+            && d.proof is string
+            && d.proof.size() == 43;
+        }
+
+        function attempt() {
+          let d = request.resource.data;
+          return name == getAfter(link()).data.turn
+            && d.keys().hasOnly(['proof', 'reply'])
+            && d.keys().hasAll(['proof', 'reply'])
+            && d.proof is string
+            && d.proof.size() == 43
+            && d.reply is string
+            && d.reply.size() > 0
+            && d.reply.size() <= 40000;
+        }
+
+        function mine() {
+          return request.auth != null && get(link()).data.owner == request.auth.uid;
+        }
+
+        allow get: if false;
+        allow list: if request.query.limit <= 100 && mine();
+        allow create: if codeSet() || attempt();
+        allow update: if codeSet();
+        allow delete: if resource == null || mine();
+      }
     }
 
     match /passports/{id} {
