@@ -143,6 +143,7 @@ test('works from the keyboard and opens again from the tools', async ({ page }) 
   await expect(card(page).getByRole('button', { name: 'Далее' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('.tour')).toHaveCount(0);
+  await page.waitForFunction(() => !(history.state as { ampliLayer?: boolean } | null)?.ampliLayer);
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
   await expect(page.locator('.tour')).toHaveCount(0);
@@ -181,7 +182,7 @@ test('explains a new section once when it is opened for the first time', async (
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '7');
+    localStorage.setItem('ampli-onboarding-fresh', '8');
   });
   await page.goto('/#work/walk');
   const sheet = page.getByRole('dialog', { name: 'Приёмка' });

@@ -17,7 +17,11 @@ import type { Action } from '../store/reducer';
 import { ArmButton, Sheet } from './common';
 import { Button, Field } from './kit';
 import { IconClose, IconPlan } from './Icons';
-import { toastBad, toastOk } from './toast';
+import { toast, toastBad, toastOk } from './toast';
+import type { SitePlan } from '../core/planpoints';
+import { CEIL_DEF } from '../core/planpoints';
+import { levelName, planOf } from '../core/planedit';
+import { imageFail, storePlanImage } from './floorplan/planImage';
 import '../styles/plan.css';
 
 type Step = 0 | 1;
@@ -101,8 +105,9 @@ function ScanBox({ scan, onAgain }: { scan: Scan; onAgain: () => void }) {
 }
 
 export function PlanSheet({
-  open, onClose, p, dispatch, gas = false
+  open, onClose, p, dispatch, gas = false, onFloorPlan
 }: {
+  onFloorPlan?: () => void;
   open: boolean;
   onClose: () => void;
   p: Project;
@@ -115,6 +120,8 @@ export function PlanSheet({
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [pdf, setPdf] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [keep, setKeep] = useState(true);
+  const [saving, setSaving] = useState(false);
   const job = useRef<{ id: string; job: OcrJob } | null>(null);
   const live = useRef<Photo[]>([]);
   const urls = useRef<Photo[]>([]);
@@ -132,6 +139,7 @@ export function PlanSheet({
       setOwn(null);
       setPhotos([]);
       setPdf(false);
+      setKeep(true);
     }
   }
   useEffect(() => {
@@ -259,11 +267,35 @@ export function PlanSheet({
     file.current?.click();
   };
   const lines = draft?.content.lines.length ?? 0;
-  const apply = () => {
-    if (!draft) return;
+  const canKeep = photos.length > 0 && !p.plan;
+  const asPlan = async (): Promise<SitePlan | undefined> => {
+    let plan: SitePlan | undefined;
+    for (const ph of photos) {
+      const x = await storePlanImage(ph.file);
+      plan = planOf(plan, { ...x, id: nid(), name: levelName(plan, house), ceil: CEIL_DEF, panels: [], pts: [], boxes: [] });
+    }
+    return plan;
+  };
+  const apply = async () => {
+    if (!draft || saving) return;
+    let plan: SitePlan | undefined;
+    if (canKeep && keep) {
+      const mark = turn.current;
+      setSaving(true);
+      try {
+        plan = await asPlan();
+      } catch (e) {
+        toastBad(imageFail(e));
+      }
+      setSaving(false);
+      if (turn.current !== mark) return;
+    }
     dispatch({ t: 'planApply', lines: draft.content.lines, rooms: draft.rooms });
+    if (plan) dispatch({ t: 'sitePlan', plan, lens: {} });
     onClose();
-    toastOk('Группы собраны: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']));
+    const done = 'Группы собраны: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']);
+    if (plan && onFloorPlan) toast(done, { tone: 'ok', label: 'Расставить точки', run: onFloorPlan });
+    else toastOk(done);
   };
   const byZone = new Map<string, { l: Line; r: LineResult; i: number }[]>();
   calc?.rows.forEach((row, i) => {
@@ -278,8 +310,8 @@ export function PlanSheet({
       {step > 0 && <Button variant="ghost" onClick={() => setStep(0)}>Назад</Button>}
       {step === 0 && <Button variant="primary" disabled={!rows.length} onClick={() => setStep(1)}>Собрать черновик</Button>}
       {step === 1 && (had
-        ? <ArmButton variant="primary" label="Заменить группы" armedLabel={'Заменить ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + '?'} disabled={!lines} onRun={apply} />
-        : <Button variant="primary" disabled={!lines} onClick={apply}>Добавить группы</Button>)}
+        ? <ArmButton variant="primary" label="Заменить группы" armedLabel={'Заменить ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + '?'} disabled={!lines || saving} onRun={() => void apply()} />
+        : <Button variant="primary" disabled={!lines || saving} onClick={() => void apply()}>Добавить группы</Button>)}
     </>
   );
   const bar = (
@@ -332,7 +364,7 @@ export function PlanSheet({
               <Button variant="tonal" disabled={pdf} onClick={() => choose(null)}>{pdf ? 'Открываем PDF…' : house ? 'Добавить ещё этаж' : 'Добавить ещё снимок'}</Button>
             )}
             <input ref={file} className="pj-file plan-file" type="file" accept="image/*,application/pdf,.pdf" multiple tabIndex={-1} aria-hidden="true" onChange={e => { const list = [...(e.target.files ?? [])]; e.target.value = ''; void pickPhotos(list); }} />
-            <small className="muted plan-ph-note">Подписи читаются на этом устройстве: фото никуда не отправляется и в проект не сохраняется.</small>
+            <small className="muted plan-ph-note">Подписи читаются на этом устройстве: фото никуда не отправляется.</small>
           </section>
           <section className="plan-what" aria-labelledby={uid + 'wh'}>
             <h3 className="sec-t" id={uid + 'wh'}>Что нужно</h3>
@@ -372,6 +404,12 @@ export function PlanSheet({
             <span className="muted">Не то? Поправьте помещения или описание, черновик соберётся заново.</span>
             <Button size="sm" variant="quiet" onClick={() => setStep(0)}>Изменить</Button>
           </div>
+          {canKeep && (
+            <label className="plan-keep">
+              <input type="checkbox" checked={keep} onChange={e => setKeep(e.target.checked)} />
+              <span><b>Сохранить {photos.length > 1 ? 'снимки' : 'снимок'} как план {where}</b><small>На плане можно расставить розетки и получить настоящие длины линий. Снимок останется на этом устройстве.</small></span>
+            </label>
+          )}
           {calc.P / 1000 > c.alloc && (
             <p className="plan-warn" role="status">Расчётная мощность {fmt(calc.P / 1000, 1)} кВт больше выделенной {fmt(c.alloc, Number.isInteger(c.alloc) ? 0 : 1)} кВт. Откройте потом «Параметры сети»: там будет подсказка, как уложиться.</p>
           )}

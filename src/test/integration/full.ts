@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, pass: 1, log: 1, plan: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -15,7 +15,7 @@ export const CFG_KEYS = {
 } satisfies Record<keyof Cfg, 1>;
 
 export const LINE_KEYS = {
-  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, lenTyp: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1, board: 1, feed: 1
+  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, lenTyp: 1, byPlan: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1, board: 1, feed: 1
 } satisfies Record<keyof Line, 1>;
 
 export const APP_KEYS = { id: 1, name: 1, w: 1, n: 1, br: 1, m: 1, cos: 1, alt: 1 } satisfies Record<keyof Appliance, 1>;
@@ -26,7 +26,7 @@ export const ROOM_APP_KEYS = { id: 1, name: 1, w: 1, n: 1, tag: 1 } satisfies Re
 export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1 } satisfies Record<keyof FloorRoom, 1>;
 export const WEAK_PT_KEYS = { id: 1, room: 1, kind: 1, n: 1, len: 1 } satisfies Record<keyof WeakPt, 1>;
 
-export const PHOTO_BYTES: Record<string, string> = { 'ph-wall': 'wall photo bytes', 'ph-plate': 'plate photo bytes', 'ph-old': 'old wiring photo bytes' };
+export const PHOTO_BYTES: Record<string, string> = { 'ph-wall': 'wall photo bytes', 'ph-plate': 'plate photo bytes', 'ph-old': 'old wiring photo bytes', 'ph-plan': 'plan image bytes' };
 
 export const SIGN = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
@@ -41,7 +41,7 @@ function raw(): Project {
     { ...mkLine('Котёл', 'power', 8, [['Электрокотёл', 6000, 1]]), phase: 'L2', zone: 'Котельная', prio: 's', prot: 'rcbo', dev: { curve: 'C', poles: '2P', icu: 6, rt: 'A', brand: 'ABB' } },
     { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000, have: ['cab'], lenTyp: true },
     { ...mkLine('Баня', 'power', 32, []), id: 'bath', phase: 'L3', feed: { prot: 'rcd', ko: 0.8, box: 'surface', vr: true, spd: true, away: true, haveIn: true, uzoSet: { Парилка: { rt: 'A' } } } },
-    { ...mkLine('Свет бани', 'light', 9, [['Светильник', 20, 4]]), zone: 'Предбанник', board: 'bath' },
+    { ...mkLine('Свет бани', 'light', 9, [['Светильник', 20, 4]]), zone: 'Предбанник', board: 'bath', byPlan: { far: 4.2, br: [1.1, 4.2, 3], s: 0, w: 1, l: 2, o: 0, box: true } },
     { ...mkLine('Розетки бани', 'socket', 12, [['Чайник', 2000, 1]]), zone: 'Парилка', wet: true, board: 'bath' }
   ];
   const i = lines.findIndex(l => l.type === 'socket');
@@ -78,6 +78,8 @@ function raw(): Project {
     normsOk: 1796590800000,
     nudged: T + 7200_000,
     live: { id: 'A'.repeat(22), key: 'B'.repeat(22), at: T, till: T + 7776000_000, mark: 'k1', got: T + 1000 },
+    pass: { id: 'C'.repeat(22), key: 'D'.repeat(22), at: T, mark: 'k2' },
+    log: [{ id: 'g1', date: '2026-11-15', text: 'Протянуты клеммы, проверены УЗО' }],
     sent: { at: T + 1800_000, lines: [{ id: ids[0], name: lines[0].name, zone: lines[0].zone ?? '', pd: 1200, In: 16, curve: 'C', S: 2.5, len: 20, prot: 'rcd', have: 'cab' }], total: 4000, cfg: { supply: '1', method: 'open', prot: 'rcbo', grpCable: 'vvg', inCable: 'vvg', vr: 'off', spd: 'off', afdd: 'off', walls: 'brick', haveBox: 'off', haveIn: 'off' }, work: { switch: 3 } },
     checks: { 'Затяжка клемм': true, 'Маркировка групп': false },
     proto: { date: '2026-11-10', device: 'MPI-540, зав. № 123', by: 'Сидоров С. С.' },
@@ -101,6 +103,13 @@ function raw(): Project {
     call: { sym: 'rcd', date: '2026-11-20', lines: { [ids[0]]: { m: 'app', app: 'Чайник', ins: '0.3', leak: '4' } }, causes: ['app', 'wet'], done: 'Заменён чайник, коробка просушена' },
     grid: { res: 'Минский РЭС', tuNo: '12/345', tuDate: '2026-10-01', tuKw: '15', cat: 'III', done: { ask: true, bal: true } },
     signs: { client: SIGN, master: SIGN, at: T + 7200_000 },
+    plan: {
+      levels: [
+        { id: 'lv1', name: '1 этаж', img: 'ph-plan', ratio: 0.8, cal: [0, 0, 1000, 0, 11000], ceil: 2700, panels: [{ board: '', x: 100, y: 100, h: 1600 }, { board: ids[lines.findIndex(l => l.feed)], x: 900, y: 700 }], riser: [150, 120], pts: [{ id: 'pp1', k: 's', line: ids[lines.length - 1], x: 700, y: 300, h: 1100, n: 2, t: 'Чайник' }, { id: 'pp2', k: 'w', line: ids[lines.length - 2], x: 600, y: 200 }], boxes: [{ line: ids[lines.length - 1], x: 650, y: 280 }] },
+        { id: 'lv2', name: 'Мансарда', ratio: 0.7, ceil: 2400, panels: [], riser: [150, 120], pts: [], boxes: [] }
+      ],
+      way: 'floor'
+    },
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [
       { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150 },
@@ -126,7 +135,7 @@ export function withoutIds(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutIds);
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = k === 'board' ? true : withoutIds(x);
+    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = k === 'board' || k === 'line' ? true : withoutIds(x);
     return out;
   }
   return v;

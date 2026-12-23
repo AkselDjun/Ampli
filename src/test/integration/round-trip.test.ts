@@ -12,8 +12,8 @@ import { PHOTO_BYTES, fullProject, withoutIds } from './full';
 import { LABOR, MARKUP, PRICES, documents } from './docs';
 
 const fileText = (p: Project): string => JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: NORMS_EDITION, ...p }, null, 2);
-const shared = (p: Project) => withoutIds({ ...p, photos: [], live: undefined });
-const linked = (p: Project) => withoutIds({ ...p, photos: [], stage: undefined, sent: undefined, deal: undefined, signs: undefined, extras: undefined, orders: undefined, walk: undefined, call: undefined, grid: undefined, archived: undefined, normsOk: undefined, nudged: undefined, live: undefined, lines: p.lines.map(l => ({ ...l, notes: undefined })) });
+const shared = (p: Project) => withoutIds({ ...p, photos: [], live: undefined, pass: undefined });
+const linked = (p: Project) => withoutIds({ ...p, photos: [], stage: undefined, sent: undefined, deal: undefined, signs: undefined, extras: undefined, orders: undefined, walk: undefined, call: undefined, grid: undefined, archived: undefined, normsOk: undefined, nudged: undefined, live: undefined, pass: undefined, log: undefined, plan: undefined, lines: p.lines.map(l => ({ ...l, notes: undefined })) });
 const kept = (p: Project) => ({ id: p.id, lines: p.lines.map(l => l.id), photos: p.photos, content: withoutIds(p) });
 
 describe('a project with every feature keeps its calculation and documents', () => {

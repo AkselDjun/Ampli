@@ -9,8 +9,10 @@ import type { House } from './house';
 import type { Note } from './notes';
 import type { Sent } from './sent';
 import type { Deal } from './deal';
-import type { Live } from './links';
+import type { Live, PassLink } from './links';
+import type { LogEntry } from './worklog';
 import type { Signs } from './signs';
+import type { PlanRun, SitePlan } from './planpoints';
 
 export type LineType = 'light' | 'socket' | 'power';
 export type Phase = 'L1' | 'L2' | 'L3' | '3';
@@ -147,6 +149,7 @@ export interface Line {
   perSocket?: Num;
   len: Num;
   lenTyp?: true;
+  byPlan?: PlanRun;
   apps: Appliance[];
   prio?: 'p' | 's';
   prot?: LineProt;
@@ -241,6 +244,9 @@ export interface Project {
   normsOk?: number;
   nudged?: number;
   live?: Live;
+  pass?: PassLink;
+  log?: LogEntry[];
+  plan?: SitePlan;
 }
 
 export interface Content {

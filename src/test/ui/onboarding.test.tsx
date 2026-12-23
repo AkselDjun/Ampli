@@ -236,7 +236,7 @@ describe('what is new for those who already know Ampli', () => {
   const openFresh = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(marked());
     const item = screen.getByRole('menuitem', { name: /^Что нового/ });
-    expect(item.textContent).toMatch(/Подщитки.*поиск неисправности/);
+    expect(item.textContent).toMatch(/План квартиры.*подщитки/);
     await user.click(item);
   };
   const veteran = () => {

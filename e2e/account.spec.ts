@@ -345,3 +345,59 @@ test('короткая ссылка: заказчик видит смету и �
   expect(net.csp).toEqual([]);
   await context.close();
 });
+
+test('паспорт щитка: постоянный адрес, вызов мастера, показ без интернета и новый владелец', async ({ page, browser }) => {
+  const db = fakeFirestore();
+  await page.setViewportSize({ width: 1366, height: 860 });
+  const net = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.goto('/#account');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await page.goto('/#work/docs');
+  const work = page.getByRole('dialog', { name: 'Приёмка' });
+  await work.getByRole('button', { name: 'Создать паспорт с постоянным адресом' }).click();
+  const link = await work.getByLabel('Адрес паспорта').inputValue();
+  expect(link.length).toBeLessThan(90);
+  const saved = JSON.stringify([...db.docs.values()].filter(x => x.name.includes('/passports/')));
+  expect(saved).not.toContain('Дом Ивановых');
+  expect(saved).not.toContain(link.split('.').pop());
+
+  await work.getByLabel('Что сделано').fill('Заменено УЗО кухни');
+  await work.getByRole('button', { name: 'Добавить запись' }).click();
+  await work.getByRole('button', { name: 'Обновить паспорт' }).click();
+  await expect(work.getByRole('button', { name: 'Обновить паспорт' })).toHaveCount(0);
+  await expect(work.getByText('Наклейка паспорта на дверцу')).toBeVisible();
+  await page.waitForTimeout(250);
+  expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const phone = await context.newPage();
+  const guest = await firebase(phone, null, db);
+  await phone.goto(link);
+  await expect(phone.getByRole('heading', { name: 'Паспорт электрощита' })).toBeVisible();
+  await expect(phone.getByText('Заменено УЗО кухни')).toBeVisible();
+  await phone.getByRole('button', { name: 'Написать' }).click();
+  await phone.getByLabel('Подробности').fill('Щёлкает по вечерам');
+  await expect(phone.getByText(/Нужен электрик: выключается автомат или УЗО\. Щёлкает по вечерам\./)).toBeVisible();
+  await phone.waitForTimeout(250);
+  expect((await new AxeBuilder({ page: phone }).analyze()).violations.map(v => v.id)).toEqual([]);
+  expect(await phone.evaluate(() => document.querySelector('.owner')!.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect(guest.csp).toEqual([]);
+
+  db.fail = { status: 503, json: {} };
+  await phone.reload();
+  await expect(phone.getByText(/Показан сохранённый паспорт/)).toBeVisible();
+  db.fail = null;
+
+  await work.getByRole('button', { name: 'Передать новому владельцу' }).click();
+  await page.getByRole('dialog', { name: 'Передать паспорт новому владельцу?' }).getByRole('button', { name: 'Выдать новый адрес' }).click();
+  await expect(work.getByLabel('Адрес паспорта')).not.toHaveValue(link);
+  await phone.reload();
+  await expect(phone.getByText('Паспорт недоступен')).toBeVisible();
+  await phone.goto(await work.getByLabel('Адрес паспорта').inputValue());
+  await expect(phone.getByText('Заменено УЗО кухни')).toBeVisible();
+  expect(net.csp).toEqual([]);
+  await context.close();
+});

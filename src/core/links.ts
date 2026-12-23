@@ -9,6 +9,7 @@ export const OWNER_PREFIX = '#o=';
 export const ESTIMATE_PREFIX = '#e=';
 export const APPROVE_PREFIX = '#a=';
 export const LIVE_PREFIX = '#v=';
+export const PASS_PREFIX = '#b=';
 export const APPROVE_LIMIT = 6000;
 export const LOCKED_VERSION = 's1.';
 
@@ -62,20 +63,35 @@ export interface Live extends LiveAddress {
   got?: number;
 }
 
-export function readLiveHash(hash: string): LiveAddress | null {
-  const [id, key, ...rest] = (readHash(hash, LIVE_PREFIX) ?? '').split('.');
+export interface PassLink extends LiveAddress {
+  at: number;
+  mark: string;
+}
+
+const readAddress = (hash: string, prefix: string): LiveAddress | null => {
+  const [id, key, ...rest] = (readHash(hash, prefix) ?? '').split('.');
   return !rest.length && LIVE_PART.test(id) && LIVE_PART.test(key ?? '') ? { id, key } : null;
+};
+
+export const readLiveHash = (hash: string): LiveAddress | null => readAddress(hash, LIVE_PREFIX);
+export const readPassHash = (hash: string): LiveAddress | null => readAddress(hash, PASS_PREFIX);
+
+const isTime = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;
+
+export function normPass(v: unknown): PassLink | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const { id, key, at, mark } = v as Partial<Record<keyof PassLink, unknown>>;
+  if (typeof id !== 'string' || typeof key !== 'string' || !LIVE_PART.test(id) || !LIVE_PART.test(key) || !isTime(at)) return undefined;
+  return { id, key, at, mark: typeof mark === 'string' ? mark.slice(0, 40) : '' };
 }
 
 export function normLive(v: unknown): Live | undefined {
-  if (!v || typeof v !== 'object') return undefined;
-  const { id, key, at, till, mark, got } = v as Partial<Record<keyof Live, unknown>>;
-  const time = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;
-  if (typeof id !== 'string' || typeof key !== 'string' || !LIVE_PART.test(id) || !LIVE_PART.test(key) || !time(at) || !time(till)) return undefined;
-  return { id, key, at, till, mark: typeof mark === 'string' ? mark.slice(0, 40) : '', ...(time(got) ? { got } : {}) };
+  const base = normPass(v);
+  const { till, got } = (v ?? {}) as Partial<Record<keyof Live, unknown>>;
+  return base && isTime(till) ? { id: base.id, key: base.key, at: base.at, till, mark: base.mark, ...(isTime(got) ? { got } : {}) } : undefined;
 }
 
-export const hasLink = (hash: string): boolean => readShareHash(hash) !== null || readOwnerHash(hash) !== null || readEstimateHash(hash) !== null || readApprovalHash(hash) !== null || readLiveHash(hash) !== null;
+export const hasLink = (hash: string): boolean => readShareHash(hash) !== null || readOwnerHash(hash) !== null || readEstimateHash(hash) !== null || readApprovalHash(hash) !== null || readLiveHash(hash) !== null || readPassHash(hash) !== null;
 
 const toB64 = (u: Uint8Array): string => {
   let s = '';

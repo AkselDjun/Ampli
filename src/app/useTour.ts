@@ -9,7 +9,7 @@ import { sheetForTourScene } from './navigation';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppSheet, AppView, SheetId, SheetNav } from './types';
 
-export const FRESH_HINT = 'Подщитки, КЗ в группе, раскрой кабеля, поиск неисправности и работа без интернета';
+export const FRESH_HINT = 'План квартиры, подщитки, КЗ в группе, раскрой кабеля и работа без интернета';
 
 export const sectionOf = (sheet: SheetId, tab: string | undefined): SectionHint | null => {
   if (sheet === APP_SHEET.LIBRARY) return 'library';

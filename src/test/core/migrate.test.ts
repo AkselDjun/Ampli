@@ -159,3 +159,31 @@ describe('schema 14: sub-panels, reminders and short client links', () => {
     expect(p?.lines[1].board).toBe(p?.lines[0].id);
   });
 });
+
+describe('schema 15: points on the floor plan', () => {
+  it('opens a schema 14 project unchanged and keeps the plan and the lengths taken from it', () => {
+    const p14 = { ...v1(), schema: 14, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p14)).toEqual(p14);
+    const plan = { levels: [{ id: 'lv', name: 'Квартира', ratio: 0.8, ceil: 2700, panels: [{ board: '', x: 1, y: 2 }], pts: [{ id: 'q', k: 's', line: 'a', x: 3, y: 4 }], boxes: [] }] };
+    const byPlan = { far: 2, br: [2, 1], s: 2, w: 0, l: 0, o: 0, box: true };
+    const kept = normProject({ ...p14, plan, lines: [{ ...p14.lines[0], byPlan }] }, true);
+    expect(kept?.schema).toBe(SCHEMA);
+    expect(kept?.plan).toEqual(plan);
+    expect(kept?.lines[0].byPlan).toEqual(byPlan);
+    const copy = normProject({ ...p14, plan });
+    expect(copy?.plan?.levels[0].pts[0].line).toBe(copy?.lines[0].id);
+  });
+});
+
+describe('schema 16: panel passport address and work log', () => {
+  it('opens a schema 15 project unchanged and keeps the new fields through normalisation', () => {
+    const p15 = { ...v1(), schema: 15, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p15)).toEqual(p15);
+    const pass = { id: 'A'.repeat(22), key: 'B'.repeat(22), at: 1765000000000, mark: 'm' };
+    const log = [{ id: 'g1', date: '2026-12-05', text: 'Протянуты клеммы' }];
+    const kept = normProject({ ...p15, pass, log }, true);
+    expect(kept?.schema).toBe(SCHEMA);
+    expect(kept?.pass).toEqual(pass);
+    expect(kept?.log).toEqual(log);
+  });
+});

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconBolt, IconBook, IconBug, IconCap, IconGrid, IconMeter, IconPlan, IconSpark, IconWire } from '../ui/Icons';
+import { IconBolt, IconBook, IconBug, IconCap, IconFloor, IconGrid, IconMeter, IconPlan, IconSpark, IconWire } from '../ui/Icons';
 import type { NavActions } from './types';
 import { FRESH_HINT } from './useTour';
 
@@ -26,6 +26,7 @@ export const toolGroups = (go: NavActions): DrawerGroup[] => [
     { id: 'quote', label: 'Прикинуть цену', hint: 'Вилка цены по площади до проекта', icon: <IconMeter />, run: go.quote }
   ] },
   { id: 'site', title: 'На объекте', items: [
+    { id: 'floor-plan', label: go.house ? 'План дома' : 'План квартиры', hint: 'Щиток, розетки и свет на плане, длины линий по масштабу', icon: <IconFloor />, run: go.floorPlan },
     { id: 'old', label: 'Старая проводка', hint: 'Обследование и заключение', icon: <IconWire />, run: go.oldWiring },
     { id: 'call', label: 'Поиск неисправности', hint: 'Выбивает УЗО или автомат, нет питания: поиск по группам и заключение', icon: <IconBolt />, run: go.call }
   ] },

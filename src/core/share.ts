@@ -31,7 +31,7 @@ const unb64 = (t: string): Uint8Array => {
   return u;
 };
 
-const slimProject = (p: Project) => ({
+export const slimProject = (p: Project) => ({
   schema: SCHEMA,
   name: p.name,
   updated: p.updated,
@@ -52,7 +52,7 @@ const slimProject = (p: Project) => ({
   weak: p.weak ? { ...p.weak, pts: p.weak.pts.map(q => ({ ...q, id: undefined })) } : undefined
 });
 
-const packJson = (o: unknown): string => SHARE_VERSION + b64(deflateSync(strToU8(JSON.stringify(o)), { level: 9 }));
+export const packJson = (o: unknown): string => SHARE_VERSION + b64(deflateSync(strToU8(JSON.stringify(o)), { level: 9 }));
 
 const inflateJson = (u: Uint8Array): unknown => {
   const raw = inflateSync(u, { out: new Uint8Array(INFLATE_LIMIT) });
@@ -60,7 +60,7 @@ const inflateJson = (u: Uint8Array): unknown => {
   return JSON.parse(strFromU8(end < 0 ? raw : raw.subarray(0, end)));
 };
 
-const unpackJson = (text: string): unknown => {
+export const unpackJson = (text: string): unknown => {
   const t = text.trim();
   if (!t.startsWith(SHARE_VERSION) || t.length > LINK_LIMIT) return null;
   return inflateJson(unb64(t.slice(SHARE_VERSION.length)));
@@ -70,12 +70,12 @@ export function packProject(p: Project): string {
   return packJson(slimProject(p));
 }
 
-const newerGuard = (o: unknown): unknown => {
+export const newerGuard = (o: unknown): unknown => {
   if (isNewer(o)) throw new NewerSchema();
   return o;
 };
 
-const passNewer = (e: unknown): null => {
+export const passNewer = (e: unknown): null => {
   if (e instanceof NewerSchema) throw e;
   return null;
 };

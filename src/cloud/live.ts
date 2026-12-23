@@ -2,56 +2,22 @@ import type { LiveInfo } from '../core/cloudtypes';
 import type { Live } from '../core/links';
 import type { Project } from '../core/types';
 import { LIVE_DAYS, LIVE_MAX, newLive, sealLive } from '../core/live';
-import { cloudHand, readCloud } from '../store/cloudstate';
+import { readCloud } from '../store/cloudstate';
 import { addClosing, dropClosing, readClosing, setLiveLinks } from '../store/livelinks';
-import type { Person } from '../account/person';
-import type { CloudAsk } from './protocol';
 import type { CloudCode } from './rest';
 import type { Port } from './port';
-import { openPort } from './port';
+import { closePassLater } from './pass';
+import { failOf, talk, whoIs } from './talk';
 
 export type LiveFail = CloudCode | 'big' | 'answered';
 export type Published = { ok: true; live: Live } | { ok: false; code: LiveFail };
 
 const DAY = 86_400_000;
 
-class Refused extends Error {
-  code: CloudCode;
-  constructor(code: CloudCode) {
-    super(code);
-    this.code = code;
-  }
-}
-
-const failOf = (e: unknown): CloudCode => (e instanceof Refused ? e.code : 'failed');
-
-async function talk<T>(run: (ask: (m: CloudAsk) => Promise<unknown>) => Promise<T>): Promise<T> {
-  const hand = cloudHand();
-  const port = hand ? null : openPort();
-  const send = (hand ?? port as Port).ask;
-  try {
-    return await run(async m => {
-      const r = await send(m);
-      if (!r.ok) throw new Refused(r.code);
-      return r.value;
-    });
-  } finally {
-    port?.close();
-  }
-}
-
-const whoIs = async (ask: (m: CloudAsk) => Promise<unknown>): Promise<string> => {
-  const known = readCloud()?.uid;
-  if (known) return known;
-  const me = await ask({ do: 'who' }) as Person | null;
-  if (!me) throw new Refused('signed-out');
-  return me.id;
-};
-
 export async function syncLinks(send: Port['ask'], uid: string): Promise<LiveInfo[] | null> {
   for (const c of readClosing()) {
     if (c.uid !== uid) continue;
-    const r = await send({ do: 'close', uid, id: c.id });
+    const r = await send(c.pass ? { do: 'closePass', uid, id: c.id } : { do: 'close', uid, id: c.id });
     if (r.ok || r.code === 'denied') dropClosing(c.id);
   }
   const r = await send({ do: 'links', uid });
@@ -106,7 +72,9 @@ export async function closeLive(id: string): Promise<CloudCode | ''> {
 
 export function closeWithProject(p: Project): void {
   const uid = readCloud()?.uid;
-  if (!p.live || !uid) return;
+  if (!uid) return;
+  if (p.pass) closePassLater(uid, p.pass.id);
+  if (!p.live) return;
   const { id } = p.live;
   addClosing({ uid, id });
   void closeLive(id).then(code => { if (!code) dropClosing(id); });

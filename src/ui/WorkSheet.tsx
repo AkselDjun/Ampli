@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { allRows } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import { plural } from '../core/format';
@@ -8,6 +8,10 @@ import type { Action } from '../store/reducer';
 import { Err, Seg, Sheet, TabPanel, Tabs, errAttrs } from './common';
 import { DATE_MAX, DATE_MIN, actDatesErr } from '../core/limits';
 import { ShareBlock } from './ShareBlock';
+import { LogBox } from './LogBox';
+import { PassBox } from './parts';
+import { ACCOUNT_ON, useAccount } from './account';
+import { openAccount } from './accountDialog';
 import { actsOf, actsSummary } from '../core/acts';
 import { oldStarted } from '../core/oldwire';
 import { callStarted, callVerdict } from '../core/callout';
@@ -33,7 +37,7 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 import '../styles/kpis.css';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res';
+export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'door';
 
 const SHORT: Record<string, string> = { panel: 'Щиток', circuits: 'Изоляция', rcd: 'УЗО', handover: 'Сдача' };
 
@@ -53,6 +57,7 @@ export function WorkSheet({
   onMeas?: (focus?: 'pDate' | 'pDev') => void;
 }) {
   const { lib } = useLib();
+  const signed = useAccount() !== null && ACCOUNT_ON && !p.sample;
   const [actsOpen, setActsOpen] = useState(false);
   const [ownTab, setOwnTab] = useState(tabIn ?? 'check');
   const tab = tabIn ?? ownTab;
@@ -108,8 +113,10 @@ export function WorkSheet({
     { m: 'proto', name: 'Протокол замеров', hint: rows.length ? 'измерено ' + done + ' из ' + rows.length + ' групп' : 'групп пока нет', one: 'Печать протокола' },
     { m: 'hidden', name: 'Акт скрытых работ', hint: 'подписывают до заделки штроб', one: 'Акт скрытых работ' },
     { m: 'wiring', name: 'Карта скрытой проводки', hint: walls ? 'фото стен: ' + walls + ', трасс: ' + traced : 'в карточке группы добавьте фото «Стена» и разметьте трассы', one: 'Печать карты проводки' },
+    ...(p.plan ? [{ m: 'plan' as PrintMode, name: p.cfg.obj === 'house' ? 'План дома' : 'План квартиры', hint: 'точки для заказчика и трассы с длинами для монтажника', one: 'Печать плана' }] : []),
     { m: 'accept', name: 'Акт сдачи-приёмки', hint: failed ? 'в протоколе ' + failed + ' ' + plural(failed, ['группа не соответствует', 'группы не соответствуют', 'групп не соответствуют']) + ', сначала устраните' : 'работы из сметы, сроки и гарантия', one: 'Акт приёмки' },
     { m: 'passport', name: 'Паспорт для владельца', hint: 'оставить у щитка', one: 'Печать паспорта' },
+    ...(p.pass ? [{ m: 'door' as PrintMode, name: 'Наклейка паспорта на дверцу', hint: 'QR-код с постоянным адресом', one: 'Наклейка паспорта на дверцу' }] : []),
     { m: 'stickers', name: 'Наклейки щитка', hint: 'по рядам, в размер модулей', one: 'Наклейки щитка' },
     { m: 'tags', name: 'Бирки кабелей', hint: 'по две на группу', one: 'Бирки кабелей' },
     ...(oldStarted(p.old) ? [{ m: 'old' as PrintMode, name: 'Заключение по старой проводке', hint: 'результаты осмотра и вывод', one: 'Печать заключения по проводке' }] : []),
@@ -223,7 +230,17 @@ export function WorkSheet({
       {!empty && <SignsBox p={p} dispatch={dispatch} />}
       {!empty && <TapeBox p={p} a={a} />}
       <SecTitle tipLabel="Что в паспорте" tip="Что на каком автомате, сколько можно включать и что делать, если выбило. Отправьте ссылкой или распечатайте с QR-кодом для дверцы щитка.">Паспорт для владельца</SecTitle>
-      <ShareBlock p={p} owner />
+      {!empty && signed ? (
+        <>
+          <Suspense fallback={null}><PassBox key={p.id} p={p} a={a} dispatch={dispatch} onSticker={() => onPrint('door')} onBrand={onBrand} /></Suspense>
+          <details className="live-long">
+            <summary>Обычная ссылка, весь паспорт внутри адреса</summary>
+            <ShareBlock p={p} owner />
+          </details>
+        </>
+      ) : <ShareBlock p={p} owner />}
+      {!empty && ACCOUNT_ON && !signed && !p.sample && <p className="muted">С аккаунтом у паспорта будет постоянный адрес, история работ и кнопка вызова мастера. <button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
+      {!empty && <LogBox p={p} a={a} dispatch={dispatch} />}
       </TabPanel>
       <TabPanel scope="wk" id="scheme" cur={bar} lazy>
         {noCalc ? <Empty className="rep-empty">Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.</Empty> : <SchemeTab p={p} a={a} />}

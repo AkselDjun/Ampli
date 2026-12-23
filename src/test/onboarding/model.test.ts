@@ -52,7 +52,7 @@ describe('onboarding content', () => {
 
 describe('what is new', () => {
   it('shows only the sections with news', () => {
-    expect(FRESH.map(s => s.id)).toEqual(['groups', 'panel', 'estimate', 'tools', 'me']);
+    expect(FRESH.map(s => s.id)).toEqual(['groups', 'panel', 'estimate', 'work', 'tools', 'me']);
     for (const s of FRESH) expect(factsFor(s, TOUR_MODE.FRESH, true)).toEqual(s.news);
     expect(stepsFor(ALL, TOUR_MODE.FULL, true)).toEqual(ALL);
   });
@@ -63,6 +63,7 @@ describe('what is new', () => {
       expect(names(true)).toContain('Аккаунт');
       expect(names(false)).not.toContain('Аккаунт');
       expect(names(false)).not.toContain('Короткая ссылка');
+      expect(names(false)).not.toContain('Паспорт щитка');
     }
     expect(stepsFor([{ ...byId('me'), news: [{ name: 'Аккаунт', text: 'x', account: true }] }], TOUR_MODE.FRESH, false)).toEqual([]);
   });

@@ -1,6 +1,8 @@
 import { SIP_LEN_DEF } from '../core/house';
 import type { Acts, Appliance, Board, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
-import type { Live } from '../core/links';
+import type { Live, PassLink } from '../core/links';
+import type { LogEntry } from '../core/worklog';
+import { logAdd, logDrop } from '../core/worklog';
 import type { Deal } from '../core/deal';
 import { dealProtection, dropGuards, guardsAdded, normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
@@ -44,6 +46,8 @@ import { WEAK_EMPTY, newWeakPt } from '../core/weak';
 import { MAT_WPM, defaultWpm, floorAppName, floorCalc, newFloorRoom } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
 import type { WeakKind, WeakPt } from '../core/weak';
+import type { PlanRun, SitePlan } from '../core/planpoints';
+import { normPlan, normRun } from '../core/planpoints';
 
 export interface State extends Store {
   sel: string | null;
@@ -71,6 +75,7 @@ export type Action =
   | { t: 'delLine'; id: string }
   | { t: 'restoreLine'; was: Removed }
   | { t: 'lineLenOk'; id: string }
+  | { t: 'sitePlan'; plan?: SitePlan; lens: Record<string, { len: number; run: PlanRun } | null> }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
@@ -156,6 +161,10 @@ export type Action =
   | { t: 'nudged'; id: string; at: number }
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
+  | { t: 'pass'; id: string; pass?: PassLink }
+  | { t: 'logAdd'; date: string; text: string }
+  | { t: 'logBack'; entry: LogEntry }
+  | { t: 'logDel'; id: string }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
@@ -177,6 +186,16 @@ const patch = (s: State, fn: (p: Project) => Project): State => ({
 
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
   s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: false, updated: bump(p) } : p)) } : s;
+
+const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined): State => {
+  const was = s.list.find(p => p.id === s.cur)?.log ?? [];
+  const next = fn(was) ?? [];
+  if (next.length === was.length) return s;
+  return patch(s, ({ log, ...q }) => {
+    void log;
+    return next.length ? { ...q, log: next } : q;
+  });
+};
 
 const patchWalk = (s: State, fn: (w: Walk | undefined) => Walk): State =>
   patch(s, q => {
@@ -215,6 +234,14 @@ const measuredLen = (l: Line): Line => {
   void _t;
   return rest;
 };
+
+const handLen = (l: Line): Line => {
+  const { byPlan: _p, ...rest } = measuredLen(l);
+  void _p;
+  return rest;
+};
+
+const offPlan = (l: Line): Line => (l.byPlan ? { ...handLen(l), lenTyp: true } : l);
 
 const firstId = (p: Project): string | null => (p.lines.length ? p.lines[0].id : null);
 
@@ -260,8 +287,9 @@ function reduce(s: State, a: Action): State {
     case 'lineBoard': {
       if (a.board && !p.lines.some(l => l.id === a.board && l.feed)) return s;
       return patchLine(s, a.id, ({ board, ...l }) => {
-        void board;
-        return a.board && !l.feed ? { ...l, board: a.board } : l;
+        const same = (board ?? '') === (l.feed ? '' : a.board);
+        const next = same ? l : offPlan(l);
+        return a.board && !l.feed ? { ...next, board: a.board } : next;
       });
     }
     case 'delLine': {
@@ -344,6 +372,7 @@ function reduce(s: State, a: Action): State {
         ...(src.out ? { out: true } : {}),
         ...(src.board ? { board: src.board } : {}),
         ...(src.prot ? { prot: src.prot } : {}),
+        ...(src.lenTyp || src.byPlan ? { lenTyp: true as const } : {}),
         apps: parts.move.map(x => ({ ...x, id: nid() }))
       };
       const lines = [...p.lines];
@@ -392,10 +421,22 @@ function reduce(s: State, a: Action): State {
         const twin = key ? p.lines.find(l => l.id !== a.id && (l.zone ?? '').trim().toLowerCase() === key && (l.zone ?? '').trim() !== String(v).trim()) : undefined;
         if (twin) v = (twin.zone ?? '').trim();
       }
-      return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? measuredLen(l) : l), [a.field]: v }));
+      return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? handLen(l) : l), [a.field]: v }));
     }
     case 'lineLenOk':
       return patchLine(s, a.id, measuredLen);
+    case 'sitePlan':
+      return patch(s, ({ plan: _p, ...q }) => {
+        void _p;
+        const plan = normPlan(a.plan, id => q.lines.find(l => l.id === id)?.id);
+        const lines = q.lines.map(l => {
+          const x = a.lens[l.id];
+          if (x === undefined) return l;
+          const run = x && normRun(x.run);
+          return x && run ? { ...handLen(l), len: numIn(x.len, LINE_MAX.len), byPlan: run } : offPlan(l);
+        });
+        return { ...q, lines, ...(plan ? { plan } : {}) };
+      });
     case 'lineType':
       return patchLine(s, a.id, l => {
         if (l.feed) return l;
@@ -774,6 +815,17 @@ function reduce(s: State, a: Action): State {
         void live;
         return a.live ? { ...q, live: a.live } : q;
       });
+    case 'pass':
+      return patchOf(s, a.id, ({ pass, ...q }) => {
+        void pass;
+        return a.pass ? { ...q, pass: a.pass } : q;
+      });
+    case 'logAdd':
+      return setLog(s, log => logAdd(log, { date: a.date, text: a.text }));
+    case 'logBack':
+      return setLog(s, log => logAdd(log, a.entry));
+    case 'logDel':
+      return setLog(s, log => logDrop(log, a.id));
     case 'liveGot':
       return patchOf(s, a.id, q => (q.live ? { ...q, live: { ...q.live, got: a.n } } : q));
     case 'nudged':

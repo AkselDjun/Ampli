@@ -93,6 +93,7 @@ export const EstimateSheet = part(() => import('./EstimateSheet').then(m => m.Es
 export const LibSheet = part(() => import('./LibSheet').then(m => m.LibSheet));
 export const CompareSheet = part(() => import('./CompareSheet').then(m => m.CompareSheet));
 export const PlanSheet = part(() => import('./PlanSheet').then(m => m.PlanSheet));
+export const FloorPlan = part(() => import('./floorplan/FloorPlan').then(m => m.FloorPlan));
 export const NewProjectSheet = part(() => import('./NewProject').then(m => m.NewProjectSheet));
 export const RoomsSheet = part(() => import('./RoomsSheet').then(m => m.RoomsSheet));
 export const EstimateView = part(() => import('./EstimateView').then(m => m.EstimateView));
@@ -106,6 +107,8 @@ export const TodoBox = part(() => import('./Cockpit').then(m => m.TodoBox));
 export const TodoSheet = part(() => import('./Cockpit').then(m => m.TodoSheet));
 export const HomeCard = part(() => import('./Cockpit').then(m => m.HomeCard));
 export const LiveView = part(() => import('./LiveView').then(m => m.LiveView));
+export const PassView = part(() => import('./PassView').then(m => m.PassView));
+export const PassBox = part(() => import('./PassBox').then(m => m.PassBox));
 export const LiveLink = part(() => import('./LiveLink').then(m => m.LiveLink));
 export const NudgeSheet = part(() => import('./NudgeSheet').then(m => m.NudgeSheet));
 export const ApprovalSheet = part(() => import('./ApprovalSheet').then(m => m.ApprovalSheet));

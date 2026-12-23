@@ -22,7 +22,7 @@ const pick = async (page: Page, name: RegExp) => {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '7');
+    localStorage.setItem('ampli-onboarding-fresh', '8');
     localStorage.setItem('ampli-section-hint-steps', '1');
     const w = window as unknown as { printed: number };
     w.printed = 0;

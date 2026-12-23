@@ -16,13 +16,15 @@ import { normSent } from './sent';
 import { normStage } from './stage';
 import { normDev, normUzoSet } from './devset';
 import { normDeal, normNames } from './deal';
-import { normLive } from './links';
+import { normLive, normPass } from './links';
+import { normLog } from './worklog';
 import { normBoard } from './boards';
 import { normMarket } from './market';
 import { normSigns } from './signs';
 import { normExtras, normOrders } from './changes';
 import { normWalk } from './walk';
 import { normCall, normGrid } from './svcdata';
+import { normPlan, normRun } from './planpoints';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
@@ -87,6 +89,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
   const perSocket = when(l.perSocket, LINE_MAX.perSocket);
   const notes = normNotes(l.notes);
   const dev = normDev(l.dev);
+  const byPlan = normRun(l.byPlan);
   const have = Array.isArray(l.have) ? HAVE_KEYS.filter(k => (l.have as unknown[]).includes(k)) : [];
   return {
     id,
@@ -96,6 +99,7 @@ function normLine(l: Loose, id: string, z: string | undefined): Line {
     ...(l.wet === true ? { wet: true } : {}),
     ...(l.out === true ? { out: true } : {}),
     ...(l.lenTyp === true ? { lenTyp: true } : {}),
+    ...(byPlan ? { byPlan } : {}),
     ...(l.prio === 'p' || l.prio === 's' ? { prio: l.prio } : {}),
     ...(l.prot === 'rcd' || l.prot === 'rcbo' ? { prot: l.prot } : {}),
     ...(dev ? { dev } : {}),
@@ -170,11 +174,13 @@ export function normProject(o: unknown, keep = false): Project | null {
     return normLine(l, id, zone);
   });
   const at = new Map<unknown, string>();
-  (src as Loose[]).forEach((l, i) => { if (l.feed && !at.has(l.id)) at.set(l.id, lines[i].id); });
+  (src as Loose[]).forEach((l, i) => { if (typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, lines[i].id); });
+  const feeds = new Set(lines.filter(l => l.feed).map(l => l.id));
   (src as Loose[]).forEach((l, i) => {
     const board = lines[i].feed || typeof l.board !== 'string' ? undefined : at.get(l.board);
-    if (board) lines[i] = { ...lines[i], board };
+    if (board && feeds.has(board)) lines[i] = { ...lines[i], board };
   });
+  const plan = normPlan(x.plan, id => at.get(id));
   return {
     schema: SCHEMA,
     id: keep && (typeof x.id === 'string' || typeof x.id === 'number') && String(x.id) ? String(x.id).slice(0, 64) : pid(),
@@ -210,7 +216,10 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normTime(x.archived) ? { archived: normTime(x.archived) } : {}),
     ...(normTime(x.normsOk) ? { normsOk: normTime(x.normsOk) } : {}),
     ...(normTime(x.nudged) ? { nudged: normTime(x.nudged) } : {}),
-    ...(keep && normLive(x.live) ? { live: normLive(x.live) } : {})
+    ...(keep && normLive(x.live) ? { live: normLive(x.live) } : {}),
+    ...(keep && normPass(x.pass) ? { pass: normPass(x.pass) } : {}),
+    ...(normLog(x.log) ? { log: normLog(x.log) } : {}),
+    ...(plan ? { plan } : {})
   };
 }
 
