@@ -45,6 +45,8 @@ export async function refreshLinks(): Promise<boolean> {
   }
 }
 
+const renew = (ask: Ask, uid: string): Promise<void> => ask({ do: 'links', uid }).then(list => setLiveLinks(list as LiveInfo[]), () => undefined);
+
 export async function sendLink(was: (LiveAddress & { got?: number }) | undefined, kind: LiveKind, days: number, text: string, now: number, code?: string): Promise<Sent> {
   const address = was ? { id: was.id, key: was.key } : newLive();
   try {
@@ -55,7 +57,7 @@ export async function sendLink(was: (LiveAddress & { got?: number }) | undefined
     return await talk(async (ask): Promise<Sent> => {
       const uid = await whoIs(ask);
       const done = await ask({ do: 'publish', uid, item: { id: address.id, data, till, n: was?.got ?? 0, ...(proof ? { proof } : {}) } });
-      setLiveLinks(await ask({ do: 'links', uid }) as LiveInfo[]);
+      await renew(ask, uid);
       return done === 'ok' ? { ok: true, at: { ...address, at: now, till } } : { ok: false, code: 'answered' };
     });
   } catch (e) {
@@ -73,7 +75,7 @@ async function onLink(run: (ask: Ask, uid: string) => Promise<unknown>): Promise
     return await talk<''>(async ask => {
       const uid = await whoIs(ask);
       await run(ask, uid);
-      setLiveLinks(await ask({ do: 'links', uid }) as LiveInfo[]);
+      await renew(ask, uid);
       return '';
     });
   } catch (e) {
