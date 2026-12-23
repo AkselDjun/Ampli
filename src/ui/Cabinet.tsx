@@ -1,6 +1,5 @@
 import type { Acts } from '../core/types';
 import type { EstimateShare } from '../core/links';
-import { orderReplyUrl, packOrderReply } from '../core/links';
 import type { LiveReply } from './EstimateView';
 import type { CabOrder, Cabinet } from '../core/cabinet';
 import { cabPay, cabSteps } from '../core/cabinet';
@@ -39,12 +38,7 @@ export function orderText(data: EstimateShare, o: CabOrder, url: string): string
   return 'Согласую изменения № ' + o.n + ' к смете «' + (p.name || 'Без названия') + '»' + (p.address ? ', ' + p.address : '') + ': сумма с изменениями ' + money(o.total) + (o.base !== null ? ' (было ' + money(o.base) + ')' : '') + '. ' + url;
 }
 
-const replyOf = (data: EstimateShare, o: CabOrder) => ({ ref: data.ref ?? '', name: data.p.name, n: o.n, total: o.total, base: o.base, at: Date.now() });
-
-function replyUrl(data: EstimateShare, o: CabOrder): string {
-  const here = window.location.href;
-  return data.ref ? orderReplyUrl(replyOf(data, o), here) : here;
-}
+export const orderReplyOf = (data: EstimateShare, o: CabOrder) => ({ ref: data.ref ?? '', name: data.p.name, n: o.n, total: o.total, base: o.base, at: Date.now() });
 
 export function CabWaiting({ list, onOpen }: { list: CabOrder[]; onOpen: () => void }) {
   return (
@@ -78,10 +72,9 @@ export function CabSteps({ cab, acts, live = false }: { cab: Cabinet; acts: Acts
   );
 }
 
-export function CabChanges({ data, live, onFallback }: { data: EstimateShare; live?: LiveReply; onFallback: (t: string | null) => void }) {
+export function CabChanges({ data, live, onAgree }: { data: EstimateShare; live?: LiveReply; onAgree: (o: CabOrder) => void }) {
   const cab = data.cab;
   if (!cab) return null;
-  const agree = (o: CabOrder) => (live ? live.send(packOrderReply(replyOf(data, o))) : sendToMaster(orderText(data, o, replyUrl(data, o)), onFallback, 'Текст согласования изменений № ' + o.n + ' скопирован. Отправьте его мастеру'));
   const okOf = (o: CabOrder) => o.ok ?? live?.orders.get(o.n);
   return (
     <section className="cab-sec" aria-labelledby="cab-chg-h">
@@ -108,7 +101,7 @@ export function CabChanges({ data, live, onFallback }: { data: EstimateShare; li
               </dl>
               {!okOf(o) && (
                 <div className="cab-order-a">
-                  <Button variant="primary" disabled={live?.busy} onClick={() => void agree(o)}>Согласовать изменения № {o.n}</Button>
+                  <Button variant="primary" disabled={live?.busy} onClick={() => onAgree(o)}>Согласовать изменения № {o.n}</Button>
                 </div>
               )}
             </li>

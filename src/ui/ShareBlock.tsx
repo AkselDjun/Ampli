@@ -5,6 +5,7 @@ import { estimateShareOf } from './estimateShare';
 import { useLib } from '../store/LibContext';
 import { IconDownload, IconLink, IconQr, IconSend, IconShare } from './Icons';
 import { toast, toastOk } from './toast';
+import { newSignCode } from '../core/signcode';
 import { shareText } from '../core/message';
 import { SendText } from './SendText';
 import { Button } from './kit';
@@ -16,7 +17,7 @@ type Kind = 'project' | 'owner' | 'estimate';
 const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; tip: string }> = {
   project: { name: 'Ссылка на проект', btn: 'Скопировать ссылку на проект', qr: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.', tip: 'Проект хранится в самой ссылке, без сервера. Получатель добавит себе копию. Фото не передаются.' },
   owner: { name: 'Ссылка для владельца', btn: 'Скопировать ссылку для владельца', qr: 'QR-код паспорта', big: 'Паспорт слишком большой для QR-кода. Отправьте ссылку.', tip: 'Паспорт щитка только для просмотра. Данные хранятся в самой ссылке, без сервера. Фото не передаются.' },
-  estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации клиент увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
+  estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации клиент увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой и кодом, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
 };
 
 export interface ShareFile {
@@ -25,7 +26,7 @@ export interface ShareFile {
   send?: () => void;
 }
 
-export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner?: boolean; kind?: Kind; file?: ShareFile }) {
+export function ShareBlock({ p, owner = false, kind, file, onCode }: { p: Project; onCode?: (code: string) => void; owner?: boolean; kind?: Kind; file?: ShareFile }) {
   const uid = useId();
   const k: Kind = kind ?? (owner ? 'owner' : 'project');
   const { lib } = useLib();
@@ -43,7 +44,8 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
     const base = window.location.href;
     if (k === 'owner') return ownerUrl(p, base);
     if (k === 'project') return shareUrl(p, base);
-    return estimateUrl(estimateShareOf(p, lib, at), base);
+    if (!p.signCode) onCode?.(newSignCode());
+    return estimateUrl({ ...estimateShareOf(p, lib, at), code: !!p.signCode || !!onCode }, base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {
@@ -64,7 +66,7 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
       return;
     }
     const u = url();
-    setSend({ url: u, text: shareText(k, p, u) });
+    setSend({ url: u, text: shareText(k, p, u, k === 'estimate' && (!!p.signCode || !!onCode)) });
   };
   const toggleQr = () => {
     if (qr !== null) {

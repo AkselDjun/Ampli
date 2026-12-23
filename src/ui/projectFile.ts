@@ -4,8 +4,9 @@ import { APP_VERSION, normsEdition } from '../core/version';
 import { canShareFile, shareFile } from './shareFile';
 import { toastBad, toastOk } from './toast';
 
-const projectText = ({ live, pass, asks, team, ...x }: Project): string => {
+const projectText = ({ live, signCode, pass, asks, team, ...x }: Project): string => {
   void live;
+  void signCode;
   void pass;
   void asks;
   void team;

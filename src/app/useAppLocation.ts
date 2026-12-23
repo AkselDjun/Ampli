@@ -25,6 +25,11 @@ export interface LockedLink {
 
 export type UnlockResult = 'ok' | 'wrong' | 'broken';
 
+export interface ReplyText {
+  text: string;
+  signed?: boolean;
+}
+
 interface Opened {
   incoming: Project | null;
   owner: Project | null;
@@ -32,13 +37,14 @@ interface Opened {
   locked: LockedLink | null;
   approval: Approval | null;
   orderReply: OrderReply | null;
+  reply: ReplyText | null;
   live: LiveAddress | null;
   pass: LiveAddress | null;
   ask: LiveAddress | null;
   join: TeamAddress | null;
 }
 
-const NONE: Opened = { incoming: null, owner: null, shared: null, locked: null, approval: null, orderReply: null, live: null, pass: null, ask: null, join: null };
+const NONE: Opened = { incoming: null, owner: null, shared: null, locked: null, approval: null, orderReply: null, reply: null, live: null, pass: null, ask: null, join: null };
 
 const lockedOf = (link: AppLink | undefined): LockedLink | null => (link && (link.kind === 'project' || link.kind === 'owner') && isLockedLink(link.data) ? { kind: link.kind, data: link.data } : null);
 
@@ -50,7 +56,7 @@ const unpackRaw = (c: Codec, link: AppLink | undefined): Opened => {
   if (link.kind === 'pass') return { ...NONE, pass: readPassHash(link.data) };
   if (link.kind === 'ask') return { ...NONE, ask: readAskHash(link.data) };
   if (link.kind === 'team') return { ...NONE, join: readTeamHash(link.data) };
-  if (link.kind === 'approval') return { ...NONE, approval: unpackApproval(link.data), orderReply: unpackOrderReply(link.data) };
+  if (link.kind === 'approval') return { ...NONE, approval: unpackApproval(link.data), orderReply: unpackOrderReply(link.data), reply: { text: link.data } };
   if (link.kind === 'project') return { ...NONE, incoming: c.unpackProject(link.data) };
   if (link.kind === 'owner') return { ...NONE, owner: c.unpackProject(link.data) };
   return { ...NONE, shared: c.unpackEstimate(link.data) };
@@ -75,6 +81,8 @@ const opened = (o: Opened): boolean => !!(o.incoming || o.owner || o.shared || o
 const approvalOf = (link: AppLink | undefined): Approval | null => (link?.kind === 'approval' ? unpackApproval(link.data) : null);
 
 const orderReplyOf = (link: AppLink | undefined): OrderReply | null => (link?.kind === 'approval' ? unpackOrderReply(link.data) : null);
+
+const replyOf = (link: AppLink | undefined): ReplyText | null => (link?.kind === 'approval' ? { text: link.data } : null);
 
 const liveOf = (link: AppLink | undefined): LiveAddress | null => (link?.kind === 'live' ? readLiveHash(link.data) : null);
 
@@ -104,6 +112,7 @@ export interface AppLocationApi {
   ownerToIncoming: () => void;
   approval: Approval | null;
   orderReply: OrderReply | null;
+  reply: ReplyText | null;
   dropApproval: () => void;
   live: LiveAddress | null;
   closeLive: () => void;
@@ -113,7 +122,7 @@ export interface AppLocationApi {
   closeAsk: () => void;
   join: TeamAddress | null;
   closeJoin: () => void;
-  openReply: (text: string) => boolean;
+  openReply: (text: string, signed: boolean) => boolean;
 }
 
 export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocationApi {
@@ -130,7 +139,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   const [links, setLinks] = useState<Opened>(() => {
     const c = getCodec();
     const link = readLocation().link;
-    return c ? unpack(c, link) : { ...NONE, locked: lockedOf(link), approval: approvalOf(link), orderReply: orderReplyOf(link), live: liveOf(link), pass: passOf(link), ask: askOf(link), join: joinOf(link) };
+    return c ? unpack(c, link) : { ...NONE, locked: lockedOf(link), approval: approvalOf(link), orderReply: orderReplyOf(link), reply: replyOf(link), live: liveOf(link), pass: passOf(link), ask: askOf(link), join: joinOf(link) };
   });
 
   const openSheet = useCallback((id: AppSheet, tab?: string) => {
@@ -160,7 +169,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
     const applyLink = (c: Codec, loc: AppLocation, full: boolean) => {
       const got = unpackOr(c, loc.link);
       const next = got === 'newer' ? NONE : got;
-      if (full) setLinks(prev => ({ incoming: loc.link?.kind === 'project' ? next.incoming : prev.incoming, owner: next.owner, shared: next.shared, locked: next.locked && prev.locked?.data === next.locked.data ? prev.locked : next.locked, approval: next.approval, orderReply: next.orderReply, live: next.live, pass: next.pass, ask: next.ask, join: next.join }));
+      if (full) setLinks(prev => ({ incoming: loc.link?.kind === 'project' ? next.incoming : prev.incoming, owner: next.owner, shared: next.shared, locked: next.locked && prev.locked?.data === next.locked.data ? prev.locked : next.locked, approval: next.approval, orderReply: next.orderReply, reply: next.reply, live: next.live, pass: next.pass, ask: next.ask, join: next.join }));
       if (!loc.link || opened(next)) return;
       toastBad(got === 'newer' ? NEWER_LINK_TEXT : BROKEN_LINK_TEXT);
       clearLocation();
@@ -170,7 +179,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
         const approval = approvalOf(loc.link);
         const orderReply = orderReplyOf(loc.link);
         if (approval || orderReply) {
-          if (full) setLinks(prev => ({ ...NONE, incoming: prev.incoming, approval, orderReply }));
+          if (full) setLinks(prev => ({ ...NONE, incoming: prev.incoming, approval, orderReply, reply: replyOf(loc.link) }));
           return;
         }
         toastBad(BROKEN_LINK_TEXT);
@@ -243,7 +252,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
     return 'ok';
   }, [locked]);
   const dropApproval = useCallback(() => {
-    setLinks(prev => ({ ...prev, approval: null, orderReply: null }));
+    setLinks(prev => ({ ...prev, approval: null, orderReply: null, reply: null }));
     clearLocation();
   }, []);
   const closeLive = useCallback(() => {
@@ -262,11 +271,11 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
     clearLocation();
     setLinks(prev => ({ ...prev, join: null }));
   }, []);
-  const openReply = useCallback((text: string): boolean => {
+  const openReply = useCallback((text: string, signed: boolean): boolean => {
     const approval = unpackApproval(text);
     const orderReply = unpackOrderReply(text);
     if (!approval && !orderReply) return false;
-    setLinks(prev => ({ ...prev, approval, orderReply }));
+    setLinks(prev => ({ ...prev, approval, orderReply, reply: { text, signed } }));
     return true;
   }, []);
   const dropLocked = useCallback(() => {

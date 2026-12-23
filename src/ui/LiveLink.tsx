@@ -5,7 +5,8 @@ import { LIVE_DAYS, liveMark, liveOpen, liveUrl, openReplies } from '../core/liv
 import { packEstimate } from '../core/share';
 import { shareText } from '../core/message';
 import { dfmt } from '../core/format';
-import { closeLive, publishLive, refreshLinks } from '../cloud/live';
+import { CODE_TRIES, newSignCode } from '../core/signcode';
+import { changeCode, closeLive, publishLive, refreshLinks } from '../cloud/live';
 import type { LiveFail } from '../cloud/live';
 import { useLib } from '../store/LibContext';
 import { useLiveLinks } from '../store/livelinks';
@@ -14,6 +15,7 @@ import { Button, Pill } from './kit';
 import { Tip } from './common';
 import { Qr } from './parts';
 import { SendText } from './SendText';
+import { SignCode } from './SignCode';
 import { toast, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 
@@ -29,7 +31,7 @@ const FAIL: Record<LiveFail, string> = {
   answered: 'Заказчик ответил по этой ссылке. Сначала посмотрите ответ'
 };
 
-export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: Action) => void; onReply: (id: string, n: number, text: string) => void }) {
+export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: Action) => void; onReply: (id: string, n: number, text: string, signed: boolean) => void }) {
   const { lib } = useLib();
   const now = useNow();
   const links = useLiveLinks();
@@ -60,14 +62,30 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   const publish = async () => {
     setBusy(true);
     const share = estimateShareOf(p, lib, Date.now());
-    const r = await publishLive(live, packEstimate(share), liveMark(packEstimate(estimateShareOf({ ...p, updated: 1 }, lib, 1))));
+    const code = p.signCode ?? newSignCode();
+    const r = await publishLive(live, packEstimate(share), liveMark(packEstimate(estimateShareOf({ ...p, updated: 1 }, lib, 1))), code);
     setBusy(false);
     if (!r.ok) {
       toastBad(FAIL[r.code]);
       return;
     }
     dispatch({ t: 'live', id: p.id, live: r.live });
+    if (!p.signCode) dispatch({ t: 'signCode', id: p.id, code });
     toastOk(live ? 'Заказчик увидит новую смету по той же ссылке' : 'Короткая ссылка создана');
+  };
+
+  const setCode = async (code: string) => {
+    if (live) {
+      setBusy(true);
+      const fail = await changeCode(live, code);
+      setBusy(false);
+      if (fail) {
+        toastBad(FAIL[fail]);
+        return;
+      }
+    }
+    dispatch({ t: 'signCode', id: p.id, code });
+    toastOk('Новый код создан. Сообщите его заказчику');
   };
 
   if (!live) {
@@ -75,8 +93,9 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
       <div className="share live-l">
         <div className="share-main">
           <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
-          <Tip label="Как работает короткая ссылка">Адрес остаётся одним и тем же, а смету по нему вы обновляете сами. Видно, когда заказчик открыл смету и согласовал её. Смета хранится на сервере зашифрованной, ключ есть только в самой ссылке. Ссылка действует {LIVE_DAYS} дней, доступ можно закрыть раньше.</Tip>
+          <Tip label="Как работает короткая ссылка">Адрес остаётся одним и тем же, а смету по нему вы обновляете сами. Видно, когда заказчик открыл смету и согласовал её. Согласовать можно только с кодом, который вы сообщите заказчику отдельно. Смета хранится на сервере зашифрованной, ключ есть только в самой ссылке. Ссылка действует {LIVE_DAYS} дней, доступ можно закрыть раньше.</Tip>
         </div>
+        <SignCode p={p} onNew={code => void setCode(code)} />
       </div>
     );
   }
@@ -87,6 +106,8 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   const got = live.got ?? 0;
   const fresh = replies.length > got;
   const changed = mark !== live.mark;
+  const locked = !!info && info.gate !== null && info.tries >= CODE_TRIES;
+  const openToAll = !!info && info.gate === null;
   const status = gone ? <Pill tone="bad">Доступ закрыт</Pill>
     : !open ? <Pill tone="bad">Срок вышел</Pill>
       : !info ? <Pill tone="none">Проверяем</Pill>
@@ -120,7 +141,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   };
   const show = () => {
     const n = fresh ? got : replies.length - 1;
-    onReply(p.id, n + 1, replies[n]);
+    onReply(p.id, n + 1, replies[n], !!info && info.gate !== null && n >= info.gate);
   };
 
   return (
@@ -140,11 +161,19 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
           <p className="muted">Смета от {dfmt(live.at)}, ссылка действует до {dfmt(info?.till ?? live.till)}.</p>
           {replies.length > 0 && <Button variant={fresh ? 'primary' : 'quiet'} onClick={show}>Посмотреть ответ заказчика</Button>}
           {(changed || !open) && !fresh && <Button variant="tonal" disabled={busy} onClick={() => void publish()}>{busy ? 'Обновляем смету…' : 'Обновить смету по ссылке'}</Button>}
+          {open && openToAll && (
+            <div className="pass-note">
+              <span>Эту смету может согласовать любой, у кого есть ссылка.</span>
+              <Button size="sm" variant="tonal" disabled={busy} onClick={() => void setCode(p.signCode ?? newSignCode())}>Включить код</Button>
+            </div>
+          )}
+          {open && locked && <p className="pass-note" role="status">Код ввели неверно {CODE_TRIES} раз, согласование остановлено. Уточните у заказчика, он ли это был, и создайте новый код.</p>}
+          {open && !openToAll && <SignCode p={p} busy={busy} onNew={code => void setCode(code)} />}
           {open && (
             <>
               <Button onClick={() => void copy()}>Скопировать короткую ссылку</Button>
               <div className="data-row share-row">
-                <Button size="sm" variant="tonal" aria-expanded={msg !== null} onClick={() => setMsg(msg === null ? shareText('estimate', p, url) : null)}>Отправить в Viber или Telegram</Button>
+                <Button size="sm" variant="tonal" aria-expanded={msg !== null} onClick={() => setMsg(msg === null ? shareText('estimate', p, url, !openToAll) : null)}>Отправить в Viber или Telegram</Button>
                 <Button size="sm" variant="tonal" aria-pressed={qr} onClick={() => setQr(!qr)}>QR-код</Button>
               </div>
               {qr && <Suspense fallback={null}><Qr text={url} label="QR-код короткой ссылки" tooBig="Ссылка слишком длинная для QR-кода." /></Suspense>}

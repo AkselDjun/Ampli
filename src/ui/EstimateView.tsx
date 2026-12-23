@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { allRows } from '../core/boards';
 import type { EstimateShare } from '../core/links';
-import { approvalUrl, packApproval } from '../core/links';
+import { packApproval, packOrderReply, replyUrl } from '../core/links';
 import { toggleName, workOpt } from '../core/deal';
 import { billExtras, extraSum, extrasTotal } from '../core/changes';
 import { calcAll } from '../core/calc';
@@ -11,11 +11,16 @@ import { dfmt, fmt, plural } from '../core/format';
 import { Toaster } from './common';
 import { Totals } from './Labor';
 import { Button, DataTable } from './kit';
+import { toastBad } from './toast';
 import { tierSales } from '../core/tiers';
 import type { TierDef, TierId } from '../core/tiers';
 import { TierCards } from './Tiers';
 import { Tabs, TabPanel } from './common';
-import { CabChanges, CabPay, CabSteps, CabWaiting, sendToMaster } from './Cabinet';
+import { CabChanges, CabPay, CabSteps, CabWaiting, orderReplyOf, orderText, sendToMaster } from './Cabinet';
+import type { CabOrder } from '../core/cabinet';
+import { signReply } from '../core/signcode';
+import type { Signing } from './SignSheet';
+import { SignSheet } from './SignSheet';
 import '../styles/client.css';
 import '../styles/cabinet.css';
 
@@ -38,7 +43,8 @@ export interface LiveReply {
   estimate: number | null;
   orders: ReadonlyMap<number, number>;
   busy: boolean;
-  send: (text: string) => void;
+  code: boolean;
+  send: (text: string, code: string | null) => Promise<string | null>;
 }
 
 export function EstimateView({ data, live, onClose }: { data: EstimateShare; live?: LiveReply; onClose: () => void }) {
@@ -73,15 +79,40 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
       ta.current.select();
     }
   }, [fallback]);
+  const [signing, setSigning] = useState<Signing | null>(null);
+  const deliver = async (s: Signing, code: string | null): Promise<string | null> => {
+    if (live) return live.send(s.reply, code);
+    const here = window.location.href;
+    const url = data.ref ? replyUrl(code === null ? s.reply : await signReply(data.ref, code, s.reply), here) : here;
+    await sendToMaster(s.text(url), setFallback, s.done);
+    return null;
+  };
+  const start = (s: Signing) => {
+    if (live ? live.code : data.code && data.ref) {
+      setSigning(s);
+      return;
+    }
+    void deliver(s, null).then(e => { if (e) toastBad(e); });
+  };
   const approve = () => {
     const reply = { ref: data.ref ?? '', name: p.name, tier: tier?.def.id ?? 'base', drop, total: grandTotal(est.total, workSum), at: Date.now() };
-    if (live) {
-      live.send(packApproval(reply));
-      return undefined;
-    }
-    const link = data.ref ? approvalUrl(reply, window.location.href) : window.location.href;
-    return sendToMaster(approveText(data, est.total, workSum, link, tier?.def, drop.length), setFallback, 'Текст согласования скопирован. Отправьте его мастеру');
+    start({
+      title: 'Согласовать смету',
+      what: 'Смета «' + (p.name || 'Без названия') + '»' + (tier ? ', вариант «' + tier.def.title + '»' : '') + (drop.length ? ', без ' + drop.length + ' ' + plural(drop.length, ['позиции', 'позиций', 'позиций']) : ''),
+      total: reply.total,
+      reply: packApproval(reply),
+      text: url => approveText(data, est.total, workSum, url, tier?.def, drop.length),
+      done: 'Текст согласования скопирован. Отправьте его мастеру'
+    });
   };
+  const agree = (o: CabOrder) => start({
+    title: 'Согласовать изменения № ' + o.n,
+    what: 'Изменения № ' + o.n + ' к смете «' + (p.name || 'Без названия') + '»',
+    total: o.total,
+    reply: packOrderReply(orderReplyOf(data, o)),
+    text: url => orderText(data, o, url),
+    done: 'Текст согласования изменений № ' + o.n + ' скопирован. Отправьте его мастеру'
+  });
   const [tab, setTab] = useState('est');
   const waiting = cab ? cab.orders.filter(o => !o.ok && !live?.orders.has(o.n)) : [];
   const items = cab ? [
@@ -118,7 +149,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
         <Totals materials={est.total} works={workSum} total={grandTotal(est.total, workSum)} />
         {opt.size > 0 && !deal && <p className="pp-note">Позиции с флажком «В смете» можно убрать, итог пересчитается.{drop.length ? ' Убрано: ' + drop.length + '.' : ''}</p>}
         <div className="owner-act ev-act">
-          {!deal && !live?.estimate && <Button variant="primary" disabled={live?.busy} onClick={() => void approve()}>{live ? 'Согласовать смету' : 'Отправить согласование мастеру'}</Button>}
+          {!deal && !live?.estimate && <Button variant="primary" disabled={live?.busy} onClick={approve}>{live ? 'Согласовать смету' : 'Отправить согласование мастеру'}</Button>}
           <Button variant="ghost" onClick={() => window.print()}>Сохранить в PDF</Button>
         </div>
         {fallback !== null && (!cab || tab === 'est') && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст согласования" />}
@@ -175,7 +206,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
             <div className="cab-tabs"><Tabs scope="cab" items={items} cur={tab} onChange={setTab} label="Разделы кабинета" /></div>
             <TabPanel scope="cab" id="est" cur={tab}>{estimateBody}</TabPanel>
             <TabPanel scope="cab" id="steps" cur={tab} lazy><CabSteps cab={cab} acts={p.acts} live={!!live} /></TabPanel>
-            {cab.orders.length > 0 && <TabPanel scope="cab" id="chg" cur={tab} lazy><CabChanges data={data} live={live} onFallback={setFallback} /></TabPanel>}
+            {cab.orders.length > 0 && <TabPanel scope="cab" id="chg" cur={tab} lazy><CabChanges data={data} live={live} onAgree={agree} /></TabPanel>}
             <TabPanel scope="cab" id="pay" cur={tab} lazy><CabPay cab={cab} total={grandTotal(est.total, workSum)} company={data.company} contacts={data.contacts} /></TabPanel>
             {fallback !== null && tab !== 'est' && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст для мастера" />}
           </>
@@ -184,6 +215,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
           <Button variant="ghost" onClick={onClose}>Открыть Ampli</Button>
         </div>
       </div>
+      {signing && <SignSheet s={signing} live={!!live} onSign={code => deliver(signing, code)} onClose={() => setSigning(null)} />}
       <Toaster />
     </main>
   );

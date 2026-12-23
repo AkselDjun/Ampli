@@ -4,7 +4,7 @@ import { auth } from '../account/session';
 import { personOf } from '../account/person';
 import { CloudError, mine, pull, push } from './rest';
 import type { Who } from './rest';
-import { closeLink, links, publish } from './liverest';
+import { closeLink, links, publish, setGate } from './liverest';
 import { closePass, keepPass } from './passrest';
 import type { CloudAsk, CloudReply, OpenAsk } from './protocol';
 
@@ -27,6 +27,7 @@ const work = (who: Who, m: Exclude<SignedAsk, { do: 'who' | 'leave' }>) => {
     case 'links': return links(who);
     case 'publish': return publish(who, m.item);
     case 'close': return closeLink(who, m.id);
+    case 'gate': return setGate(who, m.id, m.proof);
     case 'keepPass': return keepPass(who, m.item);
     case 'closePass': return closePass(who, m.id);
     case 'team': return import('./teamrest').then(t => t.teamWork(who, m.m), (e: unknown) => {

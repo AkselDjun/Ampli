@@ -15,6 +15,9 @@ export interface FakeFirestore {
 const no = (status: number, code: string): Answer => ({ status, json: { error: { code: status, status: code } } });
 const atOf = (d: Doc): string => d.fields.at.timestampValue ?? '';
 
+const LINK = /^(.*\/links\/[^/]+)(?:\/gate(?:\/([^/]+))?)?$/;
+const CODE_TRIES = 5;
+
 const TEAM = /\/teams\/([^/]+)(?:\/(members|invites|objects)(?:\/(.+?)(?:\/marks(?:\/([^/]+))?)?)?)?$/;
 
 export function fakeFirestore(): FakeFirestore {
@@ -31,6 +34,24 @@ export function fakeFirestore(): FakeFirestore {
     if (!docs.has(team + '/members/' + uid)) return false;
     return !part || (part === 'objects' && (!id || !!docs.get(team + '/objects/' + id)?.fields.who.arrayValue?.values?.some(v => v.stringValue === uid)));
   };
+  const ownsLink = (link: string, uid: string | undefined): boolean => !!uid && docs.get(link)?.fields.owner.stringValue === uid;
+  const signable = (writes: Write[]): boolean => {
+    const guests = writes.filter(w => LINK.test(w.update?.name ?? w.delete ?? ''));
+    if (!guests.length) return true;
+    const link = LINK.exec(guests[0].update?.name ?? guests[0].delete ?? '')?.[1] ?? '';
+    const was = docs.get(link)?.fields;
+    if (!was?.gate) return guests.every(w => w.update?.name === link);
+    const next = guests.find(w => w.update?.name === link);
+    const mask = next?.updateMask?.fieldPaths.join() ?? '';
+    if (mask === '') return guests.length === 1;
+    const tries = Number(was.tries?.integerValue) || 0;
+    if (mask === 'tries,turn') {
+      const turn = link + '/gate/' + next?.update?.fields.turn?.stringValue;
+      return tries < CODE_TRIES && Number(next?.update?.fields.tries.integerValue) === tries + 1 && !docs.has(turn) && guests.length === 2 && guests[1].update?.name === turn;
+    }
+    const tried = docs.get(link + '/gate/' + was.turn?.stringValue)?.fields;
+    return mask === 'reply,n,tries,turn' && guests.length === 1 && !!tried && tried.reply.stringValue === next?.update?.fields.reply.stringValue && tried.proof.stringValue === docs.get(link + '/gate/code')?.fields.proof.stringValue;
+  };
   let clock = Date.parse('2026-12-22T12:00:00Z');
   const db: FakeFirestore = {
     docs,
@@ -45,7 +66,7 @@ export function fakeFirestore(): FakeFirestore {
         if (/\/(links|passports)\/$/.test(home)) {
           const owner = q.where?.fieldFilter.value.stringValue;
           const from = q.startAt?.values[0].referenceValue ?? '';
-          return { status: 200, json: [...docs.values()].filter(d => d.name.startsWith(home) && d.fields.owner.stringValue === owner && d.name > from).sort((a, b) => a.name.localeCompare(b.name)).slice(0, q.limit).map(document => ({ document })) };
+          return { status: 200, json: [...docs.values()].filter(d => d.name.startsWith(home) && !d.name.slice(home.length).includes('/') && d.fields.owner.stringValue === owner && d.name > from).sort((a, b) => a.name.localeCompare(b.name)).slice(0, q.limit).map(document => ({ document })) };
         }
         if (/\/(teams|members|invites|objects|marks)\/$/.test(home)) {
           if (!inTeam(home.slice(0, -1), uid)) return no(403, 'PERMISSION_DENIED');
@@ -63,6 +84,7 @@ export function fakeFirestore(): FakeFirestore {
         return { status: 200, json: rows.length ? rows.map(document => ({ document })) : [{ readTime: '' }] };
       }
       if (path.endsWith(':commit') && body?.writes) {
+        if (!uid && !signable(body.writes)) return no(403, 'PERMISSION_DENIED');
         for (const w of body.writes) {
           const name = w.delete ?? w.update?.name ?? '';
           const seat = /^(.*\/teams\/[^/]+)\/members\/[^/]+$/.exec(name);
@@ -83,12 +105,15 @@ export function fakeFirestore(): FakeFirestore {
           const was = docs.get(w.update.name);
           clock += 1000;
           const at = new Date(clock).toISOString();
-          docs.set(w.update.name, { name: w.update.name, updateTime: at, fields: { ...(w.updateMask ? was?.fields : {}), ...w.update.fields, ...Object.fromEntries((w.updateTransforms ?? [{ fieldPath: 'at' }]).map(t => [t.fieldPath, { timestampValue: at }])) } });
+          const kept = w.updateMask ? Object.fromEntries(Object.entries(was?.fields ?? {}).filter(([k]) => !w.updateMask?.fieldPaths.includes(k))) : {};
+          docs.set(w.update.name, { name: w.update.name, updateTime: at, fields: { ...kept, ...w.update.fields, ...Object.fromEntries((w.updateTransforms ?? (LINK.test(w.update.name) ? [] : [{ fieldPath: 'at' }])).map(t => [t.fieldPath, { timestampValue: at }])) } });
         }
         return { status: 200, json: {} };
       }
       if (!inTeam(path.replace(/\/marks$/, ''), uid)) return no(403, 'PERMISSION_DENIED');
-      if (/\/(projects|mydata|marks)$/.test(path)) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
+      const gate = LINK.exec(path);
+      if (gate && path.includes('/gate') && (gate[2] || !ownsLink(gate[1], uid))) return no(403, 'PERMISSION_DENIED');
+      if (/\/(projects|mydata|marks|gate)$/.test(path)) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
       const doc = docs.get(path);
       return doc ? { status: 200, json: doc } : no(404, 'NOT_FOUND');
     }

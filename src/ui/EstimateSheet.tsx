@@ -17,7 +17,7 @@ export function EstimateSheet({
   onPrint: (m: PrintMode) => void;
   onShop: () => void;
   onCompare: () => void;
-  onReply?: (id: string, n: number, text: string) => void;
+  onReply?: (id: string, n: number, text: string, signed: boolean) => void;
 }) {
   const empty = !a.rows.some(x => x.r.In);
   return (
