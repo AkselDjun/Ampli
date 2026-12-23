@@ -13,6 +13,7 @@ export interface PwaState {
 }
 
 export const VISITS_KEY = 'ampli-visits';
+export const OFFLINE_KEY = 'ampli-offline-told';
 export const HINT_KEY = 'ampli-install-hint';
 export const IOS_STEPS = 'В Safari нажмите «Поделиться», затем «На экран „Домой“».';
 
@@ -63,10 +64,6 @@ export async function install(): Promise<boolean> {
   return r.outcome === 'accepted';
 }
 
-const netToast = (...a: Parameters<typeof toast>): void => {
-  if (!currentToast()?.run) toast(...a);
-};
-
 const persist = (): void => {
   const st = navigator.storage;
   if (st && typeof st.persist === 'function') st.persist().catch(() => undefined);
@@ -93,12 +90,14 @@ export function initPwa(register?: (o: { onNeedRefresh: () => void; onOfflineRea
     persist();
     toastOk('Ampli установлен');
   };
-  const onOffline = () => netToast('Нет интернета. Расчёты работают, поиск в магазинах недоступен');
-  const onOnline = () => netToast('Интернет снова есть', { tone: 'ok' });
+  const onOffline = () => {
+    if (currentToast()?.run || read(OFFLINE_KEY) === '1') return;
+    write(OFFLINE_KEY, '1');
+    toast('Нет интернета. Расчёт, замеры и документы работают, правки сохраняются на устройстве');
+  };
   window.addEventListener('beforeinstallprompt', onPrompt);
   window.addEventListener('appinstalled', onInstalled);
   window.addEventListener('offline', onOffline);
-  window.addEventListener('online', onOnline);
   if (state.ios && !standalone && hintDue()) {
     toastWhenFree('Ampli можно добавить на экран «Домой». ' + IOS_STEPS, { label: 'Понятно', run: hintDone });
     hintDone();
@@ -113,7 +112,6 @@ export function initPwa(register?: (o: { onNeedRefresh: () => void; onOfflineRea
     window.removeEventListener('beforeinstallprompt', onPrompt);
     window.removeEventListener('appinstalled', onInstalled);
     window.removeEventListener('offline', onOffline);
-    window.removeEventListener('online', onOnline);
   };
 }
 

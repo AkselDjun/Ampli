@@ -86,8 +86,11 @@ describe('initPwa', () => {
     expect(persist).toHaveBeenCalledTimes(2);
     window.dispatchEvent(new Event('offline'));
     expect(currentToast()?.text).toContain('Нет интернета');
+    dismissToast();
     window.dispatchEvent(new Event('online'));
-    expect(currentToast()?.text).toBe('Интернет снова есть');
+    expect(currentToast()).toBeNull();
+    window.dispatchEvent(new Event('offline'));
+    expect(currentToast()).toBeNull();
     Object.defineProperty(navigator, 'storage', { value: undefined, configurable: true });
     window.dispatchEvent(new Event('appinstalled'));
     expect(currentToast()?.text).toBe('Ampli установлен');

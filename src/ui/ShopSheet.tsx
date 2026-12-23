@@ -14,6 +14,7 @@ import { useBuyRows } from './useBuyRows';
 import { toast, toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
 import { AskTab } from './parts';
+import { NeedNet } from './NeedNet';
 import { CoilCuts } from './CoilCuts';
 import '../styles/shop.css';
 
@@ -138,6 +139,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
         <CoilCuts a={a} />
       </TabPanel>
       <TabPanel scope="shop" id="buy" cur={tab}>
+        <NeedNet>Сайты магазинов не откроются. Скопируйте текст заявки и отправьте его, когда появится связь.</NeedNet>
         <BuyTab buy={buy} address={p.address} order={!!order} onOrder={() => void copyOrder()} />
       </TabPanel>
     </Sheet>

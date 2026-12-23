@@ -3,6 +3,7 @@ import type { CallReason, PassPage } from '../core/panelpass';
 import { CALL_NOTE_MAX, CALL_REASONS, callText, mailUrl, smsUrl, telUrl, telegramChat, viberChat } from '../core/panelpass';
 import { ChoiceField } from './fields';
 import { Field, Button } from './kit';
+import { NeedNet } from './NeedNet';
 import { toast, toastOk } from './toast';
 
 const REASONS = CALL_REASONS.map(r => [r.id, r.label] as [CallReason, string]);
@@ -62,6 +63,7 @@ export function CallMaster({ page, groups }: { page: PassPage; groups: string[] 
             <span id={id + 'm'}>Сообщение мастеру</span>
             <p aria-labelledby={id + 'm'}>{msg}</p>
           </div>
+          <NeedNet>{tel ? 'Позвоните или отправьте СМС: для них нужна только мобильная связь.' : 'Скопируйте сообщение и отправьте его, когда появится связь.'}</NeedNet>
           <div className="pp-m-send">
             {tel && <a className="btn" href={smsUrl(master.phone, msg)}>СМС</a>}
             {tel && <a className="btn" href={viberChat(master.phone)} onClick={() => { void copyText(msg, 'Текст скопирован. Вставьте его в чат Viber'); }}>Viber</a>}

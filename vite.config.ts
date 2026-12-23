@@ -77,6 +77,7 @@ const OCR: Record<string, string> = {
 };
 
 const OCR_VERSION = ['tesseract.js', 'pdfjs-dist'].map(n => (need(n + '/package.json') as { version: string }).version).join('-');
+const OCR_CACHE = 'workbox-ocr-' + OCR_VERSION;
 
 const ocrAssets = (): Plugin => {
   const serve = (server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) => {
@@ -122,7 +123,7 @@ const preloadFont = (match: RegExp): Plugin => ({
 
 export default defineConfig({
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __OCR_CACHE__: JSON.stringify(OCR_CACHE) },
   css: { transformer: 'lightningcss', lightningcss: { drafts: { customMedia: true } } },
   build: {
     rolldownOptions: {
@@ -179,7 +180,7 @@ export default defineConfig({
         runtimeCaching: [{
           urlPattern: /\/ocr\/[^/]+$/,
           handler: 'CacheFirst',
-          options: { cacheName: 'workbox-ocr-' + OCR_VERSION, cacheableResponse: { statuses: [200] } }
+          options: { cacheName: OCR_CACHE, cacheableResponse: { statuses: [200] } }
         }],
         cleanupOutdatedCaches: true
       }

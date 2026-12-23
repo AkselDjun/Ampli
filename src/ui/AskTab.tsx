@@ -24,6 +24,8 @@ import { Empty } from './fields';
 import type { Tone } from './kit';
 import { Button, Pill } from './kit';
 import { useNow } from './now';
+import { NeedNet } from './NeedNet';
+import { useOnline } from './online';
 import { SendText } from './SendText';
 import { toast, toastBad, toastOk } from './toast';
 import { useAskReplies } from './useAskReplies';
@@ -42,17 +44,18 @@ const FAIL: Record<LiveFail, string> = {
   answered: 'Магазин только что прислал цены, они уже в сравнении. Чтобы всё равно обновить заявку, нажмите ещё раз'
 };
 
-const stateOf = (x: PriceAsk, info: LiveInfo | undefined, links: LiveInfo[] | null, now: number, sum: QuoteState | undefined): [Tone, string] => {
+const stateOf = (x: PriceAsk, info: LiveInfo | undefined, links: LiveInfo[] | null, now: number, sum: QuoteState | undefined, online: boolean): [Tone, string] => {
   if (links !== null && !info) return ['bad', 'Заявка закрыта'];
   if (sum && x.got) return ['ok', 'Ответили: ' + sum.priced + ' из ' + sum.count];
   if (!liveOpen({ till: info?.till ?? x.till }, now)) return ['bad', 'Срок вышел'];
-  if (!info) return ['none', 'Проверяем'];
+  if (!info) return ['none', online ? 'Проверяем' : 'Нет связи'];
   if (info.seen) return ['ok', 'Открыли ' + dfmt(info.seen)];
   return ['none', 'Ещё не открывали'];
 };
 
 function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; page: AskPage; busy: boolean; fresh: boolean; onSend: () => void; onEdit: () => void; onDrop: () => void }) {
   const now = useNow();
+  const online = useOnline();
   const links = useLiveLinks();
   const info = links?.find(l => l.id === x.id);
   const gone = links !== null && !info;
@@ -60,7 +63,7 @@ function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; p
   const [open, setOpen] = useState(fresh);
   const url = askUrl(x, window.location.href);
   const sum = x.quote && quoteState(page.items, x.quote);
-  const [tone, label] = stateOf(x, info, links, now, sum);
+  const [tone, label] = stateOf(x, info, links, now, sum, online);
   const over = !gone && !liveOpen({ till: info?.till ?? x.till }, now);
   const changed = askMark(page) !== x.mark;
   const copy = async () => {
@@ -163,6 +166,7 @@ export function AskTab({ p, spec, dispatch, onPrices, order }: { p: Project; spe
         <h3 className="sec-t">Заявки магазинам <Tip label="Как работает заявка">У каждого магазина своя ссылка, чужих цен он не видит. Менеджер вписывает цены и наличие без регистрации. Заявка действует {ASK_DAYS} дней и хранится на сервере зашифрованной, ключ есть только в самой ссылке.</Tip></h3>
         {all.length > 0 && add}
       </div>
+      <NeedNet>Создать, обновить или удалить заявку можно, когда появится связь.{all.some(x => x.quote) ? ' Полученные цены видны и сейчас.' : ''}</NeedNet>
       {!all.length && <Empty action={add}>Отправьте список магазину по ссылке. Менеджер впишет цены и наличие, а вы сравните ответы и возьмёте цены в смету.</Empty>}
       {all.length >= ASK_MAX && <p className="muted">В проекте может быть до {ASK_MAX} заявок. Удалите ненужную, чтобы создать новую.</p>}
       {all.length > 0 && (

@@ -18,6 +18,7 @@ import { Err, Tip, Toaster, errAttrs } from './common';
 import { Button, Field, MoneyInput, cx } from './kit';
 import type { WaitText } from './LinkWait';
 import { LinkWait } from './LinkWait';
+import { NeedNet } from './NeedNet';
 import { toast, toastBad, toastOk } from './toast';
 import '../styles/ask.css';
 
@@ -25,7 +26,7 @@ type Fail = 'closed' | 'offline' | 'broken';
 
 const FAIL: Record<Fail, WaitText> = {
   closed: { title: 'Заявка закрыта', text: 'Мастер закрыл заявку, или срок ответа вышел. Если цены ещё нужны, попросите у мастера новую ссылку.' },
-  offline: { title: 'Не удалось загрузить заявку', text: 'Проверьте интернет и загрузите ещё раз.', retry: 'Загрузить ещё раз' },
+  offline: { title: 'Не удалось загрузить заявку', text: 'Проверьте интернет. Когда связь появится, загрузим сами.', net: true, retry: 'Загрузить ещё раз' },
   broken: { title: 'Ссылка неполная', text: 'Скопируйте ссылку из сообщения мастера целиком и откройте ещё раз.' }
 };
 
@@ -234,6 +235,7 @@ function Form({ id, got, own, busy, onSend }: { id: string; got: Loaded; own: bo
             <textarea id="ask-text" rows={2} maxLength={ASK_NOTE_MAX} placeholder="Например: цены действуют 5 дней, доставка от 300 BYN бесплатно" disabled={own} value={d.note} onChange={e => change({ note: e.target.value })} />
           </Field>
         </div>
+        {!own && <NeedNet>Вписанные цены сохранены на этом устройстве. Отправьте их, когда появится связь.</NeedNet>}
         {!own && (
           <div className="ask-foot">
             <p><b>Цены: {sum.priced} из {sum.count}</b><span className="mono">{fmt(sum.total, 2)} BYN</span></p>

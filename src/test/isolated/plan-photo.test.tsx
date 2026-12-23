@@ -43,6 +43,20 @@ const upload = (d: HTMLElement, ...f: File[]) => fireEvent.change(d.querySelecto
 const settle = () => act(async () => { await new Promise(r => setTimeout(r)); });
 
 describe('floor plan photo', () => {
+  it('waits for the network and then reads the photo by itself', async () => {
+    const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    vi.mocked(readPlanPhoto).mockReturnValue(job(Promise.reject(new Error('net'))));
+    const d = openPlan();
+    upload(d, png());
+    await settle();
+    expect(d.textContent).toContain('Прочитаем фото, когда появится связь');
+    vi.mocked(readPlanPhoto).mockReturnValue(job(Promise.resolve([column(['Гостиная 18,4', 'Кухня'])])));
+    line.mockReturnValue(true);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await settle();
+    expect(d.textContent).toContain('Нашли на фото');
+    line.mockRestore();
+  });
   it('fills the list of rooms from the labels on the photo and keeps edits', async () => {
     vi.mocked(readPlanPhoto).mockReturnValue(job(Promise.resolve([column(['Гостиная 18,4', 'Спальня', 'Спальня', 'Детская', 'Кухня', 'Коридор', 'Ванная', 'С/у', 'Лоджия', 'Гардеробная'])])));
     const d = openPlan();
