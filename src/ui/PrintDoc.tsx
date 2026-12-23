@@ -23,7 +23,7 @@ import { wallCaption, wallPhotos } from '../core/traces';
 import { refText } from '../core/wallsize';
 import { RefShape, TraceNums, TraceOverlay, TraceSizes } from './TraceOverlay';
 import { usePhotoUrls } from './PhotoStrip';
-import { PassportDoc } from './Passport';
+import { DoorSticker, PassportDoc } from './Passport';
 import { DrawingA3, drawCode } from './DrawingA3';
 import { OBS_LABEL, OBS_LEVELS, OLD_EMPTY, OLD_SIGNS, obsCounts, oldVerdict } from '../core/oldwire';
 import { UTP_MAX, WEAK_KINDS } from '../core/weak';
@@ -280,6 +280,7 @@ export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?
   if (mode === 'proto') return <div className="printdoc" aria-hidden="true"><ProtoDoc p={p} a={a} /></div>;
   if (mode === 'stickers') return <div className="printdoc" aria-hidden="true"><StickersDoc p={p} a={a} /></div>;
   if (mode === 'passport') return <div className="printdoc" aria-hidden="true"><BrandHead /><PassportDoc p={p} a={a} /></div>;
+  if (mode === 'door') return <div className="printdoc" aria-hidden="true"><DoorSticker p={p} /></div>;
   if (mode === 'tags') return <div className="printdoc" aria-hidden="true"><TagsDoc p={p} a={a} /></div>;
   if (mode === 'a3') return <A3Doc p={p} a={a} />;
   if (mode === 'hidden') return <div className="printdoc act" aria-hidden="true"><HiddenDoc p={p} a={a} /></div>;

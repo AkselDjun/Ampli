@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import type { Calc, Project } from '../core/types';
 import { calcAll } from '../core/calc';
 import { dfmt, fmt } from '../core/format';
@@ -13,8 +14,11 @@ import { PassFind } from './PassFind';
 import { recheckDate, recheckIcs } from '../core/recheck';
 import { ruDate } from '../core/acts';
 import { download } from './download';
+import { masterOf, passUrl, workHistory } from '../core/panelpass';
+import { useLib } from '../store/LibContext';
+import { WorkHistory } from './WorkHistory';
 
-export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: string; find?: boolean }) {
+export function PassportBody({ p, a, qr, find, top, tail }: { p: Project; a: Calc; qr?: string; find?: boolean; top?: ReactNode; tail?: ReactNode }) {
   const now = useNow();
   const rows = passportRows(a);
   const inp = passportInput(a);
@@ -37,6 +41,7 @@ export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: str
         <b>{inp.text}</b>
         <span>Расчётная мощность {a.c.house ? 'дома' : 'квартиры'} {fmt(inp.pKw, 1)} кВт из выделенных {fmt(inp.allocKw, 1)} кВт</span>
       </div>
+      {top}
       {find && rows.length > 0 && <PassFind a={a} />}
       <h2>Что на каком автомате</h2>
       <div className="pp-list">
@@ -65,6 +70,7 @@ export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: str
           {find && <Button size="sm" variant="tonal" onClick={ics}>Добавить в календарь</Button>}
         </div>
       )}
+      {tail}
       {qr && qrFits(qr) && (
         <div className="pp-qr">
           <Qr text={qr} label="QR-код паспорта" />
@@ -83,8 +89,26 @@ export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: str
 }
 
 export function PassportDoc({ p, a }: { p: Project; a: Calc }) {
-  const qr = useMemo(() => ownerUrl(p, window.location.href), [p]);
-  return <PassportBody p={p} a={a} qr={qr} />;
+  const { pass } = p;
+  const qr = useMemo(() => (pass ? passUrl(pass, window.location.href) : ownerUrl(p, window.location.href)), [p, pass]);
+  const log = workHistory(p, a);
+  return <PassportBody p={p} a={a} qr={qr} tail={log.length > 0 && <><h2>История работ</h2><WorkHistory items={log} /></>} />;
+}
+
+export function DoorSticker({ p }: { p: Project }) {
+  const { lib } = useLib();
+  if (!p.pass) return null;
+  const { name, phone } = masterOf(lib.brand);
+  return (
+    <div className="door">
+      <Qr text={passUrl(p.pass, window.location.href)} label="QR-код паспорта" />
+      <div>
+        <b>Паспорт электрощита</b>
+        <p>Наведите камеру телефона: какой автомат за что отвечает, что делать, если он выключился, и вызов мастера.</p>
+        {(name || phone) && <p className="door-m">{name && <span>{name}</span>}{phone && <span>{phone}</span>}</p>}
+      </div>
+    </div>
+  );
 }
 
 export function OwnerView({ project, onAdd }: { project: Project; onAdd: () => void }) {

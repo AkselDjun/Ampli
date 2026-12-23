@@ -1,6 +1,8 @@
 import { SIP_LEN_DEF } from '../core/house';
 import type { Acts, Appliance, Board, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
-import type { Live } from '../core/links';
+import type { Live, PassLink } from '../core/links';
+import type { LogEntry } from '../core/worklog';
+import { logAdd, logDrop } from '../core/worklog';
 import type { Deal } from '../core/deal';
 import { dealProtection, dropGuards, guardsAdded, normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
@@ -159,6 +161,10 @@ export type Action =
   | { t: 'nudged'; id: string; at: number }
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
+  | { t: 'pass'; id: string; pass?: PassLink }
+  | { t: 'logAdd'; date: string; text: string }
+  | { t: 'logBack'; entry: LogEntry }
+  | { t: 'logDel'; id: string }
   | { t: 'replace'; content: Content }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
@@ -180,6 +186,16 @@ const patch = (s: State, fn: (p: Project) => Project): State => ({
 
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
   s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: false, updated: bump(p) } : p)) } : s;
+
+const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined): State => {
+  const was = s.list.find(p => p.id === s.cur)?.log ?? [];
+  const next = fn(was) ?? [];
+  if (next.length === was.length) return s;
+  return patch(s, ({ log, ...q }) => {
+    void log;
+    return next.length ? { ...q, log: next } : q;
+  });
+};
 
 const patchWalk = (s: State, fn: (w: Walk | undefined) => Walk): State =>
   patch(s, q => {
@@ -799,6 +815,17 @@ function reduce(s: State, a: Action): State {
         void live;
         return a.live ? { ...q, live: a.live } : q;
       });
+    case 'pass':
+      return patchOf(s, a.id, ({ pass, ...q }) => {
+        void pass;
+        return a.pass ? { ...q, pass: a.pass } : q;
+      });
+    case 'logAdd':
+      return setLog(s, log => logAdd(log, { date: a.date, text: a.text }));
+    case 'logBack':
+      return setLog(s, log => logAdd(log, a.entry));
+    case 'logDel':
+      return setLog(s, log => logDrop(log, a.id));
     case 'liveGot':
       return patchOf(s, a.id, q => (q.live ? { ...q, live: { ...q.live, got: a.n } } : q));
     case 'nudged':

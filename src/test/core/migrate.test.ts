@@ -174,3 +174,16 @@ describe('schema 15: points on the floor plan', () => {
     expect(copy?.plan?.levels[0].pts[0].line).toBe(copy?.lines[0].id);
   });
 });
+
+describe('schema 16: panel passport address and work log', () => {
+  it('opens a schema 15 project unchanged and keeps the new fields through normalisation', () => {
+    const p15 = { ...v1(), schema: 15, lines: [{ id: 'a', name: 'Кухня', type: 'socket', phase: 'L1', len: 10, apps: [] }] };
+    expect(migrate(p15)).toEqual(p15);
+    const pass = { id: 'A'.repeat(22), key: 'B'.repeat(22), at: 1765000000000, mark: 'm' };
+    const log = [{ id: 'g1', date: '2026-12-05', text: 'Протянуты клеммы' }];
+    const kept = normProject({ ...p15, pass, log }, true);
+    expect(kept?.schema).toBe(SCHEMA);
+    expect(kept?.pass).toEqual(pass);
+    expect(kept?.log).toEqual(log);
+  });
+});

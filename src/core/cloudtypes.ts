@@ -48,6 +48,18 @@ export interface LivePush {
   n: number;
 }
 
+export interface PassDoc {
+  id: string;
+  at: number;
+  data: string;
+}
+
+export interface PassPush {
+  id: string;
+  data: string;
+  first: boolean;
+}
+
 export const freshCloud = (uid: string): CloudState => ({ uid, since: '', base: {}, sent: {}, del: [], away: [] });
 
 const numbers = (o: unknown): Record<string, number> => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter((e): e is [string, number] => typeof e[1] === 'number'));

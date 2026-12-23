@@ -18,7 +18,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, preloadParts } from './parts';
+import { CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -100,7 +100,7 @@ export function App() {
   const dv = useMemo(() => panelView(dp, da, board), [dp, da, board]);
   const selected = p.lines.find(l => l.id === state.sel) || null;
   const idx = selected ? pv.p.lines.findIndex(l => l.id === selected.id) : -1;
-  const viewOnly = !!shared || !!owner || !!loc.live;
+  const viewOnly = !!shared || !!owner || !!loc.live || !!loc.pass;
   const [replyOf, setReplyOf] = useState<{ id: string; n: number } | null>(null);
   const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
   const { printing, printModes, doPrint } = usePrint(p);
@@ -411,6 +411,15 @@ export function App() {
     return (
       <Suspense fallback={null}>
         <LiveView key={live.id} live={live} own={state.list.some(x => x.live?.id === live.id)} onClose={loc.closeLive} />
+      </Suspense>
+    );
+  }
+
+  if (loc.pass) {
+    const { pass } = loc;
+    return (
+      <Suspense fallback={null}>
+        <PassView key={pass.id} pass={pass} own={state.list.some(x => x.pass?.id === pass.id)} onClose={loc.closePass} />
       </Suspense>
     );
   }

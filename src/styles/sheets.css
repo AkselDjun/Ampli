@@ -27,9 +27,6 @@
 .ck-t small{font-size:var(--t-sm);color:var(--ink-2);line-height:1.45}
 .ck-n{justify-self:start;max-width:100%;padding:1px var(--s-1-5);border-radius:var(--r-xs);background:var(--subtle);font-size:var(--t-xs);font-variant-numeric:tabular-nums;color:var(--ink-2);line-height:1.5}
 .ck li.on .ck-t b{color:var(--ink-2)}
-@media (--desktop){
-  .wk-prog{position:sticky;top:0}
-}
 @media (prefers-reduced-motion:reduce){.ck label{transition:none}}
 .printdoc .schem{max-width:100%;color:var(--print-black)}
 
