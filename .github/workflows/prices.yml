@@ -4,11 +4,6 @@ on:
   schedule:
     - cron: '30 2 * * *'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - scripts/prices.mjs
-      - scripts/shopcards.mjs
-      - .github/workflows/prices.yml
 
 permissions:
   contents: read
@@ -35,14 +30,13 @@ jobs:
         run: |
           set -o pipefail
           node scripts/prices.mjs prices/shops.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+      - uses: actions/cache/save@v4
         with:
           path: prices
           key: shop-prices-${{ github.run_id }}
 
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: collect
     uses: ./.github/workflows/deploy.yml
     with:
