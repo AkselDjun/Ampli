@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { drawer, openDrawer, toolsButton, toolsGo } from './drawer';
+import { unfold } from './nav';
 
 const scan = async (page: Page) => {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -77,6 +78,7 @@ test('из «Сметы» открываются сравнение и заку�
   await tabs(page).getByRole('button', { name: /^Смета/ }).click();
   const estimate = page.getByRole('dialog', { name: 'Смета' });
   for (const [button, title] of [['Сравнить состав щитка', 'Сравнение вариантов'], ['Где купить', 'Где купить']]) {
+    if (button.startsWith('Сравнить')) await unfold(page, 'Варианты для клиента');
     await estimate.getByRole('button', { name: button, exact: true }).click();
     await expect(page.getByRole('dialog', { name: title })).toBeVisible();
     await page.getByRole('button', { name: 'Назад: Смета' }).click();

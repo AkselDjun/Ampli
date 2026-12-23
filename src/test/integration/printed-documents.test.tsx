@@ -136,7 +136,7 @@ describe('small things', () => {
     render(<EstimateView data={unpackEstimate(packEstimate({ p, prices: {}, labor: {}, company: '', contacts: '', at: 1 })) as EstimateShare} onClose={() => undefined} />);
     expect(text()).toContain('щиток на ' + size + ' модуля');
     cleanup();
-    inLib(<EstimateTab p={base({ market: { ref: true } })} a={calc(base())} dispatch={() => undefined} onShop={() => undefined} onCompare={() => undefined} />);
+    inLib(<EstimateTab p={base({ market: { ref: true } })} a={calc(base())} dispatch={() => undefined} onShop={() => undefined} onCompare={() => undefined} onAdd={() => undefined} />);
     const strip = plain(screen.getByRole('region', { name: 'Итог сметы' }).textContent);
     const got = strip.match(/Цены(\d+) из (\d+) позиц\S+?ориентировочно: (\d+) поз/) as RegExpMatchArray;
     expect(got[3]).toBe(got[1]);

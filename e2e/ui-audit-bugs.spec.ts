@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { go } from './nav';
+import { go, unfold } from './nav';
 import { editorTab } from './editor';
 
 test.beforeEach(async ({ page }) => {
@@ -27,6 +27,7 @@ const openHouseSample = async (page: Page) => {
 
 test('цена материала с запятой, набранная с клавиатуры, остаётся 5,4 BYN, а не 54', async ({ page }) => {
   await page.goto('/#estimate');
+  await unfold(page, 'Материалы');
   const price = page.getByRole('textbox', { name: 'Цена: Щиток на 36 модулей' });
   await price.click();
   await price.pressSequentially('5,4');
@@ -36,6 +37,7 @@ test('цена материала с запятой, набранная с кл�
 
 test('расценка работы с запятой, набранная с клавиатуры, остаётся 7,5 BYN, а не 75', async ({ page }) => {
   await page.goto('/#estimate');
+  await unfold(page, 'Работы');
   const rate = page.getByRole('textbox', { name: 'Цена: Сборка щитка' });
   await rate.scrollIntoViewIfNeeded();
   await rate.click();

@@ -318,6 +318,8 @@ describe('заявка у магазина', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Наличие: ' + two.name }), { target: { value: 'none' } });
     expect(price(two.name).disabled).toBe(true);
     fireEvent.change(price(three.name), { target: { value: '7' } });
+    expect(screen.queryByRole('textbox', { name: 'Аналог или срок: ' + three.name })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Примечание: ' + three.name }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Аналог или срок: ' + three.name }), { target: { value: 'EKF' } });
     type('Кто ответил', 'Анна');
     await press('Отправить цены мастеру');

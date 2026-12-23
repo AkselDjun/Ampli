@@ -31,7 +31,6 @@
 @media (--touch){.tier-more summary{min-height:var(--tap)}}
 .cn-list{display:grid;margin-bottom:var(--s-3)}
 .cn-list details{border-top:1px solid var(--line)}
-.cn{padding:var(--s-4)}
 .cn-list summary{padding-block:var(--s-2-5);color:var(--accent);font-size:var(--t-sm);font-weight:600;cursor:pointer}
 .cn-list p{margin:0 0 var(--s-2);font-size:var(--t-sm)}
 .cn-list .btn{margin-bottom:var(--s-3)}
