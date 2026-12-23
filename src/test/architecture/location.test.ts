@@ -52,6 +52,22 @@ describe('one place for the page address', () => {
     remove.mockRestore();
   });
 
+  it('does not overwrite a new address before the page has read it', () => {
+    const off = subscribeLocation(() => undefined);
+    setHash('#work/check');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    setHash('#estimate');
+    writeSheetLocation(APP_SHEET.WORK, 'check');
+    expect(window.location.hash).toBe('#estimate');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    writeSheetLocation(APP_SHEET.PANEL, 'meas');
+    expect(window.location.hash).toBe('#panel/meas');
+    setHash('');
+    writeSheetLocation(APP_SHEET.WORK, 'check');
+    expect(window.location.hash).toBe('#work/check');
+    off();
+  });
+
   it('changes the address only from the location module', () => {
     const all = import.meta.glob<string>('../../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
     const offenders = Object.entries(all)

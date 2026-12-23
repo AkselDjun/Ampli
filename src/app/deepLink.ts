@@ -5,7 +5,8 @@ const SLUG: Partial<Record<AppSheet, string>> = {
   [APP_SHEET.PANEL]: 'panel',
   [APP_SHEET.ESTIMATE]: 'estimate',
   [APP_SHEET.WORK]: 'work',
-  [APP_SHEET.SHOP]: 'shop'
+  [APP_SHEET.SHOP]: 'shop',
+  [APP_SHEET.FLOOR_PLAN]: 'plan'
 };
 
 const TABS: Partial<Record<AppSheet, readonly string[]>> = {

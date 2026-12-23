@@ -1,0 +1,312 @@
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { Line } from '../../core/types';
+import type { SitePlan } from '../../core/planpoints';
+import { PLAN_GRID } from '../../core/planpoints';
+import type { Snap, Target } from '../../core/planedit';
+import { moveTarget, snapTo } from '../../core/planedit';
+import { isRoute, planRoutes, unitMm } from '../../core/floorplan';
+import { boardName } from '../../core/boards';
+import { NB, fmt } from '../../core/format';
+import { IconButton } from '../kit';
+import { IconPlus } from '../Icons';
+import type { GlyphKind } from './PlanArt';
+import { Glyph, MARK_NAME, MetreGrid, RouteLines } from './PlanArt';
+
+export type Tool = 'sel' | 'scale' | 'panel' | 'riser' | 's' | 'w' | 'l' | 'o';
+
+interface View {
+  z: number;
+  x: number;
+  y: number;
+}
+
+interface Drag extends Snap {
+  t: Target;
+}
+
+interface Hold {
+  mode: 'tap' | 'pan' | 'drag' | 'pinch';
+  id: number;
+  x: number;
+  y: number;
+  target: Target | null;
+  touch: boolean;
+  view: View;
+  gap: number;
+}
+
+const PAD = 20;
+const ZOOM_MAX = 10;
+const ZOOM_STEP = 1.5;
+const SNAP_PX = 8;
+const TOUCH_SLOP = 8;
+const MOUSE_SLOP = 3;
+const KEEP_PX = 80;
+const LOUPE = 120;
+const LOUPE_ZOOM = 2;
+const NUDGE_MM = 50;
+const HOME: View = { z: 1, x: 0, y: 0 };
+
+export const sameTarget = (a: Target | null, b: Target | null): boolean => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
+const readTarget = (el: EventTarget | null): Target | null => {
+  const raw = el instanceof Element ? el.closest<HTMLElement>('[data-at]')?.dataset.at : undefined;
+  return raw ? (JSON.parse(raw) as Target) : null;
+};
+
+export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, place, onTap, onSel, onMove, onDrop }: {
+  plan: SitePlan;
+  i: number;
+  lines: Line[];
+  nos: Map<string, string>;
+  url: string | undefined;
+  all: boolean;
+  tool: Tool;
+  active: string | null;
+  sel: Target | null;
+  draft: number[];
+  place: string;
+  onTap: (x: number, y: number) => void;
+  onSel: (t: Target | null) => void;
+  onMove: (t: Target, x: number, y: number) => void;
+  onDrop: (t: Target) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const ptrs = useRef(new Map<number, { x: number; y: number }>());
+  const hold = useRef<Hold | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0, bar: 0 });
+  const [view, setView] = useState<View>(HOME);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [finger, setFinger] = useState(false);
+  const lv = plan.levels[i];
+  const [seen, setSeen] = useState(lv.id);
+  if (seen !== lv.id) {
+    setSeen(lv.id);
+    setView(HOME);
+    setDrag(null);
+  }
+  const w = Math.max(40, Math.min((size.w || 800) - PAD * 2, ((size.h || 600) - PAD * 2) / lv.ratio));
+  const h = w * lv.ratio;
+  const left = ((size.w || 800) - w) / 2;
+  const top = Math.min(((size.h || 600) - h) / 2, Math.max(PAD / 2, (size.h || 600) - h - size.bar));
+  const mm = unitMm(lv);
+
+  const clamp = (v: View): View => {
+    const x = Math.min((size.w || 800) - KEEP_PX - left, Math.max(KEEP_PX - left - w * v.z, v.x));
+    const y = Math.min((size.h || 600) - KEEP_PX - top, Math.max(KEEP_PX - top - h * v.z, v.y));
+    return { z: v.z, x, y };
+  };
+  const zoomAt = (v: View, k: number, px: number, py: number): View => {
+    const z = Math.min(ZOOM_MAX, Math.max(1, v.z * k));
+    if (z === 1) return HOME;
+    const s = z / v.z;
+    return clamp({ z, x: px - left - (px - left - v.x) * s, y: py - top - (py - top - v.y) * s });
+  };
+  const unitAt = (px: number, py: number): [number, number] => [((px - left - view.x) / (w * view.z)) * PLAN_GRID, ((py - top - view.y) / (w * view.z)) * PLAN_GRID];
+  const reach = (SNAP_PX / (w * view.z)) * PLAN_GRID;
+
+  const wheel = useRef<(e: WheelEvent) => void>(() => undefined);
+  useEffect(() => {
+    wheel.current = e => {
+      e.preventDefault();
+      const b = box.current?.getBoundingClientRect();
+      if (b) setView(v => zoomAt(v, Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.005), e.clientX - b.left, e.clientY - b.top));
+    };
+  });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const b = bar.current;
+      setSize({ w: el.clientWidth, h: el.clientHeight, bar: b && b.offsetWidth > b.offsetHeight ? el.clientHeight - b.offsetTop + PAD / 2 : 0 });
+    };
+    measure();
+    const onWheel = (e: WheelEvent) => wheel.current(e);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      ro?.disconnect();
+    };
+  }, []);
+
+  const local = (e: ReactPointerEvent): { x: number; y: number } => {
+    const b = box.current?.getBoundingClientRect();
+    return { x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0) };
+  };
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button > 0 || (e.target instanceof Element && e.target.closest('.pl-zoom'))) return;
+    const at = local(e);
+    ptrs.current.set(e.pointerId, at);
+    box.current?.setPointerCapture?.(e.pointerId);
+    if (ptrs.current.size === 2) {
+      const [a, b] = [...ptrs.current.values()];
+      setDrag(null);
+      hold.current = { mode: 'pinch', id: -1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, target: null, touch: true, view, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+      return;
+    }
+    if (ptrs.current.size > 2) return;
+    hold.current = { mode: 'tap', id: e.pointerId, ...at, target: readTarget(e.target), touch: e.pointerType !== 'mouse', view, gap: 0 };
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!ptrs.current.has(e.pointerId)) return;
+    const at = local(e);
+    ptrs.current.set(e.pointerId, at);
+    const g = hold.current;
+    if (!g) return;
+    if (g.mode === 'pinch') {
+      const [a, b] = [...ptrs.current.values()];
+      if (!b) return;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const next = zoomAt(g.view, Math.hypot(a.x - b.x, a.y - b.y) / g.gap, g.x, g.y);
+      setView(next.z === 1 ? HOME : clamp({ ...next, x: next.x + mx - g.x, y: next.y + my - g.y }));
+      return;
+    }
+    if (g.id !== e.pointerId) return;
+    if (g.mode === 'tap' && Math.hypot(at.x - g.x, at.y - g.y) > (g.touch ? TOUCH_SLOP : MOUSE_SLOP)) {
+      g.mode = g.target && (!g.touch || sameTarget(g.target, sel)) ? 'drag' : 'pan';
+      setFinger(g.mode === 'drag' && g.touch);
+    }
+    if (g.mode === 'pan') setView(clamp({ z: g.view.z, x: g.view.x + at.x - g.x, y: g.view.y + at.y - g.y }));
+    if (g.mode === 'drag' && g.target) {
+      const [x, y] = unitAt(at.x, at.y);
+      setDrag({ t: g.target, ...snapTo(lv, x, y, reach, g.target) });
+    }
+  };
+  const end = (e: ReactPointerEvent<HTMLDivElement>, off = false) => {
+    if (!ptrs.current.delete(e.pointerId)) return;
+    const g = hold.current;
+    if (g?.mode === 'pinch') {
+      if (!ptrs.current.size) hold.current = null;
+      return;
+    }
+    if (!g || g.id !== e.pointerId) return;
+    hold.current = null;
+    setFinger(false);
+    if (drag) {
+      setDrag(null);
+      if (!off) {
+        onSel(drag.t);
+        onMove(drag.t, drag.x, drag.y);
+      }
+      return;
+    }
+    if (off || g.mode !== 'tap') return;
+    if (g.target) {
+      onSel(g.target);
+      return;
+    }
+    const [x, y] = unitAt(g.x, g.y);
+    const s = snapTo(lv, x, y, reach);
+    if (x >= 0 && y >= 0 && x <= PLAN_GRID && y <= PLAN_GRID * lv.ratio) onTap(s.x, s.y);
+    else onSel(null);
+  };
+  const keys = (e: ReactKeyboardEvent, t: Target, x: number, y: number) => {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      onDrop(t);
+      return;
+    }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const step = (mm ? NUDGE_MM / mm : 2) * (e.shiftKey ? 10 : 1);
+    onMove(t, x + d[0] * step, y + d[1] * step);
+  };
+  const zoom = (k: number) => setView(v => zoomAt(v, k, (size.w || 800) / 2, (size.h || 600) / 2));
+
+  const shown = drag ? moveTarget(plan, i, drag.t, drag.x, drag.y) : plan;
+  const routes = planRoutes(shown, lines);
+  const now = shown.levels[i];
+  const typeOf = new Map(lines.map(l => [l.id, l]));
+  const mine = active ? routes.get(active) : undefined;
+  const boxAt = isRoute(mine) && mine.box?.lv === i ? mine.box : null;
+  const place100 = (x: number, y: number): CSSProperties => ({ left: x / (PLAN_GRID / 100) + '%', top: y / ((PLAN_GRID * now.ratio) / 100) + '%' });
+  const marker = (t: Target, x: number, y: number, k: GlyphKind, label: string, cls: string, no?: string, n?: number, type?: string) => (
+    <button
+      key={JSON.stringify(t)}
+      type="button"
+      className={'pl-mk ' + cls + (sameTarget(t, sel) ? ' on' : '')}
+      data-at={JSON.stringify(t)}
+      data-t={type}
+      data-tip={drag || tool !== 'sel' ? undefined : label}
+      aria-label={label}
+      aria-pressed={sameTarget(t, sel)}
+      style={place100(x, y)}
+      onClick={() => onSel(t)}
+      onKeyDown={e => keys(e, t, x, y)}
+    >
+      <span className="pl-mk-b"><Glyph k={k} />{n && n > 1 ? <span className="pl-mk-n">{n}</span> : null}</span>
+      {no && <span className="pl-mk-no">{no}</span>}
+    </button>
+  );
+  const cal = tool === 'scale' || sel?.k === 'cal' ? (draft.length === 4 ? draft : draft.length ? null : now.cal) : null;
+  const calLen = cal && draft.length === 0 && now.cal && now.cal[4] ? fmt(now.cal[4] / 1000, 2) + NB + 'м' : '';
+  const style = { width: w, height: h, transform: 'translate(' + (left + view.x) + 'px,' + (top + view.y) + 'px) scale(' + view.z + ')', '--u': 1 / view.z } as CSSProperties;
+  return (
+    <div
+      ref={box}
+      className={'pl-stage' + (tool === 'sel' ? '' : ' aim') + (drag ? ' drag' : '')}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={e => end(e)}
+      onPointerCancel={e => end(e, true)}
+    >
+      <div className="pl-sheet" style={style} role="group" aria-label={'План: ' + now.name}>
+        {url && <img src={url} alt={'Снимок плана: ' + now.name} draggable={false} />}
+        <svg className="pl-svg" viewBox={'0 0 ' + PLAN_GRID + ' ' + PLAN_GRID * now.ratio} preserveAspectRatio="none" aria-hidden="true">
+          {!now.img && <MetreGrid lv={now} mm={mm} />}
+          {all && lines.map(l => {
+            const r = routes.get(l.id);
+            return l.id !== active && isRoute(r) ? <RouteLines key={l.id} legs={r.legs} lv={i} t={l.type} dim /> : null;
+          })}
+          {active && isRoute(mine) && <RouteLines legs={mine.legs} lv={i} t={typeOf.get(active)?.type ?? 'power'} />}
+          {drag?.gx !== undefined && <path className="pl-guide" d={'M' + drag.gx + ' 0V' + PLAN_GRID * now.ratio} />}
+          {drag?.gy !== undefined && <path className="pl-guide" d={'M0 ' + drag.gy + 'H' + PLAN_GRID} />}
+          {cal && <path className="pl-cal" d={'M' + cal[0] + ' ' + cal[1] + 'L' + cal[2] + ' ' + cal[3]} />}
+        </svg>
+        {draft.length > 0 && Array.from({ length: draft.length / 2 }, (_x, k) => <span key={k} className="pl-end" style={place100(draft[k * 2], draft[k * 2 + 1])} aria-hidden="true" />)}
+        {cal && draft.length === 0 && ([0, 1] as const).map(k => marker({ k: 'cal', end: k }, cal[k * 2], cal[k * 2 + 1], 'scale', k ? 'Конец отрезка масштаба' : 'Начало отрезка масштаба', 'end'))}
+        {cal && calLen && <span className="pl-cal-t" style={place100((cal[0] + cal[2]) / 2, (cal[1] + cal[3]) / 2)}>{calLen}</span>}
+        {now.pts.filter(p => typeOf.has(p.line)).map(p => {
+          const l = typeOf.get(p.line) as Line;
+          const no = nos.get(p.line) ?? '';
+          return marker({ k: 'pt', id: p.id }, p.x, p.y, p.k, [MARK_NAME[p.k] + ', группа ' + no, p.t || l.name].filter(Boolean).join(', '), p.line === active ? 'mine' : 'other', no, p.n, l.type);
+        })}
+        {boxAt && active && marker({ k: 'box', line: active }, boxAt.x, boxAt.y, 'box', (boxAt.own ? 'Коробка' : 'Коробка, место подобрано') + ', группа ' + (nos.get(active) ?? ''), boxAt.own ? 'box own' : 'box')}
+        {now.riser && marker({ k: 'riser' }, now.riser[0], now.riser[1], 'riser', 'Стояк между этажами', 'riser')}
+        {now.panels.map(q => {
+          const name = q.board ? boardName(typeOf.get(q.board) ?? { name: '' }) : 'Щиток';
+          return q.board && !typeOf.has(q.board) ? null : marker({ k: 'panel', board: q.board }, q.x, q.y, 'panel', q.board ? 'Щиток «' + name + '»' : 'Главный щиток', 'panel', name);
+        })}
+      </div>
+      {place && <button type="button" className="btn sm pl-center" onClick={() => {
+        const [x, y] = unitAt((size.w || 800) / 2, (size.h || 600) / 2);
+        onTap(Math.min(PLAN_GRID, Math.max(0, x)), Math.min(PLAN_GRID * lv.ratio, Math.max(0, y)));
+      }}>{place}</button>}
+      {drag && active && isRoute(mine) && <span className="pl-live mono">{nos.get(active)}: {fmt(mine.len + mine.run.br.reduce((s, m) => s + m, 0), 1)}{NB}м кабеля</span>}
+      {drag && finger && url && (() => {
+        const px = view.x + (drag.x / PLAN_GRID) * w * view.z;
+        const py = view.y + (drag.y / PLAN_GRID) * w * view.z;
+        const at = { x: left + px, y: top + py };
+        const k = w * view.z * LOUPE_ZOOM;
+        return (
+          <span
+            className={'pl-loupe' + (at.x < (size.w || 800) / 2 && at.y < LOUPE * 1.5 ? ' right' : '')}
+            aria-hidden="true"
+            style={{ backgroundImage: 'url("' + url + '")', backgroundSize: k + 'px ' + k * now.ratio + 'px', backgroundPosition: LOUPE / 2 - (drag.x / PLAN_GRID) * k + 'px ' + (LOUPE / 2 - (drag.y / PLAN_GRID) * k) + 'px' }}
+          />
+        );
+      })()}
+      <div className="pl-zoom" ref={bar} role="group" aria-label="Масштаб просмотра">
+        <IconButton label="Ближе" tip="Ближе" disabled={view.z >= ZOOM_MAX} onClick={() => zoom(ZOOM_STEP)}><IconPlus /></IconButton>
+        <IconButton label="Дальше" tip="Дальше" disabled={view.z <= 1} onClick={() => zoom(1 / ZOOM_STEP)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></IconButton>
+        <IconButton label="Весь план" tip="Весь план" disabled={view.z === 1 && !view.x && !view.y} onClick={() => setView(HOME)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></IconButton>
+      </div>
+    </div>
+  );
+}

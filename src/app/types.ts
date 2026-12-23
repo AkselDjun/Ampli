@@ -27,7 +27,8 @@ export const APP_SHEET = {
   QUOTE: 'quote',
   NORMS: 'norms',
   CALL: 'call',
-  GRID: 'grid'
+  GRID: 'grid',
+  FLOOR_PLAN: 'fplan'
 } as const;
 
 export type AppSheet = typeof APP_SHEET[keyof typeof APP_SHEET];
@@ -59,6 +60,8 @@ export interface NavActions {
   tour: () => void;
   whatsNew?: () => void;
   plan: () => void;
+  floorPlan: () => void;
+  house: boolean;
   oldWiring: () => void;
   call: () => void;
   quote: () => void;

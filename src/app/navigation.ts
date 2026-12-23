@@ -21,7 +21,8 @@ export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
   [APP_SHEET.QUOTE]: 'Прикинуть цену',
   [APP_SHEET.NORMS]: 'Вопрос по нормам',
   [APP_SHEET.CALL]: 'Поиск неисправности',
-  [APP_SHEET.GRID]: 'Подключение к сети'
+  [APP_SHEET.GRID]: 'Подключение к сети',
+  [APP_SHEET.FLOOR_PLAN]: 'План'
 };
 
 const TOUR_SHEET: Partial<Record<TourScene, AppSheet>> = {

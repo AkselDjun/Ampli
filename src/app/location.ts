@@ -37,11 +37,17 @@ export function parseLocation(hash: string): AppLocation {
 
 export const currentHash = (): string => (typeof window === 'undefined' ? '' : window.location.hash);
 
-export const readLocation = (): AppLocation => parseLocation(currentHash());
+let known = currentHash();
+
+export const readLocation = (): AppLocation => {
+  known = currentHash();
+  return parseLocation(known);
+};
 
 const replaceHash = (hash: string): void => {
   try {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash);
+    known = hash;
   } catch (e) {
     void e;
   }
@@ -51,15 +57,17 @@ export function clearLocation(): void {
   if (currentHash()) replaceHash('');
 }
 
+const listeners = new Set<(loc: AppLocation) => void>();
+
+const unread = (cur: string): boolean => cur !== known && listeners.size > 0 && Object.keys(parseLocation(cur)).length > 0;
+
 export function writeSheetLocation(sheet: SheetId, tab?: string): void {
   const cur = currentHash();
   const next = sheetHash(sheet, tab);
-  if (next === cur) return;
+  if (next === cur || unread(cur)) return;
   if (!next && !readSheetHash(cur)) return;
   replaceHash(next);
 }
-
-const listeners = new Set<(loc: AppLocation) => void>();
 
 const onHash = (): void => {
   const loc = readLocation();

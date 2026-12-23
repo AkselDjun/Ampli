@@ -44,6 +44,8 @@ import { WEAK_EMPTY, newWeakPt } from '../core/weak';
 import { MAT_WPM, defaultWpm, floorAppName, floorCalc, newFloorRoom } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
 import type { WeakKind, WeakPt } from '../core/weak';
+import type { PlanRun, SitePlan } from '../core/planpoints';
+import { normPlan, normRun } from '../core/planpoints';
 
 export interface State extends Store {
   sel: string | null;
@@ -71,6 +73,7 @@ export type Action =
   | { t: 'delLine'; id: string }
   | { t: 'restoreLine'; was: Removed }
   | { t: 'lineLenOk'; id: string }
+  | { t: 'sitePlan'; plan?: SitePlan; lens: Record<string, { len: number; run: PlanRun } | null> }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
@@ -216,6 +219,14 @@ const measuredLen = (l: Line): Line => {
   return rest;
 };
 
+const handLen = (l: Line): Line => {
+  const { byPlan: _p, ...rest } = measuredLen(l);
+  void _p;
+  return rest;
+};
+
+const offPlan = (l: Line): Line => (l.byPlan ? { ...handLen(l), lenTyp: true } : l);
+
 const firstId = (p: Project): string | null => (p.lines.length ? p.lines[0].id : null);
 
 export function init(store: Store): State {
@@ -260,8 +271,9 @@ function reduce(s: State, a: Action): State {
     case 'lineBoard': {
       if (a.board && !p.lines.some(l => l.id === a.board && l.feed)) return s;
       return patchLine(s, a.id, ({ board, ...l }) => {
-        void board;
-        return a.board && !l.feed ? { ...l, board: a.board } : l;
+        const same = (board ?? '') === (l.feed ? '' : a.board);
+        const next = same ? l : offPlan(l);
+        return a.board && !l.feed ? { ...next, board: a.board } : next;
       });
     }
     case 'delLine': {
@@ -344,6 +356,7 @@ function reduce(s: State, a: Action): State {
         ...(src.out ? { out: true } : {}),
         ...(src.board ? { board: src.board } : {}),
         ...(src.prot ? { prot: src.prot } : {}),
+        ...(src.lenTyp || src.byPlan ? { lenTyp: true as const } : {}),
         apps: parts.move.map(x => ({ ...x, id: nid() }))
       };
       const lines = [...p.lines];
@@ -392,10 +405,22 @@ function reduce(s: State, a: Action): State {
         const twin = key ? p.lines.find(l => l.id !== a.id && (l.zone ?? '').trim().toLowerCase() === key && (l.zone ?? '').trim() !== String(v).trim()) : undefined;
         if (twin) v = (twin.zone ?? '').trim();
       }
-      return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? measuredLen(l) : l), [a.field]: v }));
+      return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? handLen(l) : l), [a.field]: v }));
     }
     case 'lineLenOk':
       return patchLine(s, a.id, measuredLen);
+    case 'sitePlan':
+      return patch(s, ({ plan: _p, ...q }) => {
+        void _p;
+        const plan = normPlan(a.plan, id => q.lines.find(l => l.id === id)?.id);
+        const lines = q.lines.map(l => {
+          const x = a.lens[l.id];
+          if (x === undefined) return l;
+          const run = x && normRun(x.run);
+          return x && run ? { ...handLen(l), len: numIn(x.len, LINE_MAX.len), byPlan: run } : offPlan(l);
+        });
+        return { ...q, lines, ...(plan ? { plan } : {}) };
+      });
     case 'lineType':
       return patchLine(s, a.id, l => {
         if (l.feed) return l;

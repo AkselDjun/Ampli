@@ -1,18 +1,27 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { readPlanPhoto } from '../../ui/planOcr';
-import { btn, click, dlg, toastText, openProjects } from '../ui/util';
+import { btn, click, dlg, isOpen, toastText, openProjects } from '../ui/util';
+import { currentToast } from '../../ui/toast';
 import { stored } from '../stored';
 import type { Room } from '../../core/types';
+import type { PlanLevel } from '../../core/planpoints';
 import type { PlanPass } from '../../core/planlabels';
 import { pdfPages } from '../../ui/planPdf';
+import { PlanImageError, storePlanImage } from '../../ui/floorplan/planImage';
 import { column, page } from '../planpage';
 
 vi.setConfig({ testTimeout: 60000 });
 
 vi.mock('../../ui/planOcr', () => ({ readPlanPhoto: vi.fn() }));
 vi.mock('../../ui/planPdf', async orig => ({ ...(await orig<typeof import('../../ui/planPdf')>()), pdfPages: vi.fn() }));
+
+vi.mock('../../ui/floorplan/planImage', async orig => ({ ...(await orig<typeof import('../../ui/floorplan/planImage')>()), storePlanImage: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(storePlanImage).mockReset().mockResolvedValue({ img: 'plan-img', ratio: 0.7 });
+});
 
 const job = (done: Promise<PlanPass[]>) => ({ done, stop: vi.fn() });
 const png = () => new File(['x'], 'plan.png', { type: 'image/png' });
@@ -46,11 +55,49 @@ describe('floor plan photo', () => {
     click(d, /^Убрать помещение 9:/);
     click(d, 'Собрать черновик');
     click(d, 'Добавить группы');
+    await settle();
     const p = stored().list.find(x => x.id === stored().cur);
     const got = p?.rooms?.map((r: Room) => r.name);
     expect(got).toEqual(expect.arrayContaining(['Гостиная', 'Спальня', 'Спальня 2', 'Детская', 'Санузел', 'Гардеробная']));
     expect(got).not.toContain('Балкон');
     expect(toastText()).toContain('Группы собраны: ');
+  });
+
+  it('keeps the photos as floors of the plan and opens it from the toast', async () => {
+    vi.mocked(readPlanPhoto).mockImplementation(() => job(Promise.resolve([column(['Кухня', 'Спальня', 'Ванная'])])));
+    vi.mocked(storePlanImage).mockResolvedValueOnce({ img: 'one', ratio: 0.7 }).mockResolvedValueOnce({ img: 'two', ratio: 0.8 });
+    const d = openPlan();
+    upload(d, png(), png());
+    await settle();
+    await settle();
+    click(d, 'Собрать черновик');
+    expect((within(d).getByRole('checkbox', { name: /^Сохранить снимки как план квартиры/ }) as HTMLInputElement).checked).toBe(true);
+    click(d, 'Добавить группы');
+    await settle();
+    const p = stored().list.find(x => x.id === stored().cur);
+    expect(p?.plan?.levels.map((l: PlanLevel) => [l.name, l.img, l.ratio])).toEqual([['Этаж 1', 'one', 0.7], ['Этаж 2', 'two', 0.8]]);
+    act(() => currentToast()?.run?.());
+    expect(isOpen('План квартиры')).toBe(true);
+    click(dlg('План квартиры'), 'Готово');
+    expect(isOpen('План квартиры')).toBe(false);
+  });
+
+  it('adds the groups without a plan when the box is cleared or the photo cannot be saved', async () => {
+    vi.mocked(readPlanPhoto).mockImplementation(() => job(Promise.resolve([column(['Кухня', 'Спальня', 'Ванная'])])));
+    vi.mocked(storePlanImage).mockRejectedValue(new PlanImageError('store'));
+    const d = openPlan();
+    upload(d, png());
+    await settle();
+    click(d, 'Собрать черновик');
+    fireEvent.click(within(d).getByRole('checkbox', { name: /^Сохранить снимок как план квартиры/ }));
+    expect(storePlanImage).not.toHaveBeenCalled();
+    fireEvent.click(within(d).getByRole('checkbox', { name: /^Сохранить снимок как план квартиры/ }));
+    click(d, 'Добавить группы');
+    await settle();
+    const p = stored().list.find(x => x.id === stored().cur);
+    expect(p?.plan).toBeUndefined();
+    expect(p?.lines.length).toBeGreaterThan(0);
+    expect(isOpen('Черновик по фото или описанию')).toBe(false);
   });
 
   it('suggests rooms by area when the plan has no names', async () => {

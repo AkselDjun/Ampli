@@ -32,7 +32,7 @@ test('measures a cable run on a slanted wall photo by a door of known size', asy
 
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '6');
+    localStorage.setItem('ampli-onboarding-fresh', '7');
   });
   await page.goto('/');
   await page.locator('.rows .row').first().click();

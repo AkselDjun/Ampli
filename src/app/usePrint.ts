@@ -5,11 +5,13 @@ import type { PrintMode } from '../ui/WorkSheet';
 import { useStable } from '../ui/hold';
 import { PRINT_FAIL_TEXT, PrintDoc } from '../ui/parts';
 import { toastBad } from '../ui/toast';
+import { planImages } from '../core/planpoints';
+import { wallPhotos } from '../core/traces';
 
 const waitPhotos = async (n: number): Promise<void> => {
   const deadline = Date.now() + 2500;
   while (Date.now() < deadline) {
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.pd-photo img'));
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.pd-photo img, .wd-img img, .pd-plan img'));
     if (imgs.length >= n && imgs.every(i => i.complete)) return;
     await new Promise<void>(r => window.setTimeout(r, 100));
   }
@@ -52,8 +54,8 @@ export function usePrint(p: Project): PrintApi {
       document.title = prev;
     };
     const go = () => window.setTimeout(() => {
-      const n = (p.photos ?? []).length;
-      if (modes.includes('proto') && n > 0) waitPhotos(n).then(printNow);
+      const n = (modes.includes('proto') ? (p.photos ?? []).length : 0) + (modes.includes('wiring') ? wallPhotos(p.photos).length : 0) + (modes.includes('plan') ? planImages(p).length : 0);
+      if (n > 0) waitPhotos(n).then(printNow);
       else printNow();
     }, 50);
     if (PrintDoc.ready()) go();

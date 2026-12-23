@@ -118,8 +118,9 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
   const dm = demand(l.apps);
   const main = Math.max(0, pn(l.len, 0));
   const live = l.apps.filter(a => appW(a) > 0);
-  const len = main + live.reduce((m, a) => Math.max(m, appBr(a)), 0);
-  const cable = main + live.reduce((s, a) => s + appBr(a) * Math.max(1, Math.round(pn(a.n, 1))), 0);
+  const run = l.byPlan;
+  const len = main + (run ? run.far : live.reduce((m, a) => Math.max(m, appBr(a)), 0));
+  const cable = main + (run ? run.br.reduce((s, m) => s + m, 0) : live.reduce((s, a) => s + appBr(a) * Math.max(1, Math.round(pn(a.n, 1))), 0));
   const three = c.supply === 3 && l.type === 'power' && l.phase === '3';
   const pd = feed ? feed.P : dm.w + sockW;
   const va = dm.va + sockW;
@@ -624,7 +625,7 @@ function calcPanel(lines: Line[], c: CfgN, ex: PanelEx = {}, subs?: Map<string, 
   if (house) houseDrop(rows, house.sip);
   const issues = issuesOf(rows);
   const hint3 = !c.sub && c.supply === 1 && P > SINGLE_INPUT_KW * 1000;
-  const boxes = rows.filter(x => !x.r.empty && x.l.apps.some(a => appW(a) > 0 && appBr(a) > 0)).length;
+  const boxes = rows.filter(x => !x.r.empty && (x.l.byPlan ? x.l.byPlan.box : x.l.apps.some(a => appW(a) > 0 && appBr(a) > 0))).length;
   return { c, rows, sumInst, P, Itot, ...(prio.on ? { prio: { p: prio.p, s: prio.s } } : {}), phases, imb, inIn, inS, devs, modSum, size, placed, fits, issues, inStep, hint3, uzos, boxes, ...(weakStarted(weak) ? { weak: weakCalc(weak) } : {}), ...(floor.length ? { floor } : {}), ...(house ? { house } : {}) };
 }
 

@@ -1,6 +1,8 @@
 import type { Line, Photo, PhotoTag } from './types';
 import { docNo, lineNos } from './boards';
 import { normRef, normTraces } from './traces';
+import type { SitePlan } from './planpoints';
+import { planImages } from './planpoints';
 
 export const PHOTO_TAGS: [PhotoTag, string][] = [
   ['before', 'До'],
@@ -43,9 +45,12 @@ export function photoCaption(ph: Photo, lines: Line[]): string {
   return where + ' · ' + PHOTO_TAG_LABEL[ph.tag] + (ph.note ? ' · ' + ph.note : '');
 }
 
-export function referencedPhotoIds(list: { photos?: Photo[] }[]): Set<string> {
+export function referencedPhotoIds(list: { photos?: Photo[]; plan?: SitePlan }[]): Set<string> {
   const s = new Set<string>();
-  list.forEach(p => (p.photos ?? []).forEach(ph => s.add(ph.id)));
+  list.forEach(p => {
+    (p.photos ?? []).forEach(ph => s.add(ph.id));
+    planImages(p).forEach(id => s.add(id));
+  });
   return s;
 }
 

@@ -191,7 +191,7 @@ test('explains a new section once when it is opened for the first time', async (
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '6');
+    localStorage.setItem('ampli-onboarding-fresh', '7');
     localStorage.setItem('ampli-chapter-hint-build', 'shown');
   });
   await page.goto('/#work/walk');

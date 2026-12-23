@@ -92,7 +92,7 @@ describe('навигация в шапке, меню инструментов и
     expect(tools()).toHaveAttribute('aria-haspopup', 'menu');
     await user.click(tools());
     expect(tools()).toHaveAttribute('aria-expanded', 'true');
-    expect(within(menu()).getAllByRole('menuitem').map(x => x.textContent)).toEqual(['По фото или описанию', 'Прикинуть цену', 'Старая проводка', 'Поиск неисправности', 'Вопрос по нормам', 'КалькуляторыОткроются в новой вкладке', 'Обучение', 'Сообщить о проблеме']);
+    expect(within(menu()).getAllByRole('menuitem').map(x => x.textContent)).toEqual(['По фото или описанию', 'Прикинуть цену', 'План квартиры', 'Старая проводка', 'Поиск неисправности', 'Вопрос по нормам', 'КалькуляторыОткроются в новой вкладке', 'Обучение', 'Сообщить о проблеме']);
     expect(within(menu()).getAllByRole('group').map(x => x.getAttribute('aria-label'))).toEqual(['Начать проект', 'На объекте', 'Справочник', 'Помощь']);
     await user.keyboard('{Escape}');
     await user.click(tools());
@@ -101,6 +101,7 @@ describe('навигация в шапке, меню инструментов и
     await user.keyboard('{Escape}');
     expect(oldOpen()).toBe(false);
     const cases: [string, string][] = [
+      ['План квартиры', 'План квартиры'],
       ['Поиск неисправности', 'Поиск неисправности'],
       ['Вопрос по нормам', 'Вопрос по нормам'],
       ['Прикинуть цену', 'Прикинуть цену']
