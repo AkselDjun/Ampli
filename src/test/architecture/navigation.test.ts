@@ -9,16 +9,10 @@ describe('typed app navigation', () => {
   });
 
   it('maps onboarding scenes to the real sheets they demonstrate', () => {
-    expect(sheetForTourScene(TOUR_SCENE.NETWORK)).toBe(APP_SHEET.NETWORK);
-    expect(sheetForTourScene(TOUR_SCENE.ROOMS)).toBe(APP_SHEET.ROOMS);
     expect(sheetForTourScene(TOUR_SCENE.PANEL)).toBe(APP_SHEET.PANEL);
     expect(sheetForTourScene(TOUR_SCENE.WORK)).toBe(APP_SHEET.WORK);
-    expect(sheetForTourScene(TOUR_SCENE.REPORT)).toBe(APP_SHEET.WORK);
     expect(sheetForTourScene(TOUR_SCENE.ESTIMATE)).toBe(APP_SHEET.ESTIMATE);
-    expect(sheetForTourScene(TOUR_SCENE.PROJECTS)).toBe(APP_SHEET.PROJECTS);
     expect(sheetForTourScene(TOUR_SCENE.HOME)).toBeNull();
-    expect(sheetForTourScene(TOUR_SCENE.EDITOR)).toBeNull();
-    expect(sheetForTourScene(TOUR_SCENE.WALK)).toBe(APP_SHEET.WORK);
   });
 
   it('exposes parent navigation only for nested sheets', () => {

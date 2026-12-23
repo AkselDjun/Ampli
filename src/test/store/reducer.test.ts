@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cur, init, normProject, reducer } from '../../store/reducer';
+import { cur, init, normProject, reducer, withoutTraining } from '../../store/reducer';
 import type { Action, State } from '../../store/reducer';
 import { newProject, sampleProject } from '../../core/project';
 import { blank, defaultCfg, mkLine, sample } from '../../core/templates';
@@ -327,5 +327,33 @@ describe('replace and projects', () => {
   it('ignores unknown actions', () => {
     const s = mk();
     expect(reducer(s, { t: 'nope' } as never)).toBe(s);
+  });
+});
+
+describe('training project', () => {
+  const train = () => newProject(sample(), 'Учебный пример');
+
+  it('takes the edits, stays an example and disappears without a trace', () => {
+    const own = newProject(sample(), 'Мой объект');
+    const before = reducer(init({ cur: own.id, list: [own] }), { t: 'select', id: own.lines[2].id });
+    const on = run(before, { t: 'trainOn', project: train() }, { t: 'addLine', type: 'socket' });
+    expect(cur(on).name).toBe('Учебный пример');
+    expect(cur(on).sample).toBe(true);
+    expect(lines(on)).toHaveLength(15);
+    expect(withoutTraining(on)).toMatchObject({ cur: own.id, sel: own.lines[2].id, list: [own] });
+    const off = reducer(on, { t: 'trainOff' });
+    expect(off.list).toHaveLength(1);
+    expect(off.list[0]).toBe(own);
+    expect([off.cur, off.sel, off.train]).toEqual([own.id, own.lines[2].id, undefined]);
+  });
+
+  it('starts every task from a clean example and still returns to the first project', () => {
+    const s = mk();
+    const twice = run(s, { t: 'trainOn', project: train() }, { t: 'addLine', type: 'socket' }, { t: 'trainOn', project: train() });
+    expect(twice.list).toHaveLength(2);
+    expect(lines(twice)).toHaveLength(14);
+    expect(reducer(twice, { t: 'trainOff' }).cur).toBe(s.cur);
+    expect(reducer(s, { t: 'trainOff' })).toBe(s);
+    expect(withoutTraining(s)).toBe(s);
   });
 });

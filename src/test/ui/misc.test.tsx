@@ -99,7 +99,7 @@ describe('RoomsSheet', () => {
   it('adds rooms, edits apps and assembles groups', () => {
     render(<App />);
     click(list(), 'Добавить группу');
-    click(list(), 'Из комнат');
+    click(list(), /\|Из комнат /);
     const d = dlg('Комнаты');
     const asm = () => d.querySelector('.sheet-foot .btn') as HTMLButtonElement;
     expect(asm().disabled).toBe(true);
