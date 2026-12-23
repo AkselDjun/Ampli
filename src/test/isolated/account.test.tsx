@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Account } from '../../account/auth';
 
@@ -12,7 +12,7 @@ import { AccountPage } from '../../account/AccountPage';
 import { authError } from '../../account/errors';
 import { ACCOUNT_KEY, CONSENT_KEY, hasConsent, saveAccount, saveConsent } from '../../ui/account';
 import { closeAccount } from '../../ui/accountDialog';
-import { click, dlg } from '../ui/util';
+import { click, dlg, openTools } from '../ui/util';
 
 const MAIL: Account = { id: 'u1', email: 'ivan@mail.by', name: '', phone: '', verified: false, password: true, google: false };
 const GOOGLE: Account = { id: 'u2', email: 'ivan@gmail.com', name: 'Иванов Иван', phone: '', verified: true, password: false, google: true };
@@ -282,6 +282,18 @@ describe('the window inside the application', () => {
     await settle();
     expect(frame()).toBeNull();
   });
+});
+
+it('offers the crew in the tools menu before there is a crew or an account', async () => {
+  saveAccount(null);
+  const { App } = await import('../../ui/App');
+  render(<App />);
+  await settle();
+  const items = within(openTools()).getAllByRole('menuitem').map(x => x.textContent);
+  expect(items).toContain('Бригада');
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Бригада' }));
+  const team = await screen.findByRole('dialog', { name: 'Бригада' }, { timeout: 10_000 });
+  expect(within(team).getByRole('button', { name: 'Создать аккаунт' })).toBeVisible();
 });
 
 it('fills «Мои данные» from the account without touching what is there', async () => {

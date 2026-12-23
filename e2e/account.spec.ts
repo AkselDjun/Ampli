@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { FrameLocator, Page, Route } from '@playwright/test';
 import { fakeFirestore } from '../src/test/firestore';
 import type { FakeFirestore } from '../src/test/firestore';
+import { toolsButton, toolsGo } from './drawer';
 
 interface Saved { mail: string; pass: string; verified: boolean; uid?: string }
 
@@ -476,6 +477,19 @@ test('заявка магазинам: менеджер вписывает це�
   await context.close();
 });
 
+test('«Бригада» есть в меню на телефоне без аккаунта и помещается без прокрутки', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, 'light', '/');
+  await toolsButton(page).click();
+  const menu = page.getByRole('menu', { name: /^Инструменты/ });
+  await expect(menu.getByRole('menuitem', { name: 'Бригада' })).toBeInViewport({ ratio: 1 });
+  expect(await menu.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await menu.getByRole('menuitem', { name: 'Бригада' }).click();
+  const team = page.getByRole('dialog', { name: 'Бригада' });
+  await expect(team.getByRole('button', { name: 'Создать аккаунт' })).toBeVisible();
+  await expect(team.getByRole('button', { name: 'Войти' })).toBeVisible();
+});
+
 test('бригада: руководитель даёт объект, монтажник вступает по ссылке и отмечает сделанное', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const clean = async (at: Page, sel: string) => {
@@ -491,7 +505,7 @@ test('бригада: руководитель даёт объект, монта
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
   await entered(page);
-  await page.goto('/#team');
+  await toolsGo(page, 'Бригада');
   const team = page.getByRole('dialog', { name: 'Бригада' });
   await team.getByLabel('Название бригады').fill('Бригада Иванова');
   await team.getByRole('button', { name: 'Создать бригаду' }).click();
@@ -550,7 +564,7 @@ test('бригада: руководитель даёт объект, монта
   await team.getByRole('checkbox', { name: /^Пётр Сидоров/ }).uncheck();
   await expect.poll(() => [...db.docs.keys()].some(k => k.includes('/objects/')), { timeout: 15_000 }).toBe(false);
   await site.getByRole('button', { name: 'Обновить' }).click();
-  await expect(phone.getByText(/больше вам не открыт/)).toBeVisible();
+  await expect(phone.getByText(/больше вам не открыт/)).toBeVisible({ timeout: 15_000 });
   await expect(site.getByRole('button', { name: /Дом Ивановых/ })).toHaveCount(0);
   expect([...net.csp, ...crew.csp]).toEqual([]);
   await context.close();

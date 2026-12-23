@@ -56,7 +56,6 @@ import { CloudSlot } from './CloudSlot';
 import type { TeamPlace } from './CloudSync';
 import { AccountSlot } from './AccountSlot';
 import { ACCOUNT_ON } from './account';
-import { useHasTeam } from '../store/teamflag';
 import { useAccountDialog } from './accountDialog';
 import { jumpTo } from './useScrollHide';
 import { BP, mediaMatches, useMedia } from './media';
@@ -174,7 +173,6 @@ export function App() {
     setTeamAt(at);
     openSheet(APP_SHEET.TEAM);
   });
-  const teamOn = useHasTeam();
   const openTeamHome = useStable(() => openTeamAt(null));
 
   const applyApproval = (pr: Project, ap: Approval) => {
@@ -390,13 +388,13 @@ export function App() {
     whatsNew: tour.fresh ? tour.openFresh : undefined,
     plan: openPlan,
     floorPlan: openFloorPlan,
-    team: teamOn ? openTeamHome : undefined,
+    team: ACCOUNT_ON ? openTeamHome : undefined,
     house,
     oldWiring: openOld,
     call: openCall,
     quote: openQuote,
     norms: openNorms
-  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openPlan, openFloorPlan, house, openNew, openOld, openCall, openQuote, openNorms, teamOn, openTeamHome]);
+  }), [switchProject, openProj, openNet, setSheet, tour.startTour, tour.fresh, tour.openFresh, openPlan, openFloorPlan, house, openNew, openOld, openCall, openQuote, openNorms, openTeamHome]);
   const { sheetNav } = tour;
   const signing = useAccountDialog() !== null;
   const tourOpen = tour.tourOpen && !(tour.first && signing);
