@@ -1,7 +1,7 @@
 import { APP_SHEET } from './types';
 import type { AppSheet, SheetNav } from './types';
-import { TOUR_SCENE } from '../features/onboarding/model';
-import type { TourScene } from '../features/onboarding/model';
+import { TASK_PLACE, TOUR_SCENE } from '../features/onboarding/model';
+import type { TaskPlace, TourScene } from '../features/onboarding/model';
 
 export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
   [APP_SHEET.NETWORK]: 'Параметры сети',
@@ -27,17 +27,24 @@ export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
 };
 
 const TOUR_SHEET: Partial<Record<TourScene, AppSheet>> = {
-  [TOUR_SCENE.NETWORK]: APP_SHEET.NETWORK,
-  [TOUR_SCENE.ROOMS]: APP_SHEET.ROOMS,
-  [TOUR_SCENE.WALK]: APP_SHEET.WORK,
   [TOUR_SCENE.PANEL]: APP_SHEET.PANEL,
   [TOUR_SCENE.WORK]: APP_SHEET.WORK,
-  [TOUR_SCENE.REPORT]: APP_SHEET.WORK,
-  [TOUR_SCENE.ESTIMATE]: APP_SHEET.ESTIMATE,
-  [TOUR_SCENE.PROJECTS]: APP_SHEET.PROJECTS
+  [TOUR_SCENE.ESTIMATE]: APP_SHEET.ESTIMATE
 };
 
 export const sheetForTourScene = (scene: TourScene): AppSheet | null => TOUR_SHEET[scene] ?? null;
+
+const TASK_SHEET: Partial<Record<TaskPlace, readonly [AppSheet, string?]>> = {
+  [TASK_PLACE.PANEL]: [APP_SHEET.PANEL, 'board'],
+  [TASK_PLACE.BUILD]: [APP_SHEET.PANEL, 'assembly'],
+  [TASK_PLACE.MEAS]: [APP_SHEET.PANEL, 'meas'],
+  [TASK_PLACE.ESTIMATE]: [APP_SHEET.ESTIMATE],
+  [TASK_PLACE.CHECK]: [APP_SHEET.WORK, 'check'],
+  [TASK_PLACE.DOCS]: [APP_SHEET.WORK, 'docs'],
+  [TASK_PLACE.LIBRARY]: [APP_SHEET.LIBRARY]
+};
+
+export const sheetForTask = (at: TaskPlace): readonly [AppSheet, string?] | null => TASK_SHEET[at] ?? null;
 
 export const parentSheetNav = (stack: readonly AppSheet[], pop: () => void): SheetNav => ({
   back: stack.length > 1 ? pop : undefined,

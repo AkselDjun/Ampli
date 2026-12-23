@@ -8,24 +8,26 @@ import { dfmt, fmt, fmtQty, plural } from '../core/format';
 import { Button, Pill } from './kit';
 import { toast, toastOk } from './toast';
 
-export async function sendToMaster(text: string, setFallback: (t: string | null) => void, done: string): Promise<void> {
+export async function sendToMaster(text: string, setFallback: (t: string | null) => void, done: string): Promise<boolean> {
   const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
   if (typeof nav.share === 'function') {
     try {
       await nav.share({ text });
-      return;
+      return true;
     } catch (e) {
-      void e;
+      if (e instanceof DOMException && e.name === 'AbortError') return false;
     }
   }
   try {
     await navigator.clipboard.writeText(text);
     setFallback(null);
     toastOk(done);
+    return true;
   } catch (e) {
     void e;
     setFallback(text);
     toast('Текст выделен, скопируйте его и отправьте мастеру');
+    return true;
   }
 }
 
@@ -108,7 +110,7 @@ export function CabChanges({ data, live, onAgree }: { data: EstimateShare; live?
           );
         })}
       </ul>
-      <p className="pp-note">Записано {cab.orders.length} {plural(cab.orders.length, ['изменение', 'изменения', 'изменений'])}. {live ? 'Мастер увидит ваше согласование в Ampli и отметит его в проекте.' : 'Мастер получит ваше согласование ссылкой и отметит его в проекте.'} Бумажный лист изменений можно подписать на объекте.</p>
+      <p className="pp-note">Записано {cab.orders.length} {plural(cab.orders.length, ['изменение', 'изменения', 'изменений'])}. {live ? 'Мастер увидит ваше согласование в Ampli и отметит его в проекте.' : 'Согласование не приходит мастеру само: Ampli подготовит сообщение, а вы отправите его в мессенджере.'} Бумажный лист изменений можно подписать на объекте.</p>
     </section>
   );
 }

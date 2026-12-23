@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ONBOARDING_FRESH_KEY, ONBOARDING_KEY, ONBOARDING_REVISION, ONBOARDING_STEP_KEY, freshPending, markFreshSeen, markOnboardingDone, markSectionHint, onboardingPending, saveStep, savedStep, sectionHintPending } from '../../features/onboarding/storage';
+import { ONBOARDING_FRESH_KEY, ONBOARDING_KEY, ONBOARDING_REVISION, freshPending, markFreshSeen, markOnboardingDone, markSectionHint, onboardingPending, sectionHintPending } from '../../features/onboarding/storage';
 
 describe('onboarding storage', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -17,26 +17,6 @@ describe('onboarding storage', () => {
     expect(onboardingPending()).toBe(true);
   });
 
-  it('remembers where the user stopped', () => {
-    saveStep(4);
-    expect(localStorage.getItem(ONBOARDING_STEP_KEY)).toBe('4');
-    expect(savedStep(9)).toBe(4);
-    saveStep(null);
-    expect(localStorage.getItem(ONBOARDING_STEP_KEY)).toBeNull();
-    expect(savedStep(9)).toBeNull();
-  });
-
-  it('does not resume from the first step or from broken values', () => {
-    saveStep(0);
-    expect(localStorage.getItem(ONBOARDING_STEP_KEY)).toBeNull();
-    for (const bad of ['abc', '-1', '2.5', '9', '99', '', ' 3']) {
-      localStorage.setItem(ONBOARDING_STEP_KEY, bad);
-      expect(savedStep(9), bad).toBeNull();
-    }
-    localStorage.setItem(ONBOARDING_STEP_KEY, '8');
-    expect(savedStep(9)).toBe(8);
-  });
-
   it('keeps working when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
@@ -50,9 +30,6 @@ describe('onboarding storage', () => {
     Object.defineProperty(globalThis, 'localStorage', { value: blocked, configurable: true, writable: true });
     expect(onboardingPending()).toBe(true);
     expect(() => markOnboardingDone()).not.toThrow();
-    expect(() => saveStep(3)).not.toThrow();
-    expect(() => saveStep(null)).not.toThrow();
-    expect(savedStep(9)).toBeNull();
   });
 
   it('offers the new steps once to those who finished the first tour', () => {
