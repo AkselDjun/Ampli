@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
-import { editorTab } from './editor';
+import { editorTab, lineCard } from './editor';
 
 const brokenWords = (page: Page) =>
   page.evaluate(() => {
@@ -38,6 +38,7 @@ test.beforeEach(async ({ page, isMobile }) => {
 test('never splits a word inside a segmented option on a 320 px phone', async ({ page }) => {
   await page.locator('.rows .row').filter({ hasText: 'Варочная' }).first().click();
   await editorTab(page, 'Линия и аппарат');
+  await lineCard(page, 'Автомат');
   const relay = page.getByRole('radiogroup').filter({ hasText: 'Приоритетная' });
   await expect(relay).toHaveClass(/radios/);
   const opts = relay.locator('label');
@@ -47,6 +48,7 @@ test('never splits a word inside a segmented option on a 320 px phone', async ({
   expect(Math.round(a!.height)).toBeGreaterThanOrEqual(44);
   expect(await brokenWords(page)).toEqual([]);
 
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Готово' }).click();
   await go(page, 'Параметры сети');
   const net = page.getByRole('region', { name: 'Параметры сети' });

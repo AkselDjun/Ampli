@@ -10,7 +10,7 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Cfg, Line, Project } from '../../core/types';
-import { wide, openNetwork, netCard } from './util';
+import { edMsgs, netCard, openNetwork, wide } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -114,6 +114,6 @@ describe('editor', () => {
     render(<App />);
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[1]);
     expect(screen.getByText(/дифавтомат 30 мА, тип A$/)).toBeTruthy();
-    expect(Array.from(document.querySelectorAll('.col-edit .notes li.tip-n')).map(li => li.textContent).join(' ')).toContain('УЗО типа A');
+    expect(Array.from(edMsgs().querySelectorAll('.notes li.tip-n')).map(li => li.textContent).join(' ')).toContain('УЗО типа A');
   });
 });

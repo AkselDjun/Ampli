@@ -15,7 +15,7 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Cfg, Line, Project } from '../../core/types';
-import { wide } from './util';
+import { edMsgs, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -586,6 +586,7 @@ describe('App flows', () => {
     seed(proj([longLine()]));
     render(<App />);
     const ed = document.querySelector('.col-edit') as HTMLElement;
+    edMsgs();
     const b = within(ed).getByRole('button', { name: /Сократить до \d+ м/ });
     const L = Number(/(\d+) м/.exec(b.textContent as string)?.[1]);
     await user.click(b);
@@ -599,6 +600,7 @@ describe('App flows', () => {
     seed(proj([overload()]));
     render(<App />);
     const ed = document.querySelector('.col-edit') as HTMLElement;
+    edMsgs();
     expect(within(ed).getAllByRole('note')[0]).toHaveClass('fixbar', 'bad');
     await user.click(within(ed).getByRole('button', { name: 'Разделить' }));
     expect(rowsOf().length).toBe(2);
@@ -609,6 +611,7 @@ describe('App flows', () => {
     seed(proj([heavySockets()]));
     render(<App />);
     const ed = document.querySelector('.col-edit') as HTMLElement;
+    edMsgs();
     expect(within(ed).getByRole('note')).toHaveTextContent('Вынесите «Духовка»');
     expect(within(ed).getByRole('note')).toHaveClass('fixbar', 'warn');
     await user.click(within(ed).getByRole('button', { name: 'Вынести' }));
@@ -620,6 +623,7 @@ describe('App flows', () => {
     seed(proj([mkLine('Огромная', 'power', 10, [['x', 30000, 1]])]));
     render(<App />);
     const ed = document.querySelector('.col-edit') as HTMLElement;
+    edMsgs();
     expect(within(ed).getByRole('note')).toBeInTheDocument();
     expect(within(ed).getByRole('note').querySelector('button')).toBeNull();
   });
