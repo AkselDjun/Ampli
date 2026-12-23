@@ -43,7 +43,7 @@ describe('отбор, порядок и выбор групп', () => {
     const user = userEvent.setup();
     render(<App />);
     const chips = within(bar()).getByRole('group', { name: 'Показать только' });
-    expect(within(chips).getAllByRole('button').map(b => b.textContent)).toEqual(['Загрузка выше 90 %2']);
+    expect(within(chips).getAllByRole('button').map(b => b.textContent)).toEqual(['Загрузка > 90 %2']);
     await user.click(within(chips).getByRole('button'));
     expect(Array.from(document.querySelectorAll('.rows .row-name')).map(x => x.textContent)).toEqual(['Варочная панель', 'Духовой шкаф']);
   });

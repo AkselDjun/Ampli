@@ -199,7 +199,7 @@ export const GroupList = memo(function GroupList({
   const cnt = listCounts(a.rows);
   const stage = stageOf(p);
   const showChg = !!p.sent && stage > 0;
-  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'load', label: 'Загрузка выше 90 %', n: beside || filter === 'load' ? cnt.load : 0 }, { id: 'len', label: 'Длина типовая', n: beside || filter === 'len' ? cnt.len : 0 }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
+  const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'load', label: 'Загрузка > 90 %', n: beside || filter === 'load' ? cnt.load : 0 }, { id: 'len', label: 'Длина типовая', n: beside || filter === 'len' ? cnt.len : 0 }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
   const uzoOf = (z: string) => a.uzos.find(u => u.zone.toLowerCase() === z.toLowerCase());
   const [shut, setShut] = useState<string[]>([]);
   const selZone = groups.find(g => g.zone !== null && g.items.some(k => a.rows[k].l.id === sel))?.zone ?? null;
