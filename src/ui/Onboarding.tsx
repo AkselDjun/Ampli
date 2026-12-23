@@ -1,17 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as ReactKeyEvent, TouchEvent as ReactTouchEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyEvent, RefObject, TouchEvent as ReactTouchEvent } from 'react';
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { ACCOUNT_ON, useAccount } from './account';
 import { openAccount } from './accountDialog';
-import { IconChev, IconClose, IconList, IconPlug, IconRooms } from './Icons';
-import { TOUR_MODE, TOUR_SCENE, clampStep, factsFor, minutesFor, stepsFor, titleFor } from '../features/onboarding/model';
-import type { TourMode, TourScene } from '../features/onboarding/model';
-import { ONBOARDING_STEPS } from '../features/onboarding/steps';
-import { markOnboardingDone, markSectionHint } from '../features/onboarding/storage';
+import { IconChev, IconClose, IconDone, IconList, IconPlug, IconRooms } from './Icons';
+import { TOUR_MODE, TOUR_SCENE, clampStep, factsFor, newsFor, nextTask, titleFor } from '../features/onboarding/model';
+import type { TaskPlace, TourMode, TourScene } from '../features/onboarding/model';
+import { NEWS } from '../features/onboarding/news';
+import { TASKS } from '../features/onboarding/tasks';
+import { plural } from '../core/format';
+import { Coach } from './Coach';
+import { markOnboardingDone } from '../features/onboarding/storage';
 import { placeCard, spotBox } from '../features/onboarding/placement';
 import type { Box } from '../features/onboarding/placement';
-import { useMedia } from './media';
+import { useStable } from './hold';
+import { BP, useMedia } from './media';
 
 export type TourFinish = 'create' | 'house' | 'stay';
 
@@ -52,43 +56,11 @@ function Board() {
   );
 }
 
-export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, first = false, own = false }: { first?: boolean; own?: boolean; onScene: (scene: TourScene) => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; mode?: TourMode }) {
-  const account = useAccount();
-  const fresh = mode === TOUR_MODE.FRESH;
-  const steps = stepsFor(ONBOARDING_STEPS, mode, ACCOUNT_ON);
-  const total = steps.length;
-  const [start, setStart] = useState(first && !fresh);
-  const [step, setStep] = useState(0);
-  const [layout, setLayout] = useState<Layout>(EMPTY);
+const useModal = (primary: RefObject<HTMLButtonElement | null>) => {
   const root = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLElement>(null);
-  const primary = useRef<HTMLButtonElement>(null);
-  const touch = useRef<number | null>(null);
-  const compact = useMedia('(max-width: 760px)');
-  const current = steps[step];
-  const title = titleFor(current, compact);
-  const facts = factsFor(current, mode, ACCOUNT_ON);
-  const last = step === total - 1;
-  const create = last && !own && !fresh;
-  const scene: TourScene = start ? TOUR_SCENE.HOME : current.scene;
-  const target = start ? null : current.target;
-
-  const finish = (choice: TourFinish) => {
-    markOnboardingDone();
-    onClose();
-    onFinish?.(choice);
-  };
-  const go = (i: number) => setStep(clampStep(steps, i));
-  const next = () => {
-    if (start) setStart(false);
-    else if (last) finish(create ? 'create' : 'stay');
-    else go(step + 1);
-  };
-
   useEffect(() => {
     const html = document.documentElement;
     const before = html.style.overflow;
-    const opener = document.activeElement as HTMLElement | null;
     html.style.overflow = 'hidden';
     const keepFocus = (e: FocusEvent) => {
       if (root.current && !root.current.contains(e.target as Node)) primary.current?.focus({ preventScroll: true });
@@ -97,9 +69,125 @@ export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, 
     return () => {
       html.style.overflow = before;
       document.removeEventListener('focusin', keepFocus);
-      if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
     };
+  }, [primary]);
+  return root;
+};
+
+const holdTab = (e: ReactKeyEvent<HTMLDivElement>) => {
+  if (e.key !== 'Tab') return;
+  const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));
+  const head = controls[0];
+  const tail = controls[controls.length - 1];
+  if (e.shiftKey && document.activeElement === head) {
+    e.preventDefault();
+    tail.focus();
+  } else if (!e.shiftKey && document.activeElement === tail) {
+    e.preventDefault();
+    head.focus();
+  }
+};
+
+const escape = (e: ReactKeyEvent<HTMLDivElement>, run: () => void): boolean => {
+  if (e.key !== 'Escape') return false;
+  e.preventDefault();
+  e.stopPropagation();
+  run();
+  return true;
+};
+
+function Welcome({ onFinish, onLearn }: { onFinish: (choice: TourFinish) => void; onLearn: () => void }) {
+  const account = useAccount();
+  const primary = useRef<HTMLButtonElement>(null);
+  const root = useModal(primary);
+  useEffect(() => {
+    primary.current?.focus({ preventScroll: true });
   }, []);
+  return (
+    <div ref={root} className="tour" data-place="center" onKeyDown={e => { if (!escape(e, () => onFinish('stay'))) holdTab(e); }}>
+      <div className="tour-shade" aria-hidden="true" />
+      <section className="tour-card tour-hero" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+        <button className="tour-x" type="button" aria-label="Закрыть и остаться в примере" onClick={() => onFinish('stay')}><IconClose /></button>
+        <Board />
+        <h2 id="tour-title">Добро пожаловать в Ampli</h2>
+        <p id="tour-text">Ampli считает электропроводку по нормам РБ: автоматы, кабели, УЗО, щиток, смету и документы для сдачи.</p>
+        <div className="tour-chapters" role="group" aria-label="С чего начать">
+          <button ref={primary} type="button" className="tour-ch main" onClick={() => onFinish('create')}>
+            <span className="tour-ch-n" aria-hidden="true"><IconRooms /></span>
+            <span className="tour-ch-t"><b>Новая квартира</b><small>По фото планировки, описанию или шаблону</small></span>
+            <IconChev className="tour-ch-c" />
+          </button>
+          <button type="button" className="tour-ch" onClick={() => onFinish('house')}>
+            <span className="tour-ch-n" aria-hidden="true"><IconPlug /></span>
+            <span className="tour-ch-t"><b>Новый дом</b><small>Ввод СИП, заземление, уличные группы</small></span>
+            <IconChev className="tour-ch-c" />
+          </button>
+          <button type="button" className="tour-ch" onClick={() => onFinish('stay')}>
+            <span className="tour-ch-n" aria-hidden="true"><IconList /></span>
+            <span className="tour-ch-t"><b>Посмотреть пример</b><small>Готовый расчёт двухкомнатной квартиры</small></span>
+            <IconChev className="tour-ch-c" />
+          </button>
+        </div>
+        <button type="button" className="link tour-learn" onClick={onLearn}>Показать, куда нажимать</button>
+        {ACCOUNT_ON && !account && <p className="tour-acc"><button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
+      </section>
+    </div>
+  );
+}
+
+function TaskMenu({ done, own, onPick, onFinish }: { done: readonly string[]; own: boolean; onPick: (i: number) => void; onFinish: (choice: TourFinish) => void }) {
+  const primary = useRef<HTMLButtonElement>(null);
+  const root = useModal(primary);
+  const next = nextTask(TASKS, done);
+  const all = done.length === TASKS.length;
+  useEffect(() => {
+    primary.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div ref={root} className="tour" data-place="center" onKeyDown={e => { if (!escape(e, () => onFinish('stay'))) holdTab(e); }}>
+      <div className="tour-shade" aria-hidden="true" />
+      <section className="tour-card tour-menu" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+        <div className="tour-top">
+          <h2 id="tour-title">{all ? 'Все задачи пройдены' : done.length ? 'Готово. Что дальше?' : 'Что показать?'}</h2>
+          <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => onFinish('stay')}><IconClose /></button>
+        </div>
+        <p id="tour-text">Нажимайте на подсвеченные кнопки. Обучение идёт на учебном примере, ваши проекты не изменятся.</p>
+        <div className="tour-chapters" role="group" aria-label="Задачи">
+          {TASKS.map((t, i) => {
+            const ok = done.includes(t.id);
+            const n = t.steps.length;
+            return (
+              <button key={t.id} ref={i === next ? primary : undefined} type="button" className={'tour-ch' + (i === next && !all ? ' main' : '')} onClick={() => onPick(i)}>
+                <span className="tour-ch-n" aria-hidden="true">{ok ? <IconDone /> : i + 1}</span>
+                <span className="tour-ch-t"><b>{t.title}</b><small>{t.about}</small></span>
+                <span className="tour-ch-c">{ok ? 'Пройдено' : n + ' ' + plural(n, ['шаг', 'шага', 'шагов'])}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="tour-actions">
+          {own ? <Button variant={all ? 'primary' : 'default'} onClick={() => onFinish('stay')}>Закончить</Button> : <Button variant={all ? 'primary' : 'default'} onClick={() => onFinish('create')}>Создать свой проект</Button>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function News({ onScene, onFinish }: { onScene: (scene: TourScene) => void; onFinish: (choice: TourFinish) => void }) {
+  const steps = newsFor(NEWS, ACCOUNT_ON);
+  const total = steps.length;
+  const [step, setStep] = useState(0);
+  const [layout, setLayout] = useState<Layout>(EMPTY);
+  const card = useRef<HTMLElement>(null);
+  const primary = useRef<HTMLButtonElement>(null);
+  const root = useModal(primary);
+  const touch = useRef<number | null>(null);
+  const compact = useMedia(BP.tablet);
+  const current = steps[step];
+  const { scene, target } = current;
+  const title = titleFor(current, compact);
+  const last = step === total - 1;
+  const go = (i: number) => setStep(clampStep(steps, i));
 
   useEffect(() => {
     onScene(scene);
@@ -107,17 +195,12 @@ export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, 
 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
-  }, [start, step]);
-
-  const seen = start ? undefined : current.hint;
-  useEffect(() => {
-    if (seen) markSectionHint(seen);
-  }, [seen]);
+  }, [step]);
 
   useLayoutEffect(() => {
     let frame = 0;
     const measure = () => {
-      const r = target ? document.querySelector(target)?.getBoundingClientRect() : undefined;
+      const r = document.querySelector(target)?.getBoundingClientRect();
       const view = { width: window.innerWidth, height: window.innerHeight };
       const spot = r ? spotBox({ left: r.left, top: r.top, width: r.width, height: r.height }, view) : null;
       const now = { spot, width: card.current?.offsetWidth ?? 0, view };
@@ -142,33 +225,14 @@ export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, 
   }, [target]);
 
   const onKey = (e: ReactKeyEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      finish('stay');
-      return;
-    }
+    if (escape(e, () => onFinish('stay'))) return;
     if (e.key === 'ArrowRight' && !last) {
       e.preventDefault();
-      next();
-      return;
-    }
-    if (e.key === 'ArrowLeft' && !start) {
+      go(step + 1);
+    } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       go(step - 1);
-      return;
-    }
-    if (e.key !== 'Tab') return;
-    const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));
-    const head = controls[0];
-    const tail = controls[controls.length - 1];
-    if (e.shiftKey && document.activeElement === head) {
-      e.preventDefault();
-      tail.focus();
-    } else if (!e.shiftKey && document.activeElement === tail) {
-      e.preventDefault();
-      head.focus();
-    }
+    } else holdTab(e);
   };
 
   const swipe = {
@@ -183,7 +247,7 @@ export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, 
     }
   };
 
-  const spot = start ? null : layout.spot;
+  const { spot } = layout;
   const place = placeCard(spot, layout.view, layout.width);
   const style = place ? { left: place.left, [place.side === 'bottom' ? 'top' : 'bottom']: place.edge, '--room': place.room + 'px', '--arrow': place.arrow + 'px' } as CSSProperties : undefined;
 
@@ -191,58 +255,58 @@ export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, 
     <div ref={root} className="tour" data-place={place?.side ?? 'center'} onKeyDown={onKey}>
       {spot ? <div className="tour-spot" style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }} aria-hidden="true" /> : <div className="tour-shade" aria-hidden="true" />}
 
-      {start && (
-        <section ref={card} key="start" className="tour-card tour-hero" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
-          <button className="tour-x" type="button" aria-label="Закрыть и остаться в примере" onClick={() => finish('stay')}><IconClose /></button>
-          <Board />
-          <h2 id="tour-title">Добро пожаловать в Ampli</h2>
-          <p id="tour-text">Ampli считает электропроводку по нормам РБ: автоматы, кабели, УЗО, щиток, смету и документы для сдачи.</p>
-          <div className="tour-chapters" role="group" aria-label="С чего начать">
-            <button ref={primary} type="button" className="tour-ch main" onClick={() => finish('create')}>
-              <span className="tour-ch-n" aria-hidden="true"><IconRooms /></span>
-              <span className="tour-ch-t"><b>Новая квартира</b><small>По фото планировки, описанию или шаблону</small></span>
-              <IconChev className="tour-ch-c" />
-            </button>
-            <button type="button" className="tour-ch" onClick={() => finish('house')}>
-              <span className="tour-ch-n" aria-hidden="true"><IconPlug /></span>
-              <span className="tour-ch-t"><b>Новый дом</b><small>Ввод СИП, заземление, уличные группы</small></span>
-              <IconChev className="tour-ch-c" />
-            </button>
-            <button type="button" className="tour-ch" onClick={() => finish('stay')}>
-              <span className="tour-ch-n" aria-hidden="true"><IconList /></span>
-              <span className="tour-ch-t"><b>Посмотреть пример</b><small>Готовый расчёт двухкомнатной квартиры</small></span>
-              <IconChev className="tour-ch-c" />
-            </button>
-          </div>
-          <button type="button" className="link tour-learn" onClick={() => setStart(false)}>{'Как устроен Ampli · ' + minutesFor(total) + ' мин'}</button>
-          {ACCOUNT_ON && !account && <p className="tour-acc"><button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
-        </section>
-      )}
-
-      {!start && (
-        <section ref={card} key="step" className="tour-card tour-step" style={style} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" {...swipe}>
-          <div className="tour-top">
-            <h2 id="tour-title">{title}</h2>
-            {fresh && <span className="tour-new">Новое</span>}
-            <span className="tour-num" aria-hidden="true">{step + 1} из {total}</span>
-            <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
-          </div>
-          <div key={step} className="tour-body">
-            {!fresh && <p id="tour-text">{current.text}</p>}
-            <dl className="tour-facts" id={fresh ? 'tour-text' : undefined}>
-              {facts.map(f => <div key={f.name}><dt>{f.name}</dt><dd>{f.text}</dd></div>)}
-            </dl>
-          </div>
-          <div className="tour-actions">
-            <span className="tour-dots" role="progressbar" aria-label="Прогресс обучения" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-valuetext={'Шаг ' + (step + 1) + ' из ' + total}>
-              {steps.map((s, i) => <i key={s.id} className={i === step ? 'on' : undefined} />)}
-            </span>
-            {step === 0 ? <Button variant="ghost" onClick={() => finish('stay')}>Пропустить</Button> : <Button onClick={() => go(step - 1)}>Назад</Button>}
-            <Button ref={primary} variant="primary" onClick={next}>{create ? 'Создать проект' : last ? 'Готово' : 'Далее'}</Button>
-          </div>
-          <span className="vh" aria-live="polite">{'Шаг ' + (step + 1) + ' из ' + total + ': ' + title}</span>
-        </section>
-      )}
+      <section ref={card} className="tour-card tour-step" style={style} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" {...swipe}>
+        <div className="tour-top">
+          <h2 id="tour-title">{title}</h2>
+          <span className="tour-new">Новое</span>
+          <span className="tour-num" aria-hidden="true">{step + 1} из {total}</span>
+          <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => onFinish('stay')}><IconClose /></button>
+        </div>
+        <div key={step} className="tour-body">
+          <dl className="tour-facts" id="tour-text">
+            {factsFor(current, ACCOUNT_ON).map(f => <div key={f.name}><dt>{f.name}</dt><dd>{f.text}</dd></div>)}
+          </dl>
+        </div>
+        <div className="tour-actions">
+          <span className="tour-dots" role="progressbar" aria-label="Прогресс обучения" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-valuetext={'Шаг ' + (step + 1) + ' из ' + total}>
+            {steps.map((s, i) => <i key={s.id} className={i === step ? 'on' : undefined} />)}
+          </span>
+          {step === 0 ? <Button variant="ghost" onClick={() => onFinish('stay')}>Пропустить</Button> : <Button onClick={() => go(step - 1)}>Назад</Button>}
+          <Button ref={primary} variant="primary" onClick={() => (last ? onFinish('stay') : go(step + 1))}>{last ? 'Готово' : 'Далее'}</Button>
+        </div>
+        <span className="vh" aria-live="polite">{'Шаг ' + (step + 1) + ' из ' + total + ': ' + title}</span>
+      </section>
     </div>
   );
+}
+
+export function Onboarding({ onScene, onPlace, onTrain, onClose, onFinish, mode = TOUR_MODE.TASKS, first = false, own = false }: { first?: boolean; own?: boolean; onScene: (scene: TourScene) => void; onPlace: (at: TaskPlace) => void; onTrain: () => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; mode?: TourMode }) {
+  const fresh = mode === TOUR_MODE.FRESH;
+  const [start, setStart] = useState(first && !fresh);
+  const [task, setTask] = useState<number | null>(null);
+  const [done, setDone] = useState<readonly string[]>([]);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    return () => {
+      if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  const finish = useStable((choice: TourFinish) => {
+    markOnboardingDone();
+    onClose();
+    onFinish?.(choice);
+  });
+  const stop = useCallback(() => finish('stay'), [finish]);
+  const menu = () => {
+    setTask(null);
+    onScene(TOUR_SCENE.HOME);
+  };
+
+  if (fresh) return <News onScene={onScene} onFinish={finish} />;
+  if (start) return <Welcome onFinish={finish} onLearn={() => setStart(false)} />;
+  if (task === null) return <TaskMenu done={done} own={own} onPick={i => { onTrain(); setTask(i); }} onFinish={finish} />;
+  const cur = TASKS[task];
+  return <Coach key={cur.id} task={cur} onPlace={onPlace} onMenu={menu} onClose={stop} onDone={() => { setDone(d => (d.includes(cur.id) ? d : [...d, cur.id])); menu(); }} />;
 }

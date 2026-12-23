@@ -5,17 +5,18 @@ import { App } from '../../ui/App';
 import { Onboarding } from '../../ui/Onboarding';
 import { ACCOUNT_ON } from '../../ui/account';
 import { ONBOARDING_FRESH_KEY, ONBOARDING_KEY, ONBOARDING_REVISION } from '../../features/onboarding/storage';
-import { TOUR_MODE, TOUR_SCENE, factsFor, stepsFor } from '../../features/onboarding/model';
-import { ONBOARDING_STEPS } from '../../features/onboarding/steps';
+import { TOUR_MODE, factsFor, newsFor } from '../../features/onboarding/model';
+import { NEWS } from '../../features/onboarding/news';
+import { TASKS } from '../../features/onboarding/tasks';
 import type { TourScene } from '../../features/onboarding/model';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
+import { newProject, sampleProject } from '../../core/project';
+import { sample } from '../../core/templates';
 import { shareUrl } from '../../core/share';
+import { stored } from '../stored';
 import { toastText } from './util';
 
-const TOTAL = ONBOARDING_STEPS.length;
-const LAST = ONBOARDING_STEPS[TOTAL - 1].title;
-const FRESH = stepsFor(ONBOARDING_STEPS, TOUR_MODE.FRESH, ACCOUNT_ON);
+const FRESH = newsFor(NEWS, ACCOUNT_ON);
 const START = 'Добро пожаловать в Ampli';
 const tour = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.tour [role="dialog"]');
@@ -27,10 +28,13 @@ const key = (k: string) => fireEvent.keyDown(tour(), { key: k });
 const firstRun = () => localStorage.removeItem(ONBOARDING_KEY);
 const tools = () => screen.getByRole('button', { name: /^Инструменты\s*Ещё$/ });
 
-const start = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(within(await screen.findByRole('dialog', { name: START })).getByRole('button', { name: 'Как устроен Ampli · 1 мин' }));
-  expect(title()).toBe(ONBOARDING_STEPS[0].title);
+type User = ReturnType<typeof userEvent.setup>;
+const menu = async (user: User) => {
+  await user.click(within(await screen.findByRole('dialog', { name: START })).getByRole('button', { name: 'Показать, куда нажимать' }));
+  expect(title()).toBe('Что показать?');
 };
+const task = (user: User, name: string) => user.click(within(tour()).getByRole('button', { name: new RegExp(name) }));
+const next = (user: User) => user.click(within(tour()).getByRole('button', { name: /^(Дальше|Готово)$/ }));
 
 describe('first-run onboarding in the app', () => {
   it.each([
@@ -61,73 +65,114 @@ describe('first-run onboarding in the app', () => {
     expect(document.querySelector('.pj-name')).toHaveTextContent('Пример: двухкомнатная квартира');
   });
 
-  it('shows every section with its tab and ends in the new project window', async () => {
+  it('leads through every task with «Дальше» and leaves the projects as they were', async () => {
+    firstRun();
+    const user = userEvent.setup();
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    render(<App />);
+    await menu(user);
+    for (const t of TASKS) {
+      await task(user, t.title);
+      expect(document.querySelector('.pj-name')).toHaveTextContent('Учебный пример');
+      for (let i = 0; i < t.steps.length; i++) {
+        await waitFor(() => expect(title()).toBe(t.steps[i].title));
+        expect(tour()).toHaveAccessibleDescription(t.steps[i].text);
+        expect(tour()).toHaveTextContent((i + 1) + ' из ' + t.steps.length);
+        await waitFor(() => expect(document.querySelector(t.steps[i].target), t.id + ' ' + (i + 1)).not.toBeNull());
+        await next(user);
+        if (t.id === 'group' && i === 2) await waitFor(() => expect(document.querySelectorAll('#editor .app:not(.app-h)')).toHaveLength(1));
+      }
+      await waitFor(() => expect(title()).toMatch(/^(Готово\. Что дальше\?|Все задачи пройдены)$/));
+      expect(within(tour()).getByRole('button', { name: new RegExp(t.title) })).toHaveTextContent('Пройдено');
+    }
+    expect(print).not.toHaveBeenCalled();
+    await user.click(within(tour()).getByRole('button', { name: 'Создать свой проект' }));
+    expect(document.querySelector('.tour')).toBeNull();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Новый проект' })).toBeVisible());
+    expect(document.querySelector('.pj-name')).toHaveTextContent('Пример: двухкомнатная квартира');
+    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
+    vi.unstubAllGlobals();
+  }, 60000);
+
+  it('moves on when the highlighted button itself is pressed and ignores the rest', async () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    await start(user);
-    for (let i = 0; i < TOTAL; i++) {
-      const s = ONBOARDING_STEPS[i];
-      expect(title()).toBe(s.title);
-      expect(tour()).toHaveAccessibleDescription(s.text);
-      expect(tour()).toHaveTextContent((i + 1) + ' из ' + TOTAL);
-      expect(screen.getByRole('progressbar', { name: 'Прогресс обучения' })).toHaveAttribute('aria-valuenow', String(i + 1));
-      expect(tour().querySelector('[aria-live="polite"]')).toHaveTextContent('Шаг ' + (i + 1) + ' из ' + TOTAL + ': ' + s.title);
-      for (const f of factsFor(s, TOUR_MODE.FULL, ACCOUNT_ON)) expect(tour()).toHaveTextContent(f.name + f.text);
-      expect(document.querySelectorAll(s.target), s.id).toHaveLength(1);
-      if (s.scene === TOUR_SCENE.HOME) expect(document.querySelector('.sheet:not([hidden])')).toBeNull();
-      else await waitFor(() => expect(document.querySelector(`[data-tour-view="${s.scene}"]`)).toBeVisible());
-      if (s.scene === TOUR_SCENE.PANEL) await waitFor(() => expect(screen.getByRole('tab', { name: 'Состав' })).toHaveAttribute('aria-selected', 'true'));
-      const go = within(tour()).getByRole('button', { name: i === TOTAL - 1 ? 'Создать проект' : 'Далее' });
-      expect(go).toHaveFocus();
-      await user.click(go);
-    }
-    expect(document.querySelector('.tour')).toBeNull();
-    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Новый проект' })).toBeVisible());
-    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
+    await menu(user);
+    await task(user, 'Посчитать группу');
+    await user.click(document.querySelector('.tabs [data-tour="panel"]') as HTMLElement);
+    expect(document.querySelector('.sheet:not([hidden])')).toBeNull();
+    expect(title()).toBe(TASKS[0].steps[0].title);
+    await user.click(document.querySelector('.add-b,.fab-b') as HTMLElement);
+    await waitFor(() => expect(title()).toBe('Выберите «Розетки»'));
+    await user.click(screen.getByRole('menuitem', { name: 'Освещение' }));
+    expect(title()).toBe('Выберите «Розетки»');
+    await user.click(screen.getByRole('menuitem', { name: 'Розетки' }));
+    await waitFor(() => expect(title()).toMatch(/^Впишите «телевизор»/));
+    await user.type(await screen.findByLabelText('Найти прибор'), 'телев');
+    await waitFor(() => expect(document.querySelector('#editor .found button')).not.toBeNull());
+    await user.click(document.querySelector('#editor .found button') as HTMLElement);
+    await waitFor(() => expect(title()).toBe('Откройте «Линия и аппарат»'));
   });
 
-  it('works from the keyboard and returns focus to the menu', async () => {
+  it('keeps training out of the stored projects', async () => {
+    const own = { ...newProject(sample(), 'Мой объект'), sample: false };
+    localStorage.setItem(KEY, JSON.stringify({ cur: own.id, list: [own] }));
     const user = userEvent.setup();
     render(<App />);
     await user.click(tools());
     await user.click(screen.getByRole('menuitem', { name: 'Обучение' }));
-    await waitFor(() => expect(title()).toBe(ONBOARDING_STEPS[0].title));
-    await user.keyboard('{ArrowLeft}');
-    expect(title()).toBe(ONBOARDING_STEPS[0].title);
-    await user.keyboard('{ArrowRight}{ArrowRight}');
-    expect(title()).toBe(ONBOARDING_STEPS[2].title);
-    await user.click(within(tour()).getByRole('button', { name: 'Назад' }));
-    expect(title()).toBe(ONBOARDING_STEPS[1].title);
+    await waitFor(() => expect(title()).toBe('Что показать?'));
+    expect(within(tour()).getByRole('button', { name: 'Закончить' })).toBeInTheDocument();
+    await task(user, 'Посчитать группу');
+    await next(user);
+    await waitFor(() => expect(title()).toBe('Выберите «Розетки»'));
+    await next(user);
+    await waitFor(() => expect(title()).toMatch(/^Впишите/));
+    expect(stored().order).toEqual([own.id]);
+    expect(stored().list[0].name).toBe('Мой объект');
     await user.keyboard('{Escape}');
     expect(document.querySelector('.tour')).toBeNull();
-    expect(document.querySelector('.sheet:not([hidden])')).toBeNull();
-    expect(document.documentElement.style.overflow).toBe('');
-    expect(tools()).toHaveFocus();
+    expect(document.querySelector('.pj-name')).toHaveTextContent('Мой объект');
   });
 
-  it('keeps focus inside the tour', async () => {
+  it('goes back over the closed menu and from the first step to the tasks', async () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    await start(user);
-    const buttons = within(tour()).getAllByRole('button');
-    const last = buttons[buttons.length - 1];
-    expect(last).toHaveFocus();
+    await menu(user);
+    await task(user, 'Посчитать группу');
+    await next(user);
+    await waitFor(() => expect(title()).toBe('Выберите «Розетки»'));
+    await next(user);
+    await waitFor(() => expect(title()).toMatch(/^Впишите/));
+    await user.click(within(tour()).getByRole('button', { name: 'Назад' }));
+    expect(title()).toBe(TASKS[0].steps[0].title);
+    await user.click(within(tour()).getByRole('button', { name: 'Назад' }));
+    expect(title()).toBe('Что показать?');
+  });
+
+  it('walks by Tab between the hint and the highlighted button', async () => {
+    firstRun();
+    const user = userEvent.setup();
+    render(<App />);
+    await menu(user);
+    await task(user, 'Собрать щиток');
+    await waitFor(() => expect(within(tour()).getByRole('button', { name: 'Дальше' })).toHaveFocus());
     await user.tab();
-    expect(buttons[0]).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(last).toHaveFocus();
-    act(() => tools().focus());
-    expect(last).toHaveFocus();
+    expect(document.querySelector('.tabs [data-tour="panel"]')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(title()).toBe('Нажмите «Сборка»'));
+    expect(within(tour()).getByRole('button', { name: 'Дальше' })).toHaveFocus();
   });
 
-  it.each(['Пропустить', 'Закрыть обучение'])('closes for good with «%s»', async name => {
+  it('closes for good', async () => {
     firstRun();
     const user = userEvent.setup();
     render(<App />);
-    await start(user);
-    await user.click(within(tour()).getByRole('button', { name }));
+    await menu(user);
+    await user.click(within(tour()).getByRole('button', { name: 'Закрыть обучение' }));
     expect(document.querySelector('.tour')).toBeNull();
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done');
   });
@@ -154,40 +199,19 @@ describe('first-run onboarding in the app', () => {
   });
 });
 
-describe('onboarding component', () => {
-  const mount = (own = false) => {
+describe('news cards', () => {
+  const mount = () => {
     const onScene = vi.fn<(s: TourScene) => void>();
-    const onClose = vi.fn();
-    const onFinish = vi.fn();
-    render(<Onboarding own={own} onScene={onScene} onClose={onClose} onFinish={onFinish} />);
-    return { onScene, onClose, onFinish };
+    render(<Onboarding mode={TOUR_MODE.FRESH} onScene={onScene} onPlace={() => undefined} onTrain={() => undefined} onClose={() => undefined} />);
+    return { onScene };
   };
-  const toLast = () => { for (let i = 0; i <= TOTAL; i++) key('ArrowRight'); };
 
   it('asks the app to show the right scene for each step', () => {
     const { onScene } = mount();
-    for (const s of ONBOARDING_STEPS) {
+    for (const s of FRESH) {
       expect(onScene).toHaveBeenLastCalledWith(s.scene);
       key('ArrowRight');
     }
-  });
-
-  it('offers a new project in the example and only closes in an own project', () => {
-    const { onClose, onFinish } = mount();
-    toLast();
-    expect(title()).toBe(LAST);
-    expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Создать проект' }));
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(onFinish).toHaveBeenCalledWith('create');
-  });
-
-  it('ends with «Готово» in an own project', () => {
-    const { onFinish } = mount(true);
-    toLast();
-    expect(screen.queryByRole('button', { name: 'Создать проект' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
-    expect(onFinish).toHaveBeenCalledWith('stay');
   });
 
   it('pages with horizontal swipes on touch screens', () => {
@@ -197,11 +221,11 @@ describe('onboarding component', () => {
       fireEvent.touchEnd(tour(), { changedTouches: [{ clientX: to, clientY: 300 }] });
     };
     swipe(300, 120);
-    expect(title()).toBe(ONBOARDING_STEPS[1].title);
+    expect(title()).toBe(FRESH[1].title);
     swipe(300, 280);
-    expect(title()).toBe(ONBOARDING_STEPS[1].title);
+    expect(title()).toBe(FRESH[1].title);
     swipe(100, 300);
-    expect(title()).toBe(ONBOARDING_STEPS[0].title);
+    expect(title()).toBe(FRESH[0].title);
   });
 
   it('highlights the tab and points the card at it', async () => {
@@ -258,8 +282,7 @@ describe('what is new for those who already know Ampli', () => {
       await waitFor(() => expect(title()).toBe(s.title));
       expect(tour()).toHaveTextContent('Новое');
       expect(tour()).toHaveTextContent((i + 1) + ' из ' + FRESH.length);
-      expect(tour()).not.toHaveTextContent(s.text);
-      expect(tour().querySelectorAll('dt')).toHaveLength(factsFor(s, TOUR_MODE.FRESH, ACCOUNT_ON).length);
+      expect(tour().querySelectorAll('dt')).toHaveLength(factsFor(s, ACCOUNT_ON).length);
       await user.click(within(tour()).getByRole('button', { name: i === FRESH.length - 1 ? 'Готово' : 'Далее' }));
     }
     expect(document.querySelector('.tour')).toBeNull();

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { MeasBoard } from '../../ui/MeasBoard';
-import { Onboarding } from '../../ui/Onboarding';
+import { Coach } from '../../ui/Coach';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
@@ -10,7 +10,7 @@ import { KEY } from '../../store/storage';
 import { cur, init, reducer } from '../../store/reducer';
 import { markSectionHint, sectionHintPending } from '../../features/onboarding/storage';
 import { SECTION_HINTS } from '../../features/onboarding/hints';
-import { ONBOARDING_STEPS } from '../../features/onboarding/steps';
+import { TASKS } from '../../features/onboarding/tasks';
 import type { Cfg, Line, Project } from '../../core/types';
 import { byLabel, toastText, wide } from './util';
 import { stored } from '../stored';
@@ -183,9 +183,11 @@ describe('first-visit hints of new sections', () => {
     again.unmount();
   });
 
-  it('marks a section as told when the tour shows its step', () => {
-    render(<Onboarding onScene={() => undefined} onClose={() => undefined} />);
-    for (let i = 1; i < ONBOARDING_STEPS.length; i++) fireEvent.keyDown(document.querySelector('.tour') as HTMLElement, { key: 'ArrowRight' });
-    expect((['estimate', 'library', 'walk', 'steps'] as const).map(sectionHintPending)).toEqual([false, false, true, true]);
+  it('marks a section as told when the tour shows its task', () => {
+    for (const task of TASKS) {
+      const { unmount } = render(<Coach task={task} onPlace={() => undefined} onDone={() => undefined} onMenu={() => undefined} onClose={() => undefined} />);
+      unmount();
+    }
+    expect((['estimate', 'library', 'walk', 'steps'] as const).map(sectionHintPending)).toEqual([false, false, true, false]);
   });
 });

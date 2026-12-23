@@ -7,8 +7,22 @@ export const TOUR_SCENE = {
 
 export type TourScene = typeof TOUR_SCENE[keyof typeof TOUR_SCENE];
 
+export const TASK_PLACE = {
+  HOME: 'home',
+  GROUP: 'group',
+  PANEL: 'panel',
+  BUILD: 'build',
+  MEAS: 'meas',
+  ESTIMATE: 'estimate',
+  CHECK: 'check',
+  DOCS: 'docs',
+  LIBRARY: 'library'
+} as const;
+
+export type TaskPlace = typeof TASK_PLACE[keyof typeof TASK_PLACE];
+
 export const TOUR_MODE = {
-  FULL: 'full',
+  TASKS: 'tasks',
   FRESH: 'fresh'
 } as const;
 
@@ -22,24 +36,57 @@ export interface TourFact {
   account?: boolean;
 }
 
-export interface OnboardingStep {
+export interface NewsStep {
   id: string;
   scene: TourScene;
   title: string;
   compactTitle?: string;
-  text: string;
-  facts: readonly TourFact[];
-  news?: readonly TourFact[];
-  hint?: SectionHint;
+  news: readonly TourFact[];
   target: string;
 }
 
-export const titleFor = (step: OnboardingStep, compact: boolean): string => (compact && step.compactTitle) || step.title;
+export interface TaskStep {
+  at: TaskPlace;
+  act: 'press' | 'fill' | 'look';
+  title: string;
+  compactTitle?: string;
+  text: string;
+  compactText?: string;
+  target: string;
+  label?: RegExp;
+  zone?: string;
+  value?: string;
+  pick?: string;
+  done?: string;
+  own?: boolean;
+  menu?: boolean;
+}
 
-export const factsFor = (step: OnboardingStep, mode: TourMode, account: boolean): readonly TourFact[] => ((mode === TOUR_MODE.FRESH ? step.news : step.facts) ?? []).filter(f => account || !f.account);
+export interface TourTask {
+  id: string;
+  title: string;
+  about: string;
+  hint?: SectionHint;
+  steps: readonly TaskStep[];
+}
 
-export const stepsFor = (steps: readonly OnboardingStep[], mode: TourMode, account: boolean): readonly OnboardingStep[] => steps.filter(s => factsFor(s, mode, account).length > 0);
+export const titleFor = (step: { title: string; compactTitle?: string }, compact: boolean): string => (compact && step.compactTitle) || step.title;
 
-export const clampStep = (steps: readonly OnboardingStep[], i: number): number => Math.min(Math.max(0, Math.trunc(Number.isFinite(i) ? i : 0)), Math.max(0, steps.length - 1));
+export const textFor = (step: { text: string; compactText?: string }, compact: boolean): string => (compact && step.compactText) || step.text;
 
-export const minutesFor = (steps: number): number => Math.max(1, Math.round(steps * 12 / 60));
+export const factsFor = (step: NewsStep, account: boolean): readonly TourFact[] => step.news.filter(f => account || !f.account);
+
+export const newsFor = (steps: readonly NewsStep[], account: boolean): readonly NewsStep[] => steps.filter(s => factsFor(s, account).length > 0);
+
+export const clampStep = (steps: readonly unknown[], i: number): number => Math.min(Math.max(0, Math.trunc(Number.isFinite(i) ? i : 0)), Math.max(0, steps.length - 1));
+
+export const backStep = (steps: readonly TaskStep[], i: number): number => {
+  let k = i - 1;
+  while (k > 0 && steps[k].menu) k--;
+  return clampStep(steps, k);
+};
+
+export const nextTask = (tasks: readonly TourTask[], done: readonly string[]): number => {
+  const i = tasks.findIndex(t => !done.includes(t.id));
+  return i < 0 ? 0 : i;
+};

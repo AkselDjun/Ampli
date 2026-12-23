@@ -52,3 +52,39 @@ export function placeCard(spot: Box | null, view: Size, cardWidth: number): Card
     arrow: clamp(cx - left, ARROW_EDGE, cardWidth - ARROW_EDGE)
   };
 }
+
+export type NearSide = CardSide | 'left' | 'right';
+
+export interface NearPlace {
+  side: NearSide;
+  left: number;
+  top: number;
+  arrow: number;
+}
+
+export const needsRoom = (spot: Box, view: Size, card: Size): boolean => {
+  const tall = card.height + GAP + EDGE;
+  const wide = card.width + GAP + EDGE;
+  return view.height - spot.top - spot.height < tall && spot.top < tall && view.width - spot.left - spot.width < wide && spot.left < wide;
+};
+
+export function placeNear(spot: Box | null, view: Size, card: Size): NearPlace | null {
+  if (!spot || card.width <= 0) return null;
+  const right = spot.left + spot.width;
+  const bottom = spot.top + spot.height;
+  const cx = spot.left + spot.width / 2;
+  const cy = spot.top + spot.height / 2;
+  const left = clamp(cx - card.width / 2, EDGE, view.width - card.width - EDGE);
+  const top = clamp(cy - card.height / 2, EDGE, view.height - card.height - EDGE);
+  const across = clamp(cx - left, ARROW_EDGE, card.width - ARROW_EDGE);
+  const along = clamp(cy - top, ARROW_EDGE, card.height - ARROW_EDGE);
+  const room = { bottom: view.height - bottom, top: spot.top, right: view.width - right, left: spot.left };
+  const tall = card.height + GAP + EDGE;
+  const wide = card.width + GAP + EDGE;
+  if (room.bottom >= tall) return { side: 'bottom', left, top: bottom + GAP, arrow: across };
+  if (room.top >= tall) return { side: 'top', left, top: spot.top - GAP - card.height, arrow: across };
+  if (room.right >= wide) return { side: 'right', left: right + GAP, top, arrow: along };
+  if (room.left >= wide) return { side: 'left', left: spot.left - GAP - card.width, top, arrow: along };
+  const side = room.bottom >= room.top ? 'bottom' : 'top';
+  return { side, left, top: side === 'bottom' ? Math.max(EDGE, view.height - card.height - EDGE) : EDGE, arrow: across };
+}

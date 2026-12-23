@@ -3,9 +3,10 @@ import { useStable } from '../ui/hold';
 import type { TourFinish } from '../ui/Onboarding';
 import { freshPending, markFreshSeen, markSectionHint, onboardingPending, sectionHintPending } from '../features/onboarding/storage';
 import { SECTION_HINTS } from '../features/onboarding/hints';
-import { TOUR_MODE, TOUR_SCENE } from '../features/onboarding/model';
-import type { SectionHint, TourMode, TourScene } from '../features/onboarding/model';
-import { sheetForTourScene } from './navigation';
+import { TASK_PLACE, TOUR_MODE, TOUR_SCENE } from '../features/onboarding/model';
+import type { SectionHint, TaskPlace, TourMode, TourScene } from '../features/onboarding/model';
+import { sheetForTask, sheetForTourScene } from './navigation';
+import { BP, mediaMatches } from '../ui/media';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppSheet, AppView, SheetId, SheetNav } from './types';
 
@@ -34,6 +35,7 @@ export interface TourDeps {
   openSheet: (sheet: AppSheet, tab?: string) => void;
   setView: (view: AppView) => void;
   onNew: (house: boolean) => void;
+  onTrainOff: () => void;
 }
 
 export interface TourApi {
@@ -45,15 +47,16 @@ export interface TourApi {
   fresh: boolean;
   openFresh: () => void;
   onTourScene: (scene: TourScene) => void;
+  onTaskPlace: (at: TaskPlace) => void;
   closeTour: () => void;
   finishTour: (choice: TourFinish) => void;
 }
 
 export function useTour(d: TourDeps): TourApi {
-  const { atStart, quiet, sheet, tab, nav, setSheet, openSheet, setView, onNew } = d;
+  const { atStart, quiet, sheet, tab, nav, setSheet, openSheet, setView, onNew, onTrainOff } = d;
   const [first, setFirst] = useState(atStart);
   const [tourOpen, setTourOpen] = useState(atStart);
-  const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.FULL);
+  const [tourMode, setTourMode] = useState<TourMode>(TOUR_MODE.TASKS);
   const [fresh, setFresh] = useState(() => !atStart && !quiet && freshPending());
   const [hintSec, setHintSec] = useState<SectionHint | null>(null);
 
@@ -61,6 +64,13 @@ export function useTour(d: TourDeps): TourApi {
     setView(APP_VIEW.GROUPS);
     const target = sheetForTourScene(scene);
     if (target) openSheet(target, SCENE_TAB[scene]);
+    else setSheet(null);
+  }, [openSheet, setSheet, setView]);
+
+  const onTaskPlace = useCallback((at: TaskPlace) => {
+    setView(at === TASK_PLACE.GROUP && !mediaMatches(BP.desktop) ? APP_VIEW.EDITOR : APP_VIEW.GROUPS);
+    const target = sheetForTask(at);
+    if (target) openSheet(...target);
     else setSheet(null);
   }, [openSheet, setSheet, setView]);
 
@@ -81,11 +91,12 @@ export function useTour(d: TourDeps): TourApi {
 
   const closeTour = useCallback(() => {
     setFirst(false);
-    setTourMode(TOUR_MODE.FULL);
+    setTourMode(TOUR_MODE.TASKS);
     setTourOpen(false);
+    onTrainOff();
     setSheet(null);
     setView(APP_VIEW.GROUPS);
-  }, [setSheet, setView]);
+  }, [setSheet, setView, onTrainOff]);
 
   const finishTour = useStable((choice: TourFinish) => {
     if (choice !== 'stay') onNew(choice === 'house');
@@ -104,5 +115,5 @@ export function useTour(d: TourDeps): TourApi {
     setTourOpen(true);
   }, [setSheet]);
 
-  return { first, tourOpen, tourMode, sheetNav, startTour, fresh, openFresh, onTourScene, closeTour, finishTour };
+  return { first, tourOpen, tourMode, sheetNav, startTour, fresh, openFresh, onTourScene, onTaskPlace, closeTour, finishTour };
 }

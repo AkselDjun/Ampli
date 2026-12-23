@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { EDGE, GAP, SPOT_PAD, placeCard, spotBox } from '../../features/onboarding/placement';
+import { EDGE, GAP, SPOT_PAD, needsRoom, placeCard, placeNear, spotBox } from '../../features/onboarding/placement';
 import type { Box, Size } from '../../features/onboarding/placement';
 
 const desk: Size = { width: 1366, height: 860 };
@@ -47,6 +47,48 @@ describe('card placement', () => {
       expect(p.edge).toBeGreaterThanOrEqual((p.side === 'bottom' ? spot.top + spot.height : v.height - spot.top) + GAP - 0.001);
       expect(p.arrow).toBeGreaterThanOrEqual(20);
       expect(p.arrow).toBeLessThanOrEqual(width - 20);
+    }), { numRuns: 300 });
+  });
+});
+
+describe('hint next to a button', () => {
+  const card: Size = { width: 340, height: 190 };
+
+  it('waits for a target and a measured card', () => {
+    expect(placeNear(null, desk, card)).toBeNull();
+    expect(placeNear({ left: 10, top: 10, width: 40, height: 40 }, desk, { width: 0, height: 0 })).toBeNull();
+  });
+
+  it.each([
+    ['bottom', { left: 500, top: 100, width: 100, height: 40 }, desk],
+    ['top', { left: 500, top: 780, width: 100, height: 40 }, desk],
+    ['right', { left: 20, top: 160, width: 100, height: 60 }, { width: 844, height: 390 }],
+    ['left', { left: 700, top: 160, width: 100, height: 60 }, { width: 844, height: 390 }]
+  ] as const)('stands on the %s when there is room', (side, spot, view) => {
+    expect(placeNear(spot, view, card)?.side).toBe(side);
+  });
+
+  it('asks to move the target only when the card fits on no side', () => {
+    const low: Size = { width: 844, height: 390 };
+    expect(needsRoom({ left: 31, top: 194, width: 782, height: 48 }, low, card)).toBe(true);
+    expect(needsRoom({ left: 31, top: 72, width: 782, height: 48 }, low, card)).toBe(false);
+    expect(needsRoom({ left: 20, top: 160, width: 100, height: 60 }, low, card)).toBe(false);
+  });
+
+  it('never leaves the screen and covers the target only when no side has room', () => {
+    const view = fc.record({ width: fc.integer({ min: 370, max: 2560 }), height: fc.integer({ min: 320, max: 1440 }) });
+    const pct = fc.integer({ min: 0, max: 90 });
+    fc.assert(fc.property(view, pct, pct, (v, x, y) => {
+      const s: Box = { left: v.width * x / 100, top: v.height * y / 100, width: v.width / 10, height: v.height / 10 };
+      const p = placeNear(s, v, card);
+      if (!p) throw new Error('no place');
+      expect(p.left).toBeGreaterThanOrEqual(EDGE - 0.001);
+      expect(p.top).toBeGreaterThanOrEqual(EDGE - 0.001);
+      expect(p.left + card.width).toBeLessThanOrEqual(v.width - EDGE + 0.001);
+      expect(p.top + card.height).toBeLessThanOrEqual(v.height - EDGE + 0.001);
+      const tall = Math.max(s.top, v.height - s.top - s.height) >= card.height + GAP + EDGE;
+      const apart = p.top >= s.top + s.height || p.top + card.height <= s.top || p.left >= s.left + s.width || p.left + card.width <= s.left;
+      if (tall) expect(apart).toBe(true);
     }), { numRuns: 300 });
   });
 });

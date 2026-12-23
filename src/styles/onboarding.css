@@ -29,6 +29,20 @@
   .tour-hero .tour-x{position:absolute;top:var(--s-2);right:var(--s-2)}
   .tour-card h2{margin:0 0 var(--s-2);font-size:var(--t-l);line-height:1.25}
   .tour-top h2{min-width:0;margin:0}
+  .tour-menu{width:min(480px,calc(100vw - 24px))}
+  .tour-menu .tour-chapters{margin-bottom:0}
+  .tour-top+p{margin-top:var(--s-1)}
+  .coach{width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:visible;background:transparent;pointer-events:none}
+  .coach .tour-card{pointer-events:auto}
+  .coach .tour-spot{box-shadow:0 0 0 3px var(--accent),0 0 0 9px var(--accent-soft),0 0 0 200vmax var(--veil)}
+  .coach .miss{animation:tour-miss var(--dur-slow) var(--ease-out)}
+  .tour-coach{width:min(340px,calc(100vw - 24px));padding:var(--s-4);overflow:visible}
+  .tour-coach::before{content:'';position:absolute;display:none;width:12px;height:12px;border:1px solid var(--line);border-right:0;border-bottom:0;background:var(--surface)}
+  .coach[data-place="bottom"] .tour-coach::before{display:block;top:-7px;left:var(--arrow);transform:translateX(-50%) rotate(45deg)}
+  .coach[data-place="top"] .tour-coach::before{display:block;bottom:-7px;left:var(--arrow);transform:translateX(-50%) rotate(225deg)}
+  .coach[data-place="right"] .tour-coach::before{display:block;top:var(--arrow);left:-7px;transform:translateY(-50%) rotate(-45deg)}
+  .coach[data-place="left"] .tour-coach::before{display:block;top:var(--arrow);right:-7px;transform:translateY(-50%) rotate(135deg)}
+  .tour-task{overflow:hidden;min-height:var(--tap);font-size:var(--t-sm);text-align:left;text-overflow:ellipsis;white-space:nowrap}
   .tour-hero h2{margin-top:var(--s-1);font-size:var(--t-2xl);text-align:center}
   .tour-card p{margin:0;color:var(--ink-2);line-height:1.5}
   .tour-hero>p{text-align:center}
@@ -65,6 +79,7 @@
   @keyframes tour-fade{from{opacity:0}to{opacity:1}}
   @keyframes tour-text{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
   @keyframes tour-pulse{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 14px transparent}}
+  @keyframes tour-miss{0%,40%{box-shadow:0 0 0 3px var(--accent),0 0 0 18px var(--accent-soft),0 0 0 200vmax var(--veil)}}
   @keyframes tour-dev{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   @media (--upto-639){.tour-card{padding:var(--s-4)}.tour-art{max-width:200px;margin:var(--s-2) auto var(--s-3)}.tour-chapters{margin:var(--s-3) 0}.tour-hero h2{font-size:var(--t-l)}}
   @media (max-height:600px){.tour-step{padding:var(--s-3) var(--s-4)}.tour-facts{margin-top:var(--s-2)}.tour-facts>div{gap:var(--s-2);padding:var(--s-1-5) 0}.tour-actions{margin-top:var(--s-2)}}

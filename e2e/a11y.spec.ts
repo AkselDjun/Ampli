@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
 import { toolsGo } from './drawer';
 import { go } from './nav';
 
@@ -66,17 +65,23 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page), 'lib').toEqual([]);
     });
 
-    test('guided onboarding from the first section to the last', async ({ page }) => {
+    test('training with highlighted buttons', async ({ page }) => {
       test.setTimeout(90000);
       await toolsGo(page, 'Обучение');
       const tour = page.locator('.tour [role="dialog"]');
-      for (const s of ONBOARDING_STEPS) {
-        await expect(tour.locator('h2')).toHaveText(s.id === 'tools' ? /^(Инструменты|Ещё)$/ : s.title);
-        await expect(page.locator('.tour-spot')).toBeVisible();
-        expect(await scan(page), s.id).toEqual([]);
-        await page.keyboard.press('ArrowRight');
+      await expect(tour).toHaveAccessibleName('Что показать?');
+      expect(await scan(page), 'menu').toEqual([]);
+      for (const [task, count] of [['Посчитать группу', 6], ['Отправить смету', 4]] as const) {
+        await tour.getByRole('button', { name: new RegExp(task) }).click();
+        for (let i = 1; i <= count; i++) {
+          await expect(tour).toContainText(i + ' из ' + count);
+          await expect(page.locator('.tour-spot')).toBeVisible();
+          expect(await scan(page), task + ' ' + i).toEqual([]);
+          await tour.getByRole('button', { name: /^(Дальше|Готово)$/ }).click();
+        }
+        await expect(tour).toHaveAccessibleName('Готово. Что дальше?');
       }
-      await tour.getByRole('button', { name: 'Создать проект' }).click();
+      await tour.getByRole('button', { name: 'Создать свой проект' }).click();
       await expect(tour).toHaveCount(0);
     });
   });
