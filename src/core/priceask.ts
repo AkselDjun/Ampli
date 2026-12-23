@@ -77,8 +77,10 @@ export function askText(x: Pick<AskPage, 'items' | 'note'>, url: string): string
   return ['Здравствуйте! Прошу цены и наличие по ' + n + ' ' + plural(n, ['позиции', 'позициям', 'позициям']) + ' для щитка.', x.note.trim() && dot(x.note.trim()), 'Впишите их по ссылке, регистрация не нужна: ' + url].filter(Boolean).join(' ');
 }
 
+const plain = (s: string): string => (/^\s*[=+\-@]/.test(s) ? "'" + s : s);
+
 export const askTable = (items: readonly AskItem[]): string =>
-  ['№\tНаименование\tКоличество\tЕд.', ...items.map((x, i) => [i + 1, x.name, x.n === null ? x.qty || 'по месту' : fmtQty(x.n), x.unit].join('\t'))].join('\n');
+  ['№\tНаименование\tКоличество\tЕд.', ...items.map((x, i) => [i + 1, plain(x.name), x.n === null ? plain(x.qty) || 'по месту' : fmtQty(x.n), plain(x.unit)].join('\t'))].join('\n');
 
 export function quotePrice(raw: string): number | null {
   const t = raw.replace(/[\s\u00a0\u202f]/g, '').replace(/(?:byn|бел\.?руб\.?|руб\.?|р\.?)$/i, '').replace(',', '.');

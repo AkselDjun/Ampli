@@ -435,6 +435,9 @@ test('заявка магазинам: менеджер вписывает це�
     await phone.goto(link);
     await expect(phone.getByRole('heading', { name: 'Заявка на материалы для щитка' })).toBeVisible();
     for (const [i, x] of prices.entries()) await phone.getByRole('textbox', { name: /^Цена/ }).nth(i).fill(x);
+    await phone.getByRole('textbox', { name: /^Цена/ }).nth(5).press('Enter');
+    const seen = await phone.evaluate(() => [document.activeElement!.getBoundingClientRect().bottom, document.querySelector('.ask-foot')!.getBoundingClientRect().top]);
+    expect(seen[0]).toBeLessThanOrEqual(seen[1]);
     await phone.getByRole('button', { name: 'Отправить цены мастеру' }).click();
     await expect(phone.getByText(/Цены отправлены мастеру \d/)).toBeVisible();
   };

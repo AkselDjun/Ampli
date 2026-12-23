@@ -55,6 +55,11 @@ describe('состав заявки', () => {
   it('список копируется колонками для Excel и 1С', () => {
     expect(askTable(items).split('\n')).toEqual(['№\tНаименование\tКоличество\tЕд.', '1\tАвтомат 1P C16\t5\tшт', '2\tКабель 3×2,5\t120\tм', '3\tЩиток 24 модуля\t1\tшт', '4\tДюбели\tпо месту\tшт']);
   });
+
+  it('чужой список не вставляет в Excel формулы', () => {
+    const [, row] = askTable([{ name: '=HYPERLINK("http://x")', qty: '+1', n: null, unit: '@шт' }]).split('\n');
+    expect(row.split('\t').slice(1)).toEqual(['\'=HYPERLINK("http://x")', '\'+1', '\'@шт']);
+  });
 });
 
 describe('ответ магазина', () => {

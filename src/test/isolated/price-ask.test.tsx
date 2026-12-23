@@ -255,6 +255,12 @@ describe('заявка у мастера', () => {
     expect(await look(x.id)).toBeNull();
   });
 
+  it('копия проекта не получает чужие заявки', () => {
+    const start = { ...flat(), asks: [{ id: 'A'.repeat(22), key: 'B'.repeat(22), shop: 'Мир света', note: '', at: 1, till: 2, mark: '' }] };
+    const state = reducer(init({ list: [start], cur: start.id }), { t: 'dupProject', id: start.id });
+    expect(state.list.map(x => x.asks?.length)).toEqual([1, undefined]);
+  });
+
   it('вместе с проектом закрываются все заявки, а без связи закрытие запоминается', async () => {
     await open();
     const a = await create('Мир света');
