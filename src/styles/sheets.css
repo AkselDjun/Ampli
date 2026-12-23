@@ -9,8 +9,6 @@
 .wk-prog-h,.wk-sec-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .wk-prog-h h3{margin:0;font-size:var(--t-base);font-weight:600;color:var(--ink)}
 .wk-prog .meter{height:8px}
-.wk-secs b{font-weight:400;color:var(--ink-2)}
-.wk-secs .on b{font-weight:600;color:var(--ok)}
 .wk-foot{margin:0 0 0 var(--s-1);font-size:var(--t-xs);color:var(--ink-2);line-height:1.45}
 .wk-ck{display:grid;gap:var(--s-3);min-width:0}
 .wk-sec-h{min-height:48px;padding:var(--s-2) var(--s-4);background:var(--surface);border-bottom:1px solid var(--line)}
@@ -256,7 +254,8 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 }
 .meta-grid>*{min-width:0}
 .meta-grid input{min-width:0;width:100%}
-.proto-d summary{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;min-width:0}
+.proto-d summary{max-width:100%;display:flex;min-width:0}
+.proto-d:not(.acts-d) summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html:has(.sheet:not([hidden])) .toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
 @media (--upto-440){.fl-grid{grid-template-columns:minmax(0,1fr)}}
@@ -281,6 +280,7 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 .sheet-foot>.foot-st{flex:1 1 auto;min-width:0;font-size:var(--t-sm);color:var(--ink-2)}
 .sheet-foot>.foot-st b{color:var(--ink);font-variant-numeric:tabular-nums}
 .sheet-foot>.btn{flex:none}
+.sheet-foot>.btn:first-child{margin-left:auto}
 .sheet[data-kind=dialog] .sheet-panel{width:min(480px,100%);height:auto;max-height:calc(100dvh - 32px)}
 @media (--tablet){
   .sheet[data-kind=dialog]{align-items:center;padding:var(--s-4)}
