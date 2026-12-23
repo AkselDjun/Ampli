@@ -19,6 +19,7 @@ export interface ChipDef {
 
 const ROOMY = 3;
 const LEAD = 2;
+const MARKED: ListFilter[] = ['bad', 'warn', 'chg'];
 
 const split = (shown: ChipDef[], picked: ListFilter | null): [ChipDef[], ChipDef[]] => {
   if (shown.length <= ROOMY) return [shown, []];
@@ -44,7 +45,7 @@ export function ListBar({ chips, filter, onFilter, sort, onSort, renumber }: {
         <div className="ltb-chips" role="group" aria-label="Показать только">
           {lead.map(c => (
             <button key={c.id} type="button" className={'qf qf-' + c.id} aria-pressed={filter === c.id} onClick={() => onFilter(filter === c.id ? null : c.id)}>
-              <i aria-hidden="true" />
+              {MARKED.includes(c.id) && <i aria-hidden="true" />}
               {c.label}
               <b>{c.n}</b>
             </button>
