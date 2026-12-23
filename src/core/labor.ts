@@ -1,4 +1,4 @@
-import type { Calc, LineType } from './types';
+import type { Calc, LineType, Row } from './types';
 import { fmtQty, plural, pn } from './format';
 import { floorCalc } from './floor';
 import { cableName } from './protection';
@@ -73,23 +73,23 @@ export function autoQty(a: Calc): Record<WorkKey, number> {
 function panelQty(a: Calc): Record<WorkKey, number> {
   const groups = a.rows.filter(x => !x.r.empty && x.r.In);
   const weakM = (a.weak?.cables ?? []).reduce((s, c) => s + Math.ceil(c.m), 0);
-  const points = (t: LineType): number =>
-    a.rows
-      .filter(x => x.l.type === t)
-      .reduce((s, x) => s + x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0), 0);
-  const points1 = (x: Calc['rows'][number]): number => x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0);
+  const points1 = (x: Row): number => x.l.apps.filter(ap => pn(ap.w, 0) > 0).reduce((q, ap) => q + Math.max(1, Math.round(pn(ap.n, 1))), 0);
+  const own = a.rows.filter(x => !x.l.byPlan);
+  const drawn = a.rows.flatMap(x => (x.l.byPlan ? [{ t: x.l.type, ...x.l.byPlan }] : []));
+  const points = (t: LineType): number => own.filter(x => x.l.type === t).reduce((s, x) => s + points1(x), 0);
+  const plan = (f: (r: (typeof drawn)[number]) => number): number => drawn.reduce((s, r) => s + f(r), 0);
   return {
     demolish: 0,
-    box: 0,
+    box: plan(r => (r.box ? 1 : 0)),
     visit: 0,
     panel: groups.length && !a.c.haveBox ? shieldCount(a) : 0,
     module: groups.length ? newMods(a) : 0,
     chase: a.c.method === 'wall' ? weakM : 0,
     cable: 0,
-    socket: a.rows.some(x => x.l.type === 'socket' && x.r.sockets > 0) ? a.rows.reduce((s, x) => s + (x.l.type === 'socket' ? (x.r.sockets || points1(x)) : 0), 0) : points('socket'),
-    switch: 0,
-    light: points('light'),
-    power: points('power'),
+    socket: own.reduce((s, x) => s + (x.l.type === 'socket' ? (x.r.sockets || points1(x)) : 0), 0) + plan(r => (r.t === 'power' ? 0 : r.s + (r.t === 'socket' ? r.o : 0))),
+    switch: plan(r => r.w),
+    light: points('light') + plan(r => r.l + (r.t === 'light' ? r.o : 0)),
+    power: points('power') + plan(r => (r.t === 'power' ? r.s + r.o : 0)),
     floor: Math.round((a.floor ?? []).reduce((s, r) => s + floorCalc(r).area, 0) * 10) / 10,
     weak: a.weak ? a.weak.count.lan + a.weak.count.tv : 0,
     weakCable: weakM

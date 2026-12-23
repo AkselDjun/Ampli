@@ -1,0 +1,138 @@
+import { keepId, nid } from './ids';
+import { pn } from './format';
+
+export type PlanMark = 's' | 'w' | 'l' | 'o';
+
+export interface PlanPoint {
+  id: string;
+  k: PlanMark;
+  line: string;
+  x: number;
+  y: number;
+  h?: number;
+  n?: number;
+  t?: string;
+}
+
+export interface PlanPanel {
+  board: string;
+  x: number;
+  y: number;
+  h?: number;
+}
+
+export interface PlanBox {
+  line: string;
+  x: number;
+  y: number;
+}
+
+export interface PlanLevel {
+  id: string;
+  name: string;
+  img?: string;
+  ratio: number;
+  cal?: [number, number, number, number, number];
+  ceil: number;
+  panels: PlanPanel[];
+  riser?: [number, number];
+  pts: PlanPoint[];
+  boxes: PlanBox[];
+}
+
+export interface SitePlan {
+  levels: PlanLevel[];
+  way?: 'floor';
+}
+
+export interface PlanRun {
+  far: number;
+  br: number[];
+  s: number;
+  w: number;
+  l: number;
+  o: number;
+  box?: true;
+}
+
+export const PLAN_GRID = 1000;
+export const PLAN_LEVELS = 4;
+export const PLAN_POINTS = 200;
+export const PLAN_LINE_POINTS = 60;
+export const PLAN_GANG = 5;
+export const PLAN_T_MAX = 40;
+export const CEIL_DEF = 2700;
+export const CEIL_MIN = 2000;
+export const CEIL_MAX = 6000;
+const MARKS: readonly PlanMark[] = ['s', 'w', 'l', 'o'];
+const PIECE_MAX = 200;
+const COUNT_MAX = 999;
+
+type Raw = Record<string, unknown>;
+type Find = (id: unknown) => string | undefined;
+
+const raw = (v: unknown): Raw | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : null);
+const rows = (v: unknown, max: number): Raw[] => (Array.isArray(v) ? v.slice(0, max).map(raw).filter((x): x is Raw => !!x) : []);
+const between = (v: unknown, lo: number, hi: number, d: number): number => {
+  const x = typeof v === 'number' || typeof v === 'string' ? pn(v, NaN) : NaN;
+  return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d;
+};
+const tenth = (v: number): number => Math.round(v * 10) / 10;
+
+export function normRun(v: unknown): PlanRun | undefined {
+  const o = raw(v);
+  if (!o || !Number.isFinite(pn(o.far, NaN))) return undefined;
+  const n = (x: unknown): number => Math.round(between(x, 0, COUNT_MAX, 0));
+  return {
+    far: tenth(between(o.far, 0, PIECE_MAX * 2, 0)),
+    br: (Array.isArray(o.br) ? o.br : []).slice(0, PLAN_LINE_POINTS).map(x => tenth(between(x, 0, PIECE_MAX, 0))),
+    s: n(o.s), w: n(o.w), l: n(o.l), o: n(o.o),
+    ...(o.box === true ? { box: true as const } : {})
+  };
+}
+
+function normLevel(o: Raw, line: Find, i: number): PlanLevel {
+  const ratio = between(o.ratio, 0.2, 5, 0.75);
+  const at = (p: Raw): { x: number; y: number } => ({ x: tenth(between(p.x, 0, PLAN_GRID, 0)), y: tenth(between(p.y, 0, PLAN_GRID * ratio, 0)) });
+  const h = (p: Raw): { h?: number } => (p.h === undefined || p.h === null ? {} : { h: Math.round(between(p.h, 0, CEIL_MAX, 0)) });
+  const cal = Array.isArray(o.cal) && o.cal.length === 5 && o.cal.every(x => typeof x === 'number' && Number.isFinite(x)) ? (o.cal as number[]) : null;
+  const riser = Array.isArray(o.riser) && o.riser.length === 2 ? at({ x: o.riser[0], y: o.riser[1] }) : null;
+  const seen = new Set<string>();
+  const once = (id: string): boolean => !seen.has(id) && !!seen.add(id);
+  const ids = new Set<string>();
+  return {
+    id: keepId(typeof o.id === 'string' ? o.id.slice(0, 64) : undefined),
+    name: typeof o.name === 'string' && o.name.trim() ? o.name.slice(0, PLAN_T_MAX) : 'План ' + (i + 1),
+    ...(typeof o.img === 'string' && o.img ? { img: o.img.slice(0, 64) } : {}),
+    ratio,
+    ...(cal ? { cal: [...cal.slice(0, 4).map(x => between(x, 0, PLAN_GRID * 5, 0)), between(cal[4], 0, 200000, 0)] as PlanLevel['cal'] } : {}),
+    ceil: Math.round(between(o.ceil, CEIL_MIN, CEIL_MAX, CEIL_DEF)),
+    panels: rows(o.panels, 20).flatMap(p => {
+      const board = p.board === '' ? '' : line(p.board);
+      return board !== undefined && once('p' + board) ? [{ board, ...at(p), ...h(p) }] : [];
+    }),
+    ...(riser ? { riser: [riser.x, riser.y] as [number, number] } : {}),
+    pts: rows(o.pts, PLAN_POINTS).flatMap(p => {
+      const l = line(p.line);
+      if (!l || !MARKS.includes(p.k as PlanMark)) return [];
+      let id = keepId(typeof p.id === 'string' ? p.id.slice(0, 64) : undefined);
+      if (ids.has(id)) id = nid();
+      ids.add(id);
+      const n = Math.round(between(p.n, 1, PLAN_GANG, 1));
+      const t = typeof p.t === 'string' ? p.t.slice(0, PLAN_T_MAX) : '';
+      return [{ id, k: p.k as PlanMark, line: l, ...at(p), ...h(p), ...(n > 1 ? { n } : {}), ...(t.trim() ? { t } : {}) }];
+    }),
+    boxes: rows(o.boxes, PLAN_POINTS).flatMap(b => {
+      const l = line(b.line);
+      return l && once('b' + l) ? [{ line: l, ...at(b) }] : [];
+    })
+  };
+}
+
+export function normPlan(v: unknown, line: Find): SitePlan | undefined {
+  const o = raw(v);
+  const levels = rows(o?.levels, PLAN_LEVELS).map((x, i) => normLevel(x, line, i));
+  return o && levels.length ? { levels, ...(o.way === 'floor' ? { way: 'floor' as const } : {}) } : undefined;
+}
+
+export const planImages = (p: { plan?: SitePlan }): string[] => (p.plan?.levels ?? []).flatMap(l => (l.img ? [l.img] : []));

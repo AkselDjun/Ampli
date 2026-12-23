@@ -41,7 +41,8 @@ export function cutPieces(a: Calc): CableCuts[] {
     const list: Piece[] = [];
     const main = Math.max(0, pn(l.len, 0));
     if (main > 0) list.push({ no, name, m: withSpare(main) });
-    l.apps.filter(x => appW(x) > 0 && appBr(x) > 0).forEach(x => {
+    l.byPlan?.br.forEach((m, i) => { if (m > 0) list.push({ no, name: name + ', отвод ' + (i + 1), m: withSpare(m) }); });
+    if (!l.byPlan) l.apps.filter(x => appW(x) > 0 && appBr(x) > 0).forEach(x => {
       const n = Math.max(1, Math.round(pn(x.n, 1)));
       const cut = { no, name: name + ', отвод: ' + (x.name.trim() || 'прибор'), m: withSpare(appBr(x)) };
       for (let i = 0; i < n; i++) list.push({ ...cut });
