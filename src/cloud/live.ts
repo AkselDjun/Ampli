@@ -1,6 +1,7 @@
 import type { LiveInfo } from '../core/cloudtypes';
-import type { Live } from '../core/links';
+import type { Live, LiveAddress } from '../core/links';
 import type { Project } from '../core/types';
+import type { LiveKind } from '../core/live';
 import { LIVE_DAYS, LIVE_MAX, newLive, sealLive } from '../core/live';
 import { readCloud } from '../store/cloudstate';
 import { addClosing, dropClosing, readClosing, setLiveLinks } from '../store/livelinks';
@@ -10,7 +11,9 @@ import { closePassLater } from './pass';
 import { failOf, talk, whoIs } from './talk';
 
 export type LiveFail = CloudCode | 'big' | 'answered';
-export type Published = { ok: true; live: Live } | { ok: false; code: LiveFail };
+export type Refused = { ok: false; code: LiveFail };
+export type Published = { ok: true; live: Live } | Refused;
+type Sent = { ok: true; at: LiveAddress & { at: number; till: number } } | Refused;
 
 const DAY = 86_400_000;
 
@@ -40,21 +43,26 @@ export async function refreshLinks(): Promise<boolean> {
   }
 }
 
-export async function publishLive(was: Live | undefined, text: string, mark: string, now = Date.now()): Promise<Published> {
+export async function sendLink(was: (LiveAddress & { got?: number }) | undefined, kind: LiveKind, days: number, text: string, now: number): Promise<Sent> {
   const address = was ? { id: was.id, key: was.key } : newLive();
   try {
-    const data = await sealLive(address, 'estimate', text);
+    const data = await sealLive(address, kind, text);
     if (data.length > LIVE_MAX) return { ok: false, code: 'big' };
-    const till = now + LIVE_DAYS * DAY;
-    return await talk(async ask => {
+    const till = now + days * DAY;
+    return await talk(async (ask): Promise<Sent> => {
       const uid = await whoIs(ask);
       const done = await ask({ do: 'publish', uid, item: { id: address.id, data, till, n: was?.got ?? 0 } });
       setLiveLinks(await ask({ do: 'links', uid }) as LiveInfo[]);
-      return done === 'ok' ? { ok: true, live: { ...address, at: now, till, mark } } : { ok: false, code: 'answered' };
+      return done === 'ok' ? { ok: true, at: { ...address, at: now, till } } : { ok: false, code: 'answered' };
     });
   } catch (e) {
     return { ok: false, code: failOf(e) };
   }
+}
+
+export async function publishLive(was: Live | undefined, text: string, mark: string, now = Date.now()): Promise<Published> {
+  const r = await sendLink(was, 'estimate', LIVE_DAYS, text, now);
+  return r.ok ? { ok: true, live: { ...r.at, mark } } : r;
 }
 
 export async function closeLive(id: string): Promise<CloudCode | ''> {
@@ -70,12 +78,16 @@ export async function closeLive(id: string): Promise<CloudCode | ''> {
   }
 }
 
+export async function closeLater(uid: string, ids: string[]): Promise<void> {
+  ids.forEach(id => addClosing({ uid, id }));
+  for (const id of ids) if (!await closeLive(id)) dropClosing(id);
+}
+
+export const linksOf = (p: Project): string[] => [...(p.live ? [p.live.id] : []), ...(p.asks ?? []).map(x => x.id)];
+
 export function closeWithProject(p: Project): void {
   const uid = readCloud()?.uid;
   if (!uid) return;
   if (p.pass) closePassLater(uid, p.pass.id);
-  if (!p.live) return;
-  const { id } = p.live;
-  addClosing({ uid, id });
-  void closeLive(id).then(code => { if (!code) dropClosing(id); });
+  void closeLater(uid, linksOf(p));
 }
