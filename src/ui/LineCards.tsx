@@ -66,7 +66,8 @@ function Have({ on, onChange, children }: { on: boolean; onChange: (on: boolean)
   );
 }
 
-export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, boards = [], dispatch }: {
+export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, boards = [], onFloorPlan, dispatch }: {
+  onFloorPlan?: () => void;
   boards?: Line[];
   l: Line;
   r: LineResult | null;
@@ -91,6 +92,7 @@ export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, boar
   const dev = q ? q.curve + q.In : '—';
   const branches = !!q && q.len > pn(l.len, 0);
   const typical = !!l.lenTyp && !lenErr;
+  const byPlan = lenErr ? undefined : l.byPlan;
   return (
     <div className="ed-cq">
       <div className="lks">
@@ -115,9 +117,16 @@ export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, boar
             <div className="len-typ" role="group" aria-label="Типовая длина">
               <span>Длина типовая, не измерена.</span>
               <button type="button" className="link" onClick={() => { dispatch({ t: 'lineLenOk', id: l.id }); toastOk('Длина подтверждена'); }}>Подтвердить {fs(pn(l.len, 0))}{NB}м</button>
+              {onFloorPlan && <button type="button" className="link" onClick={onFloorPlan}>Посчитать по плану</button>}
             </div>
           )}
-          {!lenErr && !typical && <p className="len-note">{(r && reserve && reserveLenText(r, reserve)) || 'Длина считается от щитка до распредкоробки.'}</p>}
+          {byPlan && (
+            <div className="len-typ">
+              <span>Длина с плана, кабеля с отводами {fmt(pn(l.len, 0) + byPlan.br.reduce((s, m) => s + m, 0), 1)}{NB}м.</span>
+              {onFloorPlan && <button type="button" className="link" onClick={onFloorPlan}>Открыть план</button>}
+            </div>
+          )}
+          {!lenErr && !typical && !byPlan && <p className="len-note">{(r && reserve && reserveLenText(r, reserve)) || 'Длина считается от щитка до распредкоробки.'}</p>}
         </div>
         <div className="lks-g">
           <Card

@@ -68,8 +68,9 @@ function Tile({ k, on, onFx, label, val, unit, tone, sub, main, bar }: { sub?: s
 }
 
 export function Editor({
-  l, idx, a, dispatch, onPick, onDelete, photos, sent, boards = [], sip
+  l, idx, a, dispatch, onPick, onDelete, photos, sent, boards = [], sip, onFloorPlan
 }: {
+  onFloorPlan?: () => void;
   boards?: Line[];
   sip?: number;
   sent?: Sent;
@@ -168,7 +169,7 @@ export function Editor({
   const nPhotos = photos.filter(ph => ph.line === l.id).length;
   const uzoLine = lineRcd(l, a.c);
   const zones = Array.from(new Set([...a.rows.map(y => (y.l.zone ?? '').trim()).filter(Boolean), ...ZONES]));
-  const showBr = brOn || l.apps.some(ap => pn(ap.br, 0) > 0);
+  const showBr = !l.byPlan && (brOn || l.apps.some(ap => pn(ap.br, 0) > 0));
   const showExt = extOn || l.apps.some(ap => !!ap.alt || String(ap.cos ?? '').trim() !== '');
   const addEmpty = () => keepChips(() => { focusNew.current = true; dispatch({ t: 'addApp', line: l.id }); });
   const onPowKey = (e: React.KeyboardEvent<HTMLInputElement>, i: number) => {
@@ -470,7 +471,7 @@ export function Editor({
               {menuOpen && (
                 <div className="ed-menu" popover="manual" role="menu" aria-label="Действия с группой" ref={el => { mkListRef.current = el; }} onKeyDown={mkKeyDown}>
                   <button type="button" role="menuitem" onClick={() => { mkBack(); setQuick(quick === null ? '' : null); setQuickMsg(''); }}>{quick === null ? 'Вставить список текстом' : 'Скрыть вставку списком'}</button>
-                  {(brOn || !showBr) && <button type="button" role="menuitem" onClick={() => { mkBack(); setBrOn(!brOn); }}>{brOn ? 'Скрыть отводы к точкам' : 'Указать отводы к точкам'}</button>}
+                  {!l.byPlan && (brOn || !showBr) && <button type="button" role="menuitem" onClick={() => { mkBack(); setBrOn(!brOn); }}>{brOn ? 'Скрыть отводы к точкам' : 'Указать отводы к точкам'}</button>}
                   {(extOn || !showExt) && <button type="button" role="menuitem" onClick={() => { mkBack(); setExtOn(!extOn); }}>{extOn ? 'Скрыть cos φ и одновременность' : 'Указать cos φ и одновременность'}</button>}
                   {prevPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[prevPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(prevPeer)); }}>Переставить раньше, на место {groupNo(prevPeer)}</button>}
                   {nextPeer >= 0 && <button type="button" role="menuitem" onClick={() => { mkBack(); dispatch({ t: 'moveLine', id: l.id, to: a.rows[nextPeer].l.id }); toastOk('Группа перемещена на место ' + groupNo(nextPeer)); }}>Переставить позже, на место {groupNo(nextPeer)}</button>}
@@ -495,6 +496,7 @@ export function Editor({
         </TabPanel>
         <TabPanel scope="ed" id="line" cur={cur}>
           <LineCards boards={boards}
+            onFloorPlan={onFloorPlan}
             key={'c-' + l.id}
             l={l}
             r={r}

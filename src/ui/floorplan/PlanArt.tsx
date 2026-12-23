@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react';
+import type { LineType } from '../../core/types';
+import type { PlanLevel, PlanMark } from '../../core/planpoints';
+import { PLAN_GRID } from '../../core/planpoints';
+import type { Leg } from '../../core/floorplan';
+
+export type GlyphKind = PlanMark | 'panel' | 'riser' | 'box' | 'sel' | 'scale';
+
+export const MARK_NAME: Record<PlanMark, string> = { s: 'Розетка', w: 'Выключатель', l: 'Светильник', o: 'Вывод кабеля' };
+export const MARKS: readonly PlanMark[] = ['s', 'w', 'l', 'o'];
+
+const SHAPE: Record<GlyphKind, ReactNode> = {
+  s: <path d="M4 18a8 8 0 0 1 16 0M12 10V5M7 5h10" />,
+  w: <><circle cx="8" cy="17" r="3" /><path d="m10 14.6 7-9.6 3.4 2.6" /></>,
+  l: <><circle cx="12" cy="12" r="8" /><path d="m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6" /></>,
+  o: <><path d="M12 3v9" /><circle cx="12" cy="16" r="4" /></>,
+  panel: <><rect x="3" y="6" width="18" height="12" rx="1" /><path d="M3 18 21 6v12z" fill="currentColor" /></>,
+  riser: <><circle cx="8" cy="16" r="4" /><path d="m11 13 8-8M13 5h6v6" /></>,
+  box: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /></>,
+  sel: <path d="m6 3 13 9-6 1.4L10 20z" />,
+  scale: <path d="M3 12h18M3 8v8M21 8v8M9 10v4M15 10v4" />
+};
+
+export function Glyph({ k, className }: { k: GlyphKind; className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {SHAPE[k]}
+    </svg>
+  );
+}
+
+const pairs = (pts: number[]): string => pts.reduce<string[]>((s, v, i) => (i % 2 ? [...s.slice(0, -1), s[s.length - 1] + ',' + v] : [...s, String(v)]), []).join(' ');
+
+export function RouteLines({ legs, lv, t, dim }: { legs: Leg[]; lv: number; t: LineType; dim?: boolean }) {
+  return (
+    <g className={'pl-route' + (dim ? ' dim' : '')} data-t={t}>
+      {legs.filter(g => g.lv === lv).map((g, i) => <polyline key={i} className={'pl-leg ' + g.k} points={pairs(g.pts)} />)}
+    </g>
+  );
+}
+
+const MAX_LINES = 120;
+
+export function MetreGrid({ lv, mm }: { lv: PlanLevel; mm: number }) {
+  if (!mm) return null;
+  const step = 1000 / mm;
+  const h = PLAN_GRID * lv.ratio;
+  const nx = Math.min(MAX_LINES, Math.floor(PLAN_GRID / step + 1e-6));
+  const ny = Math.min(MAX_LINES, Math.floor(h / step + 1e-6));
+  const d = [
+    ...Array.from({ length: nx }, (_x, i) => 'M' + (i + 1) * step + ' 0V' + h),
+    ...Array.from({ length: ny }, (_x, i) => 'M0 ' + (i + 1) * step + 'H' + PLAN_GRID)
+  ].join('');
+  return <path className="pl-grid" d={d} />;
+}

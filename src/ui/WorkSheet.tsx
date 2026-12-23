@@ -33,7 +33,7 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 import '../styles/kpis.css';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res';
+export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan';
 
 const SHORT: Record<string, string> = { panel: 'Щиток', circuits: 'Изоляция', rcd: 'УЗО', handover: 'Сдача' };
 
@@ -108,6 +108,7 @@ export function WorkSheet({
     { m: 'proto', name: 'Протокол замеров', hint: rows.length ? 'измерено ' + done + ' из ' + rows.length + ' групп' : 'групп пока нет', one: 'Печать протокола' },
     { m: 'hidden', name: 'Акт скрытых работ', hint: 'подписывают до заделки штроб', one: 'Акт скрытых работ' },
     { m: 'wiring', name: 'Карта скрытой проводки', hint: walls ? 'фото стен: ' + walls + ', трасс: ' + traced : 'в карточке группы добавьте фото «Стена» и разметьте трассы', one: 'Печать карты проводки' },
+    ...(p.plan ? [{ m: 'plan' as PrintMode, name: p.cfg.obj === 'house' ? 'План дома' : 'План квартиры', hint: 'точки для заказчика и трассы с длинами для монтажника', one: 'Печать плана' }] : []),
     { m: 'accept', name: 'Акт сдачи-приёмки', hint: failed ? 'в протоколе ' + failed + ' ' + plural(failed, ['группа не соответствует', 'группы не соответствуют', 'групп не соответствуют']) + ', сначала устраните' : 'работы из сметы, сроки и гарантия', one: 'Акт приёмки' },
     { m: 'passport', name: 'Паспорт для владельца', hint: 'оставить у щитка', one: 'Печать паспорта' },
     { m: 'stickers', name: 'Наклейки щитка', hint: 'по рядам, в размер модулей', one: 'Наклейки щитка' },

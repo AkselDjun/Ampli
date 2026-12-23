@@ -6,7 +6,7 @@ import type { AddKind } from '../core/gensock';
 import { NB, fmt, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import type { FixAct } from '../core/fixes';
-import { IconBolt, IconBulb, IconChev, IconDown, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
+import { IconBolt, IconBulb, IconChev, IconDown, IconFloor, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
 import { showsStage, stageOf } from '../core/stage';
@@ -115,7 +115,7 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
+  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
 }: {
   whole?: Calc;
   all?: Project;
@@ -139,6 +139,7 @@ export const GroupList = memo(function GroupList({
   onOpenProj: () => void;
   onOpenNet: () => void;
   onOpenOld: () => void;
+  onOpenFloorPlan?: () => void;
   onOpenFloor?: () => void;
   onOpenWeak?: () => void;
   oldVerd?: Pick<OldVerdict, 'status' | 'label'>;
@@ -199,6 +200,7 @@ export const GroupList = memo(function GroupList({
   const base: ZoneGroup[] = zoned.length > 1 ? zoned : [{ zone: null, items: a.rows.map((_, i) => i) }];
   const feeder = board ? all.lines.find(l => l.id === board) : undefined;
   const feedR = feeder && whole.rows.find(x => x.l.id === board)?.r;
+  const planned = all.lines.filter(l => l.byPlan).length;
   const jumbled = base.flatMap(g => g.items).some((k, j) => k !== j);
   const [filter, setFilter] = useState<ListFilter | null>(null);
   const [sort, setSort] = useState<ListSort>('no');
@@ -321,6 +323,13 @@ export const GroupList = memo(function GroupList({
             <span className="no nc-no" aria-hidden="true"><IconWire /></span>
             <span className="row-main"><span className="row-name">Старая проводка</span></span>
             <span className={'pill ' + (oldVerd?.status ?? 'none')}><span className="vh">, </span>{oldVerd?.label ?? OLD_LABEL.none}</span>
+          </button>
+        )}
+        {!board && all.plan && onOpenFloorPlan && (
+          <button type="button" className="nrow frow" onClick={onOpenFloorPlan}>
+            <span className="no nc-no" aria-hidden="true"><IconFloor /></span>
+            <span className="row-main"><span className="row-name">{all.cfg.obj === 'house' ? 'План дома' : 'План квартиры'}</span></span>
+            <span className="row-in"><span className="vh">, </span>{planned}{NB}из{NB}{all.lines.length}<span className="vh"> длин по плану</span></span>
           </button>
         )}
         <div className="rows" onMouseOver={peekOver} onMouseLeave={peekOut} onPointerDown={peekOut} onScroll={peekOut}>
