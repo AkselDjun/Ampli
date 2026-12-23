@@ -1,4 +1,6 @@
 import { OCR_MAX_SIDE } from './planOcr';
+import { pdfReady } from './ocrCache';
+import { isOnline } from './online';
 
 interface PdfPage {
   getViewport: (o: { scale: number }) => { width: number; height: number };
@@ -11,6 +13,10 @@ interface PdfLib {
 }
 
 export const isPdf = (f: File): boolean => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+
+export const pdfFail = async (what: string): Promise<string> => (isOnline() || await pdfReady()
+  ? 'Не получилось открыть PDF. Если он защищён паролем, приложите скриншот ' + what
+  : 'Чтобы открыть PDF в первый раз, нужен интернет. Без него приложите фото или скриншот ' + what);
 
 export async function pdfPages(file: File, max: number): Promise<{ pages: File[]; total: number }> {
   const at = (p: string): string => new URL('ocr/' + p, document.baseURI).href;

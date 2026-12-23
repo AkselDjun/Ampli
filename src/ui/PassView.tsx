@@ -18,12 +18,13 @@ import { WorkHistory } from './WorkHistory';
 import type { WaitText } from './LinkWait';
 import { LinkWait } from './LinkWait';
 import { Button } from './kit';
+import { useBackOnline } from './online';
 
 type Fail = 'closed' | 'offline' | 'broken' | 'newer';
 
 const FAIL: Record<Fail, WaitText> = {
   closed: { title: 'Паспорт недоступен', text: 'Мастер закрыл доступ по этой ссылке или выдал паспорту новый адрес. Попросите у него новую ссылку или наклейку.' },
-  offline: { title: 'Не удалось загрузить паспорт', text: 'Проверьте интернет и загрузите ещё раз.', retry: 'Загрузить ещё раз' },
+  offline: { title: 'Не удалось загрузить паспорт', text: 'Проверьте интернет. Когда связь появится, загрузим сами.', net: true, retry: 'Загрузить ещё раз' },
   broken: { title: 'Ссылка неполная', text: 'Отсканируйте QR-код ещё раз или скопируйте ссылку из сообщения мастера целиком.' },
   newer: { title: 'Нужна новая версия Ampli', text: 'Обновите страницу, чтобы открыть этот паспорт.', retry: 'Обновить страницу' }
 };
@@ -113,6 +114,8 @@ export function PassView({ pass, own, onClose }: { pass: LiveAddress; own: boole
       port.close();
     };
   }, [pass, own, turn]);
+
+  useBackOnline(() => { if (page && fail === 'offline') setTurn(turn + 1); });
 
   if (page) return <Page page={page} note={fail === 'offline' ? 'Нет связи с сервером. Показан сохранённый паспорт от ' + dfmt(page.at) + '.' : fail === 'newer' ? 'Мастер обновил паспорт. Обновите страницу, чтобы увидеть изменения.' : ''} onClose={onClose} />;
   const retry = () => {

@@ -88,6 +88,19 @@ const ownProject = async (page: Page, name: string) => {
   await d.getByRole('button', { name: /Создать/ }).click();
 };
 
+test('без интернета окно входа объясняет, что делать, и открывает форму само, когда появилась связь', async ({ page }) => {
+  await firebase(page);
+  await open(page, 'light', '/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  await page.context().setOffline(true);
+  await page.evaluate(() => { location.hash = '#account'; });
+  const note = page.locator('.acf .need-net');
+  await expect(note).toHaveText('Нет интернета. Войти или создать аккаунт можно, когда появится связь. Расчёт работает и без аккаунта.');
+  await page.context().setOffline(false);
+  await expect(note).toBeEmpty();
+  await expect(form(page).getByLabel('Почта')).toBeVisible({ timeout: 15_000 });
+});
+
 test('регистрация, данные из аккаунта, выход и удаление', async ({ page }) => {
   const net = await firebase(page);
   await open(page, 'light', '/account.html#new');

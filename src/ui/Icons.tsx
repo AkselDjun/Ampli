@@ -227,3 +227,4 @@ export function IconTick({ wait }: { wait?: boolean }) {
     </svg>
   );
 }
+export const IconNoNet = make(0, <path d="M4 4l16 16M12 19h.01M8.5 15.5a5 5 0 0 1 6-.6M5 12a10 10 0 0 1 4.6-2.6M19 12a10 10 0 0 0-5-2.7M2 8.6A15 15 0 0 1 6.4 5.9M22 8.6A15 15 0 0 0 11 5" />);
