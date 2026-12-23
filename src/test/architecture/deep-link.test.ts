@@ -29,7 +29,8 @@ describe('section links', () => {
 
   it('drops unknown tabs and ignores project links and other hashes', () => {
     expect(readSheetHash('#work/nope')).toEqual({ sheet: APP_SHEET.WORK });
-    expect(readSheetHash('#shop/buy')).toEqual({ sheet: APP_SHEET.SHOP });
+    expect(readSheetHash('#shop/ask')).toEqual({ sheet: APP_SHEET.SHOP, tab: 'ask' });
+    expect(readSheetHash('#shop/other')).toEqual({ sheet: APP_SHEET.SHOP });
     for (const h of ['', '#', '#p=abc', '#e=abc', '#o=abc', '#net', '#REPORT', '#report/estimate/x']) expect(isSheetHash(h)).toBe(false);
   });
 
@@ -37,7 +38,7 @@ describe('section links', () => {
     expect(sheetHash(APP_SHEET.WORK, 'scheme')).toBe('#work/scheme');
     expect(sheetHash(APP_SHEET.ESTIMATE)).toBe('#estimate');
     expect(sheetHash(APP_SHEET.WORK)).toBe('#work');
-    expect(sheetHash(APP_SHEET.SHOP, 'lists')).toBe('#shop');
+    expect(sheetHash(APP_SHEET.SHOP, 'lists')).toBe('#shop/lists');
     expect(sheetHash(APP_SHEET.NETWORK)).toBe('');
     expect(sheetHash(null)).toBe('');
   });
