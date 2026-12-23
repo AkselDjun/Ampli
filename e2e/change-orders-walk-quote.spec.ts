@@ -56,11 +56,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/#work/walk');
       const d = page.getByRole('dialog', { name: 'Приёмка' });
       await expect(d.getByRole('radio', { name: /Обход/ })).toBeChecked();
-      const first = d.getByRole('group', { name: /^Решение:/ }).first();
-      await first.getByRole('button', { name: 'На месте' }).click();
-      await expect(first.getByRole('button', { name: 'На месте' })).toHaveAttribute('aria-pressed', 'true');
-      const second = d.getByRole('group', { name: /^Решение:/ }).nth(1);
-      await second.getByRole('button', { name: 'Перенести' }).click();
+      const first = d.getByRole('checkbox', { name: /^На месте: / }).first();
+      await first.check();
+      await expect(first).toBeChecked();
+      await d.getByRole('button', { name: /^Действия: / }).nth(1).click();
+      await page.getByRole('menuitem', { name: /^Перенести точку/ }).click();
       const note = d.getByRole('textbox', { name: /^Куда перенести:/ });
       await note.fill('на 30 см левее');
       await note.blur();

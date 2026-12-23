@@ -8,7 +8,7 @@ import { PHOTO_LIMIT } from '../../core/photos';
 import type { Photo, Project } from '../../core/types';
 import { download } from '../../ui/download';
 import { scalePhoto } from '../../ui/photoScale';
-import { byLabel, change, click, dlg, edTab, wide, toastText } from '../ui/util';
+import { byLabel, change, click, dlg, edTab, wide, toastText, printOne } from '../ui/util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -180,7 +180,7 @@ describe('print with photos', () => {
     wide(true);
     render(<App />);
     click(nav(), /Приёмка/);
-    click(dlg('Приёмка'), 'Печать протокола');
+    printOne('Протокол замеров');
     await waitFor(() => expect(document.querySelector('.pd-photo img')).toBeTruthy());
     await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1), { timeout: 5000 });
     vi.mocked(window.print).mockClear();
@@ -194,14 +194,14 @@ describe('print with photos', () => {
   it('waits for images to load before printing', async () => {
     await setup(true);
     vi.useFakeTimers();
-    click(dlg('Приёмка'), 'Печать протокола');
+    printOne('Протокол замеров');
     await act(async () => { await vi.advanceTimersByTimeAsync(60); });
     expect(window.print).toHaveBeenCalledTimes(1);
   });
   it('gives up waiting after the deadline', async () => {
     await setup(false);
     vi.useFakeTimers();
-    click(dlg('Приёмка'), 'Печать протокола');
+    printOne('Протокол замеров');
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(window.print).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
@@ -212,7 +212,7 @@ describe('print with photos', () => {
     render(<App />);
     click(nav(), /Приёмка/);
     vi.useFakeTimers();
-    click(dlg('Приёмка'), 'Печать протокола');
+    printOne('Протокол замеров');
     await act(async () => { await vi.advanceTimersByTimeAsync(60); });
     expect(window.print).toHaveBeenCalledTimes(1);
     expect(document.querySelector('.pd-photo')).toBeNull();

@@ -172,8 +172,9 @@ button.bd-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .pk-t{display:grid;min-width:0}
 .pk-t b{font-weight:600}
 .pk-t small{color:var(--ink-2);font-size:var(--t-xs)}
-.pk-p{flex:none;width:44px;min-height:44px;border-left:1px solid var(--line);border-radius:0 var(--r-m) var(--r-m) 0}
-.pk-p svg{width:18px;height:18px}
+.pk-more button{flex:1;display:grid;align-content:center;min-width:0;min-height:var(--tap);padding:var(--s-2) var(--s-3);border:0;border-radius:inherit;background:none;color:var(--accent);font:inherit;text-align:left;cursor:pointer}
+.pk-more small{overflow:hidden;color:var(--ink-2);font-size:var(--t-xs);text-overflow:ellipsis;white-space:nowrap}
+.pk-more button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .pack li:has(input:checked){border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
 @media (--upto-640){.pack{grid-template-columns:minmax(0,1fr)}}
 .bd-b:active{transform:scale(var(--press))}

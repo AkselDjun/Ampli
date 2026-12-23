@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { unfold } from './nav';
 import type { FrameLocator, Page, Route } from '@playwright/test';
 import { fakeFirestore } from '../src/test/firestore';
 import type { FakeFirestore } from '../src/test/firestore';
@@ -391,6 +392,7 @@ test('паспорт щитка: постоянный адрес, вызов м�
   await entered(page);
   await page.goto('/#work/docs');
   const work = page.getByRole('dialog', { name: 'Приёмка' });
+  await unfold(page, 'Паспорт для владельца');
   await work.getByRole('button', { name: 'Создать паспорт с постоянным адресом' }).click();
   const link = await work.getByLabel('Адрес паспорта').inputValue();
   expect(link.length).toBeLessThan(90);
@@ -576,7 +578,7 @@ test('бригада: руководитель даёт объект, монта
   await site.getByRole('button', { name: 'Отправить вопрос' }).click();
   await clean(phone, '.sheet');
   await site.getByRole('tab', { name: 'Обход' }).click();
-  await site.getByRole('button', { name: 'На месте' }).first().click();
+  await site.getByRole('checkbox', { name: /^На месте: / }).first().check();
   await clean(phone, '.sheet');
   await expect(site.getByText('Обновлено', { exact: false })).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => [...db.docs.keys()].some(k => k.includes('/marks/')), { timeout: 15_000 }).toBe(true);

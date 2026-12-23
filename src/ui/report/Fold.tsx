@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
-export function Fold({ on, title, n, value, open, children }: { on: boolean; title: string; n?: number; value?: ReactNode; open?: boolean; children: ReactNode }) {
+export function Fold({ on, title, n, value, open, onOpen, children }: { on: boolean; title: string; n?: number; value?: ReactNode; open?: boolean; onOpen?: (v: boolean) => void; children: ReactNode }) {
   if (!on) return children;
   return (
-    <details className="box est-f" open={open || undefined}>
+    <details className="box est-f" open={open || undefined} onToggle={onOpen && (e => onOpen(e.currentTarget.open))}>
       <summary>
         <h3>{title}{n !== undefined && <span className="sec-n"> {n}</span>}</h3>
         {value !== undefined && <span className="est-f-v">{value}</span>}

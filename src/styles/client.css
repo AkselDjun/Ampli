@@ -73,22 +73,26 @@ input.chg-unit{width:56px}
 .chg-o-t small{font-size:var(--t-xs);color:var(--ink-2)}
 .chg-o-a{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
 .walk-list,.walk-adds{display:grid;margin:0;padding:0;list-style:none}
-.walk-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-3);min-height:var(--tap);padding:var(--s-2) var(--s-3-5)}
+.walk-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 var(--s-2);min-height:var(--tap);padding:0 var(--s-2) 0 var(--s-3-5)}
+.walk-list label{display:flex;align-items:center;gap:var(--s-3);min-width:0;min-height:var(--tap);cursor:pointer}
+.walk-m{grid-column:3}
+.wk-sec-h .sec-n{white-space:nowrap}
+.walk-dots{font-size:var(--t-xs);letter-spacing:1px}
+.walk-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-1) var(--s-5);padding:var(--s-3) var(--s-4)}
+.walk-sum p{margin:0;font-size:var(--t-sm)}
+.walk-act{display:flex;flex-wrap:wrap;gap:var(--s-2);padding:var(--s-3) var(--s-3-5)}
 .walk-list li+li,.walk-adds li+li{border-top:1px solid var(--line-soft)}
 .walk-t{min-width:0;font-size:var(--t-sm);color:var(--ink)}
 .walk-t small{font-family:var(--font-num);font-size:var(--t-xs);color:var(--ink-2)}
-.walk-b{display:inline-flex;gap:var(--s-1-5)}
 .walk-ok .walk-t{color:var(--ink-2)}
 .walk-move{background:var(--warn-soft)}
-.walk-move .opt-chip[aria-pressed=true]{background:var(--surface);color:var(--warn)}
-.walk-note{grid-column:1 / -1;width:100%}
+.walk-note{grid-column:1 / -1;width:100%;margin-bottom:var(--s-2)}
 .walk-adds li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:var(--tap);padding:var(--s-1) var(--s-2) var(--s-1) var(--s-3-5);font-size:var(--t-sm)}
 .walk-new{display:flex;gap:var(--s-2);padding:var(--s-3) var(--s-3-5);border-top:1px solid var(--line-soft)}
 .walk-new input{flex:1;min-width:0}
 .wk-walk-empty{margin:var(--s-4) 0}
-@media (--touch){.walk-b .opt-chip,.chg .opt-chip{min-height:var(--tap)}}
+@media (--touch){.chg .opt-chip{min-height:var(--tap)}}
 @media (--phone){
-  .walk-list li{grid-template-columns:1fr}
   .chg-name{min-width:0}
 }
 .live-l{align-content:start}

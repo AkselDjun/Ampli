@@ -11,7 +11,7 @@ import { defaultCfg, mkLine } from '../../core/templates';
 import { newProject, sampleProject } from '../../core/project';
 import { packProject, SHARE_PREFIX } from '../../core/share';
 import type { Project } from '../../core/types';
-import { byLabel, change, click, dlg, isOpen, wide, toastText, openProjects } from '../ui/util';
+import { byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, printOne } from '../ui/util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -354,7 +354,7 @@ describe('Owner passport', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     render(<App />);
     click(nav(), /Приёмка/);
-    click(dlg('Приёмка'), 'Печать паспорта');
+    printOne('Паспорт для владельца');
     const doc = document.querySelector('.printdoc') as HTMLElement;
     expect(doc.querySelector('h1')?.textContent).toBe('Паспорт электрощита');
     expect(doc.textContent).toContain('Спальня');

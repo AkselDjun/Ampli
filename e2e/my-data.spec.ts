@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { printOne } from './nav';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { go } from './nav';
@@ -47,7 +48,7 @@ test('реквизиты исполнителя заполняются один 
   const work = page.getByRole('dialog', { name: 'Приёмка' });
   await expect(work.getByText('Акт сдачи-приёмки', { exact: true })).toBeVisible();
   await page.evaluate(() => { window.print = () => undefined; });
-  await work.getByRole('button', { name: 'Акт приёмки' }).click();
+  await printOne(page, 'Акт сдачи-приёмки');
   await page.emulateMedia({ media: 'print' });
   const doc = page.locator('.printdoc');
   await expect(doc).toContainText('Исполнитель ООО «Ток» (директор Иванов Иван Иванович), с одной стороны');

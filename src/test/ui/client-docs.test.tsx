@@ -159,7 +159,7 @@ describe('documents tab', () => {
     expect(card.textContent).toContain('Не указан заказчик');
     expect(card.textContent).toContain('Нет дат начала и окончания работ');
     fireEvent.click(within(card).getAllByRole('button', { name: 'Сроки работ' })[0]);
-    expect((d.querySelector('.acts-d') as HTMLDetailsElement).open).toBe(true);
+    expect((d.querySelector('#aStart')?.closest('details') as HTMLDetailsElement).open).toBe(true);
   });
 
   it('offers on-screen signatures and tape labels', () => {

@@ -10,7 +10,7 @@ import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Cfg, Line } from '../../core/types';
-import { byLabel, change, click, dlg, wide, rowNo } from './util';
+import { byLabel, change, click, dlg, wide, rowNo, printOne } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -189,6 +189,8 @@ describe('document package', () => {
     vi.useFakeTimers();
     render(<App />);
     const list = openDocs();
+    expect(within(list).getAllByRole('checkbox')).toHaveLength(PACK_DEFAULT.length);
+    fireEvent.click(within(list).getByRole('button', { name: /^Ещё \d+ документ/ }));
     const boxes = within(list).getAllByRole('checkbox') as HTMLInputElement[];
     expect(boxes.filter(b => b.checked).length).toBe(PACK_DEFAULT.length);
     fireEvent.click(boxes[3]);
@@ -200,7 +202,7 @@ describe('document package', () => {
     expect(window.print).toHaveBeenCalledTimes(1);
     boxes.forEach(b => { if (b.checked) fireEvent.click(b); });
     expect((screen.getByRole('button', { name: 'Печать комплекта' }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Печать схемы А3' }));
+    printOne('Схема щитка А3');
     expect(document.querySelectorAll('.printdoc').length).toBe(1);
   });
 
@@ -216,6 +218,7 @@ describe('document package', () => {
     expect(within(list).getByText('Заключение по старой проводке')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Печать комплекта · 2' })).toBeTruthy();
     const set = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    fireEvent.click(within(list).getByRole('button', { name: /^Ещё \d+ документ/ }));
     fireEvent.click(within(list).getAllByRole('checkbox')[1]);
     expect(screen.getByRole('button', { name: 'Печать комплекта · 3' })).toBeTruthy();
     set.mockRestore();
