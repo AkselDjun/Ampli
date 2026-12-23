@@ -35,7 +35,7 @@ for (const [width, height] of [[1200, 760], [1280, 800], [1366, 768], [1440, 900
     await expect(res.getByRole('heading', { name: 'Щиток' })).toBeInViewport();
     await expect(res.getByRole('heading', { name: 'Что сделать' })).toBeInViewport();
 
-    const cut = await cells.evaluateAll(els => els.flatMap(e => [e, ...e.querySelectorAll('.ks-v')]).filter(e => e.scrollWidth > e.clientWidth + 1).length);
+    const cut = await cells.evaluateAll(els => els.flatMap(e => [e, ...e.querySelectorAll('.cp-h, .cp-v, .cp-checks > span')]).filter(e => e.scrollWidth > e.clientWidth + 1).length);
     expect(cut).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });

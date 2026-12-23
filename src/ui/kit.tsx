@@ -109,7 +109,7 @@ export function KpiCell({ className, children }: { className?: string; children:
   return <div className={cx('ks-c', className)}>{children}</div>;
 }
 
-export function Kpi({ label, value, unit, sub, tone, text, meter, action, lead, onClick, className, children }: {
+export function Kpi({ label, value, unit, sub, tone, text, meter, action, onClick, className, children }: {
   label: ReactNode;
   value: ReactNode;
   unit?: ReactNode;
@@ -118,7 +118,6 @@ export function Kpi({ label, value, unit, sub, tone, text, meter, action, lead, 
   text?: boolean;
   meter?: ReactNode;
   action?: ReactNode;
-  lead?: ReactNode;
   onClick?: () => void;
   className?: string;
   children?: ReactNode;
@@ -132,7 +131,7 @@ export function Kpi({ label, value, unit, sub, tone, text, meter, action, lead, 
   const inner = (
     <>
       <span className="ks-k">{label}</span>
-      {lead ? <span className="ks-row">{lead}<span className="ks-col">{body}</span></span> : body}
+      {body}
       {meter}
       {action && <span className="ks-a">{action}</span>}
       {children}
