@@ -15,6 +15,7 @@ import { Button, Field } from '../kit';
 import { useNow } from '../now';
 import { toastBad, toastOk } from '../toast';
 import { SendText } from '../SendText';
+import { NeedNet } from '../NeedNet';
 import { TEAM_FAIL } from './words';
 
 export function InviteBox({ lead, uid }: { lead: LeadDoc; uid: string }) {
@@ -47,6 +48,7 @@ export function InviteBox({ lead, uid }: { lead: LeadDoc; uid: string }) {
     <section className="box wk-sec" aria-labelledby={id + 'h'}>
       <div className="wk-sec-h"><h3 id={id + 'h'}>Пригласить</h3></div>
       <div className="tm-pad">
+        <NeedNet>Пригласить человека или отменить приглашение можно, когда появится связь.</NeedNet>
         {full ? <p className="tm-p muted">В бригаде не больше {CREW_MAX} человек вместе с приглашениями.</p> : (
           <div className="tm-inv">
             <Field id={id + 'r'} label="Роль" hint={ROLE_TEXT[role]}>

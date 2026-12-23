@@ -1,0 +1,4 @@
+.need-net{display:flex;align-items:flex-start;gap:var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--warn-soft);color:var(--ink);font-size:var(--t-sm);line-height:1.45}
+.need-net:empty{display:none}
+.need-net svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--warn)}
+.need-net p{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}

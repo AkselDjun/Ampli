@@ -1,5 +1,6 @@
 import { telegramUrl, viberUrl } from '../core/message';
 import { toast, toastOk } from './toast';
+import { NeedNet } from './NeedNet';
 import { Button } from './kit';
 
 export function SendText({ id, text, url = '', onText, onSent }: { id: string; text: string; url?: string; onText: (t: string) => void; onSent?: () => void }) {
@@ -25,6 +26,7 @@ export function SendText({ id, text, url = '', onText, onSent }: { id: string; t
     <div className="send">
       <label className="lbl" htmlFor={id}>Текст сообщения</label>
       <textarea id={id} className="send-text" value={text} onChange={e => onText(e.target.value)} />
+      <NeedNet>Скопируйте текст и отправьте его, когда появится связь.</NeedNet>
       <div className="data-row">
         <a className="btn ghost send-viber" href={viberUrl(text)} onClick={onSent}>Viber</a>
         <a className="btn ghost send-tg" href={telegramUrl(text, url)} target="_blank" rel="noopener noreferrer" onClick={onSent}>Telegram</a>

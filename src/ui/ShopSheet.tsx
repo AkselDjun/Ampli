@@ -14,6 +14,7 @@ import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { toast, toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
 import { AskTab } from './parts';
+import { NeedNet } from './NeedNet';
 import { CoilCuts } from './CoilCuts';
 import { IconOut } from './Icons';
 import '../styles/shop.css';
@@ -239,6 +240,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
           </ul>
         )}
       </details>
+      <NeedNet>Сайты магазинов не откроются. Скопируйте текст заявки и отправьте его, когда появится связь.</NeedNet>
       <ul className="shop-list">
         {rows.map(({ item, found, chosen }, idx) => {
           const q = shopQuery(item);
