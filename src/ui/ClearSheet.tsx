@@ -10,6 +10,7 @@ import { folderInfo } from '../store/autobackup';
 import { forgetAccount, readAccount } from './account';
 import { Sheet } from './common';
 import { exportBackup } from './download';
+import { NeedNet } from './NeedNet';
 import { Button } from './kit';
 import '../styles/clearsheet.css';
 
@@ -127,6 +128,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
       </>
     }>
       <div className="clr">
+        <NeedNet>Перед выходом Ampli проверяет, что все проекты сохранены в аккаунт. Для этого нужна связь.</NeedNet>
         <p>{own.length ? own.length + ' ' + plural(own.length, ['проект останется', 'проекта останутся', 'проектов останутся']) + ' в аккаунте ' : 'Вы выйдете из аккаунта '}{account?.email}. С этого устройства исчезнут проекты, фото и автокопии.</p>
         {photos > 0 && (
           <div className="clr-warn">

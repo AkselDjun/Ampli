@@ -1,0 +1,38 @@
+declare const __OCR_CACHE__: string;
+
+const NAME: string = typeof __OCR_CACHE__ === 'string' ? __OCR_CACHE__ : 'workbox-ocr';
+const PDF = ['pdf.min.mjs', 'pdf.worker.min.mjs'];
+const PDF_ALL = [...PDF, 'jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm'];
+
+const at = (file: string): string => new URL('ocr/' + file, document.baseURI).href;
+
+async function kept(): Promise<string[]> {
+  try {
+    if (!(await caches.has(NAME))) return [];
+    return (await (await caches.open(NAME)).keys()).map(r => r.url.split('/').pop() ?? '');
+  } catch (e) {
+    void e;
+    return [];
+  }
+}
+
+const hasPdf = (files: string[]): boolean => PDF.every(f => files.includes(f));
+const hasPhoto = (files: string[]): boolean => files.includes('worker.min.js') && files.some(f => f.startsWith('tesseract-core-'));
+
+export const pdfReady = async (): Promise<boolean> => hasPdf(await kept());
+export const readerReady = async (): Promise<boolean> => {
+  const files = await kept();
+  return hasPdf(files) && hasPhoto(files);
+};
+
+export const canKeepReader = (): boolean => !!(navigator.serviceWorker as ServiceWorkerContainer | undefined)?.controller;
+
+export async function keepReader(): Promise<boolean> {
+  const { warmReader } = await import('./planOcr');
+  await Promise.all([warmReader(), ...PDF_ALL.map(async f => {
+    const r = await fetch(at(f));
+    if (!r.ok) throw new Error(f);
+    await r.arrayBuffer();
+  })]);
+  return readerReady();
+}

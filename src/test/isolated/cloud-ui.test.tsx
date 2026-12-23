@@ -24,6 +24,9 @@ import { emptyLib, libReducer } from '../../store/lib';
 import type { Lib } from '../../store/lib';
 import type { TeamIo } from '../../cloud/teamsync';
 import { freshLibCloud, readLibCloud, saveLibCloud } from '../../store/libcloud';
+import { EDITS_WAIT_MS } from '../../core/netwait';
+import { saveNetWait } from '../../store/netwait';
+import { currentToast, dismissToast } from '../../ui/toast';
 import { Toaster } from '../../ui/common';
 import { CloudSync, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
 
@@ -70,6 +73,18 @@ describe('syncing while the application is open', () => {
     expect(pulls()).toBe(n + 2);
     unmount();
     expect(port.close).toHaveBeenCalledOnce();
+  });
+
+  it('reminds to go online once a day when edits have waited for more than a day', async () => {
+    locks(true);
+    saveNetWait({ ok: Date.now() - 2 * EDITS_WAIT_MS, told: 0 });
+    port.ask.mockImplementation(async () => ({ ok: false, code: 'offline' }));
+    render(<CloudSync list={[make('a')]} dispatch={vi.fn()} stopped={false} />);
+    await pass(0);
+    expect(currentToast()?.text).toContain('правки в 1 проекте есть только на этом устройстве');
+    dismissToast();
+    await pass(POLL_MS);
+    expect(currentToast()).toBeNull();
   });
 
   it('tells once that a shop has answered and opens the requests of that project', async () => {

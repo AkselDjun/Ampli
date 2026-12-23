@@ -10,6 +10,7 @@ import { newProject, sampleProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { calcAll } from '../../core/calc';
 import { APPROVE_PREFIX, packApproval } from '../../core/links';
+import { checkReply, signReply } from '../../core/signcode';
 import type { EstimateShare } from '../../core/links';
 import type { Project } from '../../core/types';
 import { KEY } from '../../store/storage';
@@ -70,6 +71,38 @@ describe('estimate approval by the client', () => {
     expect(q.cfg.vr).toBe('on');
     expect(q.stage).toBe(1);
     expect(window.location.hash).not.toContain(APPROVE_PREFIX);
+  });
+
+  it('asks for the code and signs the approval with it', async () => {
+    const p = { ...mine(), signCode: '048213' };
+    const write = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    render(<EstimateView data={{ ...share(p, {}), code: true }} onClose={() => undefined} />);
+    click(document.querySelector('.est-view') as HTMLElement, 'Отправить согласование мастеру');
+    const d = dlg('Согласовать смету');
+    fireEvent.change(within(d).getByLabelText('Код от мастера'), { target: { value: '048 213' } });
+    await act(async () => { click(d, 'Отправить мастеру'); });
+    await waitFor(() => expect(write).toHaveBeenCalled());
+    const text = (write.mock.calls[0] as unknown as [string])[0];
+    expect(text).not.toContain('048213');
+    expect(await checkReply(p.id, '048213', text.slice(text.indexOf(APPROVE_PREFIX) + APPROVE_PREFIX.length))).toBe('ok');
+  });
+
+  it('tells the master whether the approval came with the right code', async () => {
+    const p = { ...mine(), signCode: '048213' };
+    const a = { ref: p.id, name: p.name, tier: 'base' as const, drop: [], total: 1, at: 1 };
+    const show = (text: string) => render(<ApprovalSheet approval={a} reply={{ text }} list={[p]} onApply={() => undefined} onClose={() => undefined} />);
+    const good = show(await signReply(p.id, '048213', packApproval(a)));
+    await waitFor(() => expect(dlg('Заказчик согласовал смету').textContent).toContain('Код подтверждён'));
+    expect(within(dlg('Заказчик согласовал смету')).getByRole('button', { name: 'Записать в проект' })).toBeTruthy();
+    good.unmount();
+    const bad = show(await signReply(p.id, '048214', packApproval(a)));
+    await waitFor(() => expect(dlg('Заказчик согласовал смету').textContent).toContain('Код не совпал'));
+    bad.unmount();
+    show(packApproval(a));
+    await waitFor(() => expect(dlg('Заказчик согласовал смету').textContent).toContain('Согласовано без кода'));
+    expect(within(dlg('Заказчик согласовал смету')).getByRole('button', { name: 'Записать без подтверждения' })).toBeTruthy();
   });
 
   it('says so when the project is not on this device', () => {

@@ -7,6 +7,7 @@ import { download } from './download';
 import { SecTitle } from './fields';
 import { Button, Field, buttonClass } from './kit';
 import { IconDownload } from './Icons';
+import { NeedNet } from './NeedNet';
 import { problemFile, shareProblem } from './problem';
 import { canShareFile } from './shareFile';
 import { SUPPORT_URL } from './release';
@@ -62,6 +63,7 @@ export function ProblemBlock({ bare = false }: { bare?: boolean }) {
           <textarea id="problemNote" rows={3} maxLength={NOTE_MAX} value={note} onChange={e => setNote(e.target.value)} />
         </Field>
       </div>
+      <NeedNet>Скачайте отчёт и отправьте его, когда появится связь.</NeedNet>
       <div className="data-row problem-act">
         {share && <Button variant="tonal" disabled={busy} onClick={() => void send()}>Отправить отчёт</Button>}
         <Button disabled={busy} onClick={() => void save()}><IconDownload />Скачать отчёт</Button>

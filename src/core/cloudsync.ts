@@ -53,8 +53,9 @@ export function planPull(list: Project[], docs: CloudDoc[], from: CloudState, jo
   const copy = (p: Project): Project => {
     const name = uniqName(names, p.name + ' (другая версия)');
     names.push(name);
-    const { live, pass, asks, team, ...rest } = p;
+    const { live, signCode, pass, asks, team, ...rest } = p;
     void live;
+    void signCode;
     void pass;
     void asks;
     void team;

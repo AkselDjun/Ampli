@@ -88,6 +88,19 @@ const ownProject = async (page: Page, name: string) => {
   await d.getByRole('button', { name: /Создать/ }).click();
 };
 
+test('без интернета окно входа объясняет, что делать, и открывает форму само, когда появилась связь', async ({ page }) => {
+  await firebase(page);
+  await open(page, 'light', '/');
+  await expect(page.locator('.rows .row').first()).toBeVisible();
+  await page.context().setOffline(true);
+  await page.evaluate(() => { location.hash = '#account'; });
+  const note = page.locator('.acf .need-net');
+  await expect(note).toHaveText('Нет интернета. Войти или создать аккаунт можно, когда появится связь. Расчёт работает и без аккаунта.');
+  await page.context().setOffline(false);
+  await expect(note).toBeEmpty();
+  await expect(form(page).getByLabel('Почта')).toBeVisible({ timeout: 15_000 });
+});
+
 test('регистрация, данные из аккаунта, выход и удаление', async ({ page }) => {
   const net = await firebase(page);
   await open(page, 'light', '/account.html#new');
@@ -319,8 +332,12 @@ test('короткая ссылка: заказчик видит смету и �
   expect(link.length).toBeLessThan(90);
   const mark = await est.getByRole('checkbox', { name: 'Показывать варианты в ссылке для клиента' }).boundingBox();
   expect(mark?.width).toBeLessThan(30);
+  const codeBox = est.getByRole('group', { name: 'Код для согласования' });
+  const code = (await codeBox.locator('.code-n').innerText()).replace(/\D/g, '');
+  expect(code).toHaveLength(6);
   const saved = JSON.stringify([...db.docs.values()].filter(x => x.name.includes('/links/')));
   expect(saved).not.toContain('Дом Ивановых');
+  expect(saved).not.toContain(code);
   expect(saved).not.toContain(link.split('.').pop());
   await page.waitForTimeout(250);
   expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
@@ -333,12 +350,22 @@ test('короткая ссылка: заказчик видит смету и �
   await phone.waitForTimeout(250);
   expect((await new AxeBuilder({ page: phone }).analyze()).violations.map(v => v.id)).toEqual([]);
   await phone.getByRole('button', { name: 'Согласовать смету' }).click();
+  const sign = phone.getByRole('dialog', { name: 'Согласовать смету' });
+  const field = sign.getByLabel('Код от мастера');
+  await field.fill(code === '111111' ? '222222' : '111111');
+  await sign.getByRole('button', { name: 'Согласовать' }).click();
+  await expect(sign.getByRole('alert')).toContainText('Код не подошёл');
+  await phone.waitForTimeout(250);
+  expect((await new AxeBuilder({ page: phone }).analyze()).violations.map(v => v.id)).toEqual([]);
+  await field.fill(code);
+  await sign.getByRole('button', { name: 'Согласовать' }).click();
   await expect(phone.getByText('Согласование отправлено мастеру').first()).toBeVisible();
   expect(guest.csp).toEqual([]);
 
   await page.reload();
   await est.getByRole('button', { name: 'Посмотреть ответ заказчика' }).click();
   const answer = page.getByRole('dialog', { name: 'Заказчик согласовал смету' });
+  await expect(answer.getByText('Код подтверждён')).toBeVisible();
   await answer.getByRole('button', { name: 'Записать в проект' }).click();
   await expect(answer).toHaveCount(0);
 

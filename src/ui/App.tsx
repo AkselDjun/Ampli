@@ -151,8 +151,8 @@ export function App() {
     loc.dropIncoming();
   };
 
-  const openReply = useCallback((id: string, n: number, text: string) => {
-    if (loc.openReply(text)) setReplyOf({ id, n });
+  const openReply = useCallback((id: string, n: number, text: string, signed: boolean) => {
+    if (loc.openReply(text, signed)) setReplyOf({ id, n });
     else toastBad('Ответ заказчика не читается. Попросите согласовать смету ещё раз');
   }, [loc]);
   const closeReply = () => {
@@ -609,7 +609,7 @@ export function App() {
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
-        {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={closeReply} /></Suspense>}
+        {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} reply={loc.reply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={closeReply} /></Suspense>}
         {nudged && <Suspense fallback={null}><NudgeSheet key={nudged.id} p={nudged} dispatch={dispatch} onClose={() => setNudge(null)} /></Suspense>}
         <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onPlace={tour.onTaskPlace} onTrain={onTrain} onClose={tour.closeTour} onFinish={tour.finishTour} own={state.list.some(x => !x.sample)} mode={tour.tourMode} first={tour.first} />}</Hold>
       </div>

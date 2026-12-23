@@ -1,13 +1,16 @@
 import { Button } from './kit';
+import { useBackOnline } from './online';
 import '../styles/client.css';
 
 export interface WaitText {
   title: string;
   text: string;
+  net?: boolean;
   retry?: string;
 }
 
 export function LinkWait({ className, wait, fail, onRetry, onClose }: { className?: string; wait: string; fail: WaitText | null; onRetry: () => void; onClose: () => void }) {
+  useBackOnline(() => { if (fail?.net) onRetry(); });
   return (
     <main className={'owner' + (className ? ' ' + className : '')}>
       <div className="live-wait" role="status">

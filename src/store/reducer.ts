@@ -170,6 +170,7 @@ export type Action =
   | { t: 'nudged'; id: string; at: number }
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
+  | { t: 'signCode'; id: string; code: string }
   | { t: 'pass'; id: string; pass?: PassLink }
   | { t: 'edit'; id: string; run: (p: Project) => Project }
   | { t: 'ask'; id: string; ask: PriceAsk }
@@ -858,6 +859,8 @@ function reduce(s: State, a: Action): State {
       return setLog(s, log => logDrop(log, a.id));
     case 'liveGot':
       return patchOf(s, a.id, q => (q.live ? { ...q, live: { ...q.live, got: a.n } } : q));
+    case 'signCode':
+      return patchOf(s, a.id, q => ({ ...q, signCode: a.code }));
     case 'nudged':
       return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {

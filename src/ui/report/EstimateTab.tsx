@@ -21,6 +21,7 @@ import { LaborTable, OptMark, totals } from '../Labor';
 import '../../styles/client.css';
 import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
+import { SignCode } from '../SignCode';
 import { LiveLink } from '../parts';
 import { ACCOUNT_ON, useAccount } from '../account';
 import { toastOk } from '../toast';
@@ -32,9 +33,10 @@ import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 import '../../styles/kpis.css';
 
-export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string) => void }) {
+export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string, signed: boolean) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
   const signed = useAccount() !== null && ACCOUNT_ON && !p.sample;
+  const setCode = (code: string) => dispatch({ t: 'signCode', id: p.id, code });
   const [pick, setPick] = useState(false);
   const marked = p.opt?.length ?? 0;
   const skip = dropSet(p.deal);
@@ -98,10 +100,15 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
               <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} /></Suspense>
               <details className="live-long">
                 <summary>Обычная ссылка, вся смета внутри адреса</summary>
-                <ShareBlock p={p} kind="estimate" />
+                <ShareBlock p={p} kind="estimate" onCode={setCode} />
               </details>
             </>
-          ) : <ShareBlock p={p} kind="estimate" />}
+          ) : (
+            <>
+              <ShareBlock p={p} kind="estimate" onCode={p.sample ? undefined : setCode} />
+              <SignCode p={p} onNew={p.live ? undefined : setCode} />
+            </>
+          )}
         </section>
         <ClientNotes a={a} skip={skip} />
       </>

@@ -94,23 +94,32 @@ function turned(src: HTMLCanvasElement, turn: PlanPass['turn']): HTMLCanvasEleme
   return ctx.canvas;
 }
 
+const spawn = async (logger?: (m: { status: string; progress: number }) => void) => {
+  const { createWorker, OEM } = await import('tesseract.js');
+  const at = (p: string): string => new URL('ocr/' + p, document.baseURI).href;
+  return createWorker('rus', OEM.LSTM_ONLY, {
+    workerPath: at('worker.min.js'),
+    corePath: at(''),
+    langPath: at(''),
+    workerBlobURL: false,
+    ...(logger ? { logger } : {})
+  });
+};
+
+export async function warmReader(): Promise<void> {
+  await (await spawn()).terminate();
+}
+
 export function readPlanPhoto(file: Blob, onProgress: (share: number) => void, enough: (passes: PlanPass[]) => boolean): OcrJob {
   let stopped = false;
   let end: (() => Promise<unknown>) | null = null;
   let pass = 0;
   const done = (async () => {
-    const [{ createWorker, OEM, PSM }, img] = await Promise.all([import('tesseract.js'), prepare(file)]);
+    const [{ PSM }, img] = await Promise.all([import('tesseract.js'), prepare(file)]);
     if (stopped) throw new Error('stopped');
-    const at = (p: string): string => new URL('ocr/' + p, document.baseURI).href;
-    const worker = await createWorker('rus', OEM.LSTM_ONLY, {
-      workerPath: at('worker.min.js'),
-      corePath: at(''),
-      langPath: at(''),
-      workerBlobURL: false,
-      logger: m => {
-        if (m.status === 'recognizing text') onProgress(0.3 + 0.7 * (1 - Math.pow(0.6, pass + m.progress)));
-        else if (m.status.startsWith('loading')) onProgress(0.3 * m.progress);
-      }
+    const worker = await spawn(m => {
+      if (m.status === 'recognizing text') onProgress(0.3 + 0.7 * (1 - Math.pow(0.6, pass + m.progress)));
+      else if (m.status.startsWith('loading')) onProgress(0.3 * m.progress);
     });
     end = () => worker.terminate();
     if (stopped) {
