@@ -16,7 +16,9 @@ import { createEngine } from '../cloud/engine';
 import type { Engine } from '../cloud/engine';
 import { openPort } from '../cloud/port';
 import { toast, toastWhenFree } from './toast';
-import { syncLinks } from '../cloud/live';
+import { refreshLinks, syncLinks } from '../cloud/live';
+import type { LiveInfo } from '../core/cloudtypes';
+import { liveLinks } from '../store/livelinks';
 import { syncTeam } from '../cloud/teamsync';
 import type { TeamNews } from '../cloud/teamsync';
 import { mergeCrew, stampOwn } from '../store/teammarks';
@@ -29,6 +31,7 @@ import { readNetWait, saveNetWait } from '../store/netwait';
 
 export const PUSH_DELAY_MS = 4_000;
 export const POLL_MS = 5 * 60_000;
+export const ANSWER_MS = 60_000;
 export const RETRY_MS = 15_000;
 export const TEAM_RETRY_MS = 60_000;
 const FOCUS_GAP_MS = 20_000;
@@ -142,6 +145,24 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
       now();
     };
     run.current = go;
+    const tell = (links: LiveInfo[] | null) => {
+      const answered = (id: string | undefined, got: number | undefined): boolean => {
+        const n = links?.find(l => l.id === id)?.n ?? 0;
+        if (!id || n <= Math.max(got ?? 0, told.current.get(id) ?? 0)) return false;
+        told.current.set(id, n);
+        return true;
+      };
+      for (const p of latest.current.list) {
+        if (answered(p.live?.id, p.live?.got)) toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goTo.current.onEstimate?.(p.id) });
+        for (const x of p.asks ?? []) if (answered(x.id, x.got)) toastWhenFree('«' + x.shop + '» прислал цены для проекта «' + p.name + '»', { tone: 'ok', label: 'Сравнить цены', run: () => goTo.current.onAsks?.(p.id) });
+      }
+    };
+    const lookForAnswers = async () => {
+      if (!engine.current || document.visibilityState !== 'visible' || Date.now() < till) return;
+      const at = Date.now();
+      if (!latest.current.list.some(p => (p.live?.till ?? 0) > at || p.asks?.some(x => x.till > at))) return;
+      if (await refreshLinks() && live) tell(liveLinks());
+    };
     const start = async () => {
       if (engine.current) return;
       const mine = await alone(() => {
@@ -181,16 +202,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
             const s = readLibCloud();
             setCloudView({ lib: phase, img: s?.want ?? s?.img ?? false });
             const links = await syncLinks(port.ask, uid);
-            const answered = (id: string | undefined, got: number | undefined): boolean => {
-              const n = links?.find(l => l.id === id)?.n ?? 0;
-              if (!id || n <= Math.max(got ?? 0, told.current.get(id) ?? 0)) return false;
-              told.current.set(id, n);
-              return true;
-            };
-            for (const p of latest.current.list) {
-              if (answered(p.live?.id, p.live?.got)) toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goTo.current.onEstimate?.(p.id) });
-              for (const x of p.asks ?? []) if (answered(x.id, x.got)) toastWhenFree('«' + x.shop + '» прислал цены для проекта «' + p.name + '»', { tone: 'ok', label: 'Сравнить цены', run: () => goTo.current.onAsks?.(p.id) });
-            }
+            tell(links);
             await syncTeam(uid, {
               ask: port.ask,
               list: () => latest.current.list,
@@ -237,11 +249,13 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
     const poll = setInterval(() => {
       if (document.visibilityState === 'visible') go();
     }, POLL_MS);
+    const answers = setInterval(() => { void lookForAnswers(); }, ANSWER_MS);
     document.addEventListener('visibilitychange', onShow);
     window.addEventListener('online', online);
     return () => {
       live = false;
       clearInterval(poll);
+      clearInterval(answers);
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('online', online);
       clearTimeout(retry);

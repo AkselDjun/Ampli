@@ -21,15 +21,17 @@ import { SignCode } from './SignCode';
 import { toast, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 
+export const LOOK_MS = 20_000;
+
 const FAIL: Record<LiveFail, string> = {
   offline: 'Нет связи с сервером. Проверьте интернет и нажмите ещё раз',
   'signed-out': 'Войдите в аккаунт ещё раз, чтобы работать с короткой ссылкой',
   unverified: 'Подтвердите почту по ссылке из письма, тогда короткая ссылка заработает',
-  denied: 'Сервер не разрешил изменить ссылку. Отправьте обычную ссылку на смету',
-  missing: 'Короткие ссылки сейчас недоступны. Отправьте обычную ссылку на смету',
+  denied: 'Сервер не разрешил создать или изменить короткую ссылку. Нажмите ещё раз позже',
+  missing: 'Короткие ссылки сейчас недоступны. Отправьте запасную ссылку',
   busy: 'Сервер занят. Нажмите ещё раз через минуту',
   failed: 'Не удалось изменить ссылку. Нажмите ещё раз через минуту',
-  big: 'Смета слишком большая для короткой ссылки. Отправьте обычную ссылку на смету',
+  big: 'Смета слишком большая для короткой ссылки. Отправьте запасную ссылку',
   answered: 'Заказчик ответил по этой ссылке. Сначала посмотрите ответ'
 };
 
@@ -52,7 +54,17 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   const answer = info?.reply ?? '';
 
   useEffect(() => {
-    if (id) void refreshLinks();
+    if (!id) return undefined;
+    const look = () => {
+      if (document.visibilityState === 'visible') void refreshLinks();
+    };
+    look();
+    const t = setInterval(look, LOOK_MS);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', look);
+    };
   }, [id]);
 
   useEffect(() => {
@@ -95,10 +107,11 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
     return (
       <div className="share live-l">
         <div className="share-main">
-          <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
+          <Button variant="primary" disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
           <Tip label="Как работает короткая ссылка">Адрес остаётся одним и тем же, а смету по нему вы обновляете сами. Видно, когда заказчик открыл смету и согласовал её. Согласовать можно только с кодом, который вы сообщите заказчику отдельно. Смета хранится на сервере зашифрованной, ключ есть только в самой ссылке. Ссылка действует {LIVE_DAYS} дней, доступ можно закрыть раньше.</Tip>
         </div>
-        <NeedNet>Короткую ссылку можно создать, когда появится связь. Обычная ссылка на смету работает и сейчас.</NeedNet>
+        <p className="muted">Заказчик введёт код и нажмёт «Согласовать», ответ сам придёт сюда.</p>
+        <NeedNet>Короткую ссылку можно создать, когда появится связь. Запасная ссылка работает и сейчас.</NeedNet>
         <SignCode p={p} onNew={code => void setCode(code)} />
       </div>
     );

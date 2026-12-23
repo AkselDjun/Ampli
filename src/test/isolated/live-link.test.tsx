@@ -47,7 +47,7 @@ vi.mock('../../cloud/port', () => ({ openPort: () => ({ ask: (m: CloudAsk) => se
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
 import { estimateShareOf } from '../../ui/estimateShare';
-import { LiveLink } from '../../ui/LiveLink';
+import { LOOK_MS, LiveLink } from '../../ui/LiveLink';
 import { LiveView } from '../../ui/LiveView';
 import { NudgeSheet } from '../../ui/NudgeSheet';
 import { Toaster } from '../../ui/common';
@@ -166,6 +166,19 @@ describe('короткая ссылка у мастера', () => {
     await press('Обновить смету по ссылке');
     await waitFor(async () => expect((await look(live.id))?.n).toBe(0));
     expect(mine().live?.got).toBeUndefined();
+  });
+
+  it('ответ появляется у мастера сам, пока открыта смета', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { live } = await create();
+      await answer(live, [packApproval({ ref: mine().id, name: 'Дом', tier: 'base', drop: [], total: 1, at: Date.now() })]);
+      expect(screen.queryByRole('button', { name: 'Посмотреть ответ заказчика' })).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(LOOK_MS + 500); });
+      expect(await screen.findByRole('button', { name: 'Посмотреть ответ заказчика' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('не затирает ответ, о котором мастер ещё не знает', async () => {
