@@ -22,7 +22,7 @@ test('открывает разделы и калькуляторы без ин�
   await expect(page.getByRole('tab', { name: 'Замеры 1/14' })).toBeVisible();
   await page.waitForTimeout(800);
   await open(page, '/#estimate');
-  await expect(page.getByRole('region', { name: 'Пояснения заказчику' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Пояснения заказчику/ })).toBeVisible();
   await open(page, '/#panel/meas');
   await expect(page.getByRole('tab', { name: 'Замеры 1/14' })).toBeVisible();
   await open(page, '/calc/cable.html');
