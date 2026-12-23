@@ -1,3 +1,5 @@
+import { dateErr } from './limits';
+
 export interface LogEntry {
   id: string;
   date: string;
@@ -12,7 +14,7 @@ const DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
 function normEntry(v: unknown): LogEntry | null {
   if (!v || typeof v !== 'object') return null;
   const { id, date, text } = v as Partial<Record<keyof LogEntry, unknown>>;
-  if (typeof id !== 'string' || !id || typeof date !== 'string' || !DATE_RX.test(date) || typeof text !== 'string') return null;
+  if (typeof id !== 'string' || !id || typeof date !== 'string' || !DATE_RX.test(date) || dateErr(date) || typeof text !== 'string') return null;
   const t = text.replace(/\s+/g, ' ').trim().slice(0, LOG_TEXT_MAX);
   return t ? { id: id.slice(0, 64), date, text: t } : null;
 }

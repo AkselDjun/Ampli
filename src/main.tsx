@@ -10,6 +10,7 @@ import { initPwa, retirePwa } from './ui/pwa';
 import { PWA_ENABLED } from './core/flags';
 import { initTheme } from './ui/theme';
 import { readLocation } from './app/location';
+import type { LinkKind } from './app/location';
 import { loadCodec } from './ui/linkCodec';
 import { installKeyGuard } from './app/keyGuard';
 import { installErrorCapture } from './store/errcatch';
@@ -36,8 +37,9 @@ const start = (): void => {
   );
 };
 
+const SELF_LOADING: LinkKind[] = ['approval', 'live', 'pass'];
 const bootLink = readLocation().link;
-if (bootLink && bootLink.kind !== 'approval' && bootLink.kind !== 'live') void loadCodec().then(start, start);
+if (bootLink && !SELF_LOADING.includes(bootLink.kind)) void loadCodec().then(start, start);
 else start();
 
 if (PWA_ENABLED) initPwa(registerSW);

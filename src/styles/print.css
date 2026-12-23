@@ -47,7 +47,17 @@
   .printdoc .pp-re{background:var(--print-paper);border-color:var(--print-line);color:var(--print-ink)}
   .printdoc .pp-signs{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);margin:var(--s-3) 0}
   .printdoc .pp-signs div{display:grid;gap:var(--s-1);font-size:11px}
-  .printdoc .pp-find{display:none}
+  .printdoc .pp-find,.pp-master,.pp-old{display:none}
+  .printdoc .pp-log{display:grid;margin:0;padding:0;list-style:none;font-size:11px}
+  .printdoc .pp-log li{display:grid;grid-template-columns:22mm minmax(0,1fr);gap:var(--s-2);padding:var(--s-1) 0;border-top:1px solid var(--print-line);break-inside:avoid}
+  .printdoc .pp-log div{display:grid}
+  .printdoc .pp-log b{font-weight:600}
+  .printdoc .pp-log time,.printdoc .pp-log span{color:var(--print-ink-3)}
+  .printdoc .door{display:grid;grid-template-columns:36mm minmax(0,1fr);align-items:center;gap:5mm;box-sizing:border-box;width:100mm;min-height:46mm;padding:5mm;border:0.3mm dashed var(--print-black);break-inside:avoid}
+  .printdoc .door .qr{width:36mm;border-radius:0}
+  .printdoc .door b{font-size:12pt;line-height:1.2}
+  .printdoc .door p{margin:2mm 0 0;font-size:8.5pt;line-height:1.35}
+  .printdoc .door-m{display:grid;font-weight:600}
   .printdoc .act-app,.printdoc .pd-page+.pd-page{break-before:page}
   .printdoc .pd-sum{width:auto;margin:var(--s-3) 0 var(--s-3) auto}
   .printdoc .pd-sum td{border:0;padding:var(--s-0-5) 0 var(--s-0-5) var(--s-4)}

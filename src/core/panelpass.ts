@@ -8,6 +8,8 @@ import { unitQty } from './labor';
 import { normProject } from './project';
 import { protocolRows } from './protocol';
 import { newerGuard, packJson, passNewer, slimProject, unpackJson } from './share';
+import { emailErr } from './limits';
+import { liveMark } from './live';
 import { LOG_MAX, LOG_TEXT_MAX } from './worklog';
 
 export { readPassHash } from './links';
@@ -83,6 +85,8 @@ export const passPage = (p: Project, a: Calc, b: Profile, at: number): PassPage 
 
 export const packPass = (x: PassPage): string => packJson({ k: 'pass', p: slimProject(x.p), log: x.log, master: x.master, at: x.at });
 
+export const passMark = (p: Project, a: Calc, b: Profile): string => liveMark(packPass(passPage({ ...p, updated: 1 }, a, b, 1)));
+
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 function readHistory(v: unknown): HistoryItem[] {
@@ -151,3 +155,4 @@ export const telUrl = (phone: string): string => link(phone, n => 'tel:' + n);
 export const smsUrl = (phone: string, msg: string): string => link(phone, n => 'sms:' + n + '?&body=' + encodeURIComponent(msg));
 export const viberChat = (phone: string): string => link(phone, n => 'viber://chat?number=' + encodeURIComponent(n));
 export const telegramChat = (phone: string, msg: string): string => link(phone, n => 'https://t.me/' + n + '?text=' + encodeURIComponent(msg));
+export const mailUrl = (email: string, msg: string): string => (email.trim() && !emailErr(email) ? 'mailto:' + encodeURIComponent(email.trim()).replace('%40', '@') + '?subject=' + encodeURIComponent('Вызов электрика') + '&body=' + encodeURIComponent(msg) : '');

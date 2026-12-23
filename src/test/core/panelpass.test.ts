@@ -8,7 +8,7 @@ import { sample } from '../../core/templates';
 import { newLive, openLive, sealLive } from '../../core/live';
 import { packEstimate, packProject, unpackProject } from '../../core/share';
 import { LOG_MAX, LOG_TEXT_MAX, logAdd, logDrop, normLog } from '../../core/worklog';
-import { CALL_REASONS, callText, masterOf, packPass, passPage, passUrl, readPassHash, smsUrl, telUrl, telegramChat, unpackPass, viberChat, workHistory } from '../../core/panelpass';
+import { CALL_REASONS, callText, masterOf, mailUrl, passMark, packPass, passPage, passUrl, readPassHash, smsUrl, telUrl, telegramChat, unpackPass, viberChat, workHistory } from '../../core/panelpass';
 
 const flat = (over: Partial<Project> = {}): Project => ({ ...newProject({ ...sample(), sample: false }, 'Квартира'), address: 'Минск, Сурганова 1', client: 'Иванова А. А.', ...over });
 const calcOf = (p: Project) => calcAll(p.lines, p.cfg);
@@ -163,5 +163,25 @@ describe('вызов мастера со страницы паспорта', () 
     expect(viberChat('80291234567')).toBe('viber://chat?number=%2B375291234567');
     expect(telegramChat('80291234567', 'Привет, мир')).toBe('https://t.me/+375291234567?text=' + encodeURIComponent('Привет, мир'));
     expect(smsUrl('80291234567', 'Привет')).toBe('sms:+375291234567?&body=' + encodeURIComponent('Привет'));
+  });
+
+  it('почта мастера открывает письмо, а ошибочный адрес кнопку не даёт', () => {
+    expect(mailUrl('p@example.by', 'Привет')).toBe('mailto:p@example.by?subject=' + encodeURIComponent('Вызов электрика') + '&body=' + encodeURIComponent('Привет'));
+    expect(mailUrl('p?cc=x@example.by', 'Привет')).not.toContain('?cc');
+    for (const m of ['', 'нет', 'a@b']) expect(mailUrl(m, 'Привет')).toBe('');
+  });
+});
+
+describe('метка изменений паспорта', () => {
+  it('меняется от правки щитка, записи и телефона, но не от времени сохранения', () => {
+    const p = flat();
+    const mark = passMark(p, calcOf(p), profile);
+    expect(passMark({ ...p, updated: p.updated + 5000 }, calcOf(p), profile)).toBe(mark);
+    expect(passMark({ ...p, client: 'Другой заказчик' }, calcOf(p), profile)).toBe(mark);
+    const log = { ...p, log: [{ id: 'g1', date: '2026-12-05', text: 'Осмотр' }] };
+    expect(passMark(log, calcOf(log), profile)).not.toBe(mark);
+    const more = { ...p, lines: p.lines.slice(1) };
+    expect(passMark(more, calcOf(more), profile)).not.toBe(mark);
+    expect(passMark(p, calcOf(p), { ...profile, phone: '+375 33 000 00 00' })).not.toBe(mark);
   });
 });
