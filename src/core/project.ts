@@ -18,6 +18,7 @@ import { normDev, normUzoSet } from './devset';
 import { normDeal, normNames } from './deal';
 import { normLive, normPass } from './links';
 import { normLog } from './worklog';
+import { normAsks } from './asks';
 import { normBoard } from './boards';
 import { normMarket } from './market';
 import { normSigns } from './signs';
@@ -218,6 +219,7 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normTime(x.nudged) ? { nudged: normTime(x.nudged) } : {}),
     ...(keep && normLive(x.live) ? { live: normLive(x.live) } : {}),
     ...(keep && normPass(x.pass) ? { pass: normPass(x.pass) } : {}),
+    ...(keep && normAsks(x.asks) ? { asks: normAsks(x.asks) } : {}),
     ...(normLog(x.log) ? { log: normLog(x.log) } : {}),
     ...(plan ? { plan } : {})
   };
