@@ -30,7 +30,7 @@ export interface EstimateShare {
   company: string;
   contacts: string;
   at: number;
-  tiers?: Markup;
+  tiers?: [Record<string, number>, Record<string, number>];
   ref?: string;
   cab?: Cabinet;
 }

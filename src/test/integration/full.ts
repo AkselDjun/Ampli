@@ -88,7 +88,7 @@ function raw(): Project {
     work: { switch: 12, socket: 30 },
     acts: { start: '2026-11-01', end: '2026-11-09', warranty: 24, recheck: 3 },
     opt: ['УЗДП 1P+N 16 А', 'w:switch'],
-    deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000 },
+    deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000, added: ['vr'] },
     market: { ref: true, region: 'center' },
     extras: [{ id: 'x1', name: 'Перенос розетки на кухне', qty: 2, unit: 'шт', price: 18 }],
     orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['01 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],

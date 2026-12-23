@@ -54,6 +54,7 @@ export interface TierEstimate {
   cfg: Cfg;
   calc: Calc;
   markup: number;
+  prices: Record<string, number>;
   materials: number;
   works: number;
   total: number;
@@ -76,6 +77,10 @@ export function markPrices(prices: Record<string, number>, markup: number): Reco
   return out;
 }
 
+export type TierPrices = [Record<string, number>, Record<string, number>, Record<string, number>];
+
+export const tierPrices = (prices: Record<string, number>, markup: Markup): TierPrices => [markPrices(prices, markup[0]), markPrices(prices, markup[1]), markPrices(prices, markup[2])];
+
 const TIER_INDEX: Record<DealTier, 0 | 1 | 2> = { base: 0, safe: 1, max: 2 };
 
 export function tierMarkup(markup: Markup, deal: Deal | undefined): Markup {
@@ -83,7 +88,13 @@ export function tierMarkup(markup: Markup, deal: Deal | undefined): Markup {
   return [markup[from], markup[Math.max(1, from)], markup[2]];
 }
 
-export function tierEstimates(p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup, skip?: ReadonlySet<string>): TierEstimate[] {
+export const tierEstimates = (p: Project, prices: Record<string, number>, labor: WorkPrices, markup: Markup, skip?: ReadonlySet<string>): TierEstimate[] =>
+  estimatesOf(p, tierPrices(prices, markup), labor, markup, i => markup[i] > markup[i - 1], skip);
+
+export const tierSales = (p: Project, sales: TierPrices, labor: WorkPrices, skip?: ReadonlySet<string>): TierEstimate[] =>
+  estimatesOf(p, sales, labor, [0, 0, 0], i => Object.keys(sales[i]).some(n => sales[i][n] > sales[i - 1][n]), skip);
+
+function estimatesOf(p: Project, sales: TierPrices, labor: WorkPrices, markup: Markup, better: (i: number) => boolean, skip?: ReadonlySet<string>): TierEstimate[] {
   const out: TierEstimate[] = [];
   const extras = extrasTotal(billExtras(p));
   let baseSpec: SpecItem[] = [];
@@ -91,7 +102,7 @@ export function tierEstimates(p: Project, prices: Record<string, number>, labor:
     const cfg = tierCfg(p.cfg, def.id);
     const calc = calcAll(p.lines, cfg, p);
     const spec = buildSpec(calc);
-    const mp = markPrices(prices, markup[i]);
+    const mp = sales[i];
     const est = estimate(spec, mp, skip);
     const le = laborEstimate(calc, p.work, labor, skip);
     const materials = est.total;
@@ -99,13 +110,13 @@ export function tierEstimates(p: Project, prices: Record<string, number>, labor:
     const perks: string[] = [];
     if (prev) {
       cfgChanges(prev.cfg, cfg).forEach(ch => perks.push(PERKS[ch.field]));
-      if (markup[i] > prev.markup) perks.push(PERKS.brand);
+      if (better(i)) perks.push(PERKS.brand);
     } else baseSpec = spec;
     const live = est.rows.filter(r => !r.off);
     const works = r2(le.total + extras);
     const total = grandTotal(materials, works);
     out.push({
-      def, cfg, calc, markup: markup[i], materials, works, total, missing: est.missing,
+      def, cfg, calc, markup: markup[i], prices: mp, materials, works, total, missing: est.missing,
       noPrice: live.filter(r => r.item.n !== null && r.price === null).length,
       onSite: live.filter(r => r.item.n === null).length,
       delta: prev ? r2(total - out[0].total) : 0,

@@ -4,8 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { closeDrawer, stagePill } from './drawer';
 import { editorTab } from './editor';
 
-const scan = async (page: Page) => {
-  const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+const scan = async (page: Page, within = 'html') => {
+  const res = await new AxeBuilder({ page }).include(within).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return res.violations.map(v => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);
 };
 
@@ -86,6 +86,27 @@ test('согласование клиента по ссылке записыва
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Группы' }).click();
   await expect(await stagePill(page, 'Смета отправлена')).toBeVisible();
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test('снятие согласования спрашивает о защите варианта, тема ' + colorScheme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await ownProject(page);
+    const id = await projectId(page);
+    await page.evaluate(h => { window.location.hash = h; }, approvalHash(id));
+    await page.getByRole('dialog', { name: 'Заказчик согласовал смету' }).getByRole('button', { name: 'Записать в проект' }).click();
+    const est = page.getByRole('dialog', { name: 'Смета' });
+    await est.getByRole('button', { name: 'Снять согласование' }).click();
+    const ask = page.getByRole('dialog', { name: 'Снять согласование?' });
+    await expect(ask).toContainText('Вариант «Надёжный» добавил в проект защиту: реле напряжения, УЗИП.');
+    await expect(ask.locator('.sheet-hint')).toHaveCount(0);
+    expect(await scan(page, '[role="dialog"]:has(.deal-ask)')).toEqual([]);
+    await ask.getByRole('button', { name: 'Убрать защиту' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(est.getByRole('heading', { name: 'Согласовано клиентом' })).toHaveCount(0);
+    await expect(page.getByText('Согласование снято, защита убрана')).toBeVisible();
+    await expect(est.locator('table').filter({ hasText: 'УЗИП' })).toHaveCount(0);
+  });
+}
 
 test('калькуляторы помещаются в экран 320 px без прокрутки вбок', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone layout');
