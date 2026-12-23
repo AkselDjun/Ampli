@@ -29,11 +29,13 @@ export async function signTo(port: Port, live: LiveAddress, text: string, at: nu
     const page = look.value as LivePage | null;
     if (!page) return 'closed';
     if (page.at !== at) return 'changed';
+    const old = await openReplies(live, page.reply);
+    if (old.includes(text)) return old;
     if (page.gate === null) return replyTo(port, live, old => [...old, text], at);
     if (code === null) return 'code';
     if (page.n >= REPLIES_MAX) return 'many';
     if (page.tries >= CODE_TRIES) return 'locked';
-    const texts = [...await openReplies(live, page.reply), text];
+    const texts = [...old, text];
     const reply = await sealReplies(live, texts);
     if (reply.length > REPLY_MAX) return 'big';
     const n = page.tries + 1;

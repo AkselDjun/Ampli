@@ -1,4 +1,4 @@
-import type { CloudAsk, CloudReply, ReplyMessage } from './protocol';
+import type { AskMessage, CloudAsk, CloudReply, ReplyMessage } from './protocol';
 import type { CloudCode } from './rest';
 
 export interface Port {
@@ -37,7 +37,7 @@ export function openPort(): Port {
         };
         waiting.set(id, finish);
       });
-      void loaded.then(() => el.contentWindow?.postMessage({ ...m, n: id }, window.location.origin));
+      void loaded.then(() => el.contentWindow?.postMessage({ n: id, ask: m } satisfies AskMessage, window.location.origin));
       return reply;
     },
     close: () => {
