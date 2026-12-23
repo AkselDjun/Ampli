@@ -51,9 +51,9 @@ describe('matches and bestOffers', () => {
     { name: 'Автомат C16 без полюсов', price: 4, src: 'A' },
     { name: 'Цена 0', price: 0, src: 'A' }
   ];
-  it('picks the matching positions sorted by price', () => {
+  it('picks the matching positions with exact names first, then by price', () => {
     const r = bestOffers(it_('Автомат 1P C16'), offers);
-    expect(r.map(o => o.price)).toEqual([4, 6.2, 9.5]);
+    expect(r.map(o => o.price)).toEqual([6.2, 9.5, 4]);
   });
   it('requires the same current and pole count and ignores zero prices', () => {
     const r = bestOffers(it_('Автомат 1P C16'), offers);
@@ -83,7 +83,7 @@ describe('matches and bestOffers', () => {
 describe('shopQuery and searchUrl', () => {
   it('builds a readable query for every kind', () => {
     expect(shopQuery(it_('Автомат 1P C16'))).toBe('Автоматический выключатель 1P C16');
-    expect(shopQuery(it_('Дифавтомат 1P+N C16 30 мА'))).toBe('Дифавтомат 1P C16 30 мА');
+    expect(shopQuery(it_('Дифавтомат 1P+N C16 30 мА'))).toBe('Дифавтомат 1P+N C16 30 мА');
     expect(shopQuery(it_('Дифавтомат 2P C25'))).toBe('Дифавтомат 2P C25');
     expect(shopQuery(it_('ВВГнг(А)-LS 3×2,5'))).toBe('ВВГнг-LS 3х2,5');
     expect(shopQuery(it_('Щиток на 24 модуля'))).toBe('Щиток встраиваемый 24 модуля');
@@ -97,6 +97,12 @@ describe('shopQuery and searchUrl', () => {
     expect(decodeURIComponent(u)).toContain('site:' + SHOPS[0].site);
     expect(decodeURIComponent(searchUrl('Автомат C16'))).toContain('купить Беларусь');
     expect(decodeURIComponent(searchUrl('Автомат C16', undefined, 'Пинск'))).toContain('купить Пинск');
+  });
+  it('opens the search of the shop itself where it finds such parts', () => {
+    const [onliner, vek] = SHOPS;
+    expect(searchUrl('УЗО 2P 40А', vek, '', 'УЗО 2P 40 А 30 мА')).toBe('https://www.21vek.by/search/?term=' + encodeURIComponent('УЗО 2P 40А'));
+    expect(searchUrl('Автомат & C16', onliner, '', 'Автомат 1P C16')).toBe('https://catalog.onliner.by/search?query=' + encodeURIComponent('Автомат & C16'));
+    expect(searchUrl('Шина N', onliner, '', 'Шина N (нулевая)')).toContain('google.com');
   });
   it('accepts any shop site of the electrician and keeps up to ten', () => {
     expect(shopSite('https://www.Elektrika.by/catalog/?q=1')).toBe('elektrika.by');
@@ -118,8 +124,8 @@ describe('shopQuery and searchUrl', () => {
 
 describe('surge protector type and cable brand', () => {
   it('searches the surge protector type that the spec names', () => {
-    expect(shopQuery(it_('УЗИП тип 1+2 1P+N'))).toBe('УЗИП тип 1+2');
-    expect(shopQuery(it_('УЗИП тип 2 3P+N'))).toBe('УЗИП тип 2');
+    expect(shopQuery(it_('УЗИП тип 1+2 1P+N'))).toBe('УЗИП тип 1+2 1P+N');
+    expect(shopQuery(it_('УЗИП тип 2 3P+N'))).toBe('УЗИП тип 2 3P+N');
   });
 
   it('does not offer a type 2 surge protector for a type 1+2 position', () => {
@@ -131,8 +137,8 @@ describe('surge protector type and cable brand', () => {
   it('takes the cable price only from the same brand', () => {
     const offers = [{ name: 'Кабель NYM 3х2,5', price: 2.1, src: 'a' }, { name: 'ВВГнг(А)-LS 3х2,5', price: 1.6, src: 'a' }, { name: 'ВВГнг(А)-FRLS 3х2,5', price: 2.9, src: 'a' }, { name: 'Кабель 3х2,5', price: 1.2, src: 'a' }];
     expect(bestOffers(it_('ВВГнг(А)-LS 3×2,5'), offers).map(o => o.price)).toEqual([1.2, 1.6]);
-    expect(bestOffers(it_('NYM 3×2,5'), offers).map(o => o.price)).toEqual([1.2, 2.1]);
-    expect(bestOffers(it_('ВВГнг(А)-FRLS 3×2,5'), offers).map(o => o.price)).toEqual([1.2, 2.9]);
+    expect(bestOffers(it_('NYM 3×2,5'), offers).map(o => o.price)).toEqual([2.1, 1.2]);
+    expect(bestOffers(it_('ВВГнг(А)-FRLS 3×2,5'), offers).map(o => o.price)).toEqual([2.9, 1.2]);
   });
 
   it('keeps the group cable brand in the search query', () => {

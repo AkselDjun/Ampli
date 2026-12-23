@@ -13,7 +13,7 @@ import { LIVE_CLOSE_KEY } from './livelinks';
 import { PASS_CACHE_KEY } from './passcache';
 import { gcPhotos, photoKeys } from './photos';
 import { NET_WAIT_KEY } from './netwait';
-import { PL_KEY } from './pricelists';
+import { PICKS_KEY, PL_KEY } from './pricelists';
 import { shelved } from './shelf';
 import { TEAM_DB, dropTeams, openTeam, unsentAt } from './teambox';
 import { BOOT_KEY, CLEARED_KEY, DELETED_KEY, KEY, OLDKEY, closeStore, eraseProjects, readStoredProjects } from './storage';
@@ -50,6 +50,6 @@ export async function clearDevice(withLib: boolean): Promise<void> {
   await dropTeams();
   forgetCloud();
   const old = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter(k => k.startsWith(PREMIGRATE));
-  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, LIVE_CLOSE_KEY, PASS_CACHE_KEY, ASK_DRAFTS_KEY, TEAM_DB, NET_WAIT_KEY, ...old, ...(withLib ? [LIB_KEY, LIB_CLOUD_KEY, PL_KEY] : [])].forEach(k => localStorage.removeItem(k));
+  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, LIVE_CLOSE_KEY, PASS_CACHE_KEY, ASK_DRAFTS_KEY, TEAM_DB, NET_WAIT_KEY, ...old, ...(withLib ? [LIB_KEY, LIB_CLOUD_KEY, PL_KEY, PICKS_KEY] : [])].forEach(k => localStorage.removeItem(k));
   localStorage.setItem(CLEARED_KEY, String(Date.now()));
 }

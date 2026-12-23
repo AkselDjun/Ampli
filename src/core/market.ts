@@ -1,3 +1,4 @@
+import type { Kind } from './partname';
 import type { Market, Region } from './types';
 
 export interface RegionDef {
@@ -47,13 +48,22 @@ export interface Shop {
   name: string;
   site: string;
   city?: string;
+  find?: string;
+  kinds?: readonly Kind[];
 }
 
 export const SHOPS: Shop[] = [
-  { id: 'onliner', name: 'Onliner', site: 'catalog.onliner.by' },
-  { id: '21vek', name: '21vek', site: '21vek.by' },
+  { id: 'onliner', name: 'Onliner', site: 'catalog.onliner.by', find: 'https://catalog.onliner.by/search?query=', kinds: ['breaker', 'rcbo', 'rcd', 'cable', 'wire', 'tube'] },
+  { id: '21vek', name: '21vek', site: '21vek.by', find: 'https://www.21vek.by/search/?term=' },
   { id: 'shopby', name: 'shop.by', site: 'shop.by' },
   { id: 'mile', name: 'Mile', site: 'mile.by' },
+  { id: 'wsd', name: 'wsd.by', site: 'wsd.by' },
+  { id: 'ankron', name: 'ankron.by', site: 'ankron.by' },
+  { id: 'mirelectriki', name: 'mirelectriki.by', site: 'mirelectriki.by' },
+  { id: '220shop', name: '220shop.by', site: '220shop.by' },
+  { id: 'ekk', name: 'ekk.by', site: 'ekk.by' },
+  { id: 'oek', name: 'oek.by', site: 'oek.by' },
+  { id: 'setlight', name: 'set-light.by', site: 'set-light.by' },
   { id: 'elemor', name: 'elemor.by', site: 'elemor.by' },
   { id: 'mapelectrika', name: 'mapelectrika.by', site: 'mapelectrika.by' },
   { id: '7amper', name: '7amper.by', site: '7amper.by', city: 'Брест' },

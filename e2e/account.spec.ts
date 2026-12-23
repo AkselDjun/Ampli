@@ -362,14 +362,15 @@ test('короткая ссылка: заказчик видит смету и �
   await expect(phone.getByText('Согласование отправлено мастеру').first()).toBeVisible();
   expect(guest.csp).toEqual([]);
 
-  await page.reload();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await est.getByRole('button', { name: 'Посмотреть ответ заказчика' }).click();
   const answer = page.getByRole('dialog', { name: 'Заказчик согласовал смету' });
   await expect(answer.getByText('Код подтверждён')).toBeVisible();
   await answer.getByRole('button', { name: 'Записать в проект' }).click();
   await expect(answer).toHaveCount(0);
+  await expect(page).toHaveURL(/#estimate$/);
+  await expect(est.getByText('Согласовано клиентом')).toBeVisible();
 
-  await page.goto('/#estimate');
   await est.getByRole('button', { name: 'Закрыть доступ' }).click();
   await est.getByRole('button', { name: 'Закрыть доступ навсегда' }).click();
   await expect(est.getByRole('button', { name: 'Создать короткую ссылку' })).toBeVisible();
