@@ -8,7 +8,6 @@ import { CloudError } from '../../cloud/rest';
 import { lookInvite, teamWork, wipeTeams } from '../../cloud/teamrest';
 import { TEAM_GAP_MS, hurryTeam, readCopy, resetTeamSync, syncTeam } from '../../cloud/teamsync';
 import { closeTeamBox, dropTeams, editObject, editTeam, openTeam, teamBox } from '../../store/teambox';
-import { hasTeam } from '../../store/teamflag';
 import { crewView } from '../../store/teammarks';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
@@ -95,7 +94,6 @@ describe('an object shared with the crew', () => {
     expect(p?.lines).toHaveLength(anna.list[0].lines.length);
     expect(box.objects[0].data).not.toContain('Петров');
     expect(news).toEqual([{ k: 'object', lead: 'anna', id: anna.list[0].id, project: 'Квартира' }]);
-    expect(hasTeam()).toBe(true);
   });
 
   it('is not sent again when only money has changed', async () => {
@@ -296,7 +294,6 @@ describe('the end of access', () => {
     expect(anna.list[0].team?.names.ivan).toBe('Иван');
     await ivan.run();
     expect(await boxOf('ivan')).toMatchObject({ crews: [], objects: [] });
-    expect(hasTeam()).toBe(false);
   });
 
   it('comes with the account', async () => {
@@ -333,10 +330,8 @@ describe('the box on the device', () => {
 
   it('is cleared with the device', async () => {
     await device('ivan').run();
-    expect(hasTeam()).toBe(true);
     await dropTeams();
     expect(teamBox()).toBeNull();
-    expect(hasTeam()).toBe(false);
     expect((await openTeam('ivan')).crews).toEqual([]);
   });
 });

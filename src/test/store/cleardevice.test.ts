@@ -24,6 +24,7 @@ const seed = async () => {
   await putShelf('u2', { state: null, list: [make('c', 1, ['theirs'])] });
   saveCloud({ ...freshCloud('u1'), base: { a: 5 } });
   localStorage.setItem('ampli-premigrate-3', 'Дом');
+  localStorage.setItem('ampli-team', 'anna');
   saveLib({ ...emptyLib(), prices: { x: 1 } });
   return mine;
 };
@@ -52,7 +53,7 @@ it('erases own projects, photos and copies and keeps what belongs to another acc
   expect(await autoCopies()).toEqual([]);
   expect(lastAuto()).toBe(0);
   expect(readCloud()).toBeNull();
-  for (const k of ['ampli-boot', 'ampli-premigrate-3', ASK_DRAFTS_KEY]) expect(localStorage.getItem(k)).toBeNull();
+  for (const k of ['ampli-boot', 'ampli-premigrate-3', 'ampli-team', ASK_DRAFTS_KEY]) expect(localStorage.getItem(k)).toBeNull();
   expect(localStorage.getItem('ampli-lib-v1')).not.toBeNull();
   expect(localStorage.getItem(CLEARED_KEY)).not.toBeNull();
   const now = localStorage.getItem(REVISION_KEY);
