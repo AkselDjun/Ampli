@@ -32,24 +32,32 @@ const read = (d: CloudDoc): Project | 'newer' | null => {
   }
 };
 
-const plain = (p: Project): string => JSON.stringify({ ...normProject(p, true), updated: 0 });
-const same = (a: Project, b: Project): boolean => plain(a) === plain(b);
+const sorted = (v: unknown, inApps = false): unknown => {
+  if (Array.isArray(v)) return v.map(x => sorted(x, inApps));
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !inApps || k !== 'id').sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x, k === 'apps')]));
+};
+const plain = (p: Project): string => JSON.stringify(sorted({ ...normProject(p, true), updated: 0 }));
+export const same = (a: Project, b: Project): boolean => plain(a) === plain(b);
 
 const drop = <T>(o: Record<string, T>, id: string): void => {
   delete o[id];
 };
 
-export function planPull(list: Project[], docs: CloudDoc[], from: CloudState): PullPlan {
+export type JoinVersions = (mine: Project, theirs: Project) => Project | null;
+
+export function planPull(list: Project[], docs: CloudDoc[], from: CloudState, join?: JoinVersions): PullPlan {
   const state: CloudState = { ...from, base: { ...from.base }, sent: { ...from.sent }, del: [...from.del] };
   const plan: PullPlan = { put: [], del: [], clash: [], held: [], state };
   const names = list.map(p => p.name);
   const copy = (p: Project): Project => {
     const name = uniqName(names, p.name + ' (другая версия)');
     names.push(name);
-    const { live, pass, asks, ...rest } = p;
+    const { live, pass, asks, team, ...rest } = p;
     void live;
     void pass;
     void asks;
+    void team;
     return { ...rest, id: pid(), name };
   };
   for (const d of docs) {
@@ -83,6 +91,11 @@ export function planPull(list: Project[], docs: CloudDoc[], from: CloudState): P
     } else if (mine.sample || (base !== undefined && mine.updated <= base) || same(mine, theirs)) {
       plan.put.push(theirs);
     } else {
+      const both = join?.(mine, theirs);
+      if (both) {
+        plan.put.push(both);
+        continue;
+      }
       plan.clash.push(mine.name);
       if (d.updated >= mine.updated) plan.put.push(theirs, copy(mine));
       else plan.put.push(copy(theirs));

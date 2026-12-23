@@ -199,3 +199,14 @@ describe('schema 17: price requests to shops', () => {
     expect(normProject({ ...p16, asks })?.asks).toBeUndefined();
   });
 });
+
+describe('schema 18: the crew of a project', () => {
+  it('keeps the crew only for the owner of the project', () => {
+    const p17 = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 17 } as Record<string, unknown>;
+    const team = { who: ['u2'], names: { u2: 'Иван' }, tasks: [{ id: 't1', text: 'Собрать щиток' }] };
+    expect(normProject({ ...p17, team }, true)?.team).toEqual(team);
+    expect(normProject({ ...p17, team })?.team).toBeUndefined();
+    expect(normProject(p17, true)?.team).toBeUndefined();
+    expect(normProject(p17, true)?.schema).toBe(SCHEMA);
+  });
+});
