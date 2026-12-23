@@ -3,8 +3,7 @@ import { fmt, fs, plural, pn } from '../core/format';
 import { HEAT_RX, IN_CABLE } from '../core/norms';
 import { inCableName, inOf, inPoles, spdType, uzoTag } from '../core/protection';
 import { rcdTag } from '../core/devset';
-import { contactorIn, vrRating } from '../core/calc';
-import { useNow } from './now';
+import { contactorIn, phaseKey, vrRating } from '../core/calc';
 
 const W = 420;
 const H = 297;
@@ -70,7 +69,6 @@ function Breaker({ x, y, h, diff }: { x: number; y: number; h: number; diff: boo
 }
 
 export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: string }) {
-  const now = useNow();
   const c = a.c;
   const three = c.supply === 3;
   const rows = a.rows.map((x, i) => ({ x, i })).filter(o => !o.x.r.empty && o.x.r.In);
@@ -106,7 +104,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
     const r = o.x.r;
     const vals: string[] = [label(r) + (k + 1), r.curve + r.In + (r.arc ? ' УЗДП' : '')];
     if (labels.some(l => l[0] === 'Дифф. ток, мА')) vals.push(r.rcbo ? r.ma + (rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : (zoneOf[k] !== null ? 'QD' + ((zoneOf[k] as number) + 1) + ' / ' + a.uzos[zoneOf[k] as number].ma + (uzoTag(a.uzos[zoneOf[k] as number]) ? ', ' + uzoTag(a.uzos[zoneOf[k] as number]) : '') : '—'));
-    if (three) vals.push(r.three ? 'L1–L3' : o.x.l.phase);
+    if (three) vals.push(r.three ? 'L1–L3' : phaseKey(o.x.l, false));
     vals.push(r.cab, (r.three ? 5 : 3) + '×' + fs(r.S as number), r.cable > 0 ? fmt(r.cable, 0) : '—', fmt(r.pInst / 1000, 2), fmt(r.I, 1), fmt(r.drop, 1), 'Г' + (o.i + 1));
     return vals;
   };
@@ -253,7 +251,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
         <text x={SX + 1} y={SY + 23.9} {...t} fontSize="2.2">Пров.</text>
         <text x={SX + 1} y={SY + 43.9} {...t} fontSize="2.2">Н.контр.</text>
         <text x={SX + 1} y={SY + 48.9} {...t} fontSize="2.2">Утв.</text>
-        <text x={SX + 125} y={SY + 9.5} {...t} fontSize="4" textAnchor="middle">{drawCode(now)}</text>
+        <text x={SX + 125} y={SY + 9.5} {...t} fontSize="4" textAnchor="middle">{drawCode(p.created)}</text>
         {objName.map((ln, j) => <text key={j} x={SX + 125} y={SY + 22 + (j - (objName.length - 1) / 2) * 4} {...t} fontSize="3" textAnchor="middle">{ln}</text>)}
         <text x={SX + 100} y={SY + 40} {...t} fontSize="2.8" textAnchor="middle">{boardName}.</text>
         <text x={SX + 100} y={SY + 44.5} {...t} fontSize="2.8" textAnchor="middle">Принципиальная схема</text>

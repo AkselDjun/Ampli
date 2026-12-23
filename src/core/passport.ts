@@ -39,6 +39,18 @@ export const SCOPE_NOTE = 'Паспорт составлен по расчёту
 
 const roundTo = (v: number, step: number): number => Math.round(v / step) * step;
 
+function overload(items: PassItem[], capW: number): string | null {
+  let sum = 0;
+  for (let i = 0; i < items.length; i++) {
+    sum += items[i].watts;
+    if (sum > capW) {
+      const names = items.slice(0, i + 1).map(it => it.name);
+      return i ? names.slice(0, -1).join(', ') + ' и ' + names[i] : null;
+    }
+  }
+  return null;
+}
+
 export function passportRows(a: Calc): PassRow[] {
   const out: PassRow[] = [];
   a.rows.forEach((x, i) => {
@@ -50,10 +62,7 @@ export function passportRows(a: Calc): PassRow[] {
       .sort((p, q) => q.watts - p.watts);
     const u = r.three ? 400 * Math.sqrt(3) : 230;
     const capW = roundTo(u * r.In * (r.cos > 0 ? r.cos : 1), 100);
-    const totalW = items.reduce((s, it) => s + it.watts, 0);
-    const together = items.length > 1 && totalW > capW
-      ? items[0].name + ' и ' + items[1].name
-      : null;
+    const totalW = r.pInst;
     out.push({
       no: 'Г' + (i + 1),
       name: x.l.name || 'Без названия',
@@ -63,7 +72,7 @@ export function passportRows(a: Calc): PassRow[] {
       capW,
       totalW,
       heavy: items.slice(0, 3),
-      together
+      together: overload(items, capW)
     });
   });
   return out;

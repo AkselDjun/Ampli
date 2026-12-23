@@ -3,6 +3,7 @@ import type { WorkPrices } from './labor';
 import { projectTotals } from './totals';
 import type { Calc, Project } from './types';
 import { fmt, plural } from './format';
+import { phaseKey } from './calc';
 import { buildSpec, estimate } from './spec';
 import { cableName, inCableName, inOf, protMode, protName, uzoName } from './protection';
 
@@ -20,7 +21,7 @@ export function reportText(p: Project, a: Calc, prices: Record<string, number> =
   out.push('');
   a.rows.forEach((x, i) => {
     const r = x.r;
-    const ph = c.supply === 3 ? ' [' + (r.three ? '3Ф' : x.l.phase) + ']' : '';
+    const ph = c.supply === 3 ? ' [' + (r.three ? '3Ф' : phaseKey(x.l, false)) + ']' : '';
     if (r.empty) {
       out.push('Г' + (i + 1) + ' ' + x.l.name + ph + ': нет приборов');
       return;

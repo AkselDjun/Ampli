@@ -3,6 +3,7 @@ import { cableName } from './protection';
 import { fmt, plural, pn } from './format';
 import { BOX_NAME } from './norms';
 import { autoQty } from './labor';
+import type { WorkQty } from './labor';
 import { has } from './calc';
 
 export const RECHECK_MAX = 10;
@@ -76,10 +77,10 @@ export function cableRuns(a: Calc): CableRun[] {
   return Array.from(map.values()).map(r => ({ ...r, m: Math.ceil(r.m) }));
 }
 
-export function hiddenWorks(a: Calc): string[] {
+export function hiddenWorks(a: Calc, work?: WorkQty): string[] {
   const runs = cableRuns(a);
   const wall = a.c.method === 'wall';
-  const q = autoQty(a);
+  const q = { ...autoQty(a), ...work };
   const out = runs.map(r => 'прокладка кабеля ' + r.name + (wall ? ' в штробах' : ' по основанию') + (r.m > 0 ? ', ' + fmt(r.m, 0) + ' м' : '') + ' (' + r.groups.join(', ') + ')');
   const points = q.socket + q.light + q.switch;
   if (points > 0) out.push('установка монтажных коробок под розетки, выключатели и выводы светильников, ' + points + ' шт');
