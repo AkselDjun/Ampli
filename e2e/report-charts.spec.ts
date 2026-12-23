@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { go } from './nav';
 
 const open = async (page: Page, theme = 'light') => {
   await page.addInitScript(t => {
@@ -73,3 +74,47 @@ test.describe('narrow phone', () => {
     }
   });
 });
+
+const openHouseSample = async (page: Page) => {
+  await page.goto('/');
+  await go(page, 'Проекты');
+  await page.getByRole('button', { name: /Файл и примеры/ }).click();
+  await page.getByRole('menuitem', { name: /частного дома/ }).click();
+  await expect(page.getByRole('button', { name: /^Проект: Пример: частный дом/ })).toBeVisible();
+};
+
+const span = async (page: Page, selector: string) => {
+  const b = (await page.locator(selector).boundingBox())!;
+  return { left: Math.round(b.x), right: Math.round(b.x + b.width), top: b.y, bottom: b.y + b.height };
+};
+
+for (const width of [1000, 1024, 1199, 1200, 1280, 1440, 1920]) {
+  test(`keeps the calculation page on one grid at ${width} px`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop layout');
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    for (const sample of ['flat', 'house']) {
+      if (sample === 'house') {
+        await openHouseSample(page);
+        await page.evaluate(() => { location.hash = '#work/calc'; });
+        await expect(page.locator('.rep-kpi')).toBeVisible();
+      }
+      const table = page.getByRole('region', { name: 'Таблица групп' });
+      const cut = await table.evaluate(el => el.querySelector('table')!.getBoundingClientRect().right - el.getBoundingClientRect().right);
+      expect(cut, sample).toBeLessThanOrEqual(0);
+      const main = await span(page, '.rep-groups .rep-main');
+      const box = (await table.boundingBox())!;
+      expect(Math.round(box.x + box.width), sample).toBe(main.right);
+      const chart = await span(page, '.rep-chart');
+      const bases = await span(page, '.rep-card');
+      expect(chart.right, sample).toBe(bases.right);
+      if (width >= 1200) {
+        expect(chart.left, sample).toBe(bases.left);
+        expect(main.right, sample).toBeLessThan(chart.left);
+      } else {
+        expect(chart.left, sample).toBe(main.left);
+        expect(chart.bottom, sample).toBeLessThan(main.top);
+      }
+    }
+  });
+}
