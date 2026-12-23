@@ -74,6 +74,9 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
     return () => { on = false; };
   }, [id, key, answer]);
 
+  const changed = !!live && mark !== live.mark;
+  const again = !changed && replies.length > 0;
+
   const publish = async () => {
     setBusy(true);
     const share = estimateShareOf(p, lib, Date.now());
@@ -86,7 +89,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
     }
     dispatch({ t: 'live', id: p.id, live: r.live });
     if (!p.signCode) dispatch({ t: 'signCode', id: p.id, code });
-    toastOk(live ? 'Заказчик увидит новую смету по той же ссылке' : 'Короткая ссылка создана');
+    toastOk(!live ? 'Короткая ссылка создана' : again ? 'Заказчик сможет согласовать смету ещё раз по той же ссылке' : 'Заказчик увидит новую смету по той же ссылке');
   };
 
   const setCode = async (code: string) => {
@@ -122,7 +125,6 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   const open = !gone && liveOpen({ till: info?.till ?? live.till }, now);
   const got = live.got ?? 0;
   const fresh = replies.length > got;
-  const changed = mark !== live.mark;
   const locked = !!info && info.gate !== null && info.tries >= CODE_TRIES;
   const openToAll = !!info && info.gate === null;
   const status = gone ? <Pill tone="bad">Доступ закрыт</Pill>
@@ -178,7 +180,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
           <input readOnly value={url} aria-label="Адрес короткой ссылки" onFocus={e => e.target.select()} />
           <p className="muted">Смета от {dfmt(live.at)}, ссылка действует до {dfmt(info?.till ?? live.till)}.</p>
           {replies.length > 0 && <Button variant={fresh ? 'primary' : 'quiet'} onClick={show}>Посмотреть ответ заказчика</Button>}
-          {(changed || !open) && !fresh && <Button variant="tonal" disabled={busy} onClick={() => void publish()}>{busy ? 'Обновляем смету…' : 'Обновить смету по ссылке'}</Button>}
+          {(changed || again || !open) && !fresh && <Button variant="tonal" disabled={busy} onClick={() => void publish()}>{busy ? 'Обновляем смету…' : again && open ? 'Запросить согласование ещё раз' : 'Обновить смету по ссылке'}</Button>}
           {open && openToAll && (
             <div className="pass-note">
               <span>Эту смету может согласовать любой, у кого есть ссылка.</span>
