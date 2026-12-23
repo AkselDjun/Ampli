@@ -45,6 +45,9 @@ vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../..
 import { PassBox } from '../../ui/PassBox';
 import { PassView } from '../../ui/PassView';
 import { LogBox } from '../../ui/LogBox';
+import { WorkSheet } from '../../ui/WorkSheet';
+import { PrintDoc } from '../../ui/PrintDoc';
+import { qrShape } from '../../core/qr';
 import { Toaster } from '../../ui/common';
 import { closeWithProject, syncLinks } from '../../cloud/live';
 import { parseLocation } from '../../app/location';
@@ -289,5 +292,43 @@ describe('страница владельца', () => {
     const { onClose } = open(pass);
     await press('Открыть проект в Ampli');
     expect((onClose.mock.calls[0][0] as Project).lines.length).toBe(flat().lines.length);
+  });
+});
+
+describe('паспорт в «Приёмке» и в печати', () => {
+  const sheet = (p: Project) => render(
+    <LibContext.Provider value={{ lib, dispatch: () => undefined }}>
+      <WorkSheet open tab="docs" onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} onPrint={() => undefined} />
+    </LibContext.Provider>
+  );
+
+  it('без входа объясняет, что даёт аккаунт, а в примере молчит', async () => {
+    const { unmount } = sheet(flat());
+    expect(await screen.findByText(/С аккаунтом у паспорта будет постоянный адрес/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Создать паспорт с постоянным адресом' })).toBeNull();
+    unmount();
+    sheet({ ...flat(), sample: true });
+    expect(screen.queryByText(/С аккаунтом у паспорта/)).toBeNull();
+  });
+
+  it('наклейка есть в списке документов, только когда создан адрес', () => {
+    const { unmount } = sheet(flat());
+    expect(screen.queryByText('Наклейка паспорта на дверцу')).toBeNull();
+    unmount();
+    sheet({ ...flat(), pass: { id: 'i'.repeat(22), key: 'k'.repeat(22), at: 5, mark: 'm' } });
+    expect(screen.getByText('Наклейка паспорта на дверцу')).toBeTruthy();
+  });
+
+  it('печатный паспорт и наклейка несут короткий адрес, имя и телефон мастера', async () => {
+    const p: Project = { ...flat(), pass: { id: 'i'.repeat(22), key: 'k'.repeat(22), at: 5, mark: 'm' }, log: [{ id: 'g1', date: '2026-12-20', text: 'Протянуты клеммы' }] };
+    const code = qrShape(window.location.href.split('#')[0] + '#b=' + 'i'.repeat(22) + '.' + 'k'.repeat(22));
+    const show = (mode: 'passport' | 'door') => render(<LibContext.Provider value={{ lib, dispatch: () => undefined }}><PrintDoc p={p} a={calcAll(p.lines, p.cfg)} mode={mode} /></LibContext.Provider>).container;
+    const doc = show('passport');
+    expect(doc.textContent).toContain('Протянуты клеммы');
+    const door = show('door');
+    expect(door.textContent).toContain('+375 29 123-45-67');
+    expect(door.textContent).toContain('ИП Петров Пётр Петрович');
+    expect(code?.path).toBeTruthy();
+    for (const x of [doc, door]) await waitFor(() => expect(x.querySelector('.qr path')?.getAttribute('d')).toBe(code?.path));
   });
 });

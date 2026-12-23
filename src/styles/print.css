@@ -47,7 +47,7 @@
   .printdoc .pp-re{background:var(--print-paper);border-color:var(--print-line);color:var(--print-ink)}
   .printdoc .pp-signs{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);margin:var(--s-3) 0}
   .printdoc .pp-signs div{display:grid;gap:var(--s-1);font-size:11px}
-  .printdoc .pp-find,.pp-master,.pp-old{display:none}
+  .printdoc .pp-find,.owner .pp-find,.owner .pp-master,.owner .pp-old{display:none}
   .printdoc .pp-log{display:grid;margin:0;padding:0;list-style:none;font-size:11px}
   .printdoc .pp-log li{display:grid;grid-template-columns:22mm minmax(0,1fr);gap:var(--s-2);padding:var(--s-1) 0;border-top:1px solid var(--print-line);break-inside:avoid}
   .printdoc .pp-log div{display:grid}

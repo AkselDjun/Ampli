@@ -64,10 +64,10 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
 
   if (!pass) {
     return (
-      <div className="share live-l">
+      <div className="share live-l pass-box">
         <div className="share-main">
           <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём паспорт…' : 'Создать паспорт с постоянным адресом'}</Button>
-          <Tip label="Как работает постоянный адрес">QR-код на дверце щитка всегда открывает последнюю версию паспорта: автоматы, историю работ, срок проверки и вызов мастера. После правок вы обновляете паспорт кнопкой. Имени заказчика, замеров и цен в нём нет. Паспорт хранится на сервере зашифрованным, ключ есть только в самой ссылке.</Tip>
+          <Tip label="Как работает постоянный адрес">QR-код на дверце щитка всегда открывает последнюю версию паспорта: автоматы, историю работ, срок проверки и вызов мастера. После правок вы обновляете паспорт кнопкой. В нём есть название и адрес объекта, расчёт щитка и ваши контакты, а имени заказчика, подписей и цен нет. Открыть паспорт может любой, кто отсканирует код.</Tip>
         </div>
         {phone}
       </div>
@@ -99,7 +99,7 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
   };
 
   return (
-    <div className="share live-l">
+    <div className="share live-l pass-box">
       <div className="live-h">
         <b>Паспорт с постоянным адресом</b>
         <span role="status"><Pill tone={changed ? 'warn' : 'ok'}>{changed ? 'Есть изменения' : 'Обновлён ' + dfmt(pass.at)}</Pill></span>

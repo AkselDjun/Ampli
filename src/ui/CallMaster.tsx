@@ -38,7 +38,7 @@ export function CallMaster({ page, groups }: { page: PassPage; groups: string[] 
     <section className="pp-master" aria-labelledby={id + 'h'}>
       <div className="pp-m-h">
         <h2 id={id + 'h'}>Вызвать мастера</h2>
-        {(master.name || master.phone) && <p>{[master.name, master.phone].filter(Boolean).join(', ')}</p>}
+        {(master.name || master.phone) && <p>{master.name}{master.name && master.phone && ', '}{master.phone && <span className="pp-tel">{master.phone}</span>}</p>}
       </div>
       <div className="pp-m-a">
         {tel && <a className="btn primary" href={tel}>Позвонить</a>}
