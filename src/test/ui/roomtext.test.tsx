@@ -9,7 +9,7 @@ describe('Rooms from a client message', () => {
     render(<App />);
     const lst = document.querySelector('.col-list') as HTMLElement;
     click(lst, 'Добавить группу');
-    click(lst, 'Из комнат');
+    click(lst, /\|Из комнат /);
     const d = dlg('Комнаты');
     click(d, 'Из сообщения клиента');
     expect(within(d).queryByRole('button', { name: /Диктовать/ })).toBeNull();

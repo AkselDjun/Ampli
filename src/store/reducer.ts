@@ -56,6 +56,13 @@ export interface State extends Store {
   board?: string;
   sync?: number;
   full?: Full;
+  train?: Train;
+}
+
+export interface Train {
+  id: string;
+  cur: string;
+  sel: string | null;
 }
 
 export type FullKind = 'projects' | 'lines' | 'apps' | 'rooms';
@@ -177,21 +184,28 @@ export type Action =
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
   | { t: 'dupProject'; id: string }
   | { t: 'delProject'; id: string }
+  | { t: 'trainOn'; project: Project }
+  | { t: 'trainOff' }
   | { t: 'importProjects'; projects: Project[] }
   | { t: 'sync'; n: number; from: Project[]; list: Project[] }
   | { t: 'hydrate'; projects: Project[]; order: string[]; replace: boolean };
 
 export const cur = (s: State): Project => s.list.find(x => x.id === s.cur) as Project;
 
+export function withoutTraining(s: State): State {
+  const { train } = s;
+  return train ? { ...s, cur: train.cur, sel: train.sel, list: s.list.filter(x => x.id !== train.id) } : s;
+}
+
 const bump = (p: Project): number => Math.max(Date.now(), p.updated + 1);
 
 const patch = (s: State, fn: (p: Project) => Project): State => ({
   ...s,
-  list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: false, updated: bump(p) } : p))
+  list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: s.train?.id === p.id, updated: bump(p) } : p))
 });
 
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
-  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: false, updated: bump(p) } : p)) } : s;
+  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: s.train?.id === p.id, updated: bump(p) } : p)) } : s;
 
 const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined): State => {
   const was = s.list.find(p => p.id === s.cur)?.log ?? [];
@@ -878,6 +892,18 @@ function reduce(s: State, a: Action): State {
       const target = keep ? (list.find(x => x.id === s.cur) as Project) : list[Math.min(Math.max(0, at), list.length - 1)];
       return { ...s, list, cur: target.id, sel: keep ? s.sel : firstId(target) };
     }
+    case 'trainOn': {
+      const back = s.train ?? { cur: s.cur, sel: s.sel };
+      const list = [...s.list.filter(x => x.id !== s.train?.id), a.project];
+      return { ...s, list, cur: a.project.id, sel: firstId(a.project), train: { id: a.project.id, cur: back.cur, sel: back.sel } };
+    }
+    case 'trainOff': {
+      if (!s.train) return s;
+      const { train, ...rest } = s;
+      const list = s.list.filter(x => x.id !== train.id);
+      const at = list.find(x => x.id === train.cur) ?? list[0];
+      return { ...rest, list, cur: at.id, sel: at.lines.some(l => l.id === train.sel) ? train.sel : firstId(at) };
+    }
     case 'importProjects': {
       if (!a.projects.length) return s;
       const names = s.list.map(x => x.name);
@@ -938,7 +964,7 @@ function settle(s: State): State {
 
 export function reducer(s: State, a: Action): State {
   const next = settle(reduce(s, a));
-  if (a.t === 'hydrate' || a.t === 'sync') return next;
+  if (a.t === 'hydrate' || a.t === 'sync' || a.t === 'trainOn') return next;
   const what = overflow(s, next);
   return what ? { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } } : next;
 }

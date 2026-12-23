@@ -1,5 +1,5 @@
 @media screen{
-  [data-size="l"] :is(.btn,.btn.sm,.chip,.pj-btn,.tab,.qf,.zone-h>button,.rfold,.why-t,.td-more,.ed-more-b,.ab-back,.tabbar .tabbar-b,.sheet-hint-a,.bv-it,.opt-chip,.sheet summary,.ed-name){min-height:var(--tap)}
+  [data-size="l"] :is(.btn,.btn.sm,.chip,.pj-btn,.tab,.qf,.zone-h>button,.rfold,.why-t,.td-more,.ed-more-b,.ab-back,.tabbar .tabbar-b,.bv-it,.opt-chip,.sheet summary,.ed-name){min-height:var(--tap)}
   [data-size="l"] :is(.icon-btn,.sheet-close,.sheet-hint-x,.ltb-b,.ab-me){width:var(--tap);height:var(--tap)}
   [data-size="l"] :is(.btn:has(>svg:only-child),.add-b){min-width:var(--tap)}
   [data-size="l"] .ra-b{width:var(--tap);height:var(--tap)}

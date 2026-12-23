@@ -380,7 +380,6 @@ export function Sheet({
         {nav.hint && kind !== 'dialog' && (
           <div className="sheet-hint" role="status">
             <span>{nav.hint.text}</span>
-            {nav.hint.run && <button type="button" className="sheet-hint-a" onClick={nav.hint.run}>{nav.hint.label}</button>}
             <button type="button" className="sheet-hint-x" aria-label="Скрыть подсказку" onClick={nav.hint.close}><IconClose /></button>
           </div>
         )}
