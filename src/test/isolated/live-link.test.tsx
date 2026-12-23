@@ -1,4 +1,4 @@
-import { useReducer, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAsk, CloudReply } from '../../cloud/protocol';
@@ -50,14 +50,15 @@ import { parseLocation } from '../../app/location';
 
 let db = fakeFirestore();
 const onReply = vi.fn();
-let project: Project;
+const shown: { p: Project | null } = { p: null };
+const mine = (): Project => shown.p as Project;
 
 function Master({ start }: { start: Project }) {
   const [state, dispatch] = useReducer(reducer, { list: [start], cur: start.id }, init);
   const [lib, libDispatch] = useReducer(libReducer, emptyLib());
   const [n, setN] = useState(0);
   const p = state.list[0];
-  project = p;
+  useEffect(() => { shown.p = p; }, [p]);
   return (
     <LibContext.Provider value={{ lib, dispatch: libDispatch }}>
       <LiveLink key={n} p={p} dispatch={dispatch} onReply={onReply} />
@@ -128,18 +129,18 @@ describe('короткая ссылка у мастера', () => {
     await markSeen(live.id);
     await press('заново');
     expect(await screen.findByText(/^Просмотрено/)).toBeTruthy();
-    const text = packApproval({ ref: project.id, name: project.name, tier: 'base', drop: [], total: 100, at: Date.now() });
+    const text = packApproval({ ref: mine().id, name: mine().name, tier: 'base', drop: [], total: 100, at: Date.now() });
     await sendReply(live.id, await sealReplies(live, [text]), 1);
     await press('заново');
     expect(await screen.findByText(/^Согласовано/)).toBeTruthy();
     await press('Посмотреть ответ заказчика');
-    expect(onReply).toHaveBeenCalledWith(project.id, 1, text);
+    expect(onReply).toHaveBeenCalledWith(mine().id, 1, text);
     fireEvent.click(screen.getByText('правка'));
     expect(screen.queryByRole('button', { name: 'Обновить смету по ссылке' })).toBeNull();
     fireEvent.click(screen.getByText('прочитано'));
     await press('Обновить смету по ссылке');
     await waitFor(async () => expect((await look(live.id))?.n).toBe(0));
-    expect(project.live?.got).toBeUndefined();
+    expect(mine().live?.got).toBeUndefined();
   });
 
   it('не затирает ответ, о котором мастер ещё не знает', async () => {
@@ -158,7 +159,7 @@ describe('короткая ссылка у мастера', () => {
     await press('Закрыть доступ навсегда');
     await screen.findByRole('button', { name: 'Создать короткую ссылку' });
     expect(await look(live.id)).toBeNull();
-    expect(project.live).toBeUndefined();
+    expect(mine().live).toBeUndefined();
   });
 
   it('объясняет, почему ссылка не создана', async () => {
@@ -169,7 +170,7 @@ describe('короткая ссылка у мастера', () => {
     net.code = 'unverified';
     await press('Создать короткую ссылку');
     expect(await screen.findByText(/Подтвердите почту/)).toBeTruthy();
-    expect(project.live).toBeUndefined();
+    expect(mine().live).toBeUndefined();
   });
 
   it('ссылка, закрытая на другом устройстве, убирается', async () => {
@@ -183,7 +184,7 @@ describe('короткая ссылка у мастера', () => {
   it('ссылка удалённого проекта закрывается, даже если связи не было', async () => {
     const { live } = await create();
     net.down = true;
-    closeWithProject(project);
+    closeWithProject(mine());
     await act(async () => { await Promise.resolve(); });
     expect(readClosing()).toEqual([{ uid: 'u1', id: live.id }]);
     net.down = false;
@@ -203,8 +204,8 @@ describe('короткая ссылка у мастера', () => {
 
   it('напоминание заказчику несёт короткую ссылку', async () => {
     await create();
-    render(<NudgeSheet p={project} dispatch={() => undefined} onClose={() => undefined} />);
-    expect(screen.getByLabelText<HTMLTextAreaElement>('Текст сообщения').value).toContain('#v=' + project.live?.id);
+    render(<NudgeSheet p={mine()} dispatch={() => undefined} onClose={() => undefined} />);
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Текст сообщения').value).toContain('#v=' + mine().live?.id);
   });
 });
 
