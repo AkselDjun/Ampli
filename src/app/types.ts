@@ -70,7 +70,7 @@ export interface AppHeaderProps {
   nav: NavActions;
   selected: Line | null;
   selectedIndex: number;
-  net?: boolean;
+  card?: string;
   backTo?: string;
   saveStatus: SaveStatus;
   calc: Calc;

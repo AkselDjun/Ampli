@@ -120,6 +120,8 @@
 .nc-no svg{width:18px;height:18px}
 .nrow>.st{justify-content:center;width:20px}
 .nrow>.st svg{width:18px;height:18px}
+.orow{flex-wrap:wrap}
+.orow .row-main{flex:1 1 120px}
 @container rows (max-width:319px){.row-i,.row-ph{display:none}}
 
 .swipe-bg{position:absolute;inset:0;display:flex;justify-content:flex-end;align-items:center;padding:0 var(--s-5);font-weight:600;color:var(--accent-ink)}
