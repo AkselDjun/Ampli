@@ -5,7 +5,7 @@ import { clearLocation } from '../app/location';
 import { cloudHand, cloudView, useCloudView } from '../store/cloudstate';
 import { useLib } from '../store/LibContext';
 import { libData, libSummary } from '../store/libfile';
-import { clearDevice, libIsFrom, notInCloud, photosHere } from '../store/cleardevice';
+import { clearDevice, crewUnsent, libIsFrom, notInCloud, photosHere } from '../store/cleardevice';
 import { folderInfo } from '../store/autobackup';
 import { forgetAccount, readAccount } from './account';
 import { Sheet } from './common';
@@ -86,6 +86,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
     if (code) return WHY[code] ?? FAILED;
     const names = await notInCloud(latest.current);
     if (names.length) return 'Не сохранены в аккаунт: ' + names.map(n => '«' + n + '»').join(', ') + '. Сохраните их файлом и удалите или выйдите обычной кнопкой «Выйти».' + KEPT;
+    if (await crewUnsent()) return 'Отметки по объектам бригады ещё не отправлены. Повторите через минуту.' + KEPT;
     if (withLib && inCloud && cloudView().lib !== 'ok') return 'Не удалось сохранить последние правки «Моих данных» в аккаунт. Повторите через минуту или снимите отметку.' + KEPT;
     return (await hand.leave()) ? '' : FAILED;
   };

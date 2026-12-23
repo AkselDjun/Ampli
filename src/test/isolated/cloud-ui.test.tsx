@@ -7,7 +7,9 @@ import { blank } from '../../core/templates';
 import type { Project } from '../../core/types';
 
 const port = vi.hoisted(() => ({ ask: vi.fn(), close: vi.fn() }));
+const team = vi.hoisted(() => ({ sync: vi.fn() }));
 vi.mock('../../cloud/port', () => ({ openPort: () => port }));
+vi.mock('../../cloud/teamsync', () => ({ syncTeam: team.sync }));
 vi.mock('../../store/shelf', async load => ({ ...(await load<typeof import('../../store/shelf')>()), getShelf: async () => null, putShelf: async () => undefined, dropShelf: async () => undefined }));
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
@@ -20,6 +22,7 @@ import { ImagesInCloud, LibConsent } from '../../ui/CloudLib';
 import { LibContext } from '../../store/LibContext';
 import { emptyLib, libReducer } from '../../store/lib';
 import type { Lib } from '../../store/lib';
+import type { TeamIo } from '../../cloud/teamsync';
 import { freshLibCloud, readLibCloud, saveLibCloud } from '../../store/libcloud';
 import { Toaster } from '../../ui/common';
 import { CloudSync, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
@@ -35,7 +38,8 @@ beforeEach(() => {
   resetCloudView();
   saveCloud(freshCloud('u1'));
   port.close.mockReset();
-  port.ask.mockReset().mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'links' ? [] : m.do === 'links' ? [] : 'ok' }));
+  team.sync.mockReset().mockResolvedValue(undefined);
+  port.ask.mockReset().mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'links' ? [] : 'ok' }));
 });
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'locks');
@@ -83,6 +87,22 @@ describe('syncing while the application is open', () => {
     expect(onAsks).toHaveBeenCalledExactlyOnceWith('a');
     await pass(POLL_MS + 1000);
     expect(screen.queryByText('«Мир света» прислал цены для проекта «a»')).toBeNull();
+  });
+
+  it('tells about the marks of a mate, opens the object and keeps the projects in sync when the crew fails', async () => {
+    locks(true);
+    team.sync.mockImplementationOnce(async (_: string, io: TeamIo) => {
+      io.tell({ k: 'marks', id: 'a', project: 'Дом', who: 'Пётр', n: 2 });
+      throw new Error('offline');
+    });
+    const onTeam = vi.fn();
+    render(<><CloudSync list={[make('a')]} dispatch={vi.fn()} stopped={false} onTeam={onTeam} /><Toaster /></>);
+    await pass(0);
+    await pass(1000);
+    expect(cloudView().phase).toBe('ok');
+    expect(screen.getByText('Пётр: 2 новые отметки по объекту «Дом»')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть' }));
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith({ id: 'a' });
   });
 
   it('waits longer after each failure, edits do not break the pause, the network does', async () => {
@@ -213,6 +233,6 @@ describe('the line about the account', () => {
     expect(screen.getByRole('button', { name: 'Войти' })).toBeVisible();
     act(() => setCloudView({ phase: 'unverified' }));
     expect(screen.getByText(/Подтвердите почту/)).toBeVisible();
-    expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2, lib: 'ok', img: false })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
+    expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2, lib: 'ok', img: false, team: 'ok' })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
   });
 });

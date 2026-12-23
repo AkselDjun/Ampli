@@ -21,7 +21,7 @@ import { saveCloud, setCloudHand } from '../../store/cloudstate';
 import { ASK_DRAFTS_KEY, askDraft } from '../../store/askdrafts';
 import { LIVE_CLOSE_KEY, readClosing, setLiveLinks } from '../../store/livelinks';
 
-const me = { uid: 'u1', token: 't' };
+const me = { uid: 'u1', token: 'u1' };
 const net = vi.hoisted(() => ({ down: false, code: 'offline' }));
 
 const serve = async (m: CloudAsk): Promise<CloudReply> => {

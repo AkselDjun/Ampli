@@ -4,13 +4,17 @@ import { lookPass } from './passrest';
 import type { AskMessage, CloudReply } from './protocol';
 
 const LIVE_ID = /^[A-Za-z0-9_-]{22}$/;
+const USER_ID = /^[A-Za-z0-9]{1,128}$/;
 
-const signed = () => import('./signed').catch((e: unknown) => {
+const lost = (e: unknown): never => {
   void e;
   throw new CloudError('offline');
-});
+};
+const signed = () => import('./signed').catch(lost);
+const teams = () => import('./teamrest').catch(lost);
 
 const badId = (m: AskMessage): boolean => {
+  if (m.do === 'invite') return !LIVE_ID.test(m.code) || !USER_ID.test(m.lead);
   const id = 'id' in m ? m.id : m.do === 'keepPass' || m.do === 'publish' ? m.item.id : null;
   return id !== null && !LIVE_ID.test(id);
 };
@@ -20,6 +24,7 @@ const answer = async (m: AskMessage): Promise<CloudReply> => {
     if (badId(m)) return { ok: false, code: 'failed' };
     if (m.do === 'look') return { ok: true, value: await look(m.id) };
     if (m.do === 'pass') return { ok: true, value: await lookPass(m.id) };
+    if (m.do === 'invite') return { ok: true, value: await (await teams()).lookInvite(m.lead, m.code) };
     if (m.do === 'seen') return { ok: true, value: await markSeen(m.id) };
     if (m.do === 'reply') return { ok: true, value: await sendReply(m.id, m.data, m.n) };
     return await (await signed()).answerSigned(m);

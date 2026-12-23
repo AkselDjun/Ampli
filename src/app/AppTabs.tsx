@@ -12,7 +12,7 @@ const item = (x: DrawerItem) => ({ id: x.id, label: x.label, hint: x.ext ? 'От
 
 export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork, onEstimate }: AppTabsProps) {
   const hide = useScrollHide(page === APP_SHEET.ESTIMATE || page === APP_SHEET.WORK || page === APP_SHEET.PANEL || view === APP_VIEW.GROUPS, 120, true);
-  const cur = page === APP_SHEET.PROJECTS ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
+  const cur = page === APP_SHEET.PROJECTS || page === APP_SHEET.TEAM ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
   const fresh = !!nav.whatsNew;
   const groups = (): MenuGroup[] => toolGroups(nav).map(g => ({ ...g, items: g.items.map(item) }));

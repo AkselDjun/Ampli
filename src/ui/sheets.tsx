@@ -22,9 +22,11 @@ import type { StageAct } from '../core/stage';
 import { ProjectsHub } from './ProjectsHub';
 import { AutoBackupSheet } from './parts';
 import type { HubActions } from './ProjectsHub';
+import type { TeamPlace } from './CloudSync';
+import { ACCOUNT_ON } from './account';
 
 export function ProjectsSheet({
-  open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate, onNudge
+  open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate, onNudge, onTeam
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,6 +41,7 @@ export function ProjectsSheet({
   onAct: (a: StageAct) => void;
   onEstimate: () => void;
   onNudge: (id: string) => void;
+  onTeam?: (at: TeamPlace | null) => void;
 }) {
   const { lib, dispatch: libDispatch } = useLib();
   const file = useRef<HTMLInputElement>(null);
@@ -180,6 +183,7 @@ export function ProjectsSheet({
       onEstimate();
     },
     nudge: onNudge,
+    ...(ACCOUNT_ON && onTeam ? { team: onTeam } : {}),
     save: x => exportFile(x),
     tpl: x => { libDispatch({ t: 'addTpl', name: x.name || 'Мой шаблон', cfg: x.cfg, lines: x.lines, floor: x.floor, weak: x.weak }); note('Шаблон сохранён: ' + (x.name || 'Мой шаблон')); },
     file: () => file.current?.click(),

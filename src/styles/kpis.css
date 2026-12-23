@@ -25,7 +25,9 @@ button.ks-c:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
 .ks-k .ks-m{background:var(--accent)}
 .ks-k .ks-w{background:var(--ty-socket)}
 .ks-c>.stack{margin-top:var(--s-1)}
+@media (--desktop){.ks.ks-fit{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 @media (--narrow){
+  .ks-fit>.ks-c:last-child:nth-child(odd){grid-column:1/-1}
   .ks{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ks-c{padding:var(--s-3)}
   .ks-c:nth-child(odd){border-left:0}

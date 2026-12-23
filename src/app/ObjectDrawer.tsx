@@ -2,7 +2,7 @@ import '../styles/drawer.css';
 import { Sheet } from '../ui/common';
 import { Button } from '../ui/kit';
 import { StageBar } from '../ui/StageBar';
-import { IconChev, IconDownload, IconLink, IconPlus, IconSend } from '../ui/Icons';
+import { IconChev, IconDownload, IconLink, IconPlus, IconSend, IconUser } from '../ui/Icons';
 import { useNow } from '../ui/now';
 import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
@@ -14,7 +14,7 @@ import { netLine } from '../core/netline';
 import { RECENT_LIMIT } from './drawerItems';
 import type { ObjectDrawerProps } from './types';
 
-export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, onStageAct, onLink, onFile }: ObjectDrawerProps) {
+export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, onStageAct, onLink, onFile, onTeam }: ObjectDrawerProps) {
   const now = useNow();
   const go = (f: () => void) => () => { onClose(); f(); };
   const name = p.name || 'Без названия';
@@ -54,6 +54,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
           )}
           <div className="od-acts">
             <Button size="sm" onClick={go(onLink)}><IconLink />Ссылка заказчику</Button>
+            {onTeam && <Button size="sm" onClick={go(onTeam)}><IconUser />{p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде'}</Button>}
             <Button size="sm" onClick={go(onFile)}><IconDownload />Файл проекта</Button>
             {canShareProject(p) && <Button size="sm" onClick={go(() => { void shareProjectFile(p); })}><IconSend />Отправить файл</Button>}
           </div>

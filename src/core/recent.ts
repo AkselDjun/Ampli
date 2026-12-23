@@ -16,6 +16,11 @@ export const whenLabel = (t: number, now: number): string => {
   return d.getFullYear() === new Date(now).getFullYear() ? dm : dm + '.' + d.getFullYear();
 };
 
+export const momentLabel = (t: number, now: number): string => {
+  const d = new Date(t);
+  return whenLabel(t, now) + ' в ' + two(d.getHours()) + ':' + two(d.getMinutes());
+};
+
 export const recentProjects = <T extends { id: string; updated: number }>(list: readonly T[], cur: string, n: number): T[] => {
   const head = list.filter(x => x.id === cur);
   const rest = list.filter(x => x.id !== cur).sort((a, b) => b.updated - a.updated);

@@ -10,6 +10,7 @@ export const ESTIMATE_PREFIX = '#e=';
 export const APPROVE_PREFIX = '#a=';
 export const LIVE_PREFIX = '#v=';
 export const PASS_PREFIX = '#b=';
+export const TEAM_PREFIX = '#t=';
 export const APPROVE_LIMIT = 6000;
 export const LOCKED_VERSION = 's1.';
 
@@ -75,6 +76,18 @@ export const readAddress = (hash: string, prefix: string): LiveAddress | null =>
 
 export const readLiveHash = (hash: string): LiveAddress | null => readAddress(hash, LIVE_PREFIX);
 export const readPassHash = (hash: string): LiveAddress | null => readAddress(hash, PASS_PREFIX);
+
+export interface TeamAddress {
+  lead: string;
+  code: string;
+}
+
+export function readTeamHash(hash: string): TeamAddress | null {
+  const m = /^([A-Za-z0-9_-]{1,128})\.([A-Za-z0-9_-]{22})$/.exec(readHash(hash, TEAM_PREFIX) ?? '');
+  return m && { lead: m[1], code: m[2] };
+}
+
+export const teamUrl = (a: TeamAddress, base: string): string => base.split('#')[0] + TEAM_PREFIX + a.lead + '.' + a.code;
 
 export const isLiveAddress = (id: unknown, key: unknown): boolean => typeof id === 'string' && typeof key === 'string' && LIVE_PART.test(id) && LIVE_PART.test(key);
 

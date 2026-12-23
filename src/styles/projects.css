@@ -7,8 +7,8 @@
 .pjh-find{position:relative;display:flex;align-items:center;flex:1 1 240px;min-width:0}
 .pjh-find svg{position:absolute;left:var(--s-3);width:18px;height:18px;color:var(--ink-2);pointer-events:none}
 .pjh-find input{width:100%;padding-left:var(--s-10)}
-.pjh-sort,.pjh-more-b{gap:var(--s-1-5)}
-.pjh-sort svg,.pjh-more-b svg{width:16px;height:16px}
+.pjh-sort,.pjh-more-b,.pjh-team{gap:var(--s-1-5)}
+.pjh-sort svg,.pjh-more-b svg,.pjh-team svg{width:16px;height:16px}
 .pjh-sort-l{display:none}
 .sheet[data-kind=dialog] .pjh-card-h{display:none}
 .ks.pjh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}

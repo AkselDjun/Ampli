@@ -27,7 +27,7 @@ const quiet = async (page: Page) => {
 const put = async (d: Locator, x: number, y: number) => {
   const b = await sheet(d).boundingBox();
   if (!b) throw new Error('no plan');
-  await d.page().mouse.click(b.x + b.width * x, b.y + b.height * y);
+  await sheet(d).click({ position: { x: b.width * x, y: b.height * y } });
 };
 
 const drawing = (page: Page) => page.evaluate(async () => {
@@ -55,6 +55,7 @@ const byImage = async (page: Page): Promise<Locator> => {
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(await drawing(page), 'base64') });
   await expect(d.getByRole('img', { name: 'Снимок плана: Квартира' })).toBeVisible();
   await put(d, 100 / 1200, 100 / 900);
+  await expect(d.getByText('Теперь нажмите на конец отрезка')).toBeVisible();
   await put(d, 1100 / 1200, 100 / 900);
   await d.getByLabel('Длина отрезка, м').fill('10');
   await d.getByRole('button', { name: 'Сохранить масштаб' }).click();

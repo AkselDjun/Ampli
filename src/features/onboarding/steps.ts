@@ -100,7 +100,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     news: [
       { name: 'Аккаунт', text: 'проекты, реквизиты и цены на всех устройствах', account: true },
       { name: 'Без интернета', text: 'Ampli ставится на телефон и работает без сети' },
-      { name: 'Крупно', text: 'большие шрифт и кнопки: «Вид и версия»' }
+      { name: 'Бригада', text: 'задачи и отметки с объекта: «Проекты» → «Бригада»', account: true }
     ],
     hint: 'library',
     target: '.appbar .ab-me'

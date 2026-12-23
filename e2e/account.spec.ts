@@ -4,15 +4,16 @@ import type { FrameLocator, Page, Route } from '@playwright/test';
 import { fakeFirestore } from '../src/test/firestore';
 import type { FakeFirestore } from '../src/test/firestore';
 
-interface Saved { mail: string; pass: string; verified: boolean }
+interface Saved { mail: string; pass: string; verified: boolean; uid?: string }
 
-const token = (verified = false): string => {
+const token = (verified = false, uid = 'u1'): string => {
   const now = Math.floor(Date.now() / 1000);
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  return part({ alg: 'none' }) + '.' + part({ sub: 'u1', user_id: 'u1', email_verified: verified, auth_time: now, iat: now, exp: now + 3600 }) + '.x';
+  return part({ alg: 'none' }) + '.' + part({ sub: uid, user_id: uid, email_verified: verified, auth_time: now, iat: now, exp: now + 3600 }) + '.x';
 };
 
 const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestore = fakeFirestore()) => {
+  const uid = saved?.uid ?? 'u1';
   const net = { hosts: new Set<string>(), letters: [] as string[], saved, csp: [] as string[] };
   page.on('request', r => {
     const { hostname, protocol } = new URL(r.url());
@@ -23,16 +24,16 @@ const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestor
   await page.context().route('https://firestore.googleapis.com/**', r => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
-    return r.fulfill({ ...db.handle(r.request().url(), r.request().postDataJSON() as never), headers });
+    return r.fulfill({ ...db.handle(r.request().url(), r.request().postDataJSON() as never, r.request().headers().authorization ? uid : undefined), headers });
   });
-  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(net.saved?.verified), id_token: token(net.saved?.verified), refresh_token: 'r', expires_in: '3600', user_id: 'u1', token_type: 'Bearer' } }));
+  await page.context().route('https://securetoken.googleapis.com/**', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { access_token: token(net.saved?.verified, uid), id_token: token(net.saved?.verified, uid), refresh_token: 'r', expires_in: '3600', user_id: uid, token_type: 'Bearer' } }));
   await page.context().route('https://identitytoolkit.googleapis.com/**', async r => {
     const what = new URL(r.request().url()).pathname.split(':').pop();
     const body = r.request().method() === 'POST' ? r.request().postDataJSON() as Record<string, string> : {};
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     const ok = (json: object) => r.fulfill({ headers, json });
     const no = (message: string) => r.fulfill({ status: 400, headers, json: { error: { code: 400, message, errors: [{ message }] } } });
-    const session = () => ok({ localId: 'u1', email: net.saved?.mail, idToken: token(net.saved?.verified), refreshToken: 'r', expiresIn: '3600' });
+    const session = () => ok({ localId: uid, email: net.saved?.mail, idToken: token(net.saved?.verified, uid), refreshToken: 'r', expiresIn: '3600' });
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     if (what === 'signUp') {
       if (net.saved?.mail === body.email) return no('EMAIL_EXISTS');
@@ -40,7 +41,7 @@ const firebase = async (page: Page, saved: Saved | null = null, db: FakeFirestor
       return session();
     }
     if (what === 'signInWithPassword') return net.saved?.mail === body.email && net.saved.pass === body.password ? session() : no('INVALID_LOGIN_CREDENTIALS');
-    if (what === 'lookup') return ok({ users: [{ localId: 'u1', email: net.saved?.mail, emailVerified: net.saved?.verified, providerUserInfo: [{ providerId: 'password', rawId: net.saved?.mail, email: net.saved?.mail }] }] });
+    if (what === 'lookup') return ok({ users: [{ localId: uid, email: net.saved?.mail, emailVerified: net.saved?.verified, providerUserInfo: [{ providerId: 'password', rawId: net.saved?.mail, email: net.saved?.mail }] }] });
     if (what === 'sendOobCode') {
       net.letters.push(body.requestType);
       return ok({ email: body.email });
@@ -74,6 +75,10 @@ const enter = async (page: Page, mail: string, pass: string) => {
 };
 const mine = (page: Page) => page.getByRole('button', { name: /^Мои данные/ });
 const ACCOUNT = { mail: 'ivan@mail.by', pass: 'long-enough-1', verified: true };
+const entered = async (page: Page) => {
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await page.waitForFunction(() => !(history.state as { ampliLayer?: boolean } | null)?.ampliLayer);
+};
 const ownProject = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Создать свой проект' }).first().click();
   const d = page.getByRole('dialog', { name: 'Новый проект' });
@@ -205,7 +210,7 @@ test('первый запуск и шапка открывают окно вхо
   await page.getByRole('banner').getByRole('button', { name: 'Войти' }).click();
   await expect(box(page, 'Вход в Ampli')).toBeVisible();
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await expect(page.locator('iframe[src*="account.html"]')).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('button', { name: 'Войти' })).toHaveCount(0);
 });
@@ -305,7 +310,7 @@ test('короткая ссылка: заказчик видит смету и �
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#estimate');
   const est = page.getByRole('dialog', { name: 'Смета' });
   await est.getByRole('button', { name: 'Создать короткую ссылку' }).click();
@@ -354,7 +359,7 @@ test('паспорт щитка: постоянный адрес, вызов м�
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#work/docs');
   const work = page.getByRole('dialog', { name: 'Приёмка' });
   await work.getByRole('button', { name: 'Создать паспорт с постоянным адресом' }).click();
@@ -410,7 +415,7 @@ test('заявка магазинам: менеджер вписывает це�
   await ownProject(page, 'Дом Ивановых');
   await page.goto('/#account');
   await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await entered(page);
   await page.goto('/#shop/ask');
   const shop = page.getByRole('dialog', { name: 'Где купить' });
   const ask = async (name: string): Promise<string> => {
@@ -468,5 +473,85 @@ test('заявка магазинам: менеджер вписывает це�
   await phone.reload();
   await expect(phone.getByText('Заявка закрыта')).toBeVisible();
   expect(net.csp).toEqual([]);
+  await context.close();
+});
+
+test('бригада: руководитель даёт объект, монтажник вступает по ссылке и отмечает сделанное', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const clean = async (at: Page, sel: string) => {
+    await at.waitForTimeout(250);
+    expect((await new AxeBuilder({ page: at }).include(sel).analyze()).violations.map(v => v.id)).toEqual([]);
+    expect(await at.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  };
+  const db = fakeFirestore();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const net = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.goto('/#account');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await entered(page);
+  await page.goto('/#team');
+  const team = page.getByRole('dialog', { name: 'Бригада' });
+  await team.getByLabel('Название бригады').fill('Бригада Иванова');
+  await team.getByRole('button', { name: 'Создать бригаду' }).click();
+  await team.getByRole('button', { name: 'Создать приглашение' }).click();
+  const link = /https?:\S+$/.exec(await team.getByLabel('Текст сообщения').inputValue())?.[0] ?? '';
+  expect(link).toContain('#t=');
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const phone = await context.newPage();
+  const crew = await firebase(phone, { mail: 'petr@mail.by', pass: 'long-enough-2', verified: true, uid: 'u2' }, db);
+  await open(phone, 'dark', link);
+  const call = phone.getByRole('dialog', { name: /Приглашение в бригаду/ });
+  await call.getByRole('button', { name: 'Войти' }).click();
+  await enter(phone, 'petr@mail.by', 'long-enough-2');
+  await call.getByLabel('Ваше имя для бригады').fill('Пётр Сидоров');
+  await clean(phone, '[role=dialog]');
+  await call.getByRole('button', { name: 'Вступить' }).click();
+  const site = phone.getByRole('dialog', { name: 'Бригада' });
+  await expect(site.getByText('Бригада Иванова')).toBeVisible();
+
+  await team.getByRole('button', { name: 'Обновить' }).click();
+  await expect(team.getByText('Пётр Сидоров').first()).toBeVisible();
+  await team.getByLabel('Дать объект бригаде').selectOption({ label: 'Дом Ивановых' });
+  await team.getByRole('button', { name: 'Выбрать людей' }).click();
+  await team.getByRole('checkbox', { name: /Пётр Сидоров/ }).check();
+  await team.getByRole('button', { name: 'Добавить задачу' }).first().click();
+  await team.getByRole('button', { name: 'Собрать щиток' }).click();
+  await team.getByLabel('Кому').selectOption({ label: 'Пётр Сидоров' });
+  await team.getByRole('button', { name: 'Добавить задачу' }).last().click();
+  await expect(team.getByText('Бригада видит щиток, задачи и отметки')).toBeVisible({ timeout: 15_000 });
+  await clean(page, '.sheet');
+  const shared = Object.keys(JSON.parse([...db.docs.values()].find(x => x.name.includes('/objects/'))?.fields.data.stringValue ?? '{}') as object);
+  expect(shared).toContain('lines');
+  for (const own of ['client', 'work', 'acts', 'deal', 'sent', 'extras', 'orders', 'live', 'asks', 'pass', 'signs']) expect(shared).not.toContain(own);
+
+  await site.getByRole('button', { name: 'Обновить' }).click();
+  await site.getByRole('button', { name: /Дом Ивановых/ }).click();
+  await site.getByRole('checkbox', { name: /Собрать щиток/ }).check();
+  await site.getByLabel('Что нужно уточнить').fill('Где взять кабель 3×6?');
+  await site.getByRole('button', { name: 'Отправить вопрос' }).click();
+  await clean(phone, '.sheet');
+  await site.getByRole('tab', { name: 'Обход' }).click();
+  await site.getByRole('button', { name: 'На месте' }).first().click();
+  await clean(phone, '.sheet');
+  await expect(site.getByText('Обновлено', { exact: false })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => [...db.docs.keys()].some(k => k.includes('/marks/')), { timeout: 15_000 }).toBe(true);
+
+  await expect(async () => {
+    await team.getByRole('button', { name: 'Обновить' }).click();
+    await expect(team.getByText('Где взять кабель 3×6?').first()).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(team.getByRole('checkbox', { name: /Собрать щиток/ })).toBeChecked();
+  await expect(team.getByText('все сделаны')).toBeVisible();
+  await clean(page, '.sheet');
+
+  await team.getByRole('checkbox', { name: /^Пётр Сидоров/ }).uncheck();
+  await expect.poll(() => [...db.docs.keys()].some(k => k.includes('/objects/')), { timeout: 15_000 }).toBe(false);
+  await site.getByRole('button', { name: 'Обновить' }).click();
+  await expect(phone.getByText(/больше вам не открыт/)).toBeVisible();
+  await expect(site.getByRole('button', { name: /Дом Ивановых/ })).toHaveCount(0);
+  expect([...net.csp, ...crew.csp]).toEqual([]);
   await context.close();
 });

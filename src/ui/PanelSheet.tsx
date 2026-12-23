@@ -3,21 +3,16 @@ import { panelView } from '../core/boards';
 import { PanelPick } from './PanelPick';
 import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
-import { ymd } from '../core/format';
 import { protocolRows } from '../core/protocol';
-import { toolLabel } from '../core/profile';
-import { useLib } from '../store/LibContext';
-import { Err, Sheet, TabPanel, Tabs, errAttrs } from './common';
-import { DATE_MIN, protoDateErr } from '../core/limits';
-import { localDay } from '../core/acts';
-import { useNow } from './now';
-import { Button, Field } from './kit';
+import { Sheet, TabPanel, Tabs } from './common';
+import { Button } from './kit';
 import { useWakeLock } from './wakeLock';
 import { Empty } from './fields';
 import { PanelPane } from './Side';
 import { PanelDash } from './PanelDash';
 import { BuildStepsView } from './BuildSteps';
 import { MeasBoard } from './MeasBoard';
+import { ProtoFields } from './ProtoFields';
 import type { PrintMode } from './WorkSheet';
 import '../styles/report.css';
 import '../styles/panelsheet.css';
@@ -53,7 +48,6 @@ export function PanelSheet({
   onRooms: () => void;
   focus?: MeasFocus;
 }) {
-  const { lib } = useLib();
   const [ownTab, setOwnTab] = useState(tabIn ?? 'board');
   const tab = tabIn ?? ownTab;
   const setTab = (t: string) => {
@@ -74,10 +68,6 @@ export function PanelSheet({
   const a = panelView(p, whole, board).a;
   const rows = protocolRows(whole);
   const done = rows.filter(r => r.verdict !== 'none').length;
-  const proto = p.proto ?? { date: '', device: '', by: '' };
-  const today = localDay(useNow());
-  const dateErr = protoDateErr(proto.date, p.acts, today);
-  const tools = [...new Set(lib.brand.tools.filter(t => t.name.trim()).map(toolLabel))];
   const empty = !a.rows.some(x => x.r.In);
   const bar = tab === 'steps' ? 'assembly' : tab;
   useWakeLock(open && !empty && (bar === 'assembly' || bar === 'meas'));
@@ -104,14 +94,7 @@ export function PanelSheet({
       </TabPanel>
       <TabPanel scope="pnl" id="meas" cur={bar}>
         <MeasBoard key={'mb-' + board} open={open && bar === 'meas'} a={a} dispatch={dispatch}>
-          <details className="bd-help proto-d" open={protoOpen} onToggle={e => setProtoOpen(e.currentTarget.open)}>
-            <summary>Данные протокола{proto.date || proto.by || proto.device ? ': ' + [proto.date ? ymd(proto.date) : '', proto.by, proto.device].filter(Boolean).join(', ') : ''}</summary>
-            <div className="meta-grid">
-              <Field id="pDate" label="Дата замеров"><input id="pDate" type="date" min={p.acts?.start || DATE_MIN} max={today} {...errAttrs(dateErr, 'e-pDate')} value={proto.date} onChange={e => dispatch({ t: 'proto', field: 'date', value: e.target.value })} /><Err e={dateErr} id="e-pDate" /></Field>
-              <Field id="pBy" label="Измерения выполнил"><input id="pBy" type="text" maxLength={80} autoComplete="off" value={proto.by} onChange={e => dispatch({ t: 'proto', field: 'by', value: e.target.value })} /></Field>
-              <Field id="pDev" label="Прибор, номер, поверка" wide><input id="pDev" type="text" maxLength={120} autoComplete="off" list={tools.length ? 'pDevL' : undefined} value={proto.device} onChange={e => dispatch({ t: 'proto', field: 'device', value: e.target.value })} />{tools.length > 0 && <datalist id="pDevL">{tools.map(t => <option key={t} value={t} />)}</datalist>}</Field>
-            </div>
-          </details>
+          <ProtoFields p={p} dispatch={dispatch} open={protoOpen} onOpen={setProtoOpen} />
         </MeasBoard>
       </TabPanel>
     </Sheet>

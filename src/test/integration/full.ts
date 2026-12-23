@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, pass: 1, log: 1, plan: 1, asks: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, pass: 1, log: 1, plan: 1, team: 1, asks: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -79,6 +79,14 @@ function raw(): Project {
     nudged: T + 7200_000,
     live: { id: 'A'.repeat(22), key: 'B'.repeat(22), at: T, till: T + 7776000_000, mark: 'k1', got: T + 1000 },
     pass: { id: 'C'.repeat(22), key: 'D'.repeat(22), at: T, mark: 'k2' },
+    team: {
+      who: ['uid-ivan'],
+      names: { '': 'Сидоров', 'uid-ivan': 'Иван' },
+      note: 'Ключи у соседа',
+      tasks: [{ id: 'tk1', text: 'Собрать щиток', who: 'uid-ivan', due: '2026-11-12', kind: 'build' }],
+      says: [{ id: 'sy1', by: 'uid-ivan', at: T + 4000_000, text: 'Нет гребёнки 3P' }],
+      marks: { 'task:tk1': { v: 'done', at: T + 5000_000, by: 'uid-ivan' }, 'check:marks': { v: '1', at: T + 5100_000, by: '' } }
+    },
     asks: [{ id: 'E'.repeat(22), key: 'F'.repeat(22), shop: 'Мир света', note: 'Нужно к пятнице', at: T, till: T + 2592000_000, mark: 'k3', skip: ['Дюбели'], got: 1, quote: { at: T + 3600_000, who: 'Анна', note: 'Доставка завтра', lines: [{ name: 'Автомат 1P C16', price: 6.7, stock: 'have' }, { name: 'Щиток на 36 модулей', stock: 'none', note: 'Есть на 48' }] } }],
     log: [{ id: 'g1', date: '2026-11-15', text: 'Протянуты клеммы, проверены УЗО' }],
     sent: { at: T + 1800_000, lines: [{ id: ids[0], name: lines[0].name, zone: lines[0].zone ?? '', pd: 1200, In: 16, curve: 'C', S: 2.5, len: 20, prot: 'rcd', have: 'cab' }], total: 4000, cfg: { supply: '1', method: 'open', prot: 'rcbo', grpCable: 'vvg', inCable: 'vvg', vr: 'off', spd: 'off', afdd: 'off', walls: 'brick', haveBox: 'off', haveIn: 'off' }, work: { switch: 3 } },

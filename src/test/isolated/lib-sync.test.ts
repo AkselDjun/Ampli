@@ -34,7 +34,7 @@ const device = (over: Partial<Lib> = {}, agreed = true): Device => {
   d.run = async (uid = 'u1') => {
     const ask = async (m: CloudAsk): Promise<CloudReply> => {
       try {
-        const who = { uid, token: 't' };
+        const who = { uid, token: uid };
         if (m.do === 'mine') return { ok: true, value: await mine(who) };
         if (m.do === 'keep') return { ok: true, value: await push(who, m.item, 'mydata') };
         return { ok: false, code: 'failed' };
@@ -156,7 +156,7 @@ describe('«Мои данные» в аккаунте', () => {
   it('удаление аккаунта удаляет и «Мои данные»', async () => {
     const d = device({ prices: { A: 1 } });
     await d.run();
-    await wipe({ uid: 'u1', token: 't' });
+    await wipe({ uid: 'u1', token: 'u1' });
     expect(db.docs.size).toBe(0);
   });
 });

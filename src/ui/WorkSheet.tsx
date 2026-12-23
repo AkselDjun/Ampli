@@ -30,6 +30,7 @@ import { reportText } from '../core/report';
 import { usePriceBook } from './priceBook';
 import { toast, toastOk } from './toast';
 import { useWakeLock } from './wakeLock';
+import { CheckSections } from './CheckSections';
 import { Empty } from './fields';
 import { GroupsTab } from './report/GroupsTab';
 import { SchemeTab } from './report/SchemeTab';
@@ -175,31 +176,9 @@ export function WorkSheet({
         <Kpi label="Замеры групп" value={done} unit={'из ' + rows.length} tone={failed ? 'bad' : undefined} sub={failed ? <em>не соответствуют: {failed}</em> : (rows.length ? (done === rows.length ? 'все группы измерены' : 'вносятся на щитке') : 'нет групп с приборами')} action={rows.length > 0 && <Button size="sm" variant="tonal" onClick={() => onMeas?.()}>{done ? 'К замерам' : 'Ввести замеры'}</Button>} />
         <Kpi label="Разделы" value={groups.filter(g => g.done === g.items.length).length} unit={'из ' + groups.length + ' закрыто'} sub={<span className="wk-secs">{groups.map((g, i) => <span key={g.id} className={g.done === g.items.length ? 'on' : undefined}>{i ? ' · ' : ''}{SHORT[g.id] ?? g.title} <b>{g.done}/{g.items.length}</b></span>)}</span>} />
       </KpiStrip>
-      <div className="wk-ck">
-        {groups.map(g => (
-          <section key={g.id} className="box wk-sec" aria-labelledby={'wk-g-' + g.id}>
-            <div className="wk-sec-h">
-              <h3 id={'wk-g-' + g.id}>{g.title}</h3>
-              <span className={'pill ' + (g.done === g.items.length ? 'ok' : 'none')}>{g.done}/{g.items.length}</span>
-            </div>
-            <ul className="ck">
-              {g.items.map(it => (
-                <li key={it.id} className={checks[it.id] ? 'on' : undefined}>
-                  <label>
-                    <input type="checkbox" checked={!!checks[it.id]} onChange={e => dispatch({ t: 'check', id: it.id, on: e.target.checked })} />
-                    <span className="ck-t">
-                      <b>{it.title}</b>
-                      <small>{it.hint}</small>
-                      {it.norm && <span className="ck-n">{it.norm}</span>}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      <CheckSections checks={checks} onCheck={(id, on) => dispatch({ t: 'check', id, on })}>
         <p className="wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
-      </div>
+      </CheckSections>
       </div>
       )}
       </TabPanel>

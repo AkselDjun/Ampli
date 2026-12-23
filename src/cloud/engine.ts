@@ -2,6 +2,7 @@ import type { Project } from '../core/types';
 import type { CloudState } from '../core/cloudtypes';
 import { freshCloud } from '../core/cloudtypes';
 import { applyCloud, dropLost, noteDeleted, planPull, planPush } from '../core/cloudsync';
+import type { JoinVersions } from '../core/cloudsync';
 import type { CloudView } from '../store/cloudstate';
 import { newest } from '../store/shelf';
 import type { Shelf } from '../store/shelf';
@@ -24,6 +25,7 @@ export interface EngineIo {
   now: () => number;
   arranged?: (uid: string) => Promise<void>;
   after?: (uid: string) => Promise<void>;
+  join?: JoinVersions;
 }
 
 export interface Engine {
@@ -121,7 +123,7 @@ export function createEngine(io: EngineIo): Engine {
     const start = state();
     const got = await ask<Pulled>({ do: 'pull', uid: start.uid, since: full ? '' : sinceBefore(start.since) });
     const from = state();
-    const plan = planPull(latest, got.docs, from);
+    const plan = planPull(latest, got.docs, from, io.join);
     const held = new Set(plan.held);
     if (!held.size) plan.state.since = got.at;
     io.view({ held: held.size });

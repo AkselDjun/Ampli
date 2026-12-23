@@ -47,6 +47,7 @@ const TITLES: Record<string, string> = {
   call: 'Поиск неисправности',
   grid: 'Подключение к сети',
   fplan: 'План помещения',
+  team: 'Бригада',
   calc: 'Калькулятор'
 };
 

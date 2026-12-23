@@ -21,7 +21,7 @@ import { saveCloud, setCloudHand } from '../../store/cloudstate';
 import { LIVE_CLOSE_KEY, readClosing } from '../../store/livelinks';
 import { PASS_CACHE_KEY, keptPass } from '../../store/passcache';
 
-const me = { uid: 'u1', token: 't' };
+const me = { uid: 'u1', token: 'u1' };
 const net = vi.hoisted(() => ({ down: false, noClose: false }));
 
 const serve = async (m: CloudAsk): Promise<CloudReply> => {

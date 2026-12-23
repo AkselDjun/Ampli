@@ -3,7 +3,7 @@ import { applyCloud, dropLost, noteDeleted, planPull, planPush } from '../../cor
 import { freshCloud, normCloud } from '../../core/cloudtypes';
 import type { CloudDoc, CloudState } from '../../core/cloudtypes';
 import { newProject } from '../../core/project';
-import { blank } from '../../core/templates';
+import { blank, sample } from '../../core/templates';
 import { SCHEMA } from '../../core/migrate';
 import type { Project } from '../../core/types';
 
@@ -16,6 +16,13 @@ const sync = (list: Project[], docs: CloudDoc[], from: CloudState) => {
 };
 
 describe('getting projects from the account', () => {
+  it('sees that a project with appliances is the same on both devices', () => {
+    const p = { ...newProject({ ...sample(), sample: false }, 'Квартира'), updated: 5 };
+    const r = sync([p], [doc(p)], state());
+    expect(r.list).toEqual([p]);
+    expect(r.state.base).toEqual({ [p.id]: 5 });
+  });
+
   it('adds a project made on another device', () => {
     const r = sync([], [doc(make('a', 5))], state());
     expect(r.list.map(p => [p.id, p.updated])).toEqual([['a', 5]]);

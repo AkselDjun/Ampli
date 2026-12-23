@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { resetPhotoCache } from '../store/photos';
 import { resetProjectDb } from '../store/storage';
 import { resetAutoDb } from '../store/autobackup';
@@ -48,7 +48,7 @@ beforeEach(() => {
   resetPhotoCache();
   resetProjectDb();
   resetAutoDb();
-  (globalThis as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
+  Object.assign(globalThis, { indexedDB: new IDBFactory(), IDBKeyRange });
   URL.createObjectURL = (() => 'blob:test/' + ++seq) as typeof URL.createObjectURL;
   URL.revokeObjectURL = vi.fn();
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
