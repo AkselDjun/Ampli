@@ -5,7 +5,7 @@ import { PrintDoc } from '../../ui/PrintDoc';
 import { calcAll } from '../../core/calc';
 import { sampleProject } from '../../core/project';
 import { OLD_EMPTY } from '../../core/oldwire';
-import { dlg, openNetwork, toolsGo } from './util';
+import { dlg, openNetwork, toolsGo, netCard } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -17,9 +17,9 @@ describe('old wiring survey', () => {
     vi.useFakeTimers();
     render(<App />);
     openNetwork();
-    const net = dlg('Параметры сети');
-    expect(net.querySelector('.net-old')?.textContent).toContain('что оставить и что заменить');
-    fireEvent.click(net.querySelector('.net-old') as HTMLElement);
+    const net = netCard();
+    expect(net.querySelector('#nc-tp-lines .nc-go')?.textContent).toContain('что оставить и что заменить');
+    fireEvent.click(net.querySelector('#nc-tp-lines .nc-go') as HTMLElement);
     const d = dlg('Старая проводка');
     expect(d.textContent).toContain('Не обследована');
     expect(screen.queryByRole('button', { name: 'Печать заключения' })).toBeNull();

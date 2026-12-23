@@ -38,8 +38,6 @@
 .sheet-close svg{width:22px;height:22px}
 .sheet-head h2:focus{outline:none}
 @media (--mouse){.sheet-close:hover{background:var(--surface-2);color:var(--ink)}}
-.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4)}
-.set-grid .wide{grid-column:1/-1}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 table{border-collapse:collapse;width:100%;min-width:760px;font-size:var(--t-sm)}
 th{font-size:var(--t-sm);font-weight:600;color:var(--ink-2);text-align:left;padding:var(--s-3) var(--s-3);border-bottom:1px solid var(--line);white-space:nowrap}
@@ -77,7 +75,6 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 @media (--tablet){
   .sheet{align-items:flex-end;padding:0}
   .sheet-panel{width:100%;height:94vh;height:94dvh;max-height:none;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:env(safe-area-inset-bottom,0px);animation-name:sheet-up}
-  .set-grid{grid-template-columns:minmax(0,1fr)}
   .meta-grid{grid-template-columns:minmax(0,1fr)}
   .pj-act{width:var(--tap);height:var(--tap)}
   #rep{height:220px}
@@ -172,12 +169,6 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .sheet[data-kind=page] .box .sec-t{font-size:var(--t-base);font-weight:600}
 .sec-n,.pjh-title .muted{font-family:var(--font-num);font-size:var(--t-base);font-weight:400;color:var(--ink-2)}
 
-.net-more{margin:0;border-top:1px solid var(--line);padding-top:var(--s-2)}
-.net-more summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-2);width:100%;font-size:var(--t-base);padding:var(--s-2) 0}
-.net-more summary::after{grid-column:2;grid-row:1}
-.net-more summary small{grid-column:1;display:block;font-weight:400;font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.net-more[open] summary small{display:none}
-.net-more-b{display:grid;gap:var(--pad);padding-top:var(--s-2)}
 .pj-reset{display:grid;gap:var(--s-1);margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line)}
 .pj-reset .muted{font-size:var(--t-sm)}
 .pj-more{margin:0;padding:0 var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
@@ -200,13 +191,6 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .a3-prev{margin:0}
 .a3-wrap{margin-top:var(--s-2);overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-m);background:var(--paper);padding:var(--s-2)}
 .a3-wrap svg.a3{display:block;width:100%;min-width:760px;height:auto}
-.netfold{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:52px;padding:var(--s-2) var(--s-4);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.netfold>svg:first-child{width:22px;height:22px;color:var(--ink-2);flex:none}
-.netfold>.chev{width:18px;height:18px;color:var(--ink-2);flex:none}
-.nf-main{flex:1;display:grid;font-weight:600;min-width:0}
-.nf-main small{color:var(--ink-2);font-weight:400;font-size:var(--t-sm);white-space:normal}
-.net-old{margin-top:var(--gap);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-@media (--mouse){.net-old:hover{background:var(--field)}}
 .ow-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-l);background:var(--field)}
 .ow-head .muted{font-size:var(--t-sm)}
 .ow-form{display:grid;gap:var(--gap);margin-top:var(--gap)}
@@ -248,13 +232,6 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .sheet-back svg{width:22px;height:22px}
 @media (--mouse){.sheet-back:hover{background:var(--field)}}
 .sheet-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.net-opts{margin:0;padding:0;border:0;display:grid;gap:var(--s-2)}
-.net-opts legend{padding:0;margin-bottom:var(--s-1-5)}
-.net-opts label{display:flex;gap:var(--s-3);align-items:flex-start;min-height:44px;padding:10px var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);cursor:pointer}
-.net-opts label:has(input:checked){border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
-.net-opts input{margin-top:var(--s-0-5)}
-.net-opts span{display:grid;gap:var(--s-0-5)}
-.net-opts small{color:var(--ink-2);font-size:var(--t-sm)}
 .ow-f.k-tip{border-left-color:var(--accent)}
 .ow-f.k-tip .ow-i{color:var(--accent)}
 .wk-head .pill{flex:none}
@@ -294,16 +271,6 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 @media (--upto-440){.fl-grid{grid-template-columns:minmax(0,1fr)}}
 .proto-d,.acts-d{min-width:0;max-width:100%}
 .a3-wrap svg.a3+svg.a3{margin-top:var(--s-3);border-top:1px dashed var(--line)}
-.pfit{margin:var(--s-2) 0 var(--s-4);padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
-.pfit .sec-t{margin-top:0}
-.net-sec{padding-top:var(--s-3);border-top:1px solid var(--line)}
-.pfit-lead{margin:0 0 var(--s-2);color:var(--ink-2)}
-.pfit-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
-.pfit-o{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-1);justify-items:start;padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--surface-2)}
-.pfit-o.ok small{color:var(--ok)}
-.pfit-now{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2);justify-items:start;margin-top:var(--s-3)}
-.pfit-now p{margin:0}
-.pfit-lead,.pfit-o>span,.pfit-now p{max-width:100%;overflow-wrap:anywhere}
 .sheet-hint{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-3) var(--pad) 0;padding:var(--s-1-5) var(--s-1-5) var(--s-1-5) var(--s-3);border-radius:var(--r-m);background:var(--accent-soft);color:var(--ink);font-size:var(--t-sm);line-height:1.35}
 .sheet-hint span{flex:1;min-width:0}
 .sheet-hint-a{flex:none;min-height:40px;padding:0 var(--s-3);border:0;border-radius:var(--r-s);background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}

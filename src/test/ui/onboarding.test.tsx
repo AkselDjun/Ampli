@@ -447,9 +447,11 @@ describe('what is new for those who already know Ampli', () => {
         const real = s.targets.slice(0, -1);
         await waitFor(() => expect(real.some(t => document.querySelector(t)), s.id).toBe(true));
       }
+      if (s.id === 'network') {
+        await waitFor(() => expect(document.querySelector('[data-tour="object"]')).toHaveTextContent('Квартира'));
+        expect(document.querySelector('[data-tour="alloc"]')).toHaveTextContent('Выделенная мощность');
+      }
     }
-    await waitFor(() => expect(document.querySelector('[data-tour="object"]')).toHaveTextContent('Частный дом'));
-    expect(document.querySelector('[data-tour="alloc"]')).toHaveTextContent('Выделенная мощность');
   });
 });
 

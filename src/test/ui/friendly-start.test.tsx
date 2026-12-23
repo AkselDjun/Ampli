@@ -47,7 +47,7 @@ describe('next step', () => {
     await waitFor(() => expect(strip).toHaveTextContent(/Мощность больше выделенной на 3 кВт/));
     expect(strip).not.toHaveTextContent('Нарушений нет');
     fireEvent.click(within(strip).getByRole('button', { name: 'Параметры сети' }));
-    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Параметры сети' })).toBeVisible());
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Параметры сети' })).toBeVisible());
   });
 });
 

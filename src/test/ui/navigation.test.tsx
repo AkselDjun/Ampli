@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
-import { change, dlg, isOpen } from './util';
+import { change, dlg, isOpen, netOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -44,7 +44,7 @@ describe('навигация в шапке, меню инструментов и
     expect(within(panel()).getByText('Квартира · 1 фаза · 12 кВт')).toBeTruthy();
     await user.click(within(panel()).getByRole('button', { name: 'Изменить параметры сети' }));
     expect(screen.queryByRole('dialog', { name: 'Проект' })).toBeNull();
-    expect(isOpen('Параметры сети')).toBe(true);
+    expect(netOpen()).toBe(true);
   });
 
   it('показывает другие проекты и меняет текущий', async () => {

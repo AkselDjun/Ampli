@@ -6,6 +6,13 @@ const posOf = (t: EventTarget | null): { el: EventTarget | null; y: number } | n
   return null;
 };
 
+let jump: number | null = null;
+
+export const jumpTo = (y: number): void => {
+  jump = y;
+  window.scrollTo(0, y);
+};
+
 export function useScrollHide(on: boolean, from = 80, pages = false): boolean {
   const [hide, setHide] = useState(false);
   useEffect(() => {
@@ -20,6 +27,12 @@ export function useScrollHide(on: boolean, from = 80, pages = false): boolean {
         last = at.y;
         return;
       }
+      if (at.el === window && jump !== null && Math.abs(at.y - jump) < 2) {
+        last = at.y;
+        setHide(false);
+        return;
+      }
+      jump = null;
       if (Math.abs(at.y - last) < 8) return;
       setHide(at.y > last && at.y > from);
       last = at.y;

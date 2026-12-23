@@ -4,8 +4,9 @@ import { go } from './nav';
 
 const open = async (page: Page, action: string) => {
   await page.keyboard.press('Escape');
+  await expect(page.locator('#editor[data-tour-view="network"]')).toBeHidden();
   await go(page, action);
-  await expect(page.locator('[role="dialog"]:visible').last()).toBeVisible();
+  await expect(page.locator('[role="dialog"]:visible, #editor[data-tour-view="network"]').last()).toBeVisible();
 };
 
 const buttons = (page: Page) =>
@@ -42,7 +43,7 @@ test('keeps every button inside the screen and at least 44 px high on a 320 px p
 test('lets a finger hit the small hint button next to a label', async ({ page }) => {
   await open(page, 'Параметры сети');
   await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
-  const tip = page.locator('[role="dialog"]:visible .tip-b').first();
+  const tip = page.locator('#editor .nc-t .tip-b').first();
   const r = (await tip.boundingBox())!;
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.tip-b') !== null, [r.x + r.width + 8, r.y - 8]);
   expect(hit).toBe(true);

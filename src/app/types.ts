@@ -70,11 +70,14 @@ export interface AppHeaderProps {
   nav: NavActions;
   selected: Line | null;
   selectedIndex: number;
+  net?: boolean;
+  backTo?: string;
   saveStatus: SaveStatus;
   calc: Calc;
   drawer: boolean;
   tabs: ReactNode;
   onBack: () => void;
+  onDone?: () => void;
   onDrawer: () => void;
 }
 

@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
-import { byLabel, change, dlg, wide, openNetwork } from './util';
+import { byLabel, change, netCard, wide, openNetwork } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -12,7 +12,7 @@ vi.setConfig({ testTimeout: 60000 });
 const ed = () => document.querySelector('.col-edit') as HTMLElement;
 const net = () => {
   openNetwork();
-  return dlg('Параметры сети');
+  return netCard();
 };
 
 describe('private house in the app', () => {
@@ -25,7 +25,7 @@ describe('private house in the app', () => {
     fireEvent.click(d.querySelector('input[name="obj"][value="house"]') as HTMLElement);
     expect(stored().list[0].cfg).toMatchObject({ obj: 'house', spd: 'on', sip: 20 });
     expect(d.textContent).toContain('УЗИП тип 1+2');
-    expect(d.textContent).toContain('Отключит дом');
+    expect(d.textContent).toContain('отключит дом');
     const sip = byLabel(d, 'Длина ввода СИП от опоры, м');
     fireEvent.click((sip.parentElement as HTMLElement).querySelectorAll('button')[1]);
     expect(stored().list[0].cfg.sip).toBe(25);

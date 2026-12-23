@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { dlg, openNetwork, toolsGo } from './util';
+import { dlg, netCard, openNetwork, toolsGo } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -22,9 +22,9 @@ describe('поиск неисправности и подключение к с�
   it('открывает подключение частного дома из «Параметров сети», у квартиры его нет', () => {
     render(<App />);
     openNetwork();
-    const net = dlg('Параметры сети');
+    const net = netCard();
     expect(within(net).queryByRole('button', { name: /^Подключение к сети/ })).toBeNull();
-    fireEvent.click(within(net).getByRole('radio', { name: 'Частный дом' }));
+    fireEvent.click(within(net).getByRole('radio', { name: 'Дом' }));
     fireEvent.click(within(net).getByRole('button', { name: /^Подключение к сети/ }));
     expect(within(dlg('Подключение к сети')).getByRole('list', { name: 'Шаги подключения' })).toBeTruthy();
   });

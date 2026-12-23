@@ -16,7 +16,7 @@ const clipped = (page: Page) =>
 
 const openNetwork = async (page: Page) => {
   await go(page, 'Параметры сети');
-  return page.getByRole('dialog', { name: 'Параметры сети' });
+  return page.getByRole('region', { name: 'Параметры сети' });
 };
 
 const addPowerGroup = async (page: Page) => {
@@ -36,7 +36,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }])
     expect(await clipped(page)).toEqual([]);
 
     const net = await openNetwork(page);
-    await net.getByRole('radio', { name: '3 фазы · 400 В' }).check();
+    await net.getByRole('radio', { name: '3 фазы' }).check();
     await page.keyboard.press('Escape');
     await expect(net).toBeHidden();
     await expect(page.getByRole('region', { name: 'Сводка проекта' }).getByText('Ток самой загруженной фазы')).toBeVisible();

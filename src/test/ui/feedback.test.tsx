@@ -12,7 +12,7 @@ import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Line, Project } from '../../core/types';
-import { byLabel, change, click, dlg, wide, rowNo, openNetwork, openProjects } from './util';
+import { byLabel, change, click, dlg, wide, rowNo, openNetwork, openProjects, netCard } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -157,8 +157,8 @@ describe('editor fields from the electricians', () => {
   it('asks for the room of each group when protecting rooms with RCDs', () => {
     boot();
     openNetwork();
-    const d = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(x => x.querySelector('h2')?.textContent === 'Параметры сети') as HTMLElement;
-    expect(d.querySelector('input[name="box"]')?.closest('.radios')?.getAttribute('data-n')).toBe('4');
+    const d = netCard();
+    expect(d.querySelectorAll('select[name="box"] option').length).toBe(4);
     fireEvent.click(d.querySelector('input[name="prot"][value="rcd"]') as HTMLElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(rows()[0]);

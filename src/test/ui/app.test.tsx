@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { stored } from '../stored';
 import { LIB_KEY } from '../../store/lib';
-import { click, dlg, isOpen, wide, toastText, openProjects, openNetwork } from './util';
+import { click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -124,10 +124,10 @@ describe('App', () => {
     const bar = document.querySelector('.ab-main') as HTMLElement;
     const nav = document.querySelector('nav.tabs') as HTMLElement;
     openNetwork();
-    expect(isOpen('Параметры сети')).toBe(true);
+    expect(netOpen()).toBe(true);
     void bar;
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(isOpen('Параметры сети')).toBe(false);
+    expect(netOpen()).toBe(false);
     openProjects();
     expect(isOpen('Проекты')).toBe(true);
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
@@ -145,7 +145,7 @@ describe('App', () => {
     expect(isOpen('Смета')).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
     openNetwork();
-    expect(isOpen('Параметры сети')).toBe(true);
+    expect(netOpen()).toBe(true);
   });
 
   it('prints in each mode with a delayed window.print and restores the title', () => {
@@ -211,7 +211,7 @@ describe('App', () => {
     wide(true);
     render(<App />);
     openNetwork();
-    fireEvent.click(dlg('Параметры сети').querySelector('input[name="sup"][value="3"]') as HTMLElement);
+    fireEvent.click(netCard().querySelector('input[name="sup"][value="3"]') as HTMLElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     const fold = document.querySelector('.c-phase .fold-h') as HTMLElement;
     if (fold.getAttribute('aria-expanded') !== 'true') fireEvent.click(fold);

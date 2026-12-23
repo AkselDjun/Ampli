@@ -1,0 +1,39 @@
+@import './media.css';
+.nc .ed-head .nc-no svg{width:26px;height:26px}
+.nc-h{margin:0;font-size:var(--t-2xl);font-weight:600;letter-spacing:-.01em;line-height:34px}
+.nc-h:focus{outline:none}
+.nc .tile{background:none;cursor:default}
+.nc .ed-msg .notes{margin:0}
+.nc .tabpanel{gap:0;padding-block:var(--s-1)}
+.nc-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,184px);align-items:center;gap:var(--s-1) var(--s-3);min-height:60px;padding:var(--s-2) 0;border-top:1px solid var(--line-soft)}
+.nc-r:first-child{border-top:0}
+.nc-l{display:grid;gap:var(--s-0-5);min-width:0}
+.nc-t{display:flex;align-items:center;gap:var(--s-0-5);font-size:var(--t-base);font-weight:500;line-height:1.3}
+.nc-l small{font-size:var(--t-xs);line-height:1.35;color:var(--ink-2)}
+.nc-l .f-err{color:var(--bad)}
+.nc-l .f-err.soft{color:var(--warn)}
+.nc-c{min-width:0}
+.nc-c select{width:100%}
+.nc-c .seg span{padding-inline:var(--s-1)}
+.nc-c .seg label{flex:1 1 auto}
+.nc-ck{grid-template-columns:minmax(0,1fr) auto;cursor:pointer}
+.nc-go{width:100%;grid-template-columns:auto minmax(0,1fr) auto;border-width:1px 0 0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nc-go>svg{width:20px;height:20px;color:var(--ink-2)}
+.nc-go:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (--mouse){.nc-go:hover .nc-t{color:var(--accent)}}
+.nc .pfit{margin:0 0 var(--s-3)}
+.nc .ed-msg .notes:empty{display:none}
+.pfit{padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.pfit .sec-t{margin-top:0}
+.pfit-lead{margin:0 0 var(--s-2);color:var(--ink-2)}
+.pfit-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
+.pfit-o{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-1);justify-items:start;padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--surface-2)}
+.pfit-o.ok small{color:var(--ok)}
+.pfit-now{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2);justify-items:start;margin-top:var(--s-3)}
+.pfit-now p{margin:0}
+.pfit-lead,.pfit-o>span,.pfit-now p{max-width:100%;overflow-wrap:anywhere}
+@media (--tablet){.nc-r:not(.nc-ck,.nc-go){grid-template-columns:minmax(0,1fr) minmax(0,172px)}}
+@media (--upto-359){
+  .nc-r:not(.nc-ck,.nc-go){grid-template-columns:minmax(0,1fr)}
+  .nc>.tabbar .tabbar-b{padding-inline:var(--s-1);font-size:var(--t-sm)}
+}

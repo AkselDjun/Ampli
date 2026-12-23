@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
-import { adviceTopics, checksOf } from '../../core/checks';
+import { adviceTopics, checksOf, netChecks, netState } from '../../core/checks';
 import { groupNo } from '../../core/format';
 import { allocAmps } from '../../core/powerfit';
 import { defaultCfg, mkLine } from '../../core/templates';
 
 describe('project checks in the core', () => {
+  it('gives the network card only the problems of the input and the panel', () => {
+    const lines = () => [mkLine('Плита', 'power', 10, [['Плита', 5000, 1]])];
+    const fine = calcAll(lines(), { ...defaultCfg(), alloc: 12 });
+    const over = calcAll(lines(), { ...defaultCfg(), alloc: 1, ko: 1 });
+    expect(netState(fine)).toBe('ok');
+    expect(netState(over)).toBe('bad');
+    expect(netChecks(over).filter(x => x.power)).toHaveLength(1);
+    expect(netChecks(over).every(x => !x.groups && (x.k === 'bad' || x.k === 'warn'))).toBe(true);
+  });
   it('numbers groups as in the list', () => {
     expect(groupNo(0)).toBe('01');
     expect(groupNo(11)).toBe('12');

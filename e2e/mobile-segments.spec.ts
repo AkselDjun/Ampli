@@ -49,10 +49,12 @@ test('never splits a word inside a segmented option on a 320 px phone', async ({
 
   await page.getByRole('button', { name: 'Готово' }).click();
   await go(page, 'Параметры сети');
-  const net = page.locator('[role="dialog"]:visible').last();
-  await net.getByText('Для точного расчёта').click();
-  await expect(net.getByRole('radiogroup').filter({ hasText: 'FRLS' }).first()).toBeVisible();
-  expect(await brokenWords(page)).toEqual([]);
+  const net = page.getByRole('region', { name: 'Параметры сети' });
+  for (const t of ['Ввод', 'Щиток', 'Проводка групп']) {
+    await net.getByRole('tab', { name: t }).click();
+    await expect(net.getByRole('radiogroup').locator('visible=true').first()).toBeVisible();
+    expect(await brokenWords(page)).toEqual([]);
+  }
 });
 
 test.describe('with wider glyphs', () => {

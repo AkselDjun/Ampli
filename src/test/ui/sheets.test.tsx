@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, act, within } from '@testing-library/react';
+import { render, fireEvent, act, within, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { LIB_KEY } from '../../store/lib';
-import { btn, byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, openNetwork } from './util';
+import { btn, byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen } from './util';
 import { stored } from '../stored';
 import { markChapterHint } from '../../features/onboarding/storage';
 import { TOUR_CHAPTER } from '../../features/onboarding/model';
@@ -12,21 +12,23 @@ vi.setConfig({ testTimeout: 60000 });
 const list = () => document.querySelector('.col-list') as HTMLElement;
 const open = (title: string) => {
   if (title === 'Проекты') openProjects();
-  else if (title === 'Параметры сети') {
-    openNetwork();
-  } else if (title === 'Комнаты') {
+  else if (title === 'Комнаты') {
     click(list(), 'Добавить группу');
     click(list(), 'Из комнат');
   }
   else click(document.querySelector('nav.tabs') as HTMLElement, title === 'Приёмка' ? /Приёмка/ : /Смета/);
   return dlg(title);
 };
+const net = () => {
+  openNetwork();
+  return netCard();
+};
 
-describe('NetSheet', () => {
+describe('NetCard', () => {
   it('changes every config field via segments and steppers', () => {
     wide(true);
     render(<App />);
-    const d = open('Параметры сети');
+    const d = net();
     const seg = (n: string, v: string) => fireEvent.click(d.querySelector('input[name="' + n + '"][value="' + v + '"]') as HTMLElement);
     seg('sup', '3');
     expect(stored().list[0].cfg.supply).toBe(3);
@@ -36,12 +38,13 @@ describe('NetSheet', () => {
     seg('prot', 'rcd');
     expect(stored().list[0].cfg.prot).toBe('rcd');
     seg('prot', 'rcbo');
-    seg('box', 'gkl');
+    const pick = (n: string, v: string) => change(d.querySelector('select[name="' + n + '"]') as HTMLElement, v);
+    pick('box', 'gkl');
     expect(stored().list[0].cfg.box).toBe('gkl');
-    seg('box', 'auto');
-    seg('inc', 'frls');
+    pick('box', 'auto');
+    pick('inCable', 'frls');
     expect(stored().list[0].cfg.inCable).toBe('frls');
-    seg('gc', 'nym');
+    pick('grpCable', 'nym');
     expect(stored().list[0].cfg.grpCable).toBe('nym');
     seg('mins', 'norm');
     seg('mins', 'safe');
@@ -58,27 +61,60 @@ describe('NetSheet', () => {
     expect(stored().list[0].cfg.method).toBe('open');
   });
 
-  it('shows the main settings first and folds the rest with a summary', () => {
+  it('sorts the settings into tabs and shows the result above them', () => {
     wide(true);
     render(<App />);
-    const d = open('Параметры сети');
-    const more = d.querySelector('details.net-more') as HTMLDetailsElement;
-    expect(more.open).toBe(false);
-    expect(more.querySelector('summary small')?.textContent).toBe('ВВГнг(А)-LS · коробки по прокладке · петля сети 0,30 Ом · одновременность 0,4 · поправка на группировку 1 · сечение с запасом');
-    expect(d.textContent).not.toContain('Загрузить пример');
-    ['sup', 'met', 'prot'].forEach(n => expect(more.contains(d.querySelector('input[name="' + n + '"]'))).toBe(false));
-    ['inc', 'box', 'mins'].forEach(n => expect(more.contains(d.querySelector('input[name="' + n + '"]'))).toBe(true));
-    change(byLabel(d, 'Потеря напряжения от ВРУ до щитка квартиры, %'), '1');
-    fireEvent.click(d.querySelector('input[name="box"][value="gkl"]') as HTMLElement);
-    fireEvent.click(d.querySelector('input[name="mins"][value="norm"]') as HTMLElement);
-    expect(more.querySelector('summary small')?.textContent).toContain('коробки для гипсокартона');
-    fireEvent.click(d.querySelector('input[name="gc"][value="frls"]') as HTMLElement);
-    change(byLabel(d, 'Запас по номиналу группового автомата'), '1.2');
-    expect(more.querySelector('summary small')?.textContent).toContain('группы ВВГнг(А)-FRLS');
-    expect(more.querySelector('summary small')?.textContent).toContain('запас по автомату 1,2');
-    expect(more.querySelector('summary small')?.textContent).toContain('сечение по норме');
-    expect(more.querySelector('summary small')?.textContent).toContain('потеря до щитка 1 %');
-    expect(d.querySelectorAll('.lbl-row .tip').length).toBeGreaterThan(6);
+    const d = net();
+    const at = (id: string) => d.querySelector('#nc-tp-' + id) as HTMLElement;
+    expect(Array.from(d.querySelectorAll('[role="tab"]')).map(x => x.textContent)).toEqual(['Ввод', 'Щиток', 'Проводка групп']);
+    expect([at('in').hidden, at('panel').hidden]).toEqual([false, true]);
+    ['obj', 'sup', 'inCable'].forEach(n => expect(at('in').querySelector('[name="' + n + '"]'), n).toBeTruthy());
+    ['vr', 'spd', 'prot', 'afdd', 'haveBox', 'haveIn'].forEach(n => expect(at('panel').querySelector('[name="' + n + '"]'), n).toBeTruthy());
+    ['met', 'grpCable', 'mins', 'box'].forEach(n => expect(at('lines').querySelector('[name="' + n + '"]'), n).toBeTruthy());
+    click(d, 'Щиток');
+    expect([at('in').hidden, at('panel').hidden]).toEqual([true, false]);
+    expect(d.querySelector('.ed-res')).toHaveTextContent(/ВводнойC\d+.*Мощность.*выделено 12/);
+    expect(d.querySelectorAll('.nc-t .tip').length).toBeGreaterThan(6);
+  });
+
+  it('stands first in the group list and gives way to a picked or a new group', () => {
+    wide(true);
+    render(<App />);
+    const row = document.querySelector('.nrow') as HTMLElement;
+    expect(row).toHaveTextContent('Параметры сети');
+    fireEvent.click(row);
+    expect(netOpen()).toBe(true);
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(document.querySelector('.rows .row.sel')).toBeNull();
+    fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[2]);
+    expect(netOpen()).toBe(false);
+    expect(document.querySelectorAll('.rows .row')[2]).toHaveClass('sel');
+    fireEvent.click(row);
+    click(list(), 'Добавить группу');
+    click(document, 'Силовая');
+    expect(netOpen()).toBe(false);
+  });
+
+  it('marks the row and the card when the allocated power is exceeded', async () => {
+    wide(true);
+    render(<App />);
+    const d = net();
+    change(byLabel(d, 'Выделенная мощность, кВт'), '3');
+    await waitFor(() => expect(document.querySelector('.nrow .st')).toHaveClass('bad'));
+    expect(d.querySelector('.pill')).toHaveTextContent('Нарушение');
+    expect(d.querySelector('.pfit')).toBeTruthy();
+  });
+
+  it('opens as a separate screen on a phone and returns to the list', () => {
+    wide(false);
+    render(<App />);
+    const view = () => (document.querySelector('#app') as HTMLElement).dataset.view;
+    fireEvent.click(document.querySelector('.nrow') as HTMLElement);
+    expect(view()).toBe('edit');
+    expect(document.querySelector('.ab-title')).toHaveTextContent('Параметры сети');
+    click(document.querySelector('.ab-edit') as HTMLElement, 'Готово');
+    expect(netOpen()).toBe(false);
+    expect(view()).toBe('groups');
   });
 
   it('loads sample and blank from the projects window with armed buttons', () => {
@@ -370,7 +406,7 @@ describe('estimate and calculation', () => {
     click(d, 'Начать с нуля');
     click(d, 'Удалить все группы?');
     fireEvent.click(document.querySelector('.start-ty[data-t="socket"]') as HTMLElement);
-    d = open('Параметры сети');
+    d = net();
     fireEvent.click(d.querySelector('input[name="sup"][value="3"]') as HTMLElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     d = openCalc();

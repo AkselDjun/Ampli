@@ -65,6 +65,7 @@ describe('Editor', () => {
     expect(ed().textContent).not.toContain('Фаза');
     openNetwork();
     fireEvent.click(document.querySelector('input[name="sup"][value="3"]') as HTMLElement);
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(ed().textContent).toContain('Фаза');
     fireEvent.click(radio('p', '3'));
     expect(radio('p', '3').checked).toBe(true);
