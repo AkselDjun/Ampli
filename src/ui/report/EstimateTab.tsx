@@ -22,6 +22,7 @@ import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
+import { DealClear } from './DealClear';
 import { ClientNotes } from './ClientNotes';
 import { ChangesCard } from './ChangesCard';
 import type { PrintMode } from '../WorkSheet';
@@ -83,7 +84,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
           <SumCard title="Согласовано клиентом" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
             <p className="deal-sum">{fmt(deal.total, 2)} BYN · {dfmt(deal.at)}</p>
             <p className="muted">{deal.drop.length ? 'Клиент убрал позиций: ' + deal.drop.length + '. Они отмечены в таблицах и не входят в итог.' : 'Клиент оставил все позиции.'}</p>
-            <Button size="sm" variant="quiet" onClick={() => dispatch({ t: 'dealClear' })}>Снять согласование</Button>
+            <DealClear p={p} dispatch={dispatch} />
           </SumCard>
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">

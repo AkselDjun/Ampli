@@ -1,3 +1,4 @@
+import { tierPrices } from '../../core/tiers';
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../core/types';
 import { billExtras } from '../../core/changes';
@@ -39,11 +40,12 @@ describe('a project with every feature keeps its calculation and documents', () 
   });
 
   it('through a client estimate link with tiers, prices and work rates', () => {
-    const e = unpackEstimate(packEstimate({ p, prices: PRICES, labor: LABOR, company: 'ИП Сидоров', contacts: '+375 29 000-00-00', at: p.updated, tiers: MARKUP }));
+    const [prices, safe, max] = tierPrices(PRICES, MARKUP);
+    const e = unpackEstimate(packEstimate({ p, prices, labor: LABOR, company: 'ИП Сидоров', contacts: '+375 29 000-00-00', at: p.updated, tiers: [safe, max] }));
     expect(e).not.toBeNull();
-    expect(e?.prices).toEqual(PRICES);
+    expect(e?.prices).toEqual(prices);
     expect(e?.labor).toEqual(LABOR);
-    expect(e?.tiers).toEqual(MARKUP);
+    expect(e?.tiers).toEqual([safe, max]);
     expect(e && linked({ ...e.p, created: p.created })).toEqual(linked(p));
     expect(e?.p.lines.some(l => l.notes)).toBe(false);
     expect(e?.p.extras).toEqual(billExtras(p));

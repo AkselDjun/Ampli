@@ -93,7 +93,7 @@ describe('Tier markups in links and the library', () => {
   it('keeps tiers in the client link and old links without them', () => {
     const e: EstimateShare = { p: sampleProject(), prices: { x: 1 }, labor: {}, company: '', contacts: '', at: 1 };
     expect(unpackEstimate(packEstimate(e))?.tiers).toBeUndefined();
-    expect(unpackEstimate(packEstimate({ ...e, tiers: [0, 15, 40] }))?.tiers).toEqual([0, 15, 40]);
+    expect(unpackEstimate(packEstimate({ ...e, tiers: [{ x: 1.15 }, { x: 1.4 }] }))?.tiers).toEqual([{ x: 1.15 }, { x: 1.4 }]);
   });
 
   it('stores the switch and markups in the library', () => {

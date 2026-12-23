@@ -21,7 +21,7 @@ describe('client approval actions', () => {
   it('applies the approved tier, moves the stage and keeps the snapshot', () => {
     const s = run(mk(), { t: 'deal', deal: { tier: 'safe', drop: ['w:panel'], total: 1234.5, at: 1_800_000_000_000 } });
     const p = cur(s);
-    expect(p.deal).toEqual({ tier: 'safe', drop: ['w:panel'], total: 1234.5, at: 1_800_000_000_000 });
+    expect(p.deal).toEqual({ tier: 'safe', drop: ['w:panel'], total: 1234.5, at: 1_800_000_000_000, added: ['vr', 'spd'] });
     expect(p.cfg.vr).toBe('on');
     expect(p.cfg.spd).toBe('on');
     expect(p.stage).toBe(1);

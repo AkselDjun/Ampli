@@ -45,7 +45,7 @@ describe('Estimate tiers in the report', () => {
     expect(unpackEstimate(url.slice(url.indexOf('#e=') + 3))?.tiers).toBeUndefined();
   });
 
-  it('shows three tiers, applies one to the project and puts markups in the link', async () => {
+  it('shows three tiers, applies one to the project and puts sale prices in the link', async () => {
     localStorage.setItem(LIB_KEY, JSON.stringify({ prices: prices() }));
     const write = setClip(() => Promise.resolve());
     render(<App />);
@@ -57,7 +57,9 @@ describe('Estimate tiers in the report', () => {
     await act(async () => { click(d, /ссылку для клиента/); });
     const url = write.mock.calls[0][0] as string;
     const e = unpackEstimate(url.slice(url.indexOf('#e=') + 3)) as EstimateShare;
-    expect(e.tiers).toEqual([0, 0, 30]);
+    expect(e.tiers?.[0]).toEqual(e.prices);
+    const own = Object.keys(prices()).find(n => n.startsWith('УЗИП')) as string;
+    expect([e.prices[own], e.tiers?.[1][own]]).toEqual([10, 13]);
     expect(Object.keys(e.prices).some(n => n.startsWith('УЗИП'))).toBe(true);
     fireEvent.click(within(d.querySelector('.tiers') as HTMLElement).getByLabelText(/Надёжный/));
     click(d, 'Применить «Надёжный» к проекту');
@@ -73,7 +75,7 @@ describe('Client estimate with tiers', () => {
     company: '',
     contacts: '',
     at: 0,
-    tiers: [0, 0, 50],
+    tiers: [prices(), Object.fromEntries(Object.entries(prices()).map(([n, v]) => [n, v * 1.5]))],
     ...o
   });
 

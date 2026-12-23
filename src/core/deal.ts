@@ -1,12 +1,20 @@
-import type { Cfg } from './types';
+import type { Cfg, Project } from './types';
 
 export type DealTier = 'base' | 'safe' | 'max';
+
+export type Guard = 'vr' | 'spd' | 'afdd';
+
+export const GUARD_TITLE: Record<Guard, string> = { vr: 'реле напряжения', spd: 'УЗИП', afdd: 'УЗДП на розетках' };
+
+const GUARD_ON: Record<Guard, string> = { vr: 'on', spd: 'on', afdd: 'sock' };
+const GUARDS = Object.keys(GUARD_ON) as Guard[];
 
 export interface Deal {
   tier: DealTier;
   drop: string[];
   total: number;
   at: number;
+  added?: Guard[];
 }
 
 export interface Approval extends Deal {
@@ -53,7 +61,8 @@ export function normDeal(v: unknown): Deal | undefined {
   const o = v as Record<string, unknown>;
   const at = when(o.at);
   if (!isTier(o.tier) || !at) return undefined;
-  return { tier: o.tier, drop: normNames(o.drop), total: money(o.total), at };
+  const added = o.added;
+  return { tier: o.tier, drop: normNames(o.drop), total: money(o.total), at, ...(Array.isArray(added) ? { added: GUARDS.filter(g => added.includes(g)) } : {}) };
 }
 
 export function normApproval(v: unknown): Approval | null {
@@ -79,6 +88,23 @@ export function tierCfg(cfg: Cfg, id: DealTier): Cfg {
   const safe: Cfg = { ...cfg, vr: 'on', spd: 'on' };
   if (id === 'safe') return safe;
   return { ...safe, afdd: cfg.afdd === 'all' ? 'all' : 'sock' };
+}
+
+export function guardsAdded(from: Cfg, to: Cfg, had: readonly Guard[] = []): Guard[] {
+  return GUARDS.filter(g => had.includes(g) || (to[g] === GUARD_ON[g] && from[g] !== GUARD_ON[g]));
+}
+
+export function dealProtection(p: Pick<Project, 'cfg' | 'deal'>): { list: Guard[]; sure: boolean } {
+  if (!p.deal) return { list: [], sure: true };
+  const { tier, added } = p.deal;
+  const from = added ?? (tier === 'base' ? [] : GUARDS.filter(g => g !== 'afdd' || tier === 'max'));
+  return { list: from.filter(g => p.cfg[g] === GUARD_ON[g]), sure: added !== undefined };
+}
+
+export function dropGuards(cfg: Cfg, list: readonly Guard[]): Cfg {
+  const out = { ...cfg };
+  list.forEach(g => { out[g] = 'off'; });
+  return out;
 }
 
 export interface OrderReply {

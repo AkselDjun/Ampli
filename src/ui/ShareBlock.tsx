@@ -5,7 +5,7 @@ import type { Project } from '../core/types';
 import { estimateUrl, ownerUrl, shareUrl } from '../core/share';
 import { buildSpec } from '../core/spec';
 import { calcAll } from '../core/calc';
-import { markPrices, tierMarkup, tierPriceNames } from '../core/tiers';
+import { tierMarkup, tierPriceNames, tierPrices } from '../core/tiers';
 import { priceBook } from '../core/refprices';
 import { useLib } from '../store/LibContext';
 import { IconDownload, IconLink, IconQr, IconSend, IconShare } from './Icons';
@@ -49,13 +49,14 @@ export function ShareBlock({ p, owner = false, kind, file }: { p: Project; owner
     if (k === 'project') return shareUrl(p, base);
     const spec = buildSpec(calcAll(p.lines, p.cfg, p)).map(i => i.name);
     const book = priceBook([...spec, ...tierPriceNames(p)], lib.prices, lib.labor, p.market, p.address);
-    const names = lib.tiers.on ? tierPriceNames(p) : new Set(spec);
+    const choice = lib.tiers.on && !p.deal;
+    const names = choice ? tierPriceNames(p) : new Set(spec);
     const prices: Record<string, number> = {};
     Object.entries(book.prices).forEach(([n, v]) => {
       if (names.has(n)) prices[n] = v;
     });
-    const sale = lib.tiers.on ? prices : markPrices(prices, tierMarkup(lib.tiers.markup, p.deal)[0]);
-    return estimateUrl({ p, prices: sale, labor: book.labor, company: execTitle(lib.brand), contacts: execContacts(lib.brand), at, ref: p.id, cab: cabinetOf(p, execTitle(lib.brand), execReqs(lib.brand)), ...(lib.tiers.on ? { tiers: lib.tiers.markup } : {}) }, base);
+    const [sale, safe, max] = tierPrices(prices, tierMarkup(lib.tiers.markup, p.deal));
+    return estimateUrl({ p, prices: sale, labor: book.labor, company: execTitle(lib.brand), contacts: execContacts(lib.brand), at, ref: p.id, cab: cabinetOf(p, execTitle(lib.brand), execReqs(lib.brand)), ...(choice ? { tiers: [safe, max] } : {}) }, base);
   };
   const t = TEXT[k];
   const copyUrl = async (u: string) => {
