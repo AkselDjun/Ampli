@@ -210,3 +210,12 @@ describe('schema 18: the crew of a project', () => {
     expect(normProject(p17, true)?.schema).toBe(SCHEMA);
   });
 });
+
+describe('schema 19: the signing code of a project', () => {
+  it('keeps the code only for the owner of the project', () => {
+    const p18 = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 18 } as Record<string, unknown>;
+    expect(normProject({ ...p18, signCode: '048213' }, true)?.signCode).toBe('048213');
+    expect(normProject({ ...p18, signCode: '048213' })?.signCode).toBeUndefined();
+    expect(normProject(p18, true)?.schema).toBe(SCHEMA);
+  });
+});

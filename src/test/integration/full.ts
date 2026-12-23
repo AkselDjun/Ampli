@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, pass: 1, log: 1, plan: 1, team: 1, asks: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, plan: 1, team: 1, asks: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -77,6 +77,7 @@ function raw(): Project {
     archived: 1765000000000,
     normsOk: 1796590800000,
     nudged: T + 7200_000,
+    signCode: '048213',
     live: { id: 'A'.repeat(22), key: 'B'.repeat(22), at: T, till: T + 7776000_000, mark: 'k1', got: T + 1000 },
     pass: { id: 'C'.repeat(22), key: 'D'.repeat(22), at: T, mark: 'k2' },
     team: {

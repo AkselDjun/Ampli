@@ -3,14 +3,17 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAsk, CloudReply } from '../../cloud/protocol';
 import { CloudError } from '../../cloud/rest';
-import { closeLink, links, look, markSeen, publish, sendReply } from '../../cloud/liverest';
+import { closeLink, links, look, markSeen, publish, sendReply, setGate, tryCode } from '../../cloud/liverest';
 import { wipe } from '../../cloud/rest';
 import { fakeFirestore, fetchFrom } from '../firestore';
 import type { Project } from '../../core/types';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
+import type { LiveAddress } from '../../core/links';
 import { packApproval, readLiveHash } from '../../core/links';
-import { openReplies, sealReplies } from '../../core/live';
+import { newLive, openReplies, sealLive, sealReplies } from '../../core/live';
+import { packEstimate } from '../../core/share';
+import { codeProof } from '../../core/signcode';
 import { emptyLib, libReducer } from '../../store/lib';
 import { LibContext } from '../../store/LibContext';
 import { init, reducer } from '../../store/reducer';
@@ -28,7 +31,9 @@ const serve = async (m: CloudAsk): Promise<CloudReply> => {
       case 'who': return { ok: true, value: { id: 'u1', email: 'a@b.by', name: '', phone: '' } };
       case 'look': return { ok: true, value: await look(m.id) };
       case 'seen': return { ok: true, value: await markSeen(m.id) };
-      case 'reply': return { ok: true, value: await sendReply(m.id, m.data, m.n) };
+      case 'reply': return { ok: true, value: await sendReply(m.id, m.data, m.n, m.signed) };
+      case 'try': return { ok: true, value: await tryCode(m.item) };
+      case 'gate': return { ok: true, value: await setGate(me, m.id, m.proof) };
       case 'links': return { ok: true, value: await links(me) };
       case 'publish': return { ok: true, value: await publish(me, m.item) };
       case 'close': return { ok: true, value: await closeLink(me, m.id) };
@@ -41,6 +46,7 @@ const serve = async (m: CloudAsk): Promise<CloudReply> => {
 vi.mock('../../cloud/port', () => ({ openPort: () => ({ ask: (m: CloudAsk) => serve(m), close: () => undefined }) }));
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
+import { estimateShareOf } from '../../ui/estimateShare';
 import { LiveLink } from '../../ui/LiveLink';
 import { LiveView } from '../../ui/LiveView';
 import { NudgeSheet } from '../../ui/NudgeSheet';
@@ -80,6 +86,25 @@ const address = () => {
   if (!a) throw new Error('no address');
   return a;
 };
+const code = (): string => mine().signCode ?? '';
+const wrong = (): string => (code() === '111111' ? '222222' : '111111');
+const enter = async (value: string) => {
+  fireEvent.change(await screen.findByLabelText('Код от мастера'), { target: { value } });
+  await press('Согласовать');
+};
+const fault = (): string => document.querySelector('.sheet .f-err')?.textContent ?? '';
+const answer = async (live: LiveAddress, texts: string[], n = 1) => {
+  const reply = await sealReplies(live, texts);
+  const page = await look(live.id);
+  await tryCode({ id: live.id, n: 1, turn: newLive().id, proof: await codeProof(live, code()), reply, stamp: page?.stamp ?? '' });
+  await sendReply(live.id, reply, n, true);
+};
+const plain = async () => {
+  const p = flat();
+  const live = { ...newLive(), at: 1, till: Date.now() + 86400_000, mark: 'm' };
+  await publish(me, { id: live.id, data: await sealLive(live, 'estimate', packEstimate(estimateShareOf(p, emptyLib(), 1))), till: live.till, n: 0 });
+  return { live, p: { ...p, live } };
+};
 const create = async () => {
   const view = render(<Master start={flat()} />);
   await press('Создать короткую ссылку');
@@ -109,7 +134,7 @@ describe('короткая ссылка у мастера', () => {
     const { live } = await create();
     const stored = JSON.stringify([...db.docs.values()]);
     expect(stored).toContain(live.id);
-    for (const secret of [live.key, 'Петровых', 'Квартира']) expect(stored).not.toContain(secret);
+    for (const secret of [live.key, code(), 'Петровых', 'Квартира']) expect(stored).not.toContain(secret);
     expect(parseLocation('#v=' + live.id + '.' + live.key).link?.kind).toBe('live');
   });
 
@@ -118,7 +143,7 @@ describe('короткая ссылка у мастера', () => {
     expect(screen.queryByRole('button', { name: 'Обновить смету по ссылке' })).toBeNull();
     fireEvent.click(screen.getByText('правка'));
     await press('Обновить смету по ссылке');
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Обновить смету по ссылке' })).toBeNull());
+    await screen.findAllByText('Заказчик увидит новую смету по той же ссылке');
     expect(address()).toEqual(live);
     render(<LiveView live={live} own onClose={() => undefined} />);
     expect(await screen.findByText(/Минск, Мира 5/)).toBeTruthy();
@@ -130,11 +155,11 @@ describe('короткая ссылка у мастера', () => {
     await press('заново');
     expect(await screen.findByText(/^Просмотрено/)).toBeTruthy();
     const text = packApproval({ ref: mine().id, name: mine().name, tier: 'base', drop: [], total: 100, at: Date.now() });
-    await sendReply(live.id, await sealReplies(live, [text]), 1);
+    await answer(live, [text]);
     await press('заново');
     expect(await screen.findByText(/^Согласовано/)).toBeTruthy();
     await press('Посмотреть ответ заказчика');
-    expect(onReply).toHaveBeenCalledWith(mine().id, 1, text);
+    expect(onReply).toHaveBeenCalledWith(mine().id, 1, text, true);
     fireEvent.click(screen.getByText('правка'));
     expect(screen.queryByRole('button', { name: 'Обновить смету по ссылке' })).toBeNull();
     fireEvent.click(screen.getByText('прочитано'));
@@ -145,7 +170,7 @@ describe('короткая ссылка у мастера', () => {
 
   it('не затирает ответ, о котором мастер ещё не знает', async () => {
     const { live } = await create();
-    await sendReply(live.id, await sealReplies(live, ['x']), 1);
+    await answer(live, ['x']);
     fireEvent.click(screen.getByText('правка'));
     await press('Обновить смету по ссылке');
     expect(await screen.findByText(/Сначала посмотрите ответ/)).toBeTruthy();
@@ -215,6 +240,7 @@ describe('короткая ссылка у заказчика', () => {
     view.unmount();
     const { unmount } = render(<LiveView live={live} own={false} onClose={() => undefined} />);
     await press('Согласовать смету');
+    await enter(code());
     expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Согласовать смету' })).toBeNull();
     const page = await look(live.id);
@@ -240,9 +266,10 @@ describe('короткая ссылка у заказчика', () => {
     await screen.findByRole('button', { name: 'Согласовать смету' });
     net.down = true;
     await press('Согласовать смету');
+    await enter(code());
     expect(await screen.findByText(/Согласование не отправлено/)).toBeTruthy();
     net.down = false;
-    await press('Согласовать смету');
+    await press('Согласовать');
     expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
   });
 
@@ -262,5 +289,71 @@ describe('короткая ссылка у заказчика', () => {
     await closeLink(me, live.id);
     render(<LiveView live={live} own={false} onClose={() => undefined} />);
     expect(await screen.findByText('Смета недоступна')).toBeTruthy();
+  });
+
+  it('без верного кода согласовать нельзя, а после пяти ошибок поможет только новый код', async () => {
+    const { live } = await create();
+    render(<LiveView live={live} own={false} onClose={() => undefined} />);
+    await press('Согласовать смету');
+    await enter('12');
+    await waitFor(() => expect(fault()).toBe('Введите 6 цифр кода'));
+    expect((await look(live.id))?.tries).toBe(0);
+    for (const left of ['Осталось 4 попытки', 'Осталось 3 попытки', 'Осталось 2 попытки', 'Осталась 1 попытка']) {
+      await enter(wrong());
+      await waitFor(() => expect(fault()).toContain(left));
+    }
+    await enter(wrong());
+    await waitFor(() => expect(fault()).toContain('Попросите у мастера новый код'));
+    const old = code();
+    await enter(old);
+    await waitFor(() => expect(fault()).toContain('новый код'));
+    expect((await look(live.id))?.n).toBe(0);
+    await press('заново');
+    expect(await screen.findByText(/согласование остановлено/)).toBeTruthy();
+    await press('Создать новый код');
+    await waitFor(() => expect(code()).not.toBe(old));
+    await enter(old);
+    await waitFor(() => expect(fault()).toContain('Осталось 4 попытки'));
+    await enter(code());
+    expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
+    expect((await look(live.id))?.tries).toBe(0);
+  });
+
+  it('ответ в обход страницы без кода сервер не принимает', async () => {
+    const { live } = await create();
+    const reply = await sealReplies(live, ['подделка']);
+    await expect(sendReply(live.id, reply, 1)).rejects.toThrow();
+    await expect(sendReply(live.id, reply, 1, true)).rejects.toThrow();
+    expect((await look(live.id))?.n).toBe(0);
+  });
+
+  it('смету, которую мастер обновил, пока страница была открыта, вслепую не согласовать', async () => {
+    const { live } = await create();
+    render(<LiveView live={live} own={false} onClose={() => undefined} />);
+    await press('Согласовать смету');
+    fireEvent.click(screen.getByText('правка'));
+    await press('Обновить смету по ссылке');
+    await screen.findAllByText('Заказчик увидит новую смету по той же ссылке');
+    await enter(code());
+    expect((await screen.findAllByText(/Мастер обновил смету/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/Минск, Мира 5/)).toBeTruthy();
+    expect((await look(live.id))?.n).toBe(0);
+  });
+
+  it('старая ссылка согласуется без кода, пока мастер его не включит, и прежний ответ остаётся неподтверждённым', async () => {
+    const { live, p } = await plain();
+    render(<Master start={p} />);
+    render(<LiveView live={live} own={false} onClose={() => undefined} />);
+    await press('Согласовать смету');
+    expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
+    await press('заново');
+    await press('Посмотреть ответ заказчика');
+    expect(onReply.mock.lastCall?.[3]).toBe(false);
+    await press('Включить код');
+    await waitFor(() => expect(code()).toMatch(/^\d{6}$/));
+    await press('заново');
+    await press('Посмотреть ответ заказчика');
+    expect(onReply.mock.lastCall?.[3]).toBe(false);
+    await expect(sendReply(live.id, 'x', 2)).rejects.toThrow();
   });
 });

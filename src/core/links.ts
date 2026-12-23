@@ -36,6 +36,7 @@ export interface EstimateShare {
   tiers?: [Record<string, number>, Record<string, number>];
   ref?: string;
   cab?: Cabinet;
+  code?: boolean;
 }
 
 const readHash = (hash: string, prefix: string): string | null => {
@@ -91,6 +92,8 @@ export const teamUrl = (a: TeamAddress, base: string): string => base.split('#')
 
 export const isLiveAddress = (id: unknown, key: unknown): boolean => typeof id === 'string' && typeof key === 'string' && LIVE_PART.test(id) && LIVE_PART.test(key);
 
+export const isSignCode = (v: unknown): v is string => typeof v === 'string' && /^\d{6}$/.test(v);
+
 const isTime = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;
 
 export function normPass(v: unknown): PassLink | undefined {
@@ -120,8 +123,9 @@ export function packApproval(a: Approval): string {
 }
 
 function readReply(text: string): Record<string, unknown> | null {
-  const t = text.trim();
-  if (!t || t.length > APPROVE_LIMIT || !/^[A-Za-z0-9_-]+$/.test(t)) return null;
+  const m = text.length > APPROVE_LIMIT ? null : /^([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_-]{43})?$/.exec(text.trim());
+  if (!m) return null;
+  const t = m[1];
   try {
     const s = atob(t.replace(/-/g, '+').replace(/_/g, '/'));
     const u = new Uint8Array(s.length);
@@ -139,7 +143,9 @@ export function unpackApproval(text: string): Approval | null {
   return o && o.o === undefined ? normApproval(o) : null;
 }
 
-export const approvalUrl = (a: Approval, base: string): string => base.split('#')[0] + APPROVE_PREFIX + packApproval(a);
+export const replyUrl = (reply: string, base: string): string => base.split('#')[0] + APPROVE_PREFIX + reply;
+
+export const approvalUrl = (a: Approval, base: string): string => replyUrl(packApproval(a), base);
 
 export function packOrderReply(r: OrderReply): string {
   const o = { ref: r.ref, name: r.name, o: r.n, total: r.total, base: r.base, at: r.at };
@@ -151,4 +157,4 @@ export function unpackOrderReply(text: string): OrderReply | null {
   return o && o.o !== undefined ? normOrderReply({ ...o, n: o.o }) : null;
 }
 
-export const orderReplyUrl = (r: OrderReply, base: string): string => base.split('#')[0] + APPROVE_PREFIX + packOrderReply(r);
+export const orderReplyUrl = (r: OrderReply, base: string): string => replyUrl(packOrderReply(r), base);

@@ -35,10 +35,13 @@ export interface LiveInfo {
   replied: number | null;
   n: number;
   reply: string;
+  gate: number | null;
+  tries: number;
 }
 
 export interface LivePage extends LiveInfo {
   data: string;
+  stamp: string;
 }
 
 export interface LivePush {
@@ -46,6 +49,16 @@ export interface LivePush {
   data: string;
   till: number;
   n: number;
+  proof?: string;
+}
+
+export interface LiveTry {
+  id: string;
+  n: number;
+  turn: string;
+  proof: string;
+  reply: string;
+  stamp: string;
 }
 
 export interface PassDoc {

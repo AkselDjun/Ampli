@@ -145,7 +145,7 @@ function linkPrices(o: { prices?: unknown; up?: unknown; tiers?: unknown }, deal
 
 export function packEstimate(e: EstimateShare): string {
   const extras = billExtras(e.p);
-  return packJson({ p: slimProject(e.p), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { up: [priceDiff(e.prices, e.tiers[0]), priceDiff(e.tiers[0], e.tiers[1])] } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}) });
+  return packJson({ p: slimProject(e.p), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { up: [priceDiff(e.prices, e.tiers[0]), priceDiff(e.tiers[0], e.tiers[1])] } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}), ...(e.code ? { code: true } : {}) });
 }
 
 export function unpackEstimate(text: string): EstimateShare | null {
@@ -164,7 +164,8 @@ export function unpackEstimate(text: string): EstimateShare | null {
       contacts: String(o.contacts ?? '').slice(0, 160),
       at: Number(o.at) || 0,
       ...(typeof o.ref === 'string' && o.ref.trim() ? { ref: o.ref.trim().slice(0, 64) } : {}),
-      ...(cab ? { cab } : {})
+      ...(cab ? { cab } : {}),
+      ...(o.code === true ? { code: true } : {})
     };
   } catch (e) {
     return passNewer(e);

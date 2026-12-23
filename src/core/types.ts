@@ -246,6 +246,7 @@ export interface Project {
   normsOk?: number;
   nudged?: number;
   live?: Live;
+  signCode?: string;
   pass?: PassLink;
   asks?: PriceAsk[];
   log?: LogEntry[];
