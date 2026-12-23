@@ -8,6 +8,7 @@ import { Button } from './kit';
 import { ownerUrl } from '../core/share';
 import { qrFits } from '../core/qr';
 import { Qr } from './Qr';
+import { passId } from '../core/passfind';
 import { PassFind } from './PassFind';
 import { recheckDate, recheckIcs } from '../core/recheck';
 import { ruDate } from '../core/acts';
@@ -40,7 +41,7 @@ export function PassportBody({ p, a, qr, find }: { p: Project; a: Calc; qr?: str
       <h2>Что на каком автомате</h2>
       <div className="pp-list">
         {rows.map(r => (
-          <section className="pp-card" key={r.no} id={'pp-g' + r.no.slice(1)} tabIndex={-1}>
+          <section className="pp-card" key={r.no} id={passId(r.no)} tabIndex={-1}>
             <header>
               <span className="pp-no">{r.no}</span>
               <b>{r.name}</b>

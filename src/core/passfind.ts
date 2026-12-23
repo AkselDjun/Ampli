@@ -52,6 +52,8 @@ export function findGroups(a: Calc, query: string): PassHit[] {
   return out;
 }
 
+export const passId = (no: string): string => 'pp-g-' + no.replace(/Г?0*(\d+)$/, '$1').replace(/\s+/g, '-');
+
 export function panelMap(a: Calc): MapCell[][] {
   const slots = layout(a.devs, ROWLEN[a.size]);
   const rows: MapCell[][] = [];

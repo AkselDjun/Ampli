@@ -4,6 +4,7 @@ import { App } from '../../ui/App';
 import { EstimateView } from '../../ui/EstimateView';
 import { ApprovalSheet } from '../../ui/ApprovalSheet';
 import { PassFind } from '../../ui/PassFind';
+import { OwnerView } from '../../ui/Passport';
 import { OldObsList } from '../../ui/OldObs';
 import { newProject, sampleProject } from '../../core/project';
 import { sample } from '../../core/templates';
@@ -183,6 +184,22 @@ describe('passport search', () => {
     expect(document.querySelectorAll('.pp-cell.hit').length).toBeGreaterThan(0);
     fireEvent.change(input, { target: { value: 'зззз' } });
     expect(document.querySelector('.pp-find-n')?.textContent).toContain('Ничего не нашлось');
+  });
+});
+
+describe('passport search in a house with a sub-panel', () => {
+  it('shows both panels and jumps to the card of the found group', () => {
+    const p = sampleProject();
+    const feed = { ...p.lines[0], id: 'bath', name: 'Баня', type: 'power' as const, apps: [], feed: {}, len: 20 };
+    const stove = { ...p.lines[0], id: 'stove', name: 'Каменка', type: 'power' as const, board: 'bath', zone: '', apps: [{ id: 's1', name: 'Электрокаменка', w: 6000, n: 1 }] };
+    const q = { ...p, lines: [...p.lines, feed, stove] } as Project;
+    render(<OwnerView project={q} onAdd={() => undefined} />);
+    expect(Array.from(document.querySelectorAll('.pp-map-t')).map(x => x.textContent)).toEqual(['Главный щиток', 'Баня']);
+    fireEvent.change(document.querySelector('.pp-find input') as HTMLInputElement, { target: { value: 'каменка' } });
+    expect(document.querySelectorAll('.pp-map')[0].querySelectorAll('.hit')).toHaveLength(0);
+    expect(document.querySelectorAll('.pp-map')[1].querySelectorAll('.hit')).toHaveLength(1);
+    fireEvent.click(document.querySelector('.pp-hits button') as HTMLElement);
+    expect(document.activeElement?.textContent).toContain('Каменка');
   });
 });
 

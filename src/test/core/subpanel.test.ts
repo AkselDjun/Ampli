@@ -6,6 +6,7 @@ import { boardLines, mainLines, panels } from '../../core/boards';
 import { newProject, normProject } from '../../core/project';
 import { blank } from '../../core/templates';
 import { packProject, unpackProject } from '../../core/share';
+import { checksOf } from '../../core/checks';
 import { buildSpec } from '../../core/spec';
 
 const cfg = (c: Partial<Cfg> = {}): Cfg => ({ ...blank().cfg, supply: 1, ko: 1, zs: 0.3, method: 'wall', prot: 'rcbo', ...c });
@@ -100,6 +101,15 @@ describe('подщиток', () => {
     expect(x.house).toBeDefined();
     expect(x.subs?.[0].a.house).toBeUndefined();
     expect(x.subs?.[0].a.hint3).toBe(false);
+  });
+
+  it('уличные группы и котёл в подщитке дома проверяются так же, как в главном', () => {
+    const boiler = group('k', 2000, { name: 'Котёл', apps: [{ id: 'k1', name: 'Котёл', w: 2000, n: 1 }, { id: 'k2', name: 'Насос', w: 300, n: 1 }] });
+    const x = calcAll([group('a', 2000), feed(), inBath(boiler), inBath(group('y', 500, { type: 'socket', out: true }))], cfg({ obj: 'house' }));
+    const texts = checksOf((x.subs ?? [])[0].a).map(c => c.t);
+    expect(texts.some(t => t.startsWith('Котёл на общей группе'))).toBe(true);
+    expect(texts.some(t => t.startsWith('Уличные группы'))).toBe(true);
+    expect(texts.some(t => /СИП|Повторное заземление/.test(t))).toBe(false);
   });
 
   it('группа без своего подщитка возвращается в главный', () => {

@@ -67,7 +67,7 @@ export function houseCalc(c: CfgN, rows: Row[], Itot: number, inIn: number | nul
     strip: (GROUND_RODS - 1) * GROUND_STEP_M,
     outdoor: live.filter(x => isOutdoor(x.l)).map(x => noOf(rows, x)),
     boilers: boilerRows.map(x => noOf(rows, x)),
-    shared: boilerRows.filter(x => x.l.apps.filter(a => pn(a.w, 0) > 0).length > 1).map(x => noOf(rows, x))
+    shared: sharedBoilers(rows).map(x => noOf(rows, x))
   };
 }
 
@@ -83,12 +83,24 @@ export interface HouseCheck {
   groups?: string[];
 }
 
+const sharedBoilers = (rows: Row[]): Row[] => rows.filter(x => !x.r.empty && isBoiler(x.l) && x.l.apps.filter(a => pn(a.w, 0) > 0).length > 1);
+
+function houseGroupChecks(a: Calc): HouseCheck[] {
+  const out: HouseCheck[] = [];
+  const outRows = a.rows.filter(x => !x.r.empty && isOutdoor(x.l));
+  const bare = outRows.filter(x => !x.r.rcd);
+  if (bare.length) out.push({ k: 'bad', t: 'Уличные группы без УЗО: ' + bare.map(x => noOf(a.rows, x)).join(', ') + '. Розетки и освещение на улице защищают УЗО 30 мА.', groups: bare.map(x => x.l.id) });
+  else if (outRows.length) out.push({ k: 'ok', t: 'Уличные группы ' + outRows.map(x => noOf(a.rows, x)).join(', ') + ' защищены УЗО ' + Math.max(...outRows.map(x => x.r.ma)) + ' мА.' });
+  const shared = sharedBoilers(a.rows);
+  if (shared.length) out.push({ k: 'warn', t: 'Котёл на общей группе с другими приборами: ' + shared.map(x => noOf(a.rows, x)).join(', ') + '. Выделите котлу отдельную группу, чтобы отключение соседнего прибора не оставило дом без отопления.', groups: shared.map(x => x.l.id) });
+  return out;
+}
+
 export function houseChecks(a: Calc): HouseCheck[] {
   const h = a.house;
-  if (!h) return [];
+  if (!h) return a.c.house ? houseGroupChecks(a) : [];
   const c = a.c;
   const out: HouseCheck[] = [];
-  const ids = (nos: string[]): string[] => nos.map(n => a.rows[Number(n.slice(1)) - 1].l.id);
   if (a.inIn || a.Itot > 0) {
     if (!h.sip.S) out.push({ k: 'bad', t: 'Ввод СИП не подобран: ток ввода ' + fmt(a.Itot, 0) + ' А больше допустимого для СИП-4 ' + SIP_S[SIP_S.length - 1] + ' мм². Нужен кабельный ввод по проекту.', fix: 'net' });
     else if (h.sip.len <= 0) out.push({ k: 'warn', t: 'Длина ввода СИП от опоры не задана: сечение ' + h.sip.name + ' выбрано только по току.', fix: 'net' });
@@ -102,11 +114,7 @@ export function houseChecks(a: Calc): HouseCheck[] {
   if (!c.spd) out.push({ k: 'warn', t: 'Воздушный ввод без УЗИП. При грозе импульс приходит по линии: поставьте УЗИП тип 1+2 на вводе.', fix: 'net' });
   else out.push({ k: 'ok', t: 'УЗИП тип 1+2 на воздушном вводе защищает от грозовых импульсов с линии.' });
   if (c.zs < ZS_RURAL) out.push({ k: 'warn', t: 'Петля сети ' + fmt(c.zs, 2) + ' Ом взята как для городского дома. У частного дома на ВЛ петля обычно 0,6–1,2 Ом: измерьте на вводе, иначе проверка отключения КЗ будет оптимистичной.', fix: 'net' });
-  const outRows = a.rows.filter(x => !x.r.empty && isOutdoor(x.l));
-  const bare = outRows.filter(x => !x.r.rcd);
-  if (bare.length) out.push({ k: 'bad', t: 'Уличные группы без УЗО: ' + bare.map(x => noOf(a.rows, x)).join(', ') + '. Розетки и освещение на улице защищают УЗО 30 мА.', groups: bare.map(x => x.l.id) });
-  else if (outRows.length) out.push({ k: 'ok', t: 'Уличные группы ' + h.outdoor.join(', ') + ' защищены УЗО ' + Math.max(...outRows.map(x => x.r.ma)) + ' мА.' });
-  if (h.shared.length) out.push({ k: 'warn', t: 'Котёл на общей группе с другими приборами: ' + h.shared.join(', ') + '. Выделите котлу отдельную группу, чтобы отключение соседнего прибора не оставило дом без отопления.', groups: ids(h.shared) });
+  out.push(...houseGroupChecks(a));
   return out;
 }
 
