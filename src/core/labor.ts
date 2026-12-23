@@ -1,8 +1,8 @@
 import type { Calc, LineType } from './types';
-import { fmt, plural, pn } from './format';
+import { fmtQty, plural, pn } from './format';
 import { floorCalc } from './floor';
 import { cableName } from './protection';
-import { has } from './calc';
+import { has, newMods, shieldCount } from './calc';
 import { wallK } from './walls';
 
 export type WorkKey = 'demolish' | 'box' | 'visit' | 'panel' | 'module' | 'chase' | 'cable' | 'socket' | 'switch' | 'light' | 'power' | 'weak' | 'weakCable' | 'floor';
@@ -16,8 +16,8 @@ export interface WorkDef {
 
 export const WORKS: WorkDef[] = [
   { key: 'demolish', name: 'Демонтаж старой проводки', unit: 'точка', hint: 'старые розетки, выключатели и светильники, укажите вручную' },
-  { key: 'panel', name: 'Установка корпуса щитка', unit: 'шт', hint: 'один щиток на проект' },
-  { key: 'module', name: 'Сборка щитка', unit: 'мод.', hint: 'по числу модулей аппаратов' },
+  { key: 'panel', name: 'Установка корпуса щитка', unit: 'шт', hint: 'по числу корпусов в спецификации' },
+  { key: 'module', name: 'Сборка щитка', unit: 'мод.', hint: 'по числу модулей новых аппаратов' },
   { key: 'chase', name: 'Штроба', unit: 'м', hint: 'при скрытой прокладке равна длине кабелей' },
   { key: 'cable', name: 'Прокладка кабеля', unit: 'м', hint: 'длины групп без запаса, как в акте скрытых работ' },
   { key: 'box', name: 'Установка распаечной коробки', unit: 'шт', hint: 'укажите вручную' },
@@ -69,8 +69,8 @@ export function autoQty(a: Calc): Record<WorkKey, number> {
     demolish: 0,
     box: 0,
     visit: 0,
-    panel: groups.length && !a.c.haveBox ? 1 : 0,
-    module: groups.length ? a.modSum : 0,
+    panel: groups.length && !a.c.haveBox ? shieldCount(a) : 0,
+    module: groups.length ? newMods(a) : 0,
     chase: a.c.method === 'wall' ? cable + weakM : 0,
     cable,
     socket: a.rows.some(x => x.l.type === 'socket' && x.r.sockets > 0) ? a.rows.reduce((s, x) => s + (x.l.type === 'socket' ? (x.r.sockets || points1(x)) : 0), 0) : points('socket'),
@@ -90,6 +90,7 @@ export interface WorkRow {
   manual: boolean;
   price: number | null;
   k: number;
+  rate: number | null;
   sum: number | null;
 }
 
@@ -110,9 +111,10 @@ export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPri
     const q = skip?.has(WORK_SKIP + def.key) ? 0 : manual ? (qty?.[def.key] as number) : auto[def.key];
     const price = prices[def.key] ?? null;
     const k = WALL_WORKS.includes(def.key) ? wk : 1;
-    const sum = price !== null && q > 0 ? r2(price * q * k) : null;
+    const rate = price === null ? null : r2(price * k);
+    const sum = rate !== null && q > 0 ? r2(rate * q) : null;
     if (sum !== null) total += sum;
-    return { def, qty: q, auto: auto[def.key], manual, price, k, sum };
+    return { def, qty: q, auto: auto[def.key], manual, price, k, rate, sum };
   });
   return { rows, total: r2(total), priced: rows.some(r => r.price !== null) };
 }
@@ -120,7 +122,7 @@ export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPri
 export const grandTotal = (materials: number, works: number): number => r2(materials + works);
 
 export const unitQty = (q: number, unit: string): string => {
-  const n = fmt(q, q % 1 ? 1 : 0);
+  const n = fmtQty(q);
   if (unit !== 'точка') return n + ' ' + unit;
   return n + ' ' + (q % 1 ? 'точки' : plural(q, ['точка', 'точки', 'точек']));
 };

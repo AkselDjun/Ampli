@@ -20,6 +20,13 @@ export const fs = (s: number | string): string => String(s).replace('.', ',');
 
 export const round2 = (x: number): number => Math.round(x * 100) / 100;
 
+export const fmtQty = (q: number): string => {
+  const c = Math.round(q * 100);
+  return fmt(c / 100, c % 100 === 0 ? 0 : c % 10 === 0 ? 1 : 2);
+};
+
+export const plusTenth = (m: number): number => Math.ceil(Math.round(m * 110) / 100);
+
 export const plural = (n: number, f: [string, string, string]): string => {
   const a = Math.abs(n) % 100;
   const b = a % 10;

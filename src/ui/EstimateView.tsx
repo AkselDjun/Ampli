@@ -55,7 +55,8 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
   const le = useMemo(() => laborEstimate(a, p.work, data.labor, off), [a, p.work, data.labor, off]);
   const extras = useMemo(() => billExtras(p), [p]);
   const workSum = useMemo(() => grandTotal(le.total, extrasTotal(extras)), [le, extras]);
-  const works = full.rows.filter(r => r.qty > 0 && r.price !== null);
+  const works = full.rows.filter(r => r.qty > 0 && full.priced);
+  const noRate = works.filter(r => r.price === null).length + extras.filter(e => e.price === null).length;
   const groups = a.rows.filter(x => !x.r.empty && x.r.In).length;
   const [fallback, setFallback] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -119,8 +120,8 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
                   <tr key={r.def.key} className={out ? 'ev-off' : undefined}>
                     <td className="c-t">{r.def.name}{opt.has(k) && !deal && <OptCheck name={r.def.name} on={!out} onToggle={() => flip(k)} />}</td>
                     <td className="num c-m">{unitQty(r.qty, r.def.unit)}</td>
-                    <td className="num c-m" data-k="Цена">{fmt(r.price as number, 2)}</td>
-                    <td className="num c-v">{fmt(r.sum as number, 2)}</td>
+                    <td className={'num c-m' + (r.rate === null ? ' dt-nil' : '')} data-k="Цена">{r.rate === null ? 'нет цены' : fmt(r.rate, 2)}</td>
+                    <td className={'num c-v' + (r.sum === null ? ' dt-nil' : '')}>{r.sum === null ? '—' : fmt(r.sum, 2)}</td>
                   </tr>
                 );
               })}
@@ -133,6 +134,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
                 </tr>
               ))}
             </DataTable>
+            {noRate > 0 && <p className="pp-note">Для {noRate} {plural(noRate, ['работы', 'работ', 'работ'])} не задана цена, они не входят в итог.</p>}
           </>
         )}
         <h2>Материалы</h2>
