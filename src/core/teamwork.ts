@@ -59,7 +59,10 @@ export function teamCopy(p: Project): Partial<Project> {
     created: p.created,
     updated: p.updated,
     cfg: p.cfg,
-    lines: p.lines,
+    lines: p.lines.map(({ notes, ...l }) => {
+      void notes;
+      return l;
+    }),
     ...(p.checks ? { checks: p.checks } : {}),
     ...(p.proto ? { proto: p.proto } : {}),
     ...(p.floor ? { floor: p.floor } : {}),

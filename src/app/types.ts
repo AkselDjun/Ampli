@@ -28,7 +28,8 @@ export const APP_SHEET = {
   NORMS: 'norms',
   CALL: 'call',
   GRID: 'grid',
-  FLOOR_PLAN: 'fplan'
+  FLOOR_PLAN: 'fplan',
+  TEAM: 'team'
 } as const;
 
 export type AppSheet = typeof APP_SHEET[keyof typeof APP_SHEET];
@@ -61,6 +62,7 @@ export interface NavActions {
   whatsNew?: () => void;
   plan: () => void;
   floorPlan: () => void;
+  team?: () => void;
   house: boolean;
   oldWiring: () => void;
   call: () => void;
@@ -96,6 +98,7 @@ export interface ObjectDrawerProps {
   onStageAct: (a: StageAct) => void;
   onLink: () => void;
   onFile: () => void;
+  onTeam?: () => void;
 }
 
 export interface AppTabsProps {

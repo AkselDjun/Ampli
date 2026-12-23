@@ -37,7 +37,7 @@ const start = (): void => {
   );
 };
 
-const SELF_LOADING: LinkKind[] = ['approval', 'live', 'pass', 'ask'];
+const SELF_LOADING: LinkKind[] = ['approval', 'live', 'pass', 'ask', 'team'];
 const bootLink = readLocation().link;
 if (bootLink && !SELF_LOADING.includes(bootLink.kind)) void loadCodec().then(start, start);
 else start();

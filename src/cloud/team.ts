@@ -2,7 +2,7 @@ import type { InvitePage, TeamOp, TeamReply } from '../core/teamtypes';
 import type { TeamRole } from '../core/team';
 import { INVITE_DAYS } from '../core/teamtypes';
 import { newLive } from '../core/live';
-import { cloudHand } from '../store/cloudstate';
+import { cloudHand, readCloud } from '../store/cloudstate';
 import { editObject, editTeam, openTeam } from '../store/teambox';
 import type { CloudCode } from './rest';
 import { hurryTeam } from './teamsync';
@@ -89,3 +89,10 @@ export const leaveTeam = (lead: string): Promise<Done<null>> => run(async (send,
   await editTeam(uid, m => ({ ...m, crews: m.crews.filter(c => c.lead !== lead) }));
   return null;
 });
+
+export async function closeForCrew(id: string): Promise<void> {
+  const uid = readCloud()?.uid;
+  if (!uid) return;
+  await editTeam(uid, m => ({ ...m, close: [...m.close.filter(x => x !== id), id] }));
+  pullTeam();
+}

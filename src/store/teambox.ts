@@ -95,6 +95,8 @@ export const hasTeam = (): boolean => {
   }
 };
 
+export const unsentAt = (b: TeamBox | null): number => (b?.objects ?? []).reduce((m, o) => Object.values(o.mine).reduce((k, x) => Math.max(k, x.at), m), 0);
+
 export const teamBox = (): TeamBox | null => box;
 
 export async function openTeam(uid: string): Promise<TeamBox> {
