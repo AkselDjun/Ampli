@@ -116,3 +116,9 @@ export function mergeCrew(mine: Project, theirs: Project): Project | null {
   const a = applyMarks(mine, all);
   return same(byName(a), byName(applyMarks(theirs, all))) ? { ...a, updated: Math.max(mine.updated, theirs.updated) + 1 } : null;
 }
+
+export function crewView(copy: Project, { marks, mine }: { marks: Marks; mine: Record<string, RawMark> }, me: string): Project {
+  const all: Marks = { ...marks };
+  for (const [k, m] of Object.entries(mine)) if (m.at > (all[k]?.at ?? 0)) all[k] = { ...m, by: me };
+  return applyMarks(copy, all);
+}

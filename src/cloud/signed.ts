@@ -29,6 +29,10 @@ const work = (who: Who, m: Exclude<SignedAsk, { do: 'who' | 'leave' }>) => {
     case 'close': return closeLink(who, m.id);
     case 'keepPass': return keepPass(who, m.item);
     case 'closePass': return closePass(who, m.id);
+    case 'team': return import('./teamrest').then(t => t.teamWork(who, m.m), (e: unknown) => {
+      void e;
+      throw new CloudError('offline');
+    });
   }
 };
 
