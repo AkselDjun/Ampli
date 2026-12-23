@@ -2,7 +2,8 @@ import '../styles/drawer.css';
 import { Sheet } from '../ui/common';
 import { Button } from '../ui/kit';
 import { StageBar } from '../ui/StageBar';
-import { IconChev, IconDownload, IconLink, IconPlus, IconSend, IconUser } from '../ui/Icons';
+import { MenuButton } from '../ui/MenuButton';
+import { IconChev, IconDown, IconDownload, IconLink, IconPlus, IconSend, IconShare, IconUser } from '../ui/Icons';
 import { useNow } from '../ui/now';
 import { plural } from '../core/format';
 import { initials, recentProjects, whenLabel } from '../core/recent';
@@ -24,6 +25,16 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
   const staged = showsStage(p) && p.lines.length > 0;
   const { next, act } = stageNext(n, ctx);
   const others = recentProjects(list, cur, RECENT_LIMIT + 1).filter(x => x.id !== cur).slice(0, RECENT_LIMIT - 1);
+  const sendMenu = [
+    { id: 'client', items: [{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата по ссылке', icon: <IconLink />, run: go(onLink) }] },
+    {
+      id: 'file',
+      items: [
+        { id: 'save', label: 'Сохранить в файл', hint: 'Проект целиком, без фото', icon: <IconDownload />, run: go(onFile) },
+        ...(canShareProject(p) ? [{ id: 'send', label: 'Отправить файл', hint: 'Через мессенджер или почту', icon: <IconShare />, run: go(() => { void shareProjectFile(p); }) }] : [])
+      ]
+    }
+  ];
   return (
     <Sheet
       open={open}
@@ -53,10 +64,8 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
             </div>
           )}
           <div className="od-acts">
-            <Button size="sm" onClick={go(onLink)}><IconLink />Ссылка заказчику</Button>
+            <MenuButton className="btn sm tonal send-b" label="Отправить проект" trigger={<><IconSend />Отправить<IconDown className="dd-c" /></>} groups={sendMenu} />
             {onTeam && <Button size="sm" onClick={go(onTeam)}><IconUser />{p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде'}</Button>}
-            <Button size="sm" onClick={go(onFile)}><IconDownload />Файл проекта</Button>
-            {canShareProject(p) && <Button size="sm" onClick={go(() => { void shareProjectFile(p); })}><IconSend />Отправить файл</Button>}
           </div>
         </section>
         <section aria-labelledby="od-pj">

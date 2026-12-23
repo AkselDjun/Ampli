@@ -138,3 +138,17 @@ export const edMsgs = (): HTMLElement => {
   if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
   return document.querySelector('#editor [role="dialog"][aria-label="Замечания и советы"]') as HTMLElement;
 };
+
+const menuGo = (b: HTMLElement, item: string | RegExp) => {
+  if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
+  const list = Array.from(b.parentElement?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  const hit = list.find(x => { const t = x.querySelector('.dd-l')?.textContent ?? ''; return typeof item === 'string' ? t === item : item.test(t); });
+  if (!hit) throw new Error('no menu item ' + String(item));
+  fireEvent.click(hit);
+};
+
+export const sendOpen = (root: ParentNode) => fireEvent.click(root.querySelector('.send-b') as HTMLElement);
+
+export const sendGo = (root: ParentNode, item: string | RegExp) => menuGo(root.querySelector('.send-b') as HTMLElement, item);
+
+export const cardGo = (root: ParentNode, item: string | RegExp) => menuGo(root.querySelector('.pjh-card-f [aria-label="Другие действия"]') as HTMLElement, item);

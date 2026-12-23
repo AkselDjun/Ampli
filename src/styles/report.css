@@ -13,7 +13,8 @@
 .rep-card .btn{justify-self:stretch}
 .rep-client{grid-template-columns:minmax(0,1fr);padding:var(--s-4);align-content:start}
 .rep-client .share .btn{width:100%}
-.rep-client .share-main>.btn{min-width:0;padding-block:var(--s-1-5);white-space:normal}
+.rep-client .share .dd{flex:1}
+.rep-client .share .send-p .btn{width:auto}
 .rep-client .tier-set .sec-t{margin:0}
 .rep-client .share{grid-template-columns:minmax(0,1fr);padding-top:var(--s-3);border-top:1px solid var(--line)}
 .rep-filter{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}

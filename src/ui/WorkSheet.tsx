@@ -214,10 +214,10 @@ export function WorkSheet({
           <Suspense fallback={null}><PassBox key={p.id} p={p} a={a} dispatch={dispatch} onSticker={() => onPrint('door')} onBrand={onBrand} /></Suspense>
           <details className="live-long">
             <summary>Обычная ссылка, весь паспорт внутри адреса</summary>
-            <ShareBlock p={p} owner />
+            <ShareBlock p={p} kind="owner" />
           </details>
         </>
-      ) : <ShareBlock p={p} owner />}
+      ) : <ShareBlock p={p} kind="owner" />}
       {!empty && ACCOUNT_ON && !signed && !p.sample && <p className="muted">С аккаунтом у паспорта будет постоянный адрес, история работ и кнопка вызова мастера. <button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
       {!empty && <LogBox p={p} a={a} dispatch={dispatch} />}
       </TabPanel>

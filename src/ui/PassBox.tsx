@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { Suspense, useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { PassFail, PassKept } from '../cloud/pass';
@@ -10,9 +10,8 @@ import { dfmt } from '../core/format';
 import { useLib } from '../store/LibContext';
 import { Button, Pill } from './kit';
 import { Sheet, Tip } from './common';
-import { Qr } from './parts';
 import { NeedNet } from './NeedNet';
-import { SendText } from './SendText';
+import { SendMenu } from './SendMenu';
 import { toast, toastBad, toastOk } from './toast';
 
 const FAIL: Record<PassFail, string> = {
@@ -32,8 +31,6 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
   const { pass } = p;
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<'pass' | 'close' | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [qr, setQr] = useState(false);
   const late = useDeferredValue(p);
   const lateA = useDeferredValue(a);
   const mark = useMemo(() => (pass ? passMark(late, lateA, lib.brand) : ''), [pass, late, lateA, lib.brand]);
@@ -46,7 +43,6 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
     setAsk(null);
     if (r.ok) {
       dispatch({ t: 'pass', id: p.id, pass: r.pass });
-      setMsg(null);
       if (r.left) toast(done + '. Старая ссылка закроется, когда появится связь');
       else toastOk(done);
       return;
@@ -78,15 +74,6 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
 
   const url = passUrl(pass, window.location.href);
   const changed = mark !== pass.mark;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toastOk('Ссылка скопирована');
-    } catch (e) {
-      void e;
-      toast('Выделите ссылку и скопируйте её вручную');
-    }
-  };
   const close = async () => {
     setBusy(true);
     const code = await closePass(pass.id);
@@ -111,15 +98,9 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
       {changed && <p className="muted">Владелец видит паспорт от {dfmt(pass.at)}. Обновите его, чтобы показать изменения.</p>}
       {phone}
       {changed && <Button variant="primary" disabled={busy} onClick={() => void publish()}>{busy ? 'Обновляем паспорт…' : 'Обновить паспорт'}</Button>}
+      <SendMenu key={pass.id} id="msg-pass" label="Отправить паспорт" url={() => url} text={u => shareText('owner', p, u)} link="Ссылка на паспорт" qr={{ label: 'QR-код паспорта', big: 'Ссылка слишком длинная для QR-кода.' }} />
       <Button onClick={onSticker}>Напечатать наклейку на дверцу</Button>
-      <Button onClick={() => void copy()}>Скопировать ссылку на паспорт</Button>
-      <div className="data-row share-row">
-        <Button size="sm" variant="tonal" aria-expanded={msg !== null} onClick={() => setMsg(msg === null ? shareText('owner', p, url) : null)}>Отправить в Viber или Telegram</Button>
-        <Button size="sm" variant="tonal" aria-pressed={qr} onClick={() => setQr(!qr)}>QR-код</Button>
-      </div>
-      {qr && <Suspense fallback={null}><Qr text={url} label="QR-код паспорта" tooBig="Ссылка слишком длинная для QR-кода." /></Suspense>}
-      {msg !== null && <SendText id="msg-pass" text={msg} url={url} onText={setMsg} />}
-      <div className="data-row share-row">
+      <div className="data-row">
         <Button size="sm" variant="quiet" onClick={() => setAsk('pass')}>Передать новому владельцу</Button>
         <Button size="sm" variant="quiet" onClick={() => setAsk('close')}>Закрыть доступ</Button>
       </div>

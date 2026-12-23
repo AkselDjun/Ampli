@@ -61,7 +61,7 @@ describe('боковая панель проекта', () => {
     expect(d.queryByRole('button', { name: /^Этап:/ })).toBeNull();
   });
 
-  it('открывает смету по «Ссылке заказчику» и сохраняет файл проекта', async () => {
+  it('открывает смету по «Смете заказчику» и сохраняет файл проекта', async () => {
     seed();
     const create = vi.fn(() => 'blob:x');
     (URL as unknown as Record<string, unknown>).createObjectURL = create;
@@ -69,11 +69,13 @@ describe('боковая панель проекта', () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const user = userEvent.setup();
     render(<App />);
-    await user.click((await open(user)).getByRole('button', { name: 'Файл проекта' }));
+    await user.click((await open(user)).getByRole('button', { name: 'Отправить проект' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Сохранить в файл/ }));
     expect(create).toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalled();
     expect(toastText()).toBe('Файл сохранён');
-    await user.click((await open(user)).getByRole('button', { name: 'Ссылка заказчику' }));
+    await user.click((await open(user)).getByRole('button', { name: 'Отправить проект' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Смета заказчику/ }));
     expect(isOpen('Смета')).toBe(true);
     clickSpy.mockRestore();
   });

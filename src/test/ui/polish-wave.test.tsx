@@ -6,7 +6,7 @@ import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import type { Line } from '../../core/types';
 import { currentToast } from '../../ui/toast';
-import { click, dlg, openCompare, openMeas, toastText, wide, openProjects as goProjects } from './util';
+import { click, dlg, openCompare, openMeas, toastText, wide, openProjects as goProjects, cardGo } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -41,6 +41,7 @@ describe('projects window', () => {
     wide(true);
     render(<App />);
     let d = openProjects();
+    cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
     click(d, 'Удалить все группы?');
     expect(stored().list[0].lines.every((l: Line) => l.apps.every(ap => !Number(ap.w)))).toBe(true);
@@ -49,6 +50,7 @@ describe('projects window', () => {
     expect(stored().list[0].lines.map((l: Line) => l.name)).toEqual(['Свет', 'Розетки']);
     expect(stored().list[0].name).toBe('Квартира Иванова');
     d = openProjects();
+    cardGo(d, 'Заменить группы…');
     click(d, 'Загрузить пример');
     click(d, 'Заменить группы примером?');
     expect(toastText()).toContain('Загружен пример');
