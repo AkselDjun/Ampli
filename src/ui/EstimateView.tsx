@@ -39,6 +39,8 @@ function OptCheck({ name, on, onToggle }: { name: string; on: boolean; onToggle:
   );
 }
 
+export const BY_HAND = 'По этой ссылке ответ не приходит мастеру сам. Ampli подготовит сообщение, а вы отправите его мастеру в мессенджере.';
+
 export interface LiveReply {
   estimate: number | null;
   orders: ReadonlyMap<number, number>;
@@ -80,11 +82,13 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
     }
   }, [fallback]);
   const [signing, setSigning] = useState<Signing | null>(null);
+  const [handed, setHanded] = useState(false);
   const deliver = async (s: Signing, code: string | null): Promise<string | null> => {
     if (live) return live.send(s.reply, code);
     const here = window.location.href;
     const url = data.ref ? replyUrl(code === null ? s.reply : await signReply(data.ref, code, s.reply), here) : here;
-    await sendToMaster(s.text(url), setFallback, s.done);
+    if (!await sendToMaster(s.text(url), setFallback, s.done)) return 'Сообщение мастеру не отправлено. Нажмите ещё раз';
+    setHanded(true);
     return null;
   };
   const start = (s: Signing) => {
@@ -136,6 +140,9 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
       </p>
     </>
   );
+  const handedNote = handed && (
+    <div className="cab-wait" role="status"><span><b>Сообщение для мастера готово.</b> Мастер узнает о согласовании, когда получит его. Если вы ещё не отправили сообщение, нажмите кнопку согласования ещё раз.</span></div>
+  );
   const estimateBody = (
     <>
         {deal && <p className="cab-done"><b>Смета согласована {dfmt(deal.at)}</b>{deal.drop.length ? ', без ' + deal.drop.length + ' ' + plural(deal.drop.length, ['позиции', 'позиций', 'позиций']) : ''}</p>}
@@ -152,6 +159,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
           {!deal && !live?.estimate && <Button variant="primary" disabled={live?.busy} onClick={approve}>{live ? 'Согласовать смету' : 'Отправить согласование мастеру'}</Button>}
           <Button variant="ghost" onClick={() => window.print()}>Сохранить в PDF</Button>
         </div>
+        {!live && !deal && !handed && <p className="pp-note">{BY_HAND}</p>}
         {fallback !== null && (!cab || tab === 'est') && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст согласования" />}
         {works.length + extras.length > 0 && (
           <>
@@ -202,6 +210,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
         {head}
         {cab ? (
           <>
+            {handedNote}
             {waiting.length > 0 && tab !== 'chg' && <CabWaiting list={waiting} onOpen={() => setTab('chg')} />}
             <div className="cab-tabs"><Tabs scope="cab" items={items} cur={tab} onChange={setTab} label="Разделы кабинета" /></div>
             <TabPanel scope="cab" id="est" cur={tab}>{estimateBody}</TabPanel>
@@ -210,7 +219,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
             <TabPanel scope="cab" id="pay" cur={tab} lazy><CabPay cab={cab} total={grandTotal(est.total, workSum)} company={data.company} contacts={data.contacts} /></TabPanel>
             {fallback !== null && tab !== 'est' && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст для мастера" />}
           </>
-        ) : estimateBody}
+        ) : <>{handedNote}{estimateBody}</>}
         <div className="owner-act">
           <Button variant="ghost" onClick={onClose}>Открыть Ampli</Button>
         </div>

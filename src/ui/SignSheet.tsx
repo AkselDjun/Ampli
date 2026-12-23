@@ -71,6 +71,7 @@ export function SignSheet({ s, live, onSign, onClose }: { s: Signing; live: bool
           />
         </Field>
         <p id={id + 'e'} className="f-err" role="alert">{err}</p>
+        {!live && <p className="muted">Дальше выберите мессенджер и отправьте мастеру готовое сообщение. Без него мастер не узнает о согласовании.</p>}
       </form>
     </Sheet>
   );

@@ -253,7 +253,7 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
   }, [locked]);
   const dropApproval = useCallback(() => {
     setLinks(prev => ({ ...prev, approval: null, orderReply: null, reply: null }));
-    clearLocation();
+    if (readLocation().link?.kind === 'approval') clearLocation();
   }, []);
   const closeLive = useCallback(() => {
     clearLocation();

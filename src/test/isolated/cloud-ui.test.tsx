@@ -28,7 +28,7 @@ import { EDITS_WAIT_MS } from '../../core/netwait';
 import { saveNetWait } from '../../store/netwait';
 import { currentToast, dismissToast } from '../../ui/toast';
 import { Toaster } from '../../ui/common';
-import { CloudSync, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
+import { CloudSync, ANSWER_MS, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
 
 const ME = { id: 'u1', email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' };
 const make = (id: string): Project => ({ ...newProject(blank(), id), id, updated: 5, sample: false });
@@ -102,6 +102,21 @@ describe('syncing while the application is open', () => {
     expect(onAsks).toHaveBeenCalledExactlyOnceWith('a');
     await pass(POLL_MS + 1000);
     expect(screen.queryByText('«Мир света» прислал цены для проекта «a»')).toBeNull();
+  });
+
+  it('tells within a minute that the customer has answered', async () => {
+    locks(true);
+    const live = { id: 'a'.repeat(22), key: 'b'.repeat(22), at: 1, till: Date.now() + 86400_000, mark: '' };
+    let n = 0;
+    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'links' ? [{ id: live.id, at: 1, till: live.till, seen: 1, reply: 'x', n }] : 'ok' }));
+    render(<><CloudSync list={[{ ...make('a'), live }]} dispatch={vi.fn()} stopped={false} /><Toaster /></>);
+    await pass(0);
+    await pass(PUSH_DELAY_MS + 1000);
+    expect(screen.queryByText('Заказчик ответил по смете «a»')).toBeNull();
+    n = 1;
+    await pass(ANSWER_MS);
+    await pass(1000);
+    expect(screen.getByText('Заказчик ответил по смете «a»')).toBeInTheDocument();
   });
 
   it('tells about the marks of a mate, opens the object and keeps the projects in sync when the crew fails', async () => {
