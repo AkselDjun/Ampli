@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
 import { LIB_KEY } from '../../store/lib';
-import { PL_KEY } from '../../store/pricelists';
+import { PL_KEY, loadPicks } from '../../store/pricelists';
 import { sampleProject } from '../../core/project';
 import { click, dlg, isOpen, wide, toastText } from './util';
 
@@ -112,7 +112,7 @@ describe('Where to buy', () => {
     await waitFor(() => expect(toastText()).toMatch(/нет колонок/));
     await upload(d, csv('Наименование;Цена\nРозетка;5'));
     await waitFor(() => expect(d.querySelector('.sheet-foot')).toBeTruthy());
-    expect(d.querySelectorAll('.shop-offer .muted')[0].textContent).toMatch(/не найдено/);
+    expect(d.querySelectorAll('.shop-offer .muted')[0].textContent).toMatch(/Нет в прайсах/);
     expect(within(d).getByRole('button', { name: 'Подставить в смету' })).toBeDisabled();
   });
 
@@ -139,6 +139,36 @@ describe('Where to buy', () => {
     await waitFor(() => expect(toastText()).toMatch(/не поместился/));
     spy.mockRestore();
     fireEvent.change(d.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [] } });
+  });
+
+  it('picks an offer by hand, remembers it and can refuse a price', async () => {
+    render(<App />);
+    const d = openShop();
+    await upload(d, csv('Наименование;Цена\nШина N нулевая;3\nКолодка нулевая латунь;7', 'опт.csv'));
+    await waitFor(() => expect(d.querySelector('.shop-offer')).toBeTruthy());
+    const row = () => within(d).getByRole('button', { name: 'Уточнить поиск «Шина N (нулевая)»' }).closest('li') as HTMLElement;
+    click(row(), 'Уточнить поиск «Шина N (нулевая)»');
+    fireEvent.change(within(row()).getByRole('textbox', { name: 'Что искать' }), { target: { value: 'колодка' } });
+    expect(decodeURIComponent((within(row()).getByRole('link', { name: /^Найти/ }) as HTMLAnchorElement).href)).toContain('колодка');
+    expect(within(row()).getByRole('link', { name: '21vek' }).getAttribute('href')).toContain('site%3A21vek.by');
+    click(row(), 'Выбрать: Колодка нулевая латунь');
+    expect(row().querySelector('.shop-price')?.textContent).toContain('7');
+    expect(loadPicks()['Шина N (нулевая)']).toEqual({ src: 'опт', name: 'Колодка нулевая латунь' });
+    fireEvent.change(within(row()).getByRole('combobox', { name: 'Вариант для Шина N (нулевая)' }), { target: { value: 'none' } });
+    expect(loadPicks()['Шина N (нулевая)']).toBeNull();
+    expect((d.querySelector('.sheet-foot') as HTMLElement).textContent).toMatch(/Найдено цен: 0/);
+    fireEvent.click(within(d).getByRole('button', { name: /^Без цены/ }));
+    expect(row()).toBeTruthy();
+  });
+
+  it('adds the chosen manufacturer to the search of devices but not of cable', () => {
+    render(<App />);
+    const d = openShop();
+    fireEvent.change(within(d).getByRole('combobox', { name: 'Производитель' }), { target: { value: 'IEK' } });
+    const href = (re: RegExp) => decodeURIComponent((within(d).getAllByRole('link', { name: re })[0] as HTMLAnchorElement).href);
+    expect(href(/^Найти «Вводной автомат/)).toContain('IEK');
+    expect(href(/^Найти «ВВГнг/)).not.toContain('IEK');
+    expect(localStorage.getItem('ampli-shop-brand')).toBe('IEK');
   });
 
   it('is closed by default and the button lives in the estimate', () => {

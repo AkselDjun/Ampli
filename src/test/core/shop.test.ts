@@ -83,7 +83,7 @@ describe('matches and bestOffers', () => {
 describe('shopQuery and searchUrl', () => {
   it('builds a readable query for every kind', () => {
     expect(shopQuery(it_('Автомат 1P C16'))).toBe('Автоматический выключатель 1P C16');
-    expect(shopQuery(it_('Дифавтомат 1P+N C16 30 мА'))).toBe('Дифавтомат 1P C16 30 мА');
+    expect(shopQuery(it_('Дифавтомат 1P+N C16 30 мА'))).toBe('Дифавтомат 1P+N C16 30 мА');
     expect(shopQuery(it_('Дифавтомат 2P C25'))).toBe('Дифавтомат 2P C25');
     expect(shopQuery(it_('ВВГнг(А)-LS 3×2,5'))).toBe('ВВГнг-LS 3х2,5');
     expect(shopQuery(it_('Щиток на 24 модуля'))).toBe('Щиток встраиваемый 24 модуля');
@@ -118,8 +118,8 @@ describe('shopQuery and searchUrl', () => {
 
 describe('surge protector type and cable brand', () => {
   it('searches the surge protector type that the spec names', () => {
-    expect(shopQuery(it_('УЗИП тип 1+2 1P+N'))).toBe('УЗИП тип 1+2');
-    expect(shopQuery(it_('УЗИП тип 2 3P+N'))).toBe('УЗИП тип 2');
+    expect(shopQuery(it_('УЗИП тип 1+2 1P+N'))).toBe('УЗИП тип 1+2 1P+N');
+    expect(shopQuery(it_('УЗИП тип 2 3P+N'))).toBe('УЗИП тип 2 3P+N');
   });
 
   it('does not offer a type 2 surge protector for a type 1+2 position', () => {
