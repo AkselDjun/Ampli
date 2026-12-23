@@ -7,6 +7,8 @@ import { ESTIMATE_PREFIX, OWNER_PREFIX, SHARE_PREFIX, LOCKED_VERSION, normMarkup
 import { openBytes } from './crypto';
 import type { EstimateShare } from './links';
 import { normCabinet } from './cabinet';
+import type { Deal } from './deal';
+import { tierMarkup, tierPrices } from './tiers';
 import { EXTRA_MAX, ORDER_MAX, billExtras, normExtras } from './changes';
 
 export * from './links';
@@ -127,28 +129,40 @@ const priceMap = (o: unknown): Record<string, number> => {
   return out;
 };
 
+const priceDiff = (from: Record<string, number>, to: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(to).filter(([n, v]) => from[n] !== v));
+
+function linkPrices(o: { prices?: unknown; up?: unknown; tiers?: unknown }, deal: Deal | undefined): Pick<EstimateShare, 'prices' | 'tiers'> {
+  const prices = priceMap(o.prices);
+  if (Array.isArray(o.up) && o.up.length === 2) {
+    const safe = { ...prices, ...priceMap(o.up[0]) };
+    return { prices, tiers: [safe, { ...safe, ...priceMap(o.up[1]) }] };
+  }
+  const markup = normMarkup(o.tiers);
+  if (!markup) return { prices };
+  const [base, safe, max] = tierPrices(prices, tierMarkup(markup, deal));
+  return deal ? { prices: base } : { prices: base, tiers: [safe, max] };
+}
+
 export function packEstimate(e: EstimateShare): string {
   const extras = billExtras(e.p);
-  return packJson({ p: slimProject(e.p), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { tiers: e.tiers } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}) });
+  return packJson({ p: slimProject(e.p), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { up: [priceDiff(e.prices, e.tiers[0]), priceDiff(e.tiers[0], e.tiers[1])] } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}) });
 }
 
 export function unpackEstimate(text: string): EstimateShare | null {
   try {
-    const o = unpackJson(text) as Partial<Record<keyof EstimateShare | 'extras', unknown>> | null;
+    const o = unpackJson(text) as Partial<Record<keyof EstimateShare | 'extras' | 'up', unknown>> | null;
     const q = o ? normProject(newerGuard(o.p)) : null;
     if (!o || !q) return null;
-    const tiers = normMarkup(o.tiers);
     const cab = normCabinet(o.cab);
     const extras = o.extras === undefined ? cab?.orders.flatMap(x => x.extras) : normExtras(o.extras, EXTRA_MAX * (ORDER_MAX + 1));
     const p: Project = { ...q, ...(extras?.length ? { extras } : {}) };
     return {
       p,
-      prices: priceMap(o.prices),
+      ...linkPrices(o, cab?.deal),
       labor: normWork(o.labor),
       company: String(o.company ?? '').slice(0, 80),
       contacts: String(o.contacts ?? '').slice(0, 160),
       at: Number(o.at) || 0,
-      ...(tiers ? { tiers } : {}),
       ...(typeof o.ref === 'string' && o.ref.trim() ? { ref: o.ref.trim().slice(0, 64) } : {}),
       ...(cab ? { cab } : {})
     };

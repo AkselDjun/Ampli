@@ -13,7 +13,7 @@ import { snapshot } from '../../core/sent';
 import { packEstimate, packProject, unpackEstimate } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
 import { buildSpec } from '../../core/spec';
-import { markPrices, tierCfg, tierEstimates, tierMarkup, tierPriceNames } from '../../core/tiers';
+import { markPrices, tierCfg, tierEstimates, tierMarkup, tierPriceNames, tierPrices } from '../../core/tiers';
 import { projectTotals } from '../../core/totals';
 import type { Cfg, Project } from '../../core/types';
 import { LibContext } from '../../store/LibContext';
@@ -39,7 +39,10 @@ const libOf = (markup: Markup, on = true) => ({ ...emptyLib(), tiers: { on, mark
 const inLib = (el: React.ReactElement, markup: Markup, on = true) => render(<LibContext.Provider value={{ lib: libOf(markup, on), dispatch: () => undefined }}>{el}</LibContext.Provider>);
 const print = (p: Project, mode: 'accept' | 'report', mk: Markup = [0, 0, 0]): string => { inLib(<PrintDoc p={p} a={calc(p)} mode={mode} />, mk); return text(); };
 const tab = (p: Project, mk: Markup = [0, 0, 0], on = true) => { inLib(<EstimateTab p={p} a={calc(p)} dispatch={() => undefined} onShop={() => undefined} onCompare={() => undefined} />, mk, on); };
-const pack = (p: Project, tiers?: Markup): EstimateShare => unpackEstimate(packEstimate({ p, prices: book(p).prices, labor: book(p).labor, company: '', contacts: '', at: 1, ref: 'p', cab: cabinetOf(p, '', []), ...(tiers ? { tiers } : {}) })) as EstimateShare;
+const pack = (p: Project, mk?: Markup): EstimateShare => {
+  const [prices, safe, max] = tierPrices(book(p).prices, mk ?? [0, 0, 0]);
+  return unpackEstimate(packEstimate({ p, prices, labor: book(p).labor, company: '', contacts: '', at: 1, ref: 'p', cab: cabinetOf(p, '', []), ...(mk ? { tiers: [safe, max] } : {}) })) as EstimateShare;
+};
 const client = (e: EstimateShare): string => { render(<EstimateView data={e} onClose={() => undefined} />); return plain(document.querySelector('.tot-all')?.textContent); };
 const extra = (name: string, price: number | null, qty = 1) => ({ id: 'x' + name + price, name, qty, unit: 'шт', price });
 const agreed = (): { p: Project; sum: number } => {

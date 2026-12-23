@@ -10,7 +10,7 @@ import { dfmt, fmt, plural } from '../core/format';
 import { Toaster } from './common';
 import { Totals } from './Labor';
 import { Button, DataTable } from './kit';
-import { markPrices, tierEstimates, tierMarkup } from '../core/tiers';
+import { tierSales } from '../core/tiers';
 import type { TierDef, TierId } from '../core/tiers';
 import { TierCards } from './Tiers';
 import { Tabs, TabPanel } from './common';
@@ -46,13 +46,12 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
   const deal = cab?.deal;
   const [drop, setDrop] = useState<string[]>(() => deal?.drop ?? []);
   const off = useMemo(() => new Set(drop), [drop]);
-  const tiers = useMemo(() => (data.tiers && !deal ? tierEstimates(p, data.prices, data.labor, data.tiers, off) : []), [p, data.prices, data.labor, data.tiers, off, deal]);
+  const tiers = useMemo(() => (data.tiers && !deal ? tierSales(p, [data.prices, ...data.tiers], data.labor, off) : []), [p, data.prices, data.labor, data.tiers, off, deal]);
   const [pick, setPick] = useState<TierId>(() => (tiers.some(t => t.def.id === 'safe') ? 'safe' : 'base'));
   const tier = tiers.length > 1 ? tiers.find(t => t.def.id === pick) ?? tiers[0] : null;
   const base = useMemo(() => calcAll(p.lines, p.cfg, p), [p]);
   const a = tier ? tier.calc : base;
-  const mk = tier ? tier.markup : data.tiers ? tierMarkup(data.tiers, deal)[0] : 0;
-  const prices = useMemo(() => markPrices(data.prices, mk), [data.prices, mk]);
+  const prices = tier ? tier.prices : data.prices;
   const opt = useMemo(() => new Set(p.opt ?? []), [p.opt]);
   const flip = (n: string) => {
     if (!deal) setDrop(d => toggleName(d, n, !d.includes(n)));

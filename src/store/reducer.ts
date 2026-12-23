@@ -2,7 +2,7 @@ import { SIP_LEN_DEF } from '../core/house';
 import type { Acts, Appliance, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
 import type { Live } from '../core/links';
 import type { Deal } from '../core/deal';
-import { normDeal, tierCfg, toggleName } from '../core/deal';
+import { dealProtection, dropGuards, guardsAdded, normDeal, tierCfg, toggleName } from '../core/deal';
 import type { SignRole } from '../core/signs';
 import { setSign } from '../core/signs';
 import { factsOf, snapshot } from '../core/sent';
@@ -11,7 +11,7 @@ import { normRef, normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS, koDefault } from '../core/norms';
-import { balanceLines, calcAll, zoneOf } from '../core/calc';
+import { balanceLines, calcAll, cfgN, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
 import { GEN_LEN, generalSockets } from '../core/gensock';
 import { autoName, newLineFrom } from '../core/autofill';
@@ -101,7 +101,7 @@ export type Action =
   | { t: 'opt'; name: string; on: boolean }
   | { t: 'market'; market: Market }
   | { t: 'deal'; deal: Deal }
-  | { t: 'dealClear' }
+  | { t: 'dealClear'; drop?: boolean }
   | { t: 'sign'; role: SignRole; img: string | null }
   | { t: 'sentTotal'; total: number }
   | { t: 'extraAdd'; items: Extra[] }
@@ -469,10 +469,14 @@ function reduce(s: State, a: Action): State {
         return next;
       });
     case 'deal': {
-      const deal = normDeal(a.deal);
-      if (!deal) return s;
+      const agreed = normDeal(a.deal);
+      if (!agreed) return s;
       return patch(s, q => {
-        const cfg = tierCfg(q.cfg, deal.tier);
+        const cfg = tierCfg(q.cfg, agreed.tier);
+        const { list, sure } = dealProtection(q);
+        const deal: Deal = { ...agreed };
+        if (sure) deal.added = guardsAdded(q.cfg, cfg, list);
+        else delete deal.added;
         const stage = Math.max(q.stage ?? 0, 1);
         const calc = calcAll(q.lines, cfg, q);
         const now = { c: calc.c, work: q.work };
@@ -485,7 +489,11 @@ function reduce(s: State, a: Action): State {
       return patch(s, q => {
         const { deal, ...rest } = q;
         void deal;
-        return rest;
+        const list = a.drop ? dealProtection(q).list : [];
+        if (!list.length) return rest;
+        const cfg = dropGuards(q.cfg, list);
+        const { vr, spd, afdd } = factsOf(cfgN(cfg));
+        return { ...rest, cfg, ...(q.sent?.cfg ? { sent: { ...q.sent, cfg: { ...q.sent.cfg, vr, spd, afdd } } } : {}) };
       });
     case 'sentTotal':
       return patch(s, q => (q.sent && a.total > 0 ? { ...q, sent: { ...q.sent, total: Math.round(a.total * 100) / 100 } } : q));

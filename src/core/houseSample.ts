@@ -132,7 +132,7 @@ export function houseSample(now = Date.now()): Project {
   const offer = normProject({ ...body, lines: sentLines }, true) as Project;
   const sentSum = sumOf(offer);
   const sent = snapshot(was.rows, now - 30 * DAY, sentSum, { c: was.c, work: { switch: 16 } });
-  const agreed: Deal = { tier: 'safe', drop: [workOpt('weak'), workOpt('weakCable')], total: 0, at: now - 28 * DAY };
+  const agreed: Deal = { tier: 'safe', drop: [workOpt('weak'), workOpt('weakCable')], total: 0, at: now - 28 * DAY, added: [] };
   const deal: Deal = { ...agreed, total: sumOf({ ...offer, deal: agreed }) };
   return normProject({ ...body, lines: measured, sent, deal }, true) as Project;
 }
