@@ -5,6 +5,7 @@ import { BOX_NAME } from './norms';
 import { autoQty } from './labor';
 import type { WorkQty } from './labor';
 import { has } from './calc';
+import { allCalcs, panelNo } from './boards';
 
 export const RECHECK_MAX = 10;
 
@@ -66,15 +67,23 @@ export interface CableRun {
 
 export function cableRuns(a: Calc): CableRun[] {
   const map = new Map<string, CableRun>();
-  a.rows.forEach((x, i) => {
-    if (x.r.empty || !x.r.In || has(x.l, 'cab')) return;
-    const k = cableName(x.r);
-    const run = map.get(k) ?? { name: k, m: 0, groups: [] };
-    run.m += x.r.cable;
-    run.groups.push('Г' + (i + 1));
-    map.set(k, run);
+  allCalcs(a).forEach(q => {
+    q.rows.forEach((x, i) => {
+      if (x.r.empty || !x.r.In || has(x.l, 'cab')) return;
+      const k = cableName(x.r);
+      const run = map.get(k) ?? { name: k, m: 0, groups: [] };
+      run.m += x.r.cable;
+      run.groups.push(panelNo(q, 'Г' + (i + 1)));
+      map.set(k, run);
+    });
   });
   return Array.from(map.values()).map(r => ({ ...r, m: Math.ceil(r.m) }));
+}
+
+function boxKinds(a: Calc): string[] {
+  const by = new Map<string, number>();
+  allCalcs(a).forEach(x => { if (x.boxes > 0) by.set(BOX_NAME[x.c.box], (by.get(BOX_NAME[x.c.box]) ?? 0) + x.boxes); });
+  return [...by].map(([name, n]) => name + ', ' + n + ' шт');
 }
 
 export function hiddenWorks(a: Calc, work?: WorkQty): string[] {
@@ -84,13 +93,13 @@ export function hiddenWorks(a: Calc, work?: WorkQty): string[] {
   const out = runs.map(r => 'прокладка кабеля ' + r.name + (wall ? ' в штробах' : ' по основанию') + (r.m > 0 ? ', ' + fmt(r.m, 0) + ' м' : '') + ' (' + r.groups.join(', ') + ')');
   const points = q.socket + q.light + q.switch;
   if (points > 0) out.push('установка монтажных коробок под розетки, выключатели и выводы светильников, ' + points + ' шт');
-  if (a.boxes > 0) out.push('установка распределительных коробок ' + BOX_NAME[a.c.box] + ', ' + a.boxes + ' шт, соединения в коробках');
+  boxKinds(a).forEach(t => out.push('установка распределительных коробок ' + t + ', соединения в коробках'));
   return out;
 }
 
 export function hiddenMaterials(a: Calc): string[] {
   const out = cableRuns(a).map(r => 'кабель ' + r.name + (r.m > 0 ? ', ' + fmt(r.m, 0) + ' м' : ''));
-  if (a.boxes > 0) out.push('коробки распределительные ' + BOX_NAME[a.c.box] + ', ' + a.boxes + ' шт');
+  boxKinds(a).forEach(t => out.push('коробки распределительные ' + t));
   return out;
 }
 

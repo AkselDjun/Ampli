@@ -1,3 +1,4 @@
+import { allCalcs, allRows } from './boards';
 import { appW } from './calc';
 import { fmt, plural } from './format';
 import { GROUND_RODS, RZ_MAX } from './house';
@@ -16,17 +17,18 @@ export interface ClientNote {
 const NONE: ReadonlySet<string> = new Set();
 
 export function clientNotes(a: Calc, skip: ReadonlySet<string> = NONE): ClientNote[] {
-  const rows = a.rows.filter(x => !x.r.empty && x.r.In && x.r.S);
+  const uzos = allCalcs(a).flatMap(x => x.uzos);
+  const rows = allRows(a).filter(x => !x.r.empty && x.r.In && x.r.S);
   if (!rows.length) return [];
   const out: ClientNote[] = [];
-  const nU = a.uzos.length;
+  const nU = uzos.length;
   const own = rows.filter(x => x.r.rcbo);
   if (nU + own.length) {
     const have = [
       ...(nU ? [nU + ' УЗО'] : []),
       ...(own.length ? [own.length + ' ' + plural(own.length, ['дифавтомат', 'дифавтомата', 'дифавтоматов'])] : [])
     ].join(' и ');
-    const ten = a.uzos.some(u => u.ma === 10) || own.some(x => x.r.ma === 10);
+    const ten = uzos.some(u => u.ma === 10) || own.some(x => x.r.ma === 10);
     out.push({
       id: 'rcd',
       title: 'Зачем УЗО и дифавтоматы',
@@ -43,7 +45,8 @@ export function clientNotes(a: Calc, skip: ReadonlySet<string> = NONE): ClientNo
     });
   }
   if (rows.every(x => x.r.status !== 'bad')) {
-    const worst = Math.max(...rows.map(x => x.r.drop));
+    const sub = (id: string): number => rows.find(x => x.l.id === id)?.r.drop ?? 0;
+    const worst = Math.max(...rows.map(x => x.r.drop + (x.l.board ? sub(x.l.board) : 0)));
     out.push({
       id: 'cable',
       title: 'Почему такой кабель',

@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -15,7 +15,7 @@ export const CFG_KEYS = {
 } satisfies Record<keyof Cfg, 1>;
 
 export const LINE_KEYS = {
-  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, lenTyp: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1
+  id: 1, name: 1, type: 1, phase: 1, wet: 1, out: 1, meas: 1, zone: 1, sockets: 1, perSocket: 1, len: 1, lenTyp: 1, apps: 1, prio: 1, prot: 1, dev: 1, notes: 1, have: 1, board: 1, feed: 1
 } satisfies Record<keyof Line, 1>;
 
 export const APP_KEYS = { id: 1, name: 1, w: 1, n: 1, br: 1, m: 1, cos: 1, alt: 1 } satisfies Record<keyof Appliance, 1>;
@@ -39,7 +39,10 @@ function raw(): Project {
     ...base.lines,
     { ...stove, phase: '3', zone: 'Кухня', prio: 'p' },
     { ...mkLine('Котёл', 'power', 8, [['Электрокотёл', 6000, 1]]), phase: 'L2', zone: 'Котельная', prio: 's', prot: 'rcbo', dev: { curve: 'C', poles: '2P', icu: 6, rt: 'A', brand: 'ABB' } },
-    { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000, have: ['cab'], lenTyp: true }
+    { ...mkLine('Уличные розетки', 'socket', 25, [['Газонокосилка', 1400, 1]]), phase: 'L3', zone: 'Двор', out: true, sockets: 2, perSocket: 1000, have: ['cab'], lenTyp: true },
+    { ...mkLine('Баня', 'power', 32, []), id: 'bath', phase: 'L3', feed: { prot: 'rcd', ko: 0.8, box: 'surface', vr: true, spd: true, away: true, haveIn: true, uzoSet: { Парилка: { rt: 'A' } } } },
+    { ...mkLine('Свет бани', 'light', 9, [['Светильник', 20, 4]]), zone: 'Предбанник', board: 'bath' },
+    { ...mkLine('Розетки бани', 'socket', 12, [['Чайник', 2000, 1]]), zone: 'Парилка', wet: true, board: 'bath' }
   ];
   const i = lines.findIndex(l => l.type === 'socket');
   lines[i] = {
@@ -69,10 +72,12 @@ function raw(): Project {
       prot: 'rcd', box: 'gkl', inCable: 'frls', spd: 'on', vr: 'on', afdd: 'sock', margin: 1.1, grpCable: 'nym',
       obj: 'house', sip: 35, rz: 8, uzoSet: { Кухня: { rt: 'A', In: 40, brand: 'IEK' } }, haveBox: '', haveIn: 'on', walls: 'concrete'
     },
-    lines: lines.map((l, k) => ({ ...l, id: ids[k], apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
+    lines: lines.map((l, k) => ({ ...l, id: ids[k], ...(l.board ? { board: ids[lines.findIndex(x => x.id === l.board)] } : {}), apps: l.apps.map((a, j) => ({ ...a, id: ids[k] + '-' + j })) })),
     stage: 2,
     archived: 1765000000000,
     normsOk: 1796590800000,
+    nudged: T + 7200_000,
+    live: { id: 'A'.repeat(22), key: 'B'.repeat(22), at: T, till: T + 7776000_000, mark: 'k1', got: T + 1000 },
     sent: { at: T + 1800_000, lines: [{ id: ids[0], name: lines[0].name, zone: lines[0].zone ?? '', pd: 1200, In: 16, curve: 'C', S: 2.5, len: 20, prot: 'rcd', have: 'cab' }], total: 4000, cfg: { supply: '1', method: 'open', prot: 'rcbo', grpCable: 'vvg', inCable: 'vvg', vr: 'off', spd: 'off', afdd: 'off', walls: 'brick', haveBox: 'off', haveIn: 'off' }, work: { switch: 3 } },
     checks: { 'Затяжка клемм': true, 'Маркировка групп': false },
     proto: { date: '2026-11-10', device: 'MPI-540, зав. № 123', by: 'Сидоров С. С.' },
@@ -121,7 +126,7 @@ export function withoutIds(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutIds);
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = withoutIds(x);
+    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = k === 'board' ? true : withoutIds(x);
     return out;
   }
   return v;

@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { AddKind } from '../core/gensock';
 import { GEN_NAME, GEN_SOCKETS, GEN_SOCKET_W } from '../core/gensock';
 import { TYPES } from '../core/norms';
-import { IconBolt, IconBulb, IconHeat, IconLan, IconPlus, IconRooms, IconSocket } from './Icons';
+import { IconBolt, IconBulb, IconHeat, IconLan, IconPanel, IconPlus, IconRooms, IconSocket } from './Icons';
 import { useScrollHide } from './useScrollHide';
 import { useMenuKeys, usePopLayer } from './menu';
 import { Button } from './kit';
 
-export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd: (t: AddKind) => void; onRooms: () => void; onFloor?: () => void; onWeak?: () => void; fab?: boolean; down?: boolean }) {
+export function AddMenu({ onAdd, onRooms, onFloor, onWeak, onBoard, fab, down }: { onAdd: (t: AddKind) => void; onRooms?: () => void; onBoard?: () => void; onFloor?: () => void; onWeak?: () => void; fab?: boolean; down?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -55,12 +55,18 @@ export function AddMenu({ onAdd, onRooms, onFloor, onWeak, fab, down }: { onAdd:
               </button>
             </li>
           ))}
-          <li role="none">
+          {onRooms && <li role="none">
             <button type="button" role="menuitem" className="am-rooms" aria-label="Из комнат" onClick={() => { back(); onRooms(); }}>
               <span className="am-ic"><IconRooms /></span>
               <span className="am-tx">Из комнат<small>Отметьте помещения, группы соберутся сами</small></span>
             </button>
-          </li>
+          </li>}
+          {onBoard && <li role="none">
+            <button type="button" role="menuitem" className="am-board" aria-label="Подщиток" onClick={() => { back(); onBoard(); }}>
+              <span className="am-ic"><IconPanel /></span>
+              <span className="am-tx">Подщиток<small>Баня, гараж, второй этаж: свои группы и вводной</small></span>
+            </button>
+          </li>}
           {extra.length > 0 && <li role="separator" className="am-sep" />}
           {extra.length > 0 && (
             <li role="none" className="am-pair">

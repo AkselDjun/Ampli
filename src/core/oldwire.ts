@@ -3,6 +3,7 @@ import { nid } from './ids';
 import { STD } from './norms';
 import { fmt, fs, plural, pn } from './format';
 import { OLD_AGE_CAP, OLD_INS_CAP, fieldErr } from './limits';
+import { numbered } from './boards';
 
 export type OldKey = Exclude<keyof OldWiring, 'signs' | 'obs'>;
 
@@ -124,10 +125,9 @@ export const OLD_LABEL: Record<Lvl | 'none', string> = { none: 'Не обсле�
 export function oldGroups(o: OldWiring, a: Calc): GroupFit[] {
   if (!o.metal || !o.sec) return [];
   const max = oldMaxBreaker(o.metal, o.sec);
-  return a.rows
-    .map((x, i) => ({ x, i }))
+  return numbered(a)
     .filter(({ x }) => !x.r.empty && x.r.In)
-    .map(({ x, i }) => ({ no: 'Г' + (i + 1), name: x.l.name || 'Без названия', In: x.r.In as number, need: x.r.S as number, fit: max > 0 && (x.r.In as number) <= max && (o.metal === 'al' || o.sec >= (x.r.S as number)) }));
+    .map(({ x, doc }) => ({ no: doc, name: x.l.name || 'Без названия', In: x.r.In as number, need: x.r.S as number, fit: max > 0 && (x.r.In as number) <= max && (o.metal === 'al' || o.sec >= (x.r.S as number)) }));
 }
 
 export function oldVerdict(o: OldWiring | undefined, a: Calc): OldVerdict {

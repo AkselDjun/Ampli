@@ -1,5 +1,6 @@
 import type { Calc } from './types';
 import { fmt } from './format';
+import { numbered } from './boards';
 import { appW } from './calc';
 import { inName, protName } from './protection';
 
@@ -53,7 +54,7 @@ function overload(items: PassItem[], capW: number): string | null {
 
 export function passportRows(a: Calc): PassRow[] {
   const out: PassRow[] = [];
-  a.rows.forEach((x, i) => {
+  numbered(a).forEach(({ x, doc }) => {
     const r = x.r;
     if (r.empty || !r.In) return;
     const items: PassItem[] = x.l.apps
@@ -64,7 +65,7 @@ export function passportRows(a: Calc): PassRow[] {
     const capW = roundTo(u * r.In * (r.cos > 0 ? r.cos : 1), 100);
     const totalW = r.pInst;
     out.push({
-      no: 'Г' + (i + 1),
+      no: doc,
       name: x.l.name || 'Без названия',
       room: (x.l.zone ?? '').trim(),
       prot: protName(r),

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Port } from '../cloud/port';
 import type { CloudState } from '../core/cloudtypes';
 import { normCloud } from '../core/cloudtypes';
 
@@ -8,11 +9,15 @@ export const OWN_KEY = 'ampli-sync-own';
 
 export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'unverified' | 'other-tab' | 'conflict' | 'error';
 
+export type LibView = 'off' | 'ask' | 'ok' | 'big' | 'newer' | 'error';
+
 export interface CloudView {
   phase: CloudPhase;
   at: number;
   big: string[];
   held: number;
+  lib: LibView;
+  img: boolean;
 }
 
 export function readCloud(): CloudState | null {
@@ -62,6 +67,7 @@ export function forgetCloud(): void {
 
 export interface CloudHand {
   flush: () => Promise<string>;
+  ask: Port['ask'];
   leave: () => Promise<boolean>;
 }
 
@@ -70,7 +76,7 @@ export const cloudHand = (): CloudHand | null => hand;
 export const setCloudHand = (h: CloudHand | null): void => { hand = h; };
 
 const subs = new Set<() => void>();
-const START: CloudView = { phase: 'off', at: 0, big: [], held: 0 };
+const START: CloudView = { phase: 'off', at: 0, big: [], held: 0, lib: 'off', img: false };
 let view = START;
 
 export const cloudView = (): CloudView => view;

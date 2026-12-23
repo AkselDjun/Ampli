@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { Calc } from '../core/types';
-import { NB, fmt, groupNo } from '../core/format';
+import { NB, fmt, fs, groupNo } from '../core/format';
 import { cableName, inOf } from '../core/protection';
 import { allocState } from './Totals';
 import { Button } from './kit';
@@ -76,7 +76,9 @@ function GroupCell({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (i
 }
 
 export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onNet, onBalance }: { a: Calc; sel: string | null; onOpen: (id: string) => void; onNet: () => void; onBalance: () => void }) {
-  const st = allocState(a);
+  const s = a.c.sub;
+  const fed = s?.In ? a.Itot / s.In * 100 : 0;
+  const st = s ? { pct: fed, k: toneOf(fed), text: 'Ток подщитка ' + fmt(a.Itot, 1) + ' А' } : allocState(a);
   const three = a.c.supply === 3;
   const inPct = a.inIn ? a.Itot / a.inIn * 100 : 0;
   const ph = a.phases;
@@ -90,15 +92,15 @@ export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onNet, onBala
           <span className="pd-gauge">
             <Dial pct={st.pct} tone={st.k} />
             <span className="pd-gv mono">{Math.round(st.pct)}<small>%</small></span>
-            <span className="pd-gk">от выделенной</span>
+            <span className="pd-gk">{s ? 'автомата питания' : 'от выделенной'}</span>
           </span>
           <span className="pd-big">
             <b className="mono">{fmt(a.P / 1000, 1)}<small>{NB}кВт</small></b>
-            <span>из {kw(a.c.alloc)}{NB}кВт</span>
+            {s ? <span>питание {s.In ? 'C' + s.In : '—'}{s.S ? ', ' + fs(s.S) + NB + 'мм²' : ''}</span> : <span>из {kw(a.c.alloc)}{NB}кВт</span>}
             <span>установлено {fmt(a.sumInst / 1000, 1)}{NB}кВт</span>
           </span>
         </span>
-        <span className="vh">{st.text}. Изменить выделенную мощность</span>
+        <span className="vh">{st.text}. {s ? 'Открыть питание подщитка' : 'Изменить выделенную мощность'}</span>
       </button>
       <div className={'pd-c pd-i' + (!a.inIn && a.P > 0 ? ' bad' : '')}>
         <span className="pd-k">{three ? 'Ток макс. фазы' : 'Ток ввода'}</span>

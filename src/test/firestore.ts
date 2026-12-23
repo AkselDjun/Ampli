@@ -1,6 +1,6 @@
 interface Value { integerValue?: string; stringValue?: string; booleanValue?: boolean; timestampValue?: string; referenceValue?: string }
 interface Doc { name: string; fields: Record<string, Value>; updateTime: string }
-interface Write { delete?: string; update?: { name: string; fields: Record<string, Value> }; currentDocument?: { exists?: boolean; updateTime?: string } }
+interface Write { delete?: string; update?: { name: string; fields: Record<string, Value> }; updateMask?: { fieldPaths: string[] }; updateTransforms?: { fieldPath: string }[]; currentDocument?: { exists?: boolean; updateTime?: string } }
 interface Query { from: unknown[]; where?: { fieldFilter: { value: Value } }; startAt?: { values: Value[] }; limit: number }
 interface Body { structuredQuery?: Query; writes?: Write[] }
 
@@ -27,7 +27,12 @@ export function fakeFirestore(): FakeFirestore {
       const path = decodeURIComponent(pathname).replace('/v1/', '');
       if (path.endsWith(':runQuery') && body?.structuredQuery) {
         const q = body.structuredQuery;
-        const home = path.replace(':runQuery', '') + '/projects/';
+        const home = path.replace(':runQuery', '') + '/' + (q.from[0] as { collectionId: string }).collectionId + '/';
+        if (home.endsWith('/links/')) {
+          const owner = q.where?.fieldFilter.value.stringValue;
+          const from = q.startAt?.values[0].referenceValue ?? '';
+          return { status: 200, json: [...docs.values()].filter(d => d.name.startsWith(home) && d.fields.owner.stringValue === owner && d.name > from).sort((a, b) => a.name.localeCompare(b.name)).slice(0, q.limit).map(document => ({ document })) };
+        }
         const since = q.where?.fieldFilter.value.timestampValue ?? '';
         const [at, ref] = q.startAt?.values ?? [];
         const rows = [...docs.values()]
@@ -46,14 +51,15 @@ export function fakeFirestore(): FakeFirestore {
           if (!w.update) return no(400, 'INVALID_ARGUMENT');
           const was = docs.get(w.update.name);
           if (w.currentDocument?.exists === false && was) return no(409, 'ALREADY_EXISTS');
+          if (w.currentDocument?.exists === true && !was) return no(404, 'NOT_FOUND');
           if (w.currentDocument?.updateTime && was?.updateTime !== w.currentDocument.updateTime) return no(400, 'FAILED_PRECONDITION');
           clock += 1000;
           const at = new Date(clock).toISOString();
-          docs.set(w.update.name, { name: w.update.name, updateTime: at, fields: { ...w.update.fields, at: { timestampValue: at } } });
+          docs.set(w.update.name, { name: w.update.name, updateTime: at, fields: { ...(w.updateMask ? was?.fields : {}), ...w.update.fields, ...Object.fromEntries((w.updateTransforms ?? [{ fieldPath: 'at' }]).map(t => [t.fieldPath, { timestampValue: at }])) } });
         }
         return { status: 200, json: {} };
       }
-      if (path.endsWith('/projects')) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
+      if (/\/(projects|mydata)$/.test(path)) return { status: 200, json: { documents: [...docs.values()].filter(d => d.name.startsWith(path + '/')) } };
       const doc = docs.get(path);
       return doc ? { status: 200, json: doc } : no(404, 'NOT_FOUND');
     }

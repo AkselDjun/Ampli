@@ -2,6 +2,7 @@ import type { Calc } from './types';
 import { ROWLEN } from './norms';
 import { layout } from './calc';
 import { protName } from './protection';
+import { allCalcs, panelNo } from './boards';
 import { groupNo } from './format';
 
 export interface PassHit {
@@ -30,7 +31,7 @@ export function findGroups(a: Calc, query: string): PassHit[] {
   const words = q.split(' ');
   const num = /^(?:г|гр|группа)?\s*0*(\d{1,3})$/.exec(q);
   const out: PassHit[] = [];
-  a.rows.forEach((x, i) => {
+  allCalcs(a).forEach(q0 => q0.rows.forEach((x, i) => {
     const r = x.r;
     if (r.empty || !r.In) return;
     const apps = x.l.apps.map(ap => ap.name.trim()).filter(Boolean);
@@ -40,16 +41,18 @@ export function findGroups(a: Calc, query: string): PassHit[] {
     if (!hit) return;
     out.push({
       lid: x.l.id,
-      no: groupNo(i),
+      no: panelNo(q0, groupNo(i)),
       name: x.l.name || 'Без названия',
       room,
       prot: protName(r),
       apps: apps.filter(n => !num && words.some(w => norm(n).includes(w))).slice(0, 4),
       rcd: r.rcd && !r.rcbo && r.zone ? 'УЗО «' + r.zone + '»' : ''
     });
-  });
+  }));
   return out;
 }
+
+export const passId = (no: string): string => 'pp-g-' + no.replace(/Г?0*(\d+)$/, '$1').replace(/\s+/g, '-');
 
 export function panelMap(a: Calc): MapCell[][] {
   const slots = layout(a.devs, ROWLEN[a.size]);

@@ -4,6 +4,7 @@ import type { MenuGroup } from '../ui/MenuButton';
 import { useScrollHide } from '../ui/useScrollHide';
 import { toolGroups } from './drawerItems';
 import type { DrawerItem } from './drawerItems';
+import { allCalcs } from '../core/boards';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppTabsProps } from './types';
 
@@ -20,7 +21,7 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
       <button className="tab" type="button" onClick={onGroups} aria-current={at('groups')}>
         <IconList />
         <span>Группы</span>
-        {calc.issues > 0 && <em className="tab-dot" data-tip="Есть нарушения"><span className="vh">, есть нарушения</span></em>}
+        {allCalcs(calc).some(x => x.issues > 0) && <em className="tab-dot" data-tip="Есть нарушения"><span className="vh">, есть нарушения</span></em>}
       </button>
       <button className="tab" type="button" data-tour="panel" onClick={onPanel} aria-current={at('panel')}>
         <IconPanel />

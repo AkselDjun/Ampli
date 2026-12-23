@@ -1,10 +1,11 @@
+import { numbered } from './boards';
 import { appBr, appW, has } from './calc';
 import { plural, pn } from './format';
 import { cableName } from './protection';
 import type { Calc } from './types';
 
 export interface Piece {
-  g: number;
+  no: string;
   name: string;
   m: number;
 }
@@ -34,15 +35,15 @@ const withSpare = (m: number): number => Math.ceil(Math.round(m * (1 + CUT_SPARE
 
 export function cutPieces(a: Calc): CableCuts[] {
   const by = new Map<string, Piece[]>();
-  a.rows.forEach(({ l, r }, g) => {
+  numbered(a).forEach(({ x: { l, r }, doc: no }) => {
     if (r.empty || !r.In || !r.S || has(l, 'cab')) return;
     const name = l.name.trim() || 'Без названия';
     const list: Piece[] = [];
     const main = Math.max(0, pn(l.len, 0));
-    if (main > 0) list.push({ g, name, m: withSpare(main) });
+    if (main > 0) list.push({ no, name, m: withSpare(main) });
     l.apps.filter(x => appW(x) > 0 && appBr(x) > 0).forEach(x => {
       const n = Math.max(1, Math.round(pn(x.n, 1)));
-      const cut = { g, name: name + ', отвод: ' + (x.name.trim() || 'прибор'), m: withSpare(appBr(x)) };
+      const cut = { no, name: name + ', отвод: ' + (x.name.trim() || 'прибор'), m: withSpare(appBr(x)) };
       for (let i = 0; i < n; i++) list.push({ ...cut });
     });
     if (!list.length) return;
@@ -79,7 +80,7 @@ export function coilPlan(pieces: Piece[], size: number): CoilPlan {
 export function sameCuts(cuts: Piece[]): (Piece & { n: number })[] {
   const out: (Piece & { n: number })[] = [];
   cuts.forEach(p => {
-    const x = out.find(y => y.g === p.g && y.name === p.name && y.m === p.m);
+    const x = out.find(y => y.no === p.no && y.name === p.name && y.m === p.m);
     if (x) x.n++;
     else out.push({ ...p, n: 1 });
   });
@@ -99,7 +100,7 @@ export function coilCount({ coils }: CoilPlan, size: number): string {
 }
 
 export function coilText(list: CableCuts[], size: number): string {
-  const cuts = (list: Piece[]): string => sameCuts(list).map(p => 'Г' + (p.g + 1) + ' ' + p.name + ' ' + cutLen(p)).join(', ');
+  const cuts = (list: Piece[]): string => sameCuts(list).map(p => p.no + ' ' + p.name + ' ' + cutLen(p)).join(', ');
   return list.map(({ cable, pieces }) => {
     const plan = coilPlan(pieces, size);
     return [

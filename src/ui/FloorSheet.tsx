@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { docNo, lineNos } from '../core/boards';
 import type { Project } from '../core/types';
 import { FLOOR_SYS, FLOOR_USES, SYS_KEYS, USE_KEYS, floorAppName, floorCalc, floorSummary } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
-import { fmt, groupNo } from '../core/format';
+import { fmt } from '../core/format';
 import type { Action } from '../store/reducer';
 import { ArmButton, DoneFoot, Err, Sheet, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
@@ -16,7 +17,8 @@ const ADD: [FloorUse, string][] = [['bath', 'Ванная'], ['kitchen', 'Кух
 function RoomCard({ r, p, dispatch }: { r: FloorRoom; p: Project; dispatch: (a: Action) => void }) {
   const res = floorCalc(r);
   const name = floorAppName(r);
-  const lines = p.lines.map((l, i) => ({ l, i })).filter(x => x.l.type === 'power' || x.l.apps.some(a => a.name === name));
+  const nos = lineNos(p.lines);
+  const lines = p.lines.map((l, i) => ({ l, no: nos[i] })).filter(x => !x.l.feed && (x.l.type === 'power' || x.l.apps.some(a => a.name === name)));
   const mine = lines.find(x => x.l.apps.some(a => a.name === name));
   const [target, setTarget] = useState('');
   const to = target && (target === 'new' || lines.some(x => x.l.id === target)) ? target : mine ? mine.l.id : 'new';
@@ -26,7 +28,7 @@ function RoomCard({ r, p, dispatch }: { r: FloorRoom; p: Project; dispatch: (a: 
   const apply = () => {
     const x = lines.find(o => o.l.id === to);
     dispatch({ t: 'floorApply', id: r.id, line: to });
-    toastOk((x ? 'Записано в Г' + (x.i + 1) : 'Создана группа тёплого пола') + ': ' + fmt(res.watts, 0) + ' Вт');
+    toastOk((x ? 'Записано в ' + docNo(x.no) : 'Создана группа тёплого пола') + ': ' + fmt(res.watts, 0) + ' Вт');
   };
   return (
     <section className="card fl-room" aria-label={'Тёплый пол: ' + r.name}>
@@ -84,7 +86,7 @@ function RoomCard({ r, p, dispatch }: { r: FloorRoom; p: Project; dispatch: (a: 
               <span className="lbl">Записать в группу</span>
               <select value={to} onChange={e => setTarget(e.target.value)}>
                 <option value="new">Новая группа тёплого пола</option>
-                {lines.map(x => <option key={x.l.id} value={x.l.id}>{groupNo(x.i)} {x.l.name || 'Без названия'}</option>)}
+                {lines.map(x => <option key={x.l.id} value={x.l.id}>{x.no} {x.l.name || 'Без названия'}</option>)}
               </select>
             </label>
             <Button variant="primary" onClick={apply}>Записать</Button>

@@ -9,6 +9,7 @@ import type { House } from './house';
 import type { Note } from './notes';
 import type { Sent } from './sent';
 import type { Deal } from './deal';
+import type { Live } from './links';
 import type { Signs } from './signs';
 
 export type LineType = 'light' | 'socket' | 'power';
@@ -152,6 +153,20 @@ export interface Line {
   dev?: DevSet;
   notes?: Note[];
   have?: HaveKey[];
+  board?: string;
+  feed?: Board;
+}
+
+export interface Board {
+  prot?: LineProt;
+  ko?: Num;
+  box?: BoxType;
+  vr?: true;
+  spd?: true;
+  away?: true;
+  haveBox?: true;
+  haveIn?: true;
+  uzoSet?: Record<string, UzoSet>;
 }
 
 export type HaveKey = 'dev' | 'cab';
@@ -224,6 +239,8 @@ export interface Project {
   grid?: Grid;
   archived?: number;
   normsOk?: number;
+  nudged?: number;
+  live?: Live;
 }
 
 export interface Content {
@@ -261,6 +278,15 @@ export interface CfgN {
   haveBox: boolean;
   haveIn: boolean;
   walls: Walls;
+  sub?: SubInput;
+}
+
+export interface SubInput {
+  name: string;
+  away: boolean;
+  In: number | null;
+  S: number | null;
+  drop: number;
 }
 
 export interface LineResult {
@@ -373,6 +399,12 @@ export interface Calc {
   floor?: FloorRoom[];
   house?: House;
   prio?: { p: number[]; s: number[] };
+  subs?: SubCalc[];
+}
+
+export interface SubCalc {
+  l: Line;
+  a: Calc;
 }
 
 export interface SpecItem {

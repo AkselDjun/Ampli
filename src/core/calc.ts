@@ -1,9 +1,9 @@
 import { plugNote, terminalTip } from './compat';
 import { NO_ZONE } from './zonelist';
-import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, Uzo, UzoSet } from './types';
+import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, SubInput, Uzo, UzoSet } from './types';
 import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
 import { isWalls } from './walls';
-import { ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
+import { isBox, ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
@@ -13,6 +13,7 @@ import { measHints } from './measure';
 import { houseCalc, houseDrop, houseTips } from './house';
 import { evNotes } from './ev';
 import { inPoles, spdName, spdType } from './protection';
+import { FEED_DROP_MAX, boardCfg, boardLines, boardName, feedThree, hasBoards, mainLines } from './boards';
 
 export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
   return {
@@ -45,7 +46,6 @@ export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
   };
 }
 
-const isBox = (b: unknown): b is BoxType => b === 'brick' || b === 'gkl' || b === 'surface';
 const boxOf = (c: Cfg): BoxType => (isBox(c.box) ? c.box : (c.method === 'open' ? 'surface' : 'brick'));
 
 const measOf = (v: unknown): number | null => {
@@ -103,22 +103,29 @@ const acNote = (what: string, apps: Appliance[]): string => {
   return what + ' тип AC, заданный вами, может не сработать от пульсирующего тока утечки: ' + names.join(', ') + '. Возьмите тип A, F или B.';
 };
 
-export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
-  const t = TYPES[l.type];
+export interface Feed {
+  inst: number;
+  P: number;
+  I: number;
+  In: number | null;
+}
+
+export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineResult {
+  const t = l.feed ? { ...TYPES.power, rcd: false } : TYPES[l.type];
   const nSock = l.type === 'socket' ? Math.max(0, Math.round(pn(l.sockets, 0))) : 0;
   const sockW = nSock * Math.max(0, pn(l.perSocket, 0));
-  const pInst = l.apps.reduce((s, a) => s + appW(a), 0) + sockW;
+  const pInst = feed ? feed.inst : l.apps.reduce((s, a) => s + appW(a), 0) + sockW;
   const dm = demand(l.apps);
   const main = Math.max(0, pn(l.len, 0));
   const live = l.apps.filter(a => appW(a) > 0);
   const len = main + live.reduce((m, a) => Math.max(m, appBr(a)), 0);
   const cable = main + live.reduce((s, a) => s + appBr(a) * Math.max(1, Math.round(pn(a.n, 1))), 0);
   const three = c.supply === 3 && l.type === 'power' && l.phase === '3';
-  const pd = dm.w + sockW;
+  const pd = feed ? feed.P : dm.w + sockW;
   const va = dm.va + sockW;
   const cos = va > 0 ? pd / va : 1;
-  const I = three ? va / (Math.sqrt(3) * 400) : va / 230;
-  const lim0 = (l.type === 'light' ? 3 : 5) + Math.min(0.5, Math.max(0, len - 100) * 0.005);
+  const I = feed ? feed.I : three ? va / (Math.sqrt(3) * 400) : va / 230;
+  const lim0 = l.feed ? FEED_DROP_MAX : (l.type === 'light' ? 3 : 5) + Math.min(0.5, Math.max(0, len - 100) * 0.005);
   const lim = Math.max(0.5, lim0 - c.feeder);
   const underUzo = lineRcd(l, c);
   const rcbo = t.rcd && !underUzo;
@@ -146,7 +153,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number): LineResult {
     return r;
   }
   const longMin = l.type === 'power' && live.some(a => LONG_RX.test(a.name)) ? LONG_MIN_IN : 0;
-  const need = Math.max(I * c.margin, t.minIn, longMin);
+  const need = Math.max(I * c.margin, t.minIn, longMin, feed?.In ?? 0);
   const autoIn = STD.find(x => x >= need) ?? STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
   r.In = STD.find(x => x >= need) ?? null;
   if (d.In) {
@@ -351,8 +358,14 @@ const uzoSetOf = (c: CfgN, z: string, l: Line): UzoSet => ownSet(c, z) ?? ownSet
 
 const zoneMa = (rs: LineResult[], ls: Line[]): number => (ls.some((l, i) => l.wet && rs[i].rcd) ? 10 : 30);
 
-function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
-  const first = lines.map(l => calcLine(l, c));
+const feedOf = (l: Line, subs?: Map<string, Calc>): Feed | undefined => {
+  if (!l.feed) return undefined;
+  const s = subs?.get(l.id);
+  return { inst: s?.sumInst ?? 0, P: s?.P ?? 0, I: s?.Itot ?? 0, In: s?.inIn ?? null };
+};
+
+function planUzos(lines: Line[], c: CfgN, subs?: Map<string, Calc>): { rows: Row[]; uzos: Uzo[] } {
+  const first = lines.map(l => calcLine(l, c, undefined, feedOf(l, subs)));
   if (!first.some(r => r.rcd && !r.rcbo)) return { rows: lines.map((l, i) => ({ l, r: first[i] })), uzos: [] };
   const order: string[] = [];
   const by = new Map<string, number[]>();
@@ -459,11 +472,37 @@ function planUzos(lines: Line[], c: CfgN): { rows: Row[]; uzos: Uzo[] } {
   return { rows, uzos };
 }
 
-export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: FloorRoom[]; at?: number } = {}): Calc {
+interface PanelEx {
+  weak?: Weak;
+  floor?: FloorRoom[];
+  at?: number;
+}
+
+const subInput = (l: Line, r?: LineResult): SubInput => ({ name: boardName(l), away: !!l.feed?.away, In: r?.In ?? null, S: r?.S ?? null, drop: r?.drop ?? 0 });
+
+export function calcAll(lines: Line[], cfg: Cfg, ex: PanelEx = {}): Calc {
+  const main = mainLines(lines);
+  const own = main.filter(l => l.feed);
+  if (!own.length) return calcPanel(main, cfgN(cfg, ex.at), ex);
+  const first = new Map(own.map(l => [l.id, calcPanel(boardLines(lines, l.id), { ...cfgN(boardCfg(cfg, l), ex.at), sub: subInput(l) })]));
+  const a = calcPanel(main, cfgN(cfg, ex.at), ex, first);
+  const subs = own.map(l => {
+    const r = (a.rows.find(x => x.l.id === l.id) as Row).r;
+    const c = cfgN(boardCfg(cfg, l), ex.at);
+    const zs = r.zsMeas ?? a.c.zs + (r.S ? loopOhm(r.S, r.len) : 0);
+    const s = calcPanel(boardLines(lines, l.id), { ...c, zs, feeder: a.c.feeder + r.drop, sub: subInput(l, r) });
+    if (a.house) houseDrop(s.rows, a.house.sip);
+    return { l, a: { ...s, inS: r.S, issues: issuesOf(s.rows) } };
+  });
+  return { ...a, subs };
+}
+
+const issuesOf = (rows: Row[]): number => rows.filter(x => !x.r.empty && x.r.status !== 'ok').length;
+
+function calcPanel(lines: Line[], c: CfgN, ex: PanelEx = {}, subs?: Map<string, Calc>): Calc {
   const weak = ex.weak;
   const floor = (ex.floor ?? []).filter(r => floorCalc(r).ok);
-  const c = cfgN(cfg, ex.at);
-  const { rows, uzos } = planUzos(lines, c);
+  const { rows, uzos } = planUzos(lines, c, subs);
   if (c.house) rows.forEach(x => { if (!x.r.empty) houseTips(x.l, x.r.tips); });
   measHints(rows, c);
   const sumInst = rows.reduce((s, x) => s + x.r.pInst, 0);
@@ -475,7 +514,9 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
   if (c.supply === 3) {
     const ph = { L1: 0, L2: 0, L3: 0 };
     rows.forEach(x => {
-      if (x.r.three) {
+      const own = x.r.three ? subs?.get(x.l.id)?.phases : null;
+      if (own) (['L1', 'L2', 'L3'] as const).forEach(k => { ph[k] += own[k]; });
+      else if (x.r.three) {
         ph.L1 += x.r.I;
         ph.L2 += x.r.I;
         ph.L3 += x.r.I;
@@ -579,10 +620,10 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: { weak?: Weak; floor?: Floo
     const mn = Math.min(...v);
     imb = mx > 0 ? (mx - mn) / mx * 100 : 0;
   }
-  const house = c.house ? houseCalc(c, rows, Itot, inIn) : null;
+  const house = c.house && !c.sub ? houseCalc(c, rows, Itot, inIn) : null;
   if (house) houseDrop(rows, house.sip);
-  const issues = rows.filter(x => !x.r.empty && x.r.status !== 'ok').length;
-  const hint3 = c.supply === 1 && P > SINGLE_INPUT_KW * 1000;
+  const issues = issuesOf(rows);
+  const hint3 = !c.sub && c.supply === 1 && P > SINGLE_INPUT_KW * 1000;
   const boxes = rows.filter(x => !x.r.empty && x.l.apps.some(a => appW(a) > 0 && appBr(a) > 0)).length;
   return { c, rows, sumInst, P, Itot, ...(prio.on ? { prio: { p: prio.p, s: prio.s } } : {}), phases, imb, inIn, inS, devs, modSum, size, placed, fits, issues, inStep, hint3, uzos, boxes, ...(weakStarted(weak) ? { weak: weakCalc(weak) } : {}), ...(floor.length ? { floor } : {}), ...(house ? { house } : {}) };
 }
@@ -624,15 +665,23 @@ export function prioPlan(rows: Row[]): { on: boolean; p: number[]; s: number[]; 
 }
 
 export function balanceLines(lines: Line[], cfg: Cfg): Line[] {
+  if (!hasBoards(lines)) return balancePanel(lines, cfg);
+  const main = calcAll(lines, cfg).rows;
+  const next = new Map(balancePanel(main.map(x => x.l), cfg, new Map(main.map(x => [x.l.id, x.r.I]))).map(l => [l.id, l]));
+  main.filter(x => x.l.feed && feedThree(x.l, cfg)).forEach(x => balancePanel(boardLines(lines, x.l.id), cfg).forEach(l => next.set(l.id, l)));
+  return lines.map(l => next.get(l.id) ?? l);
+}
+
+function balancePanel(lines: Line[], cfg: Cfg, amps?: Map<string, number>): Line[] {
   const c = cfgN(cfg);
-  const items = lines.map(l => ({ l, r: calcLine(l, c) })).filter(x => !x.r.three);
-  items.sort((a, b) => b.r.I - a.r.I);
+  const items = lines.map(l => ({ l, r: calcLine(l, c) })).filter(x => !x.r.three).map(({ l, r }) => ({ l, I: amps?.get(l.id) ?? r.I }));
+  items.sort((a, b) => b.I - a.I);
   const load: Record<string, number> = { L1: 0, L2: 0, L3: 0 };
   const next = new Map<string, Phase>();
   items.forEach(x => {
     const p = Object.keys(load).sort((a, b) => load[a] - load[b])[0] as Phase;
     next.set(x.l.id, p);
-    load[p] += x.r.I;
+    load[p] += x.I;
   });
   return lines.map(l => (next.has(l.id) ? { ...l, phase: next.get(l.id) as Phase } : l));
 }

@@ -11,6 +11,11 @@
 .md-acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-1) var(--s-3);padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--accent-soft);font-size:var(--t-xs);line-height:1.4}
 .md-acc span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
 .md-acc.warn{background:var(--warn-soft)}
+.md-ask{align-items:flex-start}
+.md-ask .btn{flex:1 1 auto}
+.md-check{display:flex;align-items:flex-start;gap:var(--s-2);min-height:var(--tap);padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);cursor:pointer}
+.md-check span{display:grid;gap:var(--s-0-5)}
+.md-check small{color:var(--ink-2);font-size:var(--t-xs)}
 .md-prog{margin:0;color:var(--ink-2);font-size:var(--t-xs);line-height:1.4}
 .md-next{justify-self:stretch;min-height:var(--tap)}
 .md-grp{display:grid;gap:var(--s-1-5);margin-top:var(--s-3)}

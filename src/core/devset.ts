@@ -79,8 +79,8 @@ const uzoText = (u: UzoSet): string => [
   u.brand ?? ''
 ].filter(Boolean).join(', ');
 
-export function devSummary(lines: readonly Pick<Line, 'dev'>[], uzo: Record<string, UzoSet> | undefined): string {
-  const out = lines.map((l, i) => (l.dev && devText(l.dev) ? 'Г' + (i + 1) + ': ' + devText(l.dev) : '')).filter(Boolean);
+export function devSummary(lines: readonly Pick<Line, 'dev'>[], uzo: Record<string, UzoSet> | undefined, nos?: readonly string[]): string {
+  const out = lines.map((l, i) => (l.dev && devText(l.dev) ? (nos?.[i] ?? 'Г' + (i + 1)) + ': ' + devText(l.dev) : '')).filter(Boolean);
   Object.entries(uzo ?? {}).forEach(([z, u]) => {
     const t = uzoText(u);
     if (t) out.push('УЗО «' + z + '»: ' + t);

@@ -8,7 +8,8 @@ import type { Signs } from './signs';
 import { FACTS, factsOf, lineChanges, removedSince } from './sent';
 import type { FactKey } from './sent';
 import { normSigns } from './signs';
-import { groupNo, pn } from './format';
+import { pn } from './format';
+import { rowNos } from './boards';
 
 export interface Extra {
   id: string;
@@ -150,9 +151,10 @@ export function changeList(sent: Sent | undefined, rows: readonly Row[], now?: S
   if (!sent) return [];
   const by = new Map(sent.lines.map(x => [x.id, x]));
   const out: string[] = [];
+  const nos = rowNos(rows);
   rows.forEach((x, i) => {
     const ch = lineChanges(by.get(x.l.id), x);
-    if (ch.length) out.push(groupNo(i) + ' ' + (x.l.name || 'Группа') + ': ' + ch.map(low).join(', '));
+    if (ch.length) out.push(nos[i] + ' ' + (x.l.name || 'Группа') + ': ' + ch.map(low).join(', '));
   });
   for (const name of removedSince(sent, rows)) out.push((name || 'Группа') + ': группа удалена');
   if (now) out.push(...projectChanges(sent, now));

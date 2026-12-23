@@ -1,14 +1,16 @@
 import type { JSX, ReactNode } from 'react';
+import { rowNo } from '../core/boards';
 import { memo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { CheckFix } from '../core/checks';
 import type { StageAct } from '../core/stage';
 import type { Todo, TodoKind } from '../core/todo';
 import '../styles/cockpit.css';
-import { NB, fmt, groupNo, plural } from '../core/format';
+import { NB, fmt, plural } from '../core/format';
 import { inOf } from '../core/protection';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { pulse, stageCtx, todoList } from '../core/todo';
+import { waitInfo } from '../core/nudge';
 import { allocState } from './Totals';
 import { FIX_LABEL } from './Checks';
 import { IconChev, IconInfo, IconPanel, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
@@ -44,7 +46,7 @@ function Scale({ label, value, unit, pct, tone, left, right }: { label: string; 
 }
 
 export function TodoItems({ list, a, onGroup, onFix }: { list: Todo[]; a: Calc; onGroup: (id: string) => void; onFix: (f: CheckFix) => void }) {
-  const no = (id: string): string => groupNo(a.rows.findIndex(x => x.l.id === id));
+  const no = (id: string): string => rowNo(a, id);
   return (
     <ol className="td-l">
       {list.map((x, i) => {
@@ -119,7 +121,8 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
   onBlank: () => void;
 }) {
   const n = stageOf(p);
-  const { next, act } = stageNext(n, stageCtx(a));
+  const now = useNow();
+  const { next, act } = stageNext(n, stageCtx(a, waitInfo(p, now)));
   const s = pulse(a);
   const st = allocState(a);
   const three = a.c.supply === 3;
@@ -202,7 +205,7 @@ export const HomeCard = memo(function HomeCard({ p, a, onNet, onStage, onAct, on
 }) {
   const now = useNow();
   const n = stageOf(p);
-  const ctx = stageCtx(a);
+  const ctx = stageCtx(a, waitInfo(p, now));
   const { next, act } = stageNext(n, ctx);
   const s = pulse(a);
   const st = allocState(a);

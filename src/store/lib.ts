@@ -19,6 +19,8 @@ import type { Shop } from '../core/market';
 import { RECHECK_YEARS_MAX, TOOLS_MAX, WARRANTY_MAX, emptyProfile, normProfile, profileValue, toolId } from '../core/profile';
 import type { ExecKind, Profile, ProfileField, Tool } from '../core/profile';
 import { isSignImage } from '../core/signs';
+import { mergeImages, mergeLib } from './libmerge';
+import type { Images } from './libmerge';
 
 export const LIB_KEY = 'ampli-lib-v1';
 export const TPL_MAX = 200;
@@ -134,7 +136,10 @@ export type LibAction =
   | { t: 'shopDel'; id: string }
   | { t: 'renTpl'; id: string; name: string }
   | { t: 'defs'; key: DefKey; value: string }
-  | { t: 'replaceLib'; lib: Lib };
+  | { t: 'replaceLib'; lib: Lib }
+  | { t: 'storedLib'; lib: Lib }
+  | { t: 'cloudLib'; base: string | null; theirs: string }
+  | { t: 'cloudImages'; base: Images | null; theirs: Images };
 
 export function libReducer(l: Lib, a: LibAction): Lib {
   switch (a.t) {
@@ -145,6 +150,14 @@ export function libReducer(l: Lib, a: LibAction): Lib {
     }
     case 'replaceLib':
       return { ...normLib(a.lib), usage: l.usage };
+    case 'storedLib':
+      return a.lib;
+    case 'cloudLib':
+      return mergeLib(a.base === null ? null : normLib(JSON.parse(a.base)), l, normLib(JSON.parse(a.theirs)));
+    case 'cloudImages': {
+      const { sign, stamp } = normProfile(mergeImages(a.base, l.brand, a.theirs));
+      return { ...l, brand: { ...l.brand, sign, stamp } };
+    }
     case 'renTpl': {
       const name = a.name.replace(/\s+/g, ' ').trim().slice(0, 60);
       return name ? { ...l, templates: l.templates.map(x => (x.id === a.id ? { ...x, name } : x)) } : l;

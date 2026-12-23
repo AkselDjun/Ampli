@@ -2,31 +2,96 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function me(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function verified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function record() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['updated', 'gone', 'data', 'schema', 'at'])
+        && d.keys().hasAll(['updated', 'gone', 'data', 'schema', 'at'])
+        && d.updated is int
+        && d.updated >= 0
+        && d.schema is int
+        && d.schema > 0
+        && d.schema < 10000
+        && d.gone is bool
+        && d.data is string
+        && d.data.size() <= 1000000
+        && d.at == request.time
+        && (!d.gone || d.data == '');
+    }
+
     match /users/{uid}/projects/{id} {
-      function mine() {
-        return request.auth != null && request.auth.uid == uid;
+      allow get, delete: if me(uid);
+      allow list: if me(uid) && request.query.limit <= 100;
+      allow create, update: if me(uid) && verified() && record() && id.size() <= 400;
+    }
+
+    match /users/{uid}/mydata/{id} {
+      allow get, delete: if me(uid);
+      allow list: if me(uid) && request.query.limit <= 100;
+      allow create, update: if me(uid) && verified() && record() && id in ['lib', 'img'];
+    }
+
+    match /links/{id} {
+      function owner() {
+        return request.auth != null && resource.data.owner == request.auth.uid;
       }
 
-      function project() {
+      function published() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['updated', 'gone', 'data', 'schema', 'at'])
-          && d.keys().hasAll(['updated', 'gone', 'data', 'schema', 'at'])
-          && d.updated is int
-          && d.updated >= 0
-          && d.schema is int
-          && d.schema > 0
-          && d.schema < 10000
-          && d.gone is bool
+        return request.auth != null
+          && verified()
+          && id.matches('^[A-Za-z0-9_-]{22}$')
+          && d.keys().hasOnly(['owner', 'data', 'till', 'at'])
+          && d.keys().hasAll(['owner', 'data', 'till', 'at'])
+          && d.owner == request.auth.uid
           && d.data is string
-          && d.data.size() <= 1000000
-          && d.at == request.time
-          && (!d.gone || d.data == '')
-          && id.size() <= 400;
+          && d.data.size() > 0
+          && d.data.size() <= 700000
+          && d.till is timestamp
+          && d.till > request.time
+          && d.till <= request.time + duration.value(100, 'd')
+          && d.at == request.time;
       }
 
-      allow get, delete: if mine();
-      allow list: if mine() && request.query.limit <= 100;
-      allow create, update: if mine() && request.auth.token.email_verified == true && project();
+      function open() {
+        return resource.data.till > request.time;
+      }
+
+      function changed(fields) {
+        let c = request.resource.data.diff(resource.data).affectedKeys();
+        return c.hasOnly(fields) && c.hasAll(fields);
+      }
+
+      function firstLook() {
+        return !('seen' in resource.data)
+          && changed(['seen'])
+          && request.resource.data.seen == request.time;
+      }
+
+      function answer() {
+        let d = request.resource.data;
+        return changed(['reply', 'n', 'replied'])
+          && d.reply is string
+          && d.reply.size() > 0
+          && d.reply.size() <= 40000
+          && d.n is int
+          && d.n == resource.data.get('n', 0) + 1
+          && d.n <= 10
+          && d.replied == request.time;
+      }
+
+      allow get: if resource != null && (open() || owner());
+      allow list: if owner() && request.query.limit <= 100;
+      allow create: if published();
+      allow update: if (owner() && published()) || (open() && (firstLook() || answer()));
+      allow delete: if resource == null || owner();
     }
   }
 }

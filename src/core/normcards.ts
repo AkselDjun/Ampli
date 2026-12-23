@@ -1,7 +1,7 @@
-import { groupNo } from './format';
 import type { Calc, Row } from './types';
 import { HEAT_RX } from './norms';
 import { isWetRoom } from './wet';
+import { numbered } from './boards';
 
 export type NormDocId = 'sn' | 'sn2' | 'tkp';
 
@@ -88,4 +88,4 @@ export function findCards(query: string): { exact: NormCard[]; near: NormCard[] 
 }
 
 export const cardGroups = (c: NormCard, a: Calc): { id: string; no: string; name: string }[] =>
-  c.hit ? a.rows.flatMap((x, i) => (!x.r.empty && c.hit?.(x) ? [{ id: x.l.id, no: groupNo(i), name: x.l.name.trim() || 'Группа' }] : [])) : [];
+  c.hit ? numbered(a).flatMap(({ x, no }) => (!x.r.empty && c.hit?.(x) ? [{ id: x.l.id, no, name: x.l.name.trim() || 'Группа' }] : [])) : [];

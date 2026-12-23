@@ -85,6 +85,7 @@ export const WorkSheet = part(() => import('./WorkSheet').then(m => m.WorkSheet)
 export const PrintDoc = part(() => import('./PrintDoc').then(m => m.PrintDoc), PRINT_FAIL_TEXT);
 export const DrawingA3 = part(() => import('./DrawingA3').then(m => m.DrawingA3));
 export const NetMark = part(() => import('./NetMark').then(m => m.NetMark));
+export const FeedCard = part(() => import('./FeedCard').then(m => m.FeedCard));
 export const NetCard = part(() => import('./NetCard').then(m => m.NetCard));
 export const AutoBackupSheet = part(() => import('./AutoBackupSheet').then(m => m.AutoBackupSheet));
 export const ProjectsSheet = part(() => import('./sheets').then(m => m.ProjectsSheet));
@@ -104,4 +105,7 @@ export const ProjectStrip = part(() => import('./Cockpit').then(m => m.ProjectSt
 export const TodoBox = part(() => import('./Cockpit').then(m => m.TodoBox));
 export const TodoSheet = part(() => import('./Cockpit').then(m => m.TodoSheet));
 export const HomeCard = part(() => import('./Cockpit').then(m => m.HomeCard));
+export const LiveView = part(() => import('./LiveView').then(m => m.LiveView));
+export const LiveLink = part(() => import('./LiveLink').then(m => m.LiveLink));
+export const NudgeSheet = part(() => import('./NudgeSheet').then(m => m.NudgeSheet));
 export const ApprovalSheet = part(() => import('./ApprovalSheet').then(m => m.ApprovalSheet));

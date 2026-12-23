@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Calc } from '../core/types';
 import { COIL_SIZES, coilCount, coilPlan, coilText, coilTitle, cutLen, cutPieces, sameCuts } from '../core/coils';
 import type { Piece } from '../core/coils';
-import { groupNo } from '../core/format';
+import { screenNo } from '../core/format';
 import { Seg, Tip } from './common';
 import { Button } from './kit';
 import { Empty } from './fields';
@@ -12,7 +12,7 @@ function Cuts({ items }: { items: Piece[] }) {
   return (
     <ul className="coil-cuts">
       {sameCuts(items).map((p, i) => (
-        <li key={i}><span className="mono">{groupNo(p.g)}</span><span className="coil-nm">{p.name}</span><b className="mono">{cutLen(p)}</b></li>
+        <li key={i}><span className="mono">{screenNo(p.no)}</span><span className="coil-nm">{p.name}</span><b className="mono">{cutLen(p)}</b></li>
       ))}
     </ul>
   );

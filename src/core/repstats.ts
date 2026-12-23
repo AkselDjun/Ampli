@@ -1,5 +1,5 @@
 import type { Calc, LineType, Status } from './types';
-import { groupNo } from './format';
+import { allRows, numbered } from './boards';
 
 export interface GroupBar {
   id: string;
@@ -30,12 +30,12 @@ export const OTHER = 'Другие';
 
 export function groupBars(a: Calc): GroupBar[] {
   const out: GroupBar[] = [];
-  a.rows.forEach((x, i) => {
+  numbered(a).forEach(({ x, no }) => {
     const r = x.r;
     if (r.empty || !r.In) return;
     out.push({
       id: x.l.id,
-      no: groupNo(i),
+      no,
       name: x.l.name,
       zone: x.l.zone?.trim() ?? '',
       type: x.l.type,
@@ -68,8 +68,8 @@ const shares = (pairs: [string, string, number][], max: number): Share[] => {
 
 export function roomShares(a: Calc, max = 6): Share[] {
   const by = new Map<string, [string, number]>();
-  for (const x of a.rows) {
-    if (x.r.empty) continue;
+  for (const x of allRows(a)) {
+    if (x.r.empty || x.l.feed) continue;
     const label = x.l.zone?.trim() || NO_ZONE;
     const k = label.toLowerCase();
     const cur = by.get(k);
@@ -80,7 +80,7 @@ export function roomShares(a: Calc, max = 6): Share[] {
 
 export function typeShares(a: Calc): Share[] {
   const w: Record<LineType, number> = { light: 0, socket: 0, power: 0 };
-  for (const x of a.rows) if (!x.r.empty) w[x.l.type] += x.r.pInst;
+  for (const x of allRows(a)) if (!x.r.empty && !x.l.feed) w[x.l.type] += x.r.pInst;
   return shares((Object.keys(w) as LineType[]).map(k => [k, k, w[k]]), 3);
 }
 

@@ -1,3 +1,4 @@
+import { useReducer } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { freshCloud } from '../../core/cloudtypes';
@@ -11,10 +12,15 @@ vi.mock('../../store/shelf', async load => ({ ...(await load<typeof import('../.
 vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../../ui/account')>()), ACCOUNT_ON: true }));
 
 import { cloudView, readCloud, resetCloudView, saveCloud, setCloudView } from '../../store/cloudstate';
-import { saveAccount } from '../../ui/account';
+import { clearConsent, hasConsent, saveAccount } from '../../ui/account';
 import { ACCOUNT_KEY, readAccount } from '../../ui/account';
 import { useAccountDialog } from '../../ui/accountDialog';
 import { CloudLine, cloudText } from '../../ui/CloudLine';
+import { ImagesInCloud, LibConsent } from '../../ui/CloudLib';
+import { LibContext } from '../../store/LibContext';
+import { emptyLib, libReducer } from '../../store/lib';
+import type { Lib } from '../../store/lib';
+import { freshLibCloud, readLibCloud, saveLibCloud } from '../../store/libcloud';
 import { CloudSync, POLL_MS, PUSH_DELAY_MS, RETRY_MS } from '../../ui/CloudSync';
 
 const ME = { id: 'u1', email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' };
@@ -28,7 +34,7 @@ beforeEach(() => {
   resetCloudView();
   saveCloud(freshCloud('u1'));
   port.close.mockReset();
-  port.ask.mockReset().mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : 'ok' }));
+  port.ask.mockReset().mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'links' ? [] : m.do === 'links' ? [] : 'ok' }));
 });
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'locks');
@@ -106,6 +112,63 @@ describe('syncing while the application is open', () => {
   });
 });
 
+const start: Lib = { ...emptyLib(), prices: { Кабель: 5 } };
+
+function WithLib() {
+  const [lib, dispatch] = useReducer(libReducer, start);
+  return (
+    <LibContext.Provider value={{ lib, dispatch }}>
+      <CloudSync list={[make('a')]} dispatch={vi.fn()} stopped={false} />
+      <LibConsent />
+      <ImagesInCloud />
+      <output data-testid="prices">{JSON.stringify(lib.prices)}</output>
+      <button type="button" onClick={() => dispatch({ t: 'price', name: 'Автомат', value: '7' })}>Цена</button>
+    </LibContext.Provider>
+  );
+}
+
+describe('«Мои данные» в аккаунте', () => {
+  const kept = () => port.ask.mock.calls.filter(([m]) => m.do === 'keep').map(([m]) => m.item);
+
+  beforeEach(() => {
+    locks(true);
+    saveLibCloud(null);
+    clearConsent();
+    saveAccount(ME);
+    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'mine' || m.do === 'links' ? [] : 'ok' }));
+  });
+
+  it('уходят только после согласия, а подпись и печать по отдельной отметке', async () => {
+    render(<WithLib />);
+    await pass(0);
+    expect(cloudView().lib).toBe('ask');
+    expect(kept()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Согласиться и сохранять' }));
+    await pass(0);
+    expect(hasConsent()).toBe(true);
+    expect(kept().map(i => i.id)).toEqual(['lib']);
+    expect(cloudView().lib).toBe('ok');
+    fireEvent.click(screen.getByRole('button', { name: 'Цена' }));
+    await pass(PUSH_DELAY_MS);
+    expect(kept().slice(-1)[0].data).toContain('Автомат');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox'));
+    await pass(0);
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(kept().slice(-1)[0].id).toBe('img');
+    expect(readLibCloud()?.img).toBe(true);
+  });
+
+  it('приходят из аккаунта и дополняют данные устройства', async () => {
+    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'mine' ? [{ id: 'lib', updated: 5, gone: false, schema: 1, data: JSON.stringify({ prices: { Щит: 40 } }) }] : m.do === 'links' ? [] : 'ok' }));
+    saveLibCloud(freshLibCloud('u1'));
+    render(<WithLib />);
+    await pass(0);
+    expect(JSON.parse(screen.getByTestId('prices').textContent)).toEqual({ Щит: 40, Кабель: 5 });
+    expect(kept()).toHaveLength(1);
+  });
+});
+
 const Mode = () => <output>{useAccountDialog() ?? 'нет'}</output>;
 
 describe('the line about the account', () => {
@@ -132,6 +195,6 @@ describe('the line about the account', () => {
     expect(screen.getByRole('button', { name: 'Войти' })).toBeVisible();
     act(() => setCloudView({ phase: 'unverified' }));
     expect(screen.getByText(/Подтвердите почту/)).toBeVisible();
-    expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2 })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
+    expect(cloudText({ phase: 'ok', at: new Date(2026, 11, 22, 9, 5).getTime(), big: ['Дом'], held: 2, lib: 'ok', img: false })).toBe('Проекты сохранены в аккаунт в 09:05. Слишком большие и остались только здесь: «Дом». 2 проекта сохранены в новой версии Ampli. Обновите страницу, чтобы открыть');
   });
 });

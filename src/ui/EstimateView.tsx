@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { allRows } from '../core/boards';
 import type { EstimateShare } from '../core/links';
-import { approvalUrl } from '../core/links';
+import { approvalUrl, packApproval } from '../core/links';
 import { toggleName, workOpt } from '../core/deal';
 import { billExtras, extraSum, extrasTotal } from '../core/changes';
 import { calcAll } from '../core/calc';
@@ -33,7 +34,14 @@ function OptCheck({ name, on, onToggle }: { name: string; on: boolean; onToggle:
   );
 }
 
-export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: () => void }) {
+export interface LiveReply {
+  estimate: number | null;
+  orders: ReadonlyMap<number, number>;
+  busy: boolean;
+  send: (text: string) => void;
+}
+
+export function EstimateView({ data, live, onClose }: { data: EstimateShare; live?: LiveReply; onClose: () => void }) {
   const p = data.p;
   const cab = data.cab;
   const deal = cab?.deal;
@@ -56,7 +64,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
   const workSum = useMemo(() => grandTotal(le.total, extrasTotal(extras)), [le, extras]);
   const works = full.rows.filter(r => r.qty > 0 && full.priced);
   const noRate = works.filter(r => r.price === null).length + extras.filter(e => e.price === null).length;
-  const groups = a.rows.filter(x => !x.r.empty && x.r.In).length;
+  const groups = allRows(a).filter(x => !x.r.empty && x.r.In && !x.l.feed).length;
   const [fallback, setFallback] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -66,11 +74,16 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
     }
   }, [fallback]);
   const approve = () => {
-    const link = data.ref ? approvalUrl({ ref: data.ref, name: p.name, tier: tier?.def.id ?? 'base', drop, total: grandTotal(est.total, workSum), at: Date.now() }, window.location.href) : window.location.href;
+    const reply = { ref: data.ref ?? '', name: p.name, tier: tier?.def.id ?? 'base', drop, total: grandTotal(est.total, workSum), at: Date.now() };
+    if (live) {
+      live.send(packApproval(reply));
+      return undefined;
+    }
+    const link = data.ref ? approvalUrl(reply, window.location.href) : window.location.href;
     return sendToMaster(approveText(data, est.total, workSum, link, tier?.def, drop.length), setFallback, 'Текст согласования скопирован. Отправьте его мастеру');
   };
   const [tab, setTab] = useState('est');
-  const waiting = cab ? cab.orders.filter(o => !o.ok) : [];
+  const waiting = cab ? cab.orders.filter(o => !o.ok && !live?.orders.has(o.n)) : [];
   const items = cab ? [
     { id: 'est', label: 'Смета' },
     { id: 'steps', label: 'Этапы' },
@@ -95,6 +108,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
   const estimateBody = (
     <>
         {deal && <p className="cab-done"><b>Смета согласована {dfmt(deal.at)}</b>{deal.drop.length ? ', без ' + deal.drop.length + ' ' + plural(deal.drop.length, ['позиции', 'позиций', 'позиций']) : ''}</p>}
+        {!deal && !!live?.estimate && <p className="cab-done" role="status"><b>Вы согласовали смету {dfmt(live.estimate)}.</b> Мастер увидит это в Ampli и обновит данные по этой ссылке.</p>}
         {tier && (
           <>
             <h2>Выберите вариант</h2>
@@ -104,7 +118,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
         <Totals materials={est.total} works={workSum} total={grandTotal(est.total, workSum)} />
         {opt.size > 0 && !deal && <p className="pp-note">Позиции с флажком «В смете» можно убрать, итог пересчитается.{drop.length ? ' Убрано: ' + drop.length + '.' : ''}</p>}
         <div className="owner-act ev-act">
-          {!deal && <Button variant="primary" onClick={() => void approve()}>Отправить согласование мастеру</Button>}
+          {!deal && !live?.estimate && <Button variant="primary" disabled={live?.busy} onClick={() => void approve()}>{live ? 'Согласовать смету' : 'Отправить согласование мастеру'}</Button>}
           <Button variant="ghost" onClick={() => window.print()}>Сохранить в PDF</Button>
         </div>
         {fallback !== null && (!cab || tab === 'est') && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст согласования" />}
@@ -160,8 +174,8 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
             {waiting.length > 0 && tab !== 'chg' && <CabWaiting list={waiting} onOpen={() => setTab('chg')} />}
             <div className="cab-tabs"><Tabs scope="cab" items={items} cur={tab} onChange={setTab} label="Разделы кабинета" /></div>
             <TabPanel scope="cab" id="est" cur={tab}>{estimateBody}</TabPanel>
-            <TabPanel scope="cab" id="steps" cur={tab} lazy><CabSteps cab={cab} acts={p.acts} /></TabPanel>
-            {cab.orders.length > 0 && <TabPanel scope="cab" id="chg" cur={tab} lazy><CabChanges data={data} onFallback={setFallback} /></TabPanel>}
+            <TabPanel scope="cab" id="steps" cur={tab} lazy><CabSteps cab={cab} acts={p.acts} live={!!live} /></TabPanel>
+            {cab.orders.length > 0 && <TabPanel scope="cab" id="chg" cur={tab} lazy><CabChanges data={data} live={live} onFallback={setFallback} /></TabPanel>}
             <TabPanel scope="cab" id="pay" cur={tab} lazy><CabPay cab={cab} total={grandTotal(est.total, workSum)} company={data.company} contacts={data.contacts} /></TabPanel>
             {fallback !== null && tab !== 'est' && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст для мастера" />}
           </>

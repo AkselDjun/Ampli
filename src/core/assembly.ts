@@ -230,7 +230,7 @@ export function assembly(a: Calc): Assembly {
   });
   const peTerms = ['PE ввода', ...live.map(({ i }) => g(i))];
   if (a.devs.some(d => d.kind === 'spd')) peTerms.push('УЗИП');
-  buses.push({ kind: 'pe', name: 'Шина PE', feed: c.house ? 'PE после разделения PEN и ГЗШ' : 'PE кабеля ввода', terms: peTerms, ...busHoles(peTerms.length) });
+  buses.push({ kind: 'pe', name: 'Шина PE', feed: c.house && !c.sub ? 'PE после разделения PEN и ГЗШ' : 'PE кабеля ввода', terms: peTerms, ...busHoles(peTerms.length) });
   if (a.uzos.length > 1 || (a.uzos.length && mainTerms.some(t => /^Г\d/.test(t)))) notes.push('Шины N разных УЗО между собой не соединяйте и N группы подключайте только к шине своего УЗО: общий ноль после УЗО вызывает ложные отключения.');
   if (three && lines.some(l => l.phase && l.phase !== 'L1, L2, L3') && rails.some(r => r.combs.some(cb => cb.poles === '3P' || cb.poles === '4P'))) notes.push('На трёхфазной гребёнке фаза однополюсного автомата задаётся его местом: ставьте автомат так, чтобы фаза совпала со столбцом «Фаза» в таблице групп.');
   split.forEach(f => notes.push('Автоматы после ' + f + ' стоят в двух рядах: второй ряд питайте отдельной перемычкой от ' + f + ', гребёнку между рядами не тяните.'));
@@ -240,7 +240,8 @@ export function assembly(a: Calc): Assembly {
   if (heavy) notes.push('Гребёнка на ' + COMB_AMPS[0] + ' А здесь не подойдёт: вводной автомат пропустит больше. Возьмите гребёнку на ' + COMB_AMPS[1] + ' А там, где это указано.');
   const thick = busNote(Math.max(a.inS ?? 0, ...live.map(({ x }) => x.r.S as number)));
   if (thick) notes.push(thick);
-  if (c.house) notes.push('Частный дом: PEN кабеля ввода разделяют на PE и N один раз, на вводе, перемычкой между шинами PE и N. После разделения шины N и PE не соединяют.');
+  if (c.sub) notes.push('Подщиток: PEN здесь не разделяют, шины N и PE не соединяют. Кабель питания от главного щитка идёт с отдельными жилами N и PE.');
+  else if (c.house) notes.push('Частный дом: PEN кабеля ввода разделяют на PE и N один раз, на вводе, перемычкой между шинами PE и N. После разделения шины N и PE не соединяют.');
   if (a.prio) notes.push('Реле приоритета: силовые контакты контактора ставят после автомата отключаемой группы, катушку питают через контакт реле приоритета.');
   if (a.devs.some(d => d.kind === 'spd')) notes.push('Провода УЗИП до шин N и PE делайте как можно короче и без петель, сечение берите по паспорту УЗИП.');
   notes.push('Провода в зажимах аппаратов и шин обжимают наконечниками НШВИ, винты затягивают моментом из паспорта аппарата.');

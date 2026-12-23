@@ -24,7 +24,7 @@ import { AutoBackupSheet } from './parts';
 import type { HubActions } from './ProjectsHub';
 
 export function ProjectsSheet({
-  open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate
+  open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate, onNudge
 }: {
   open: boolean;
   onClose: () => void;
@@ -38,6 +38,7 @@ export function ProjectsSheet({
   onNew: () => void;
   onAct: (a: StageAct) => void;
   onEstimate: () => void;
+  onNudge: (id: string) => void;
 }) {
   const { lib, dispatch: libDispatch } = useLib();
   const file = useRef<HTMLInputElement>(null);
@@ -178,6 +179,7 @@ export function ProjectsSheet({
       if (id !== state.cur) dispatch({ t: 'openProject', id });
       onEstimate();
     },
+    nudge: onNudge,
     save: x => exportFile(x),
     tpl: x => { libDispatch({ t: 'addTpl', name: x.name || 'Мой шаблон', cfg: x.cfg, lines: x.lines, floor: x.floor, weak: x.weak }); note('Шаблон сохранён: ' + (x.name || 'Мой шаблон')); },
     file: () => file.current?.click(),

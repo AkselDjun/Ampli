@@ -6,7 +6,9 @@ import { BACKUP_AT, BACKUP_SNOOZE } from './backup';
 import { forgetCloud, readCloud } from './cloudstate';
 import { LIB_KEY, emptyLib } from './lib';
 import type { Lib } from './lib';
+import { LIB_CLOUD_KEY } from './libcloud';
 import { libData } from './libfile';
+import { LIVE_CLOSE_KEY } from './livelinks';
 import { gcPhotos, photoKeys } from './photos';
 import { PL_KEY } from './pricelists';
 import { shelved } from './shelf';
@@ -38,6 +40,6 @@ export async function clearDevice(withLib: boolean): Promise<void> {
   await dropAutoCopies();
   forgetCloud();
   const old = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter(k => k.startsWith(PREMIGRATE));
-  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, ...old, ...(withLib ? [LIB_KEY, PL_KEY] : [])].forEach(k => localStorage.removeItem(k));
+  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, LIVE_CLOSE_KEY, ...old, ...(withLib ? [LIB_KEY, LIB_CLOUD_KEY, PL_KEY] : [])].forEach(k => localStorage.removeItem(k));
   localStorage.setItem(CLEARED_KEY, String(Date.now()));
 }

@@ -4,6 +4,7 @@ import { appW } from './calc';
 import { GEN_NAME } from './gensock';
 import { protocolRows } from './protocol';
 import type { Grid, GridStep } from './svcdata';
+import { allRows } from './boards';
 
 export type { Grid, GridStep, GridText } from './svcdata';
 export { GRID_CATS, GRID_CAT_DEF, GRID_TEXT_MAX, gridSetStep, gridSetText, normGrid } from './svcdata';
@@ -75,7 +76,8 @@ export function gridLoad(a: Calc): GridLoad {
     cur.kw += w / 1000;
     map.set(key, cur);
   };
-  a.rows.forEach(({ l, r }) => {
+  allRows(a).forEach(({ l, r }) => {
+    if (l.feed) return;
     const sockW = r.pInst - l.apps.reduce((s, app) => s + appW(app), 0);
     if (sockW > 0) add(GEN_NAME, r.sockets, sockW);
     l.apps.forEach(app => {

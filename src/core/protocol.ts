@@ -1,4 +1,5 @@
 import type { Calc } from './types';
+import { allCalcs, numbered } from './boards';
 import { LEAK_FRACTION } from './norms';
 
 export interface ProtoRow {
@@ -18,7 +19,7 @@ export interface ProtoRow {
 
 export function protocolRows(a: Calc): ProtoRow[] {
   const out: ProtoRow[] = [];
-  a.rows.forEach((x, i) => {
+  numbered(a).forEach(({ x, doc }) => {
     const r = x.r;
     if (r.empty || !r.In) return;
     const measured = r.zsMeas !== null || r.insMeas !== null || r.leakMeas !== null || r.rcdMeas !== null;
@@ -28,7 +29,7 @@ export function protocolRows(a: Calc): ProtoRow[] {
       (r.insMeas !== null && r.insMeas < 0.5) ||
       (r.rcdMeas !== null && r.rcdMeas > r.rcdLim);
     out.push({
-      no: 'Г' + (i + 1),
+      no: doc,
       name: x.l.name || 'Без названия',
       prot: r.curve + r.In + (r.rcd ? ' · ' + r.ma + ' мА' : ''),
       zs: r.zsMeas,
@@ -56,13 +57,13 @@ export interface ProtoLeak {
 }
 
 export function protocolLeaks(a: Calc): ProtoLeak[] {
-  return a.uzos.flatMap(u => {
-    const got = u.groups.map(i => a.rows[i].r.leakMeas).filter(v => v !== null);
+  return allCalcs(a).flatMap(q => q.uzos.flatMap(u => {
+    const got = u.groups.map(i => q.rows[i].r.leakMeas).filter(v => v !== null);
     if (got.length < 2) return [];
     const sum = got.reduce((s, v) => s + v, 0);
     const lim = u.ma * LEAK_FRACTION;
-    return [{ zone: u.zone, ma: u.ma, sum, lim, n: got.length, of: u.groups.length, ok: sum <= lim }];
-  });
+    return [{ zone: q.c.sub ? q.c.sub.name + ', ' + u.zone : u.zone, ma: u.ma, sum, lim, n: got.length, of: u.groups.length, ok: sum <= lim }];
+  }));
 }
 
 export const hasMeasurements = (a: Calc): boolean => protocolRows(a).some(r => r.verdict !== 'none');

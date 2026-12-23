@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MAIN_PANEL, boardName, boardOf, hasBoards } from '../core/boards';
 import type { Calc, Device, Line, LineProt, LineResult, LineType, Phase, Status } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { Reserve } from '../core/reserve';
@@ -65,7 +66,8 @@ function Have({ on, onChange, children }: { on: boolean; onChange: (on: boolean)
   );
 }
 
-export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, dispatch }: {
+export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, boards = [], dispatch }: {
+  boards?: Line[];
   l: Line;
   r: LineResult | null;
   a: Calc;
@@ -131,6 +133,15 @@ export function LineCards({ l, r, a, uzoLine, reserve, lenErr, zones, cond, disp
                 <Have on={has(l, 'dev')} onChange={on => dispatch({ t: 'lineHave', id: l.id, key: 'dev', on })}>{picked.rcbo ? 'Дифавтомат' : 'Автомат'} уже стоит, в смету не входит</Have>
               </>
             ) : <p className="muted">Автомат подберётся, когда добавите приборы.</p>}
+            {hasBoards(boards) && (
+              <label className="f">
+                <span className="lbl">Стоит в щитке</span>
+                <select value={boardOf(boards, l.id)} onChange={e => { dispatch({ t: 'lineBoard', id: l.id, board: e.target.value }); toastOk('Группа перенесена: ' + (boards.find(x => x.id === e.target.value)?.name || MAIN_PANEL)); }}>
+                  <option value="">{MAIN_PANEL}</option>
+                  {boards.filter(x => x.feed).map(x => <option key={x.id} value={x.id}>{boardName(x)}</option>)}
+                </select>
+              </label>
+            )}
             {l.type === 'power' && (
               <ChoiceField<string> className="blk" name={'pr-' + l.id} label="Реле приоритета нагрузки" value={l.prio ?? ''} items={[['', 'Нет'], ['p', 'Приоритетная'], ['s', 'Отключается']]} onChange={v => dispatch({ t: 'prio', set: { [l.id]: v === 'p' || v === 's' ? v : '' } })} />
             )}

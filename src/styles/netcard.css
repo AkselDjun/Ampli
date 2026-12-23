@@ -37,3 +37,5 @@
   .nc-r:not(.nc-ck,.nc-go){grid-template-columns:minmax(0,1fr)}
   .nc>.tabbar .tabbar-b{padding-inline:var(--s-1);font-size:var(--t-sm)}
 }
+.ed-top>.nc-go{padding-inline:var(--s-4)}
+.fc .nc-c:has(>.fc-b){display:flex;justify-content:flex-end}

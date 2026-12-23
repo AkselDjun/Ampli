@@ -1,8 +1,8 @@
 import type { Project, Row } from './types';
 import { calcAll } from './calc';
-import { groupNo } from './format';
 import { SN_CH2_AT, SN_CH2_DATE } from './norms';
 import { STAGES, stageOf } from './stage';
+import { allRows, numbered } from './boards';
 
 export interface NormChange {
   at: number;
@@ -45,12 +45,12 @@ function affected(p: Project, at: number): ImpactGroup[] {
   CACHE.set(p, memo);
   const hit = memo.get(at);
   if (hit) return hit;
-  const run = (t: number) => calcAll(p.lines, p.cfg, { weak: p.weak, floor: p.floor, at: t }).rows;
-  const was = run(at - 1);
+  const run = (t: number) => calcAll(p.lines, p.cfg, { weak: p.weak, floor: p.floor, at: t });
+  const was = allRows(run(at - 1));
   const out: ImpactGroup[] = [];
-  run(at).forEach((x, i) => {
+  numbered(run(at)).forEach(({ x, no }, i) => {
     if (x.r.empty || !worse(was[i].r, x.r)) return;
-    out.push({ id: x.l.id, no: groupNo(i), name: x.l.name, notes: x.r.notes.filter(t => !was[i].r.notes.includes(t)) });
+    out.push({ id: x.l.id, no, name: x.l.name, notes: x.r.notes.filter(t => !was[i].r.notes.includes(t)) });
   });
   memo.set(at, out);
   return out;

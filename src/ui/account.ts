@@ -10,7 +10,7 @@ export const ACCOUNT_ON: boolean = !!import.meta.env.VITE_FIREBASE_API_KEY;
 export const ACCOUNT_KEY = 'ampli-account';
 export const FILLED_KEY = 'ampli-account-filled';
 export const CONSENT_KEY = 'ampli-account-consent';
-export const CONSENT_VERSION = '2026-12-22-3';
+export const CONSENT_VERSION = '2026-12-23-1';
 
 const get = (key: string): string => {
   try {

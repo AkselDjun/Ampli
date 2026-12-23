@@ -4,7 +4,10 @@ import { APP_VERSION, normsEdition } from '../core/version';
 import { canShareFile, shareFile } from './shareFile';
 import { toastBad, toastOk } from './toast';
 
-const projectText = (x: Project): string => JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
+const projectText = ({ live, ...x }: Project): string => {
+  void live;
+  return JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
+};
 
 const shareName = (x: Project): string => 'ampli-' + slug(x.name) + '.txt';
 

@@ -32,7 +32,7 @@ export function protMode(a: Pick<Calc, 'rows' | 'uzos'>): string {
   return 'УЗО на помещение и автоматы, дифавтомат ' + (own.length > 1 ? 'на группах ' : 'на группе ') + own.map(({ i }) => 'Г' + (i + 1)).join(', ');
 }
 
-export const spdType = (c: Pick<CfgN, 'house'>): string => (c.house ? '1+2' : '2');
+export const spdType = (c: Pick<CfgN, 'house' | 'sub'>): string => (c.house && !c.sub ? '1+2' : '2');
 
 export const spdName = (c: Pick<CfgN, 'house' | 'supply'>): string => 'УЗИП тип ' + spdType(c) + ' ' + (c.supply === 3 ? '3P+N' : '1P+N');
 

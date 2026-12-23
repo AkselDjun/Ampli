@@ -87,7 +87,7 @@ describe('projSummary', () => {
     const s = projSummary(list, now);
     expect(s.work).toBe(4);
     expect(s.byStage).toEqual([1, 1, 1, 1]);
-    expect(s.waiting).toEqual({ n: 1, total: 11240, since: now - 3 * day });
+    expect(s.waiting).toEqual({ n: 1, total: 11240, since: now - 3 * day, late: 1 });
     expect(s.agreed).toEqual({ n: 2, total: 7170 });
     expect(s.due.n).toBe(1);
     expect(s.due.first?.name).toBe('Коттедж');
@@ -111,7 +111,7 @@ describe('projNext', () => {
   });
 
   it('на следующих этапах говорит, чего ждём', () => {
-    expect(projNext(list[1], now).text).toBe('Ждём ответа заказчика');
+    expect(projNext(list[1], now)).toEqual({ text: 'Смета без ответа 3 дня', tone: 'warn' });
     expect(projNext(list[0], now).text).toBe('Пройдите чек-лист и внесите замеры по каждой группе');
     expect(projNext(list[3], now).text).toBe('Подпишите акты с заказчиком и передайте паспорт щитка');
   });

@@ -4,6 +4,7 @@ import { fmt, fs, pn } from './format';
 import { fieldErr } from './limits';
 import { CAUSE_SYMS } from './svcdata';
 import type { Call, CallMark, CallSym } from './svcdata';
+import { numbered } from './boards';
 
 export type { Call, CallLine, CallMark, CallSym } from './svcdata';
 export { callSetCause, callSetLine, callSetSym, normCall } from './svcdata';
@@ -91,7 +92,7 @@ export interface CallVerdict {
   findings: CallFinding[];
 }
 
-const nameOf = (l: Line, i: number): string => 'Г' + (i + 1) + ' ' + (l.name.trim() || 'Группа') + ((l.zone ?? '').trim() ? ' · ' + (l.zone ?? '').trim() : '');
+const nameOf = (l: Line, no: string): string => no + ' ' + (l.name.trim() || 'Группа') + ((l.zone ?? '').trim() ? ' · ' + (l.zone ?? '').trim() : '');
 
 const measNum = (key: 'ins' | 'leak', v: string | undefined): number | null => {
   if (!v || fieldErr(key, v)) return null;
@@ -100,7 +101,8 @@ const measNum = (key: 'ins' | 'leak', v: string | undefined): number | null => {
 };
 
 export function callVerdict(c: Call | undefined, a: Calc): CallVerdict {
-  const lines = a.rows.map(x => x.l);
+  const all = numbered(a);
+  const lines = all.map(q => q.x.l);
   const total = lines.length;
   if (!c) return { status: 'none', label: 'Нет данных вызова', checked: 0, total, findings: [] };
   const out: CallFinding[] = [];
@@ -109,7 +111,7 @@ export function callVerdict(c: Call | undefined, a: Calc): CallVerdict {
     const g = c.lines?.[l.id];
     if (!g) return;
     if (g.m) checked++;
-    const nm = nameOf(l, i);
+    const nm = nameOf(l, all[i].doc);
     if (g.m === 'trip') out.push({ id: 'trip-' + l.id, k: 'bad', line: l.id, title: nm, text: c.sym === 'off' ? 'Нет питания: ищите обрыв или подгоревший контакт по цепочке от щитка.' : 'Отключает без приборов: неисправность в проводке группы, нужен замер изоляции.', ref: '' });
     if (g.m === 'app') out.push({ id: 'app-' + l.id, k: 'warn', line: l.id, title: nm, text: 'Отключает с прибором' + (g.app ? ' «' + g.app.trim() + '»' : '') + ': проверьте прибор и его шнур, без него группа исправна.', ref: '' });
     const ins = measNum('ins', g.ins);
@@ -118,7 +120,7 @@ export function callVerdict(c: Call | undefined, a: Calc): CallVerdict {
       else out.push({ id: 'ins-' + l.id, k: 'ok', line: l.id, title: nm, text: 'Сопротивление изоляции ' + fs(ins) + ' МОм, не меньше ' + fs(INS_MIN_MOHM) + ' МОм.', ref: 'ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46' });
     }
     const leak = measNum('leak', g.leak);
-    const r = a.rows[i].r;
+    const r = all[i].x.r;
     if (leak !== null && r.rcd && r.leakLim > 0) {
       out.push(leak > r.leakLim
         ? { id: 'leak-' + l.id, k: 'warn', line: l.id, title: nm, text: 'Ток утечки ' + fs(leak) + ' мА больше трети уставки УЗО (' + fmt(r.leakLim, 1) + ' мА): возможны ложные отключения.', ref: 'СН 4.04.01-2019, п. 16.3.7' }

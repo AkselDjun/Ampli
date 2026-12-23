@@ -1,7 +1,7 @@
 import { memo } from 'react';
+import { rowNo } from '../core/boards';
 import type { Calc } from '../core/types';
 import { checksOf, checksState } from '../core/checks';
-import { groupNo } from '../core/format';
 import type { CheckFix } from '../core/checks';
 import { IconAlert, IconDone } from './Icons';
 import { usePop } from './pop';
@@ -14,7 +14,7 @@ export const Checks = memo(function Checks({ a, onGroup, onFix }: { a: Calc; onG
   const list = checksOf(a);
   if (!list.length) return null;
   const st = checksState(list);
-  const noOf = (id: string): string => groupNo(a.rows.findIndex(x => x.l.id === id));
+  const noOf = (id: string): string => rowNo(a, id);
   return (
     <div className={'chk-w' + (open ? ' open' : '')} ref={ref}>
       <button className={'chk-b st-' + st.k} type="button" aria-expanded={open} aria-controls="chk-pop" data-tip={open ? undefined : 'Проверки по нормам: ' + st.text.toLowerCase()} onClick={() => setOpen(!open)}>

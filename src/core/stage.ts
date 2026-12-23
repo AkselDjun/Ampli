@@ -3,7 +3,7 @@ import { fmt, plural } from './format';
 
 export interface StageAct {
   label: string;
-  sheet: 'estimate' | 'work' | 'panel' | 'network' | 'group';
+  sheet: 'estimate' | 'work' | 'panel' | 'network' | 'group' | 'nudge';
   tab?: string;
   group?: string;
 }
@@ -72,6 +72,7 @@ export interface StageCtx {
   bad: number;
   first?: { group?: { id: string; no: string }; over?: number };
   lens?: number;
+  wait?: string;
 }
 
 const BAD_W: [string, string, string] = ['нарушение', 'нарушения', 'нарушений'];
@@ -91,6 +92,7 @@ function badNext(ctx: StageCtx): { next: string; act: StageAct } {
 
 export function stageNext(n: number, ctx: StageCtx): { next: string; act?: StageAct } {
   const st = STAGES[n] ?? STAGES[0];
+  if (n === SENT_STAGE && ctx.wait) return { next: ctx.wait + '. Напомните заказчику', act: { label: 'Напомнить', sheet: 'nudge' } };
   if (st !== STAGES[0]) return { next: st.next, act: st.act };
   if (!ctx.live) return { next: 'Впишите приборы в группы' };
   if (ctx.bad) return badNext(ctx);

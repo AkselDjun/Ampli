@@ -6,12 +6,17 @@ import { newProject, sampleProject } from '../core/project';
 import { blank } from '../core/templates';
 import { plural } from '../core/format';
 import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudHand, setCloudView } from '../store/cloudstate';
-import { dropShelf, getShelf, putShelf } from '../store/shelf';
-import { saveAccount } from './account';
+import { dropShelf, getLibShelf, getShelf, putLibShelf, putShelf } from '../store/shelf';
+import { useLib } from '../store/LibContext';
+import { readLibCloud, saveLibCloud } from '../store/libcloud';
+import { hasConsent, saveAccount, saveConsent } from './account';
+import { arrangeLib, syncLib } from '../cloud/libsync';
+import type { LibIo } from '../cloud/libsync';
 import { createEngine } from '../cloud/engine';
 import type { Engine } from '../cloud/engine';
 import { openPort } from '../cloud/port';
-import { toast } from './toast';
+import { toast, toastWhenFree } from './toast';
+import { syncLinks } from '../cloud/live';
 import { backoffMs } from '../core/backoff';
 
 export const PUSH_DELAY_MS = 4_000;
@@ -24,6 +29,7 @@ export interface CloudProps {
   sync?: number;
   dispatch: Dispatch<Action>;
   stopped: boolean;
+  onEstimate?: (id: string) => void;
 }
 
 const tellClash = (names: string[]): void => toast(names.length === 1
@@ -43,9 +49,14 @@ const alone = (run: () => Promise<void>): Promise<boolean> =>
       return true;
     });
 
-export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
+export function CloudSync({ list, sync, dispatch, stopped, onEstimate }: CloudProps) {
+  const goEstimate = useRef(onEstimate);
+  const told = useRef(new Map<string, number>());
   const engine = useRef<Engine | null>(null);
   const latest = useRef({ list, sync });
+  const { lib, dispatch: libDispatch } = useLib();
+  const latestLib = useRef(lib);
+  const libWaits = useRef<(() => void)[]>([]);
   const run = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -95,6 +106,20 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
       const mine = await alone(() => {
         if (!live) return Promise.resolve();
         const port = openPort();
+        const libIo: LibIo = {
+          read: readLibCloud,
+          save: saveLibCloud,
+          current: () => latestLib.current,
+          put: a => new Promise(done => {
+            libWaits.current.push(done);
+            libDispatch(a);
+          }),
+          allowed: hasConsent,
+          agree: () => saveConsent(),
+          getShelf: getLibShelf,
+          putShelf: putLibShelf,
+          now: Date.now
+        };
         const e = createEngine({
           port,
           read: readCloud,
@@ -107,17 +132,31 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
           shelf: { get: getShelf, put: putShelf, drop: dropShelf },
           view: setCloudView,
           clash: tellClash,
-          now: Date.now
+          now: Date.now,
+          arranged: uid => arrangeLib(uid, libIo),
+          after: async uid => {
+            const phase = await syncLib(port.ask, uid, libIo);
+            const s = readLibCloud();
+            setCloudView({ lib: phase, img: s?.want ?? s?.img ?? false });
+            const links = await syncLinks(port.ask, uid);
+            for (const p of latest.current.list) {
+              const n = links?.find(l => l.id === p.live?.id)?.n ?? 0;
+              if (n <= Math.max(p.live?.got ?? 0, told.current.get(p.id) ?? 0)) continue;
+              told.current.set(p.id, n);
+              toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goEstimate.current?.(p.id) });
+            }
+          }
         });
         e.list(latest.current.list, latest.current.sync);
         engine.current = e;
-        setCloudHand({ flush: () => e.run(), leave: async () => (await port.ask({ do: 'leave' })).ok });
+        setCloudHand({ flush: () => e.run(), ask: port.ask, leave: async () => (await port.ask({ do: 'leave' })).ok });
         go();
         return new Promise<void>(done => {
           release = () => {
             setCloudHand(null);
             e.stop();
             port.close();
+            libWaits.current.splice(0).forEach(done => done());
             engine.current = null;
             done();
           };
@@ -146,7 +185,9 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
       run.current = () => undefined;
       release();
     };
-  }, [stopped, dispatch]);
+  }, [stopped, dispatch, libDispatch]);
+
+  useEffect(() => { goEstimate.current = onEstimate; }, [onEstimate]);
 
   useEffect(() => {
     latest.current = { list, sync };
@@ -154,6 +195,16 @@ export function CloudSync({ list, sync, dispatch, stopped }: CloudProps) {
     const t = setTimeout(() => run.current(), PUSH_DELAY_MS);
     return () => clearTimeout(t);
   }, [list, sync]);
+
+  const { brand, prices, labor, tiers, defs, shops, templates } = lib;
+  useEffect(() => {
+    latestLib.current = lib;
+    libWaits.current.splice(0).forEach(done => done());
+  }, [lib]);
+  useEffect(() => {
+    const t = setTimeout(() => run.current(), PUSH_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [brand, prices, labor, tiers, defs, shops, templates]);
 
   return null;
 }

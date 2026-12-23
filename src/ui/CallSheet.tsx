@@ -1,9 +1,10 @@
 import { useId } from 'react';
+import { numbered } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import type { CallLine, CallSym } from '../core/callout';
 import { CALL_CAUSES, CALL_MARKS, CALL_STEPS, CALL_SYMS, callVerdict } from '../core/callout';
 import { DATE_MAX, DATE_MIN, fieldErr } from '../core/limits';
-import { groupNo, screenNo } from '../core/format';
+import { screenNo } from '../core/format';
 import { protFull } from '../core/protection';
 import type { Action } from '../store/reducer';
 import { ArmButton, Err, Seg, Sheet, errAttrs } from './common';
@@ -52,11 +53,10 @@ export function CallSheet({ open, onClose, p, a, dispatch, onPrint }: { open: bo
           <Empty>В проекте нет групп. Внесите группы щитка как есть: «Добавить» в списке групп, помещение и автомат, тогда их можно проверять по одной.</Empty>
         ) : (
           <ul className="cl-list" aria-label="Группы щитка">
-            {a.rows.map((x, i) => {
+            {numbered(a).map(({ x, no }) => {
               const g = c?.lines?.[x.l.id] ?? {};
               const insErr = fieldErr('ins', g.ins);
               const leakErr = fieldErr('leak', g.leak);
-              const no = groupNo(i);
               const leakOn = sym === 'rcd' && x.r.rcd;
               return (
                 <li key={x.l.id} className={'cl-g' + (g.m ? ' m-' + g.m : '')}>

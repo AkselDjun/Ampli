@@ -2,6 +2,7 @@ import type { Calc, Cfg, Line, Project } from './types';
 import { balanceLines, calcAll } from './calc';
 import { EV_MIN_A, evW, isEvApp } from './ev';
 import { fmt, pn } from './format';
+import { allRows } from './boards';
 
 export type FitKind = 'ev' | 'prio' | 'three' | 'alloc';
 
@@ -47,7 +48,7 @@ export function powerFit(p: Project, a: Calc = calcAll(p.lines, p.cfg, p)): Powe
     if (ev) options.push(ev);
   }
   if (isOver(a) && !a.prio) {
-    const live = a.rows.filter(x => !x.r.empty && x.r.In && x.l.type === 'power');
+    const live = a.rows.filter(x => !x.r.empty && x.r.In && x.l.type === 'power' && !x.l.feed);
     const pri = [...live].filter(x => !sheddable(x.l)).sort((x, y) => y.r.pd - x.r.pd)[0];
     if (pri) {
       const cands = live.filter(x => x !== pri && sheddable(x.l)).sort((x, y) => y.r.pd - x.r.pd);
@@ -104,7 +105,7 @@ export function powerFit(p: Project, a: Calc = calcAll(p.lines, p.cfg, p)): Powe
 }
 
 function evLimit(p: Project, a: Calc, fits: (b: Calc) => boolean): FitOption | null {
-  for (const x of a.rows) {
+  for (const x of allRows(a)) {
     if (x.r.empty) continue;
     const app = x.l.apps.find(q => isEvApp(q) && evW(q) > 0);
     if (!app) continue;

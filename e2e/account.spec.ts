@@ -115,7 +115,7 @@ test('регистрация, данные из аккаунта, выход и 
   await f.getByRole('button', { name: 'Удалить аккаунт' }).click();
   await f.getByLabel('Пароль для подтверждения').fill(ACCOUNT.pass);
   await f.getByRole('button', { name: 'Удалить навсегда' }).click();
-  await expect(f.getByRole('status')).toContainText('Аккаунт и проекты в нём удалены');
+  await expect(f.getByRole('status')).toContainText('Аккаунт, проекты и «Мои данные» в нём удалены');
   expect(net.saved).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('ampli-account'))).toBeNull();
   expect([...net.hosts].filter(h => h !== 'apis.google.com' && h !== 'securetoken.googleapis.com').sort()).toEqual(['firestore.googleapis.com', 'identitytoolkit.googleapis.com']);
@@ -294,5 +294,54 @@ test('проекты, созданные до аккаунта, открываю
   await expect(phone.getByText('Дом Ивановых').first()).toBeVisible();
   await expect(phone.getByRole('button', { name: /Включить$|Выключить на этом/ })).toHaveCount(0);
   expect([...first.csp, ...second.csp]).toEqual([]);
+  await context.close();
+});
+
+test('короткая ссылка: заказчик видит смету и согласует её, мастер видит просмотр и ответ', async ({ page, browser }) => {
+  const db = fakeFirestore();
+  await page.setViewportSize({ width: 1366, height: 860 });
+  const net = await firebase(page, { ...ACCOUNT }, db);
+  await open(page, 'light', '/');
+  await ownProject(page, 'Дом Ивановых');
+  await page.goto('/#account');
+  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+  await expect(page.getByText('Вы вошли: ' + ACCOUNT.mail)).toBeVisible();
+  await page.goto('/#estimate');
+  const est = page.getByRole('dialog', { name: 'Смета' });
+  await est.getByRole('button', { name: 'Создать короткую ссылку' }).click();
+  const link = await est.getByLabel('Адрес короткой ссылки').inputValue();
+  expect(link.length).toBeLessThan(90);
+  const mark = await est.getByRole('checkbox', { name: 'Показывать варианты в ссылке для клиента' }).boundingBox();
+  expect(mark?.width).toBeLessThan(30);
+  const saved = JSON.stringify([...db.docs.values()].filter(x => x.name.includes('/links/')));
+  expect(saved).not.toContain('Дом Ивановых');
+  expect(saved).not.toContain(link.split('.').pop());
+  await page.waitForTimeout(250);
+  expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const phone = await context.newPage();
+  const guest = await firebase(phone, null, db);
+  await phone.goto(link);
+  await expect(phone.getByText('Кабинет заказчика')).toBeVisible();
+  await phone.waitForTimeout(250);
+  expect((await new AxeBuilder({ page: phone }).analyze()).violations.map(v => v.id)).toEqual([]);
+  await phone.getByRole('button', { name: 'Согласовать смету' }).click();
+  await expect(phone.getByText('Согласование отправлено мастеру').first()).toBeVisible();
+  expect(guest.csp).toEqual([]);
+
+  await page.reload();
+  await est.getByRole('button', { name: 'Посмотреть ответ заказчика' }).click();
+  const answer = page.getByRole('dialog', { name: 'Заказчик согласовал смету' });
+  await answer.getByRole('button', { name: 'Записать в проект' }).click();
+  await expect(answer).toHaveCount(0);
+
+  await page.goto('/#estimate');
+  await est.getByRole('button', { name: 'Закрыть доступ' }).click();
+  await est.getByRole('button', { name: 'Закрыть доступ навсегда' }).click();
+  await expect(est.getByRole('button', { name: 'Создать короткую ссылку' })).toBeVisible();
+  await phone.reload();
+  await expect(phone.getByText('Смета недоступна')).toBeVisible();
+  expect(net.csp).toEqual([]);
   await context.close();
 });

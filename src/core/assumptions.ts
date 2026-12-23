@@ -1,4 +1,5 @@
 import { BIG_BUS_MAX_S, BUS_MAX_S, COMB_AMPS } from './busbars';
+import { FEED_DROP_MAX } from './boards';
 import { BREAKER_MAX_S, SOCKET_AMPS, SOCKET_MAX_S } from './compat';
 import { GROUND_RODS, GROUND_ROD_M, RZ_MAX, SIP_DROP_MAX, SIP_IZ, SIP_S } from './house';
 import { ZS_OVER_OHM, ZS_OVER_SHARE } from './measure';
@@ -25,7 +26,7 @@ export const BASIS_LABEL: Record<Basis, string> = {
   user: 'Задано вами'
 };
 
-export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: boolean; dev?: string; typ?: number } = {}): Assumption[] {
+export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: boolean; dev?: string; typ?: number; sub?: boolean } = {}): Assumption[] {
   return [
     { name: 'Допустимые токи жил', value: 'медь, поправка ' + fs(c.k), basis: 'norm', source: 'ПУЭ: открыто по табл. 1.3.6 для двух- и трёхжильных кабелей в воздухе, скрыто меньшее из табл. 1.3.4 (провода в трубе) и 1.3.6; трёхфазная группа по трёхжильному кабелю (п. 1.3.10). Поправка на группировку задаётся в параметрах' },
     { name: 'Прокладка', value: c.method === 'open' ? 'открытая' : 'скрытая, в трубе', basis: 'user', source: 'Параметры сети' },
@@ -64,6 +65,7 @@ export function assumptions(c: CfgN, ex: { ev?: boolean; sock?: boolean; uzo?: b
       { name: 'Повторное заземление', value: 'не более ' + RZ_MAX + ' Ом, контур из ' + GROUND_RODS + ' электродов по ' + GROUND_ROD_M + ' м', basis: 'norm' as const, source: 'ТКП 339-2022, сопротивление повторного заземления PEN при 400/230 В; число электродов уточняется замером' }
     ] : []),
     ...(ex.sock ? [{ name: 'Нагрузка розеток общего пользования', value: GEN_SOCKET_W + ' Вт на розетку, все включены одновременно', basis: 'practice' as const, source: 'Нормы РБ нагрузку на розетку не задают; принято по практике, правится в карточке группы' }] : []),
+    ...(ex.sub ? [{ name: 'Питание подщитков', value: 'от автомата главного щитка с потерей напряжения не больше ' + FEED_DROP_MAX + ' %, автомат питания не меньше вводного подщитка; дальше потеря и петля считаются до последней точки', basis: 'practice' as const, source: 'Общий предел 3 % для освещения и 5 % для остальных групп по СН 4.04.01-2019, п. 9.14 сохраняется от ввода до прибора; доля на питание подщитка принята по практике' }] : []),
     ...(ex.ev ? [{ name: 'Зарядка электромобиля', value: 'отдельная группа на каждую станцию, нагрузка без снижения на одновременность; до 7,4 кВт однофазно, 11 и 22 кВт на три фазы; УЗО типа A с контролем постоянного тока утечки 6 мА в станции или УЗО типа B; ток зарядки от ' + EV_MIN_A + ' А', basis: 'practice' as const, source: 'Нормы РБ требований к зарядке в квартирах и домах прямо не задают; принято по практике и ГОСТ IEC 60364-7-722 как расчётному основанию, ток от 6 А по режиму зарядки станций' }] : []),
     ...(c.afdd !== 'off' ? [{ name: 'УЗДП', value: (c.afdd === 'sock' ? 'на розеточные группы' : 'на все однофазные группы') + ', совмещённое с автоматом или дифавтоматом, 1P+N', basis: 'practice' as const, source: 'Нормы Беларуси для квартир УЗДП не требуют, ставится по желанию заказчика; требования к самим устройствам по ГОСТ IEC 62606' }] : []),
     { name: 'Совместимость деталей', value: 'розетка до ' + SOCKET_AMPS + ' А и 2×' + fs(SOCKET_MAX_S) + ' мм², клеммы автомата до 63 А до ' + BREAKER_MAX_S + ' мм², шина 6×9 мм до ' + BUS_MAX_S + ' мм², 8×12 мм до ' + BIG_BUS_MAX_S + ' мм², гребёнка на ' + COMB_AMPS.join(' или ') + ' А', basis: 'practice', source: 'Паспорта ВА47-29, ВА47-100 и шин EKF PROxima; клеммы розеток по ГОСТ Р 51322.1-2011, табл. 3 (в РБ не обязателен). У других изготовителей значения отличаются, сверяйте паспорт' },
