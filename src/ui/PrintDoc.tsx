@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { Trace, Photo, Calc, Project } from '../core/types';
 import { dfmt, fmt, fmtQty, fs, plural, pn, ymd } from '../core/format';
 import { deliveredAt } from '../core/stage';
-import { ROWLEN, STATUS } from '../core/norms';
+import { RCD_STD_REF, ROWLEN, STATUS, rcdTripMs } from '../core/norms';
 import { buildSpec, estimate } from '../core/spec';
 import { dropSet } from '../core/deal';
 import type { SignRole } from '../core/signs';
@@ -10,11 +10,11 @@ import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { useLib } from '../store/LibContext';
 import { cableName, inCableName, inOf, protMode, protName, spdType } from '../core/protection';
 import { dropText } from '../core/report';
-import { Schematic } from './Schematic';
+import { Schematic, schemParts } from './Schematic';
 import { Assumptions, assumptionsOf } from './Assumptions';
-import { cfgN } from '../core/calc';
+import { cfgN, phaseKey } from '../core/calc';
 import { stickerRows } from '../core/stickers';
-import { VERDICT, hasMeasurements, protocolRows } from '../core/protocol';
+import { VERDICT, hasMeasurements, protocolLeaks, protocolRows } from '../core/protocol';
 import type { PrintMode } from './WorkSheet';
 import { CHECK_ITEMS } from '../core/checklist';
 import { PHOTO_TAG_LABEL, actPhotos, groupPhotos, photoCaption } from '../core/photos';
@@ -44,27 +44,40 @@ import { houseChecks, houseSpec } from '../core/house';
 
 function ProtoTable({ a }: { a: Calc }) {
   const rows = protocolRows(a);
+  const leaks = protocolLeaks(a);
   return (
-    <table>
-      <thead>
-        <tr><th>№</th><th>Группа</th><th>Защита</th><th className="r">Петля, Ом</th><th className="r">Iк / нужно, А</th><th className="r">Изоляция, МОм</th><th className="r">Утечка / допуск, мА</th><th className="r">УЗО / допуск, мс</th><th>Итог</th></tr>
-      </thead>
-      <tbody>
-        {rows.map(r => (
-          <tr key={r.no}>
-            <td>{r.no}</td>
-            <td>{r.name}</td>
-            <td className="nw">{r.prot}</td>
-            <td className="r">{r.zs === null ? '—' : fmt(r.zs, 2)}</td>
-            <td className="r">{r.ik === null ? '—' : fmt(r.ik, 0) + ' / ' + fmt(r.need, 0)}</td>
-            <td className="r">{r.ins === null ? '—' : fmt(r.ins, 2)}</td>
-            <td className="r">{r.leak === null ? '—' : fmt(r.leak, 1) + ' / ' + fmt(r.leakLim, 1)}</td>
-            <td className="r">{r.rcdT === null ? '—' : fmt(r.rcdT, 0) + ' / ' + fmt(r.rcdLim, 0)}</td>
-            <td className="nw">{VERDICT[r.verdict]}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      <table>
+        <thead>
+          <tr><th>№</th><th>Группа</th><th>Защита</th><th className="r">Петля, Ом</th><th className="r">Iк / нужно, А</th><th className="r">Изоляция, МОм</th><th className="r">Утечка / допуск, мА</th><th className="r">УЗО / допуск, мс</th><th>Итог</th></tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.no}>
+              <td>{r.no}</td>
+              <td>{r.name}</td>
+              <td className="nw">{r.prot}</td>
+              <td className="r">{r.zs === null ? '—' : fmt(r.zs, 2)}</td>
+              <td className="r">{r.ik === null ? '—' : fmt(r.ik, 0) + ' / ' + fmt(r.need, 0)}</td>
+              <td className="r">{r.ins === null ? '—' : fmt(r.ins, 2)}</td>
+              <td className="r">{r.leak === null ? '—' : fmt(r.leak, 1) + ' / ' + fmt(r.leakLim, 1)}</td>
+              <td className="r">{r.rcdT === null ? '—' : fmt(r.rcdT, 0) + ' / ' + fmt(r.rcdLim, 0)}</td>
+              <td className="nw">{VERDICT[r.verdict]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {leaks.length > 0 && (
+        <>
+          <p>Суммарная утечка групп на одном УЗО:</p>
+          <ul>
+            {leaks.map(l => (
+              <li key={l.zone}>УЗО «{l.zone}» {l.ma} мА: {fmt(l.sum, 1)} мА при допуске {fmt(l.lim, 1)} мА, измерено групп {l.n} из {l.of}. {!l.ok ? VERDICT.bad : l.n < l.of ? 'Вывод после замера всех групп' : VERDICT.ok}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
   );
 }
 
@@ -152,7 +165,7 @@ function ProtoDoc({ p, a }: { p: Project; a: Calc }) {
         ))}
       </ul>
       <p className="pd-note">
-        Допустимые значения: ток однофазного замыкания не меньше тока мгновенного срабатывания защиты (5×In для кривой B, 10×In для C) при времени отключения 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, п. 4.4.28.5); сопротивление изоляции не менее 0,5 МОм (п. 4.4.26.1, табл. 4.4.46); ток утечки не более трети уставки УЗО (СН 4.04.01-2019, п. 16.3.7); время отключения УЗО при номинальном дифференциальном токе не более значений табл. 4.4.47 и 4.4.48 ТКП 339-2022 в редакции изм. № 1 (для 30 мА 0,5 с).
+        Допустимые значения: ток однофазного замыкания не меньше тока мгновенного срабатывания защиты (5×In для кривой B, 10×In для C, 20×In для кривой D) при времени отключения 0,4 с для 230 В (ТКП 339-2022, п. 4.3.5.4, п. 4.4.28.5); сопротивление изоляции не менее 0,5 МОм (п. 4.4.26.1, табл. 4.4.46); ток утечки не более трети уставки УЗО (СН 4.04.01-2019, п. 16.3.7); время отключения УЗО при номинальном дифференциальном токе не более {rcdTripMs(30)} мс, при уставке выше 30 мА не более {rcdTripMs(100)} мс ({RCD_STD_REF}). Предел {rcdTripMs(30)} мс строже 0,5 с, которые для 30 мА допускает табл. 4.4.48 ТКП 339-2022 в редакции изм. № 1.
       </p>
       <SignBlock p={p} />
       <div className="pd-foot">{stamp(dfmt(now), deliveredAt(p))}</div>
@@ -301,18 +314,17 @@ function Signs({ who, p, signs }: { who: [string, string, SignRole?][]; p: Proje
 }
 
 function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
-  const now = useNow();
   const { lib } = useLib();
   const b = lib.brand;
   const x = actsOf(p.acts);
-  const works = hiddenWorks(a);
+  const works = hiddenWorks(a, p.work);
   const mats = hiddenMaterials(a);
   const doer = [execTitle(b), execSigner(b) || p.author].filter((v, i, all) => v && all.indexOf(v) === i).join(', ');
   const next = a.c.method === 'wall' ? 'заделке штроб и отделочным работам' : 'монтажу кабель-каналов, установке электроустановочных изделий';
   return (
     <>
       <h1 className="act-h">Акт освидетельствования скрытых работ</h1>
-      <p className="act-c">монтаж групповых электрических сетей квартиры</p>
+      <p className="act-c">монтаж групповых электрических сетей {a.c.house ? 'жилого дома' : 'квартиры'}</p>
       <div className="act-top"><span>{p.address || p.name || '—'}</span><span>{actDate(p.acts)}</span></div>
       <p>Комиссия в составе:</p>
       <ActLine label="представителя исполнителя (производителя работ)" value={doer} />
@@ -324,7 +336,7 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
           К освидетельствованию предъявлены следующие работы:
           <ul>{works.length ? works.map((w, i) => <li key={i}>{w}</li>) : <li>групповые линии не заданы</li>}</ul>
         </li>
-        <li>Работы выполнены по проектной документации: однолинейная схема щитка {drawCode(now)}, расчёт групп Ampli по ТКП 339-2022 и СН 4.04.01-2019.</li>
+        <li>Работы выполнены по проектной документации: однолинейная схема щитка {drawCode(p.created)}, расчёт групп Ampli по ТКП 339-2022 и СН 4.04.01-2019.</li>
         <li>
           При выполнении работ применены:
           <ul>{mats.map((m, i) => <li key={i}>{m}</li>)}</ul>
@@ -686,7 +698,7 @@ function CallDoc({ p, a }: { p: Project; a: Calc }) {
       <h1>Заключение по вызову</h1>
       <p className="pd-sub">{p.name || 'Без названия'}</p>
       <Meta p={p} />
-      <p><span className="pd-k">Обращение: </span>{CALL_SYM_TEXT[sym]}{c?.date ? ', вызов ' + ruDate(c.date) : ''}.</p>
+      <p><span className="pd-lb">Обращение: </span>{CALL_SYM_TEXT[sym]}{c?.date ? ', вызов ' + ruDate(c.date) : ''}.</p>
       <h2>Проверка групп</h2>
       <table>
         <thead><tr><th>№</th><th>Группа</th><th>Результат</th><th className="r">Изоляция, МОм</th><th className="r">Утечка, мА</th></tr></thead>
@@ -859,7 +871,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
         <div><span>Дата: </span>{now}</div>
       </div>
       <p>
-        <span className="pd-k">Питание: </span>{three ? '3 фазы, 400 В' : '1 фаза, 230 В'}; <span className="pd-k">прокладка: </span>{c.method === 'wall' ? 'скрытая' : 'открытая'}; <span className="pd-k">потеря напряжения </span>{dropText(c.drop, c.feeder)}; <span className="pd-k">Ко </span>{fs(c.ko)}; <span className="pd-k">поправка </span>{fs(c.k)}
+        <span className="pd-lb">Питание: </span>{three ? '3 фазы, 400 В' : '1 фаза, 230 В'}; <span className="pd-lb">прокладка: </span>{c.method === 'wall' ? 'скрытая' : 'открытая'}; <span className="pd-lb">потеря напряжения </span>{dropText(c.drop, c.feeder)}; <span className="pd-lb">Ко </span>{fs(c.ko)}; <span className="pd-lb">поправка </span>{fs(c.k)}
       </p>
       <h2>Группы линий</h2>
       <table>
@@ -875,7 +887,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
               <tr key={x.l.id}>
                 <td>Г{i + 1}</td>
                 <td>{x.l.name || 'Без названия'}</td>
-                {three && <td>{r.three ? '3Ф' : x.l.phase}</td>}
+                {three && <td>{r.three ? '3Ф' : phaseKey(x.l, false)}</td>}
                 {r.empty ? (
                   <>
                     <td className="r">0</td>
@@ -913,8 +925,12 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
         <p>Токи по фазам: L1 {fmt(a.phases.L1, 1)} А, L2 {fmt(a.phases.L2, 1)} А, L3 {fmt(a.phases.L3, 1)} А; перекос {fmt(a.imb, 0)} %.</p>
       )}
       <p>Выделенная мощность {fmt(c.alloc, 1)} кВт: {a.P / 1000 <= c.alloc * 0.9 ? 'укладывается' : (a.P / 1000 <= c.alloc ? 'на пределе' : 'превышение')}.</p>
-      <h2>Схема щитка</h2>
-      <Schematic a={a} />
+      {Array.from({ length: schemParts(a) }, (_, k) => (
+        <div className="pd-keep" key={k}>
+          <h2>Схема щитка{k ? ', продолжение' : ''}</h2>
+          <Schematic a={a} part={k} />
+        </div>
+      ))}
       {hasMeasurements(a) && (
         <>
           <h2>Протокол замеров</h2>

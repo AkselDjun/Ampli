@@ -45,7 +45,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint }: { p:
   const sum = totals(a, p, book.sale, book.labor);
   const split = sum.materials > 0 && sum.works > 0;
   const parts = [['m', 'Материалы', sum.materials], ['w', 'Работы', sum.works]] as const;
-  const refM = est.rows.filter(r => book.refPrices[r.item.name] !== undefined).length;
+  const refM = counted.filter(r => book.refPrices[r.item.name] !== undefined).length;
   const refW = Object.keys(book.refLabor).length;
   const byAddr = !p.market?.region && !!guessRegion(p.address);
   const setRef = (on: boolean) => {

@@ -4,6 +4,10 @@ import { calcAll } from './calc';
 import { generalSockets } from './gensock';
 import { snapshot } from './sent';
 import { workOpt } from './deal';
+import type { Deal } from './deal';
+import { buildSpec } from './spec';
+import { priceBook } from './refprices';
+import { projectTotals } from './totals';
 import { nid } from './ids';
 import { HOUSE_SAMPLE_NAME, normProject } from './project';
 import { ZS_RURAL } from './house';
@@ -65,16 +69,21 @@ function measOf(x: Row, k: number, share: number): Meas {
 
 const day = (now: number, n: number): string => new Date(now - n * DAY).toISOString().slice(0, 10);
 
+function sumOf(p: Project): number {
+  const a = calcAll(p.lines, p.cfg, p);
+  const b = priceBook(buildSpec(a).map(i => i.name), {}, {}, p.market, p.address);
+  return projectTotals(a, p, b.prices, b.labor).total;
+}
+
 export function houseSample(now = Date.now()): Project {
   const cfg = houseCfg();
   const { lines, ev, pump } = houseLines(now);
   const sentLines = lines.filter(l => l.id !== ev.id).map(l => (l.id === pump.id ? { ...l, len: 25 } : l));
   const was = calcAll(sentLines, cfg);
-  const sent = snapshot(was.rows, now - 30 * DAY, undefined, { c: was.c, work: { switch: 16 } });
   const a = calcAll(lines, cfg);
   const share = (x: Row): number => (x.r.uzo === null ? 1 : 1 / Math.max(1, a.uzos[x.r.uzo]?.groups.length ?? 1));
   const measured = lines.map((l, k) => (l.id === ev.id ? l : { ...l, meas: measOf(a.rows[k], k, share(a.rows[k])) }));
-  return normProject({
+  const body = {
     name: HOUSE_SAMPLE_NAME,
     address: 'Минский р-н, аг. Лесной, ул. Садовая, 14',
     client: 'Ковалёв А. С.',
@@ -82,12 +91,10 @@ export function houseSample(now = Date.now()): Project {
     created: now - 40 * DAY,
     updated: now,
     sample: true,
+    market: { ref: true },
     cfg,
-    lines: measured,
     stage: 3,
-    sent,
     opt: [workOpt('weak'), workOpt('weakCable'), workOpt('floor')],
-    deal: { tier: 'safe', drop: [workOpt('weak'), workOpt('weakCable')], total: 6480, at: now - 28 * DAY },
     work: { switch: 16 },
     checks: { marks: true, terminals: true, pe: true, zs: true, ins: true, rcdtest: true, rcdtime: true, leak: true, phases: true },
     proto: { date: day(now, 2), device: 'Sonel MPI-540, зав. № 418237, поверка до 03.2027', by: 'Новик Д. В.' },
@@ -121,5 +128,11 @@ export function houseSample(now = Date.now()): Project {
         { id: nid(), where: 'Чердак', text: 'Провод по деревянным балкам без трубы: осмотреть по всей длине', lvl: 'check' }
       ]
     }
-  }, true) as Project;
+  };
+  const offer = normProject({ ...body, lines: sentLines }, true) as Project;
+  const sentSum = sumOf(offer);
+  const sent = snapshot(was.rows, now - 30 * DAY, sentSum, { c: was.c, work: { switch: 16 } });
+  const agreed: Deal = { tier: 'safe', drop: [workOpt('weak'), workOpt('weakCable')], total: 0, at: now - 28 * DAY };
+  const deal: Deal = { ...agreed, total: sumOf({ ...offer, deal: agreed }) };
+  return normProject({ ...body, lines: measured, sent, deal }, true) as Project;
 }

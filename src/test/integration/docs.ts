@@ -30,7 +30,7 @@ export function documents(p: Project) {
     estimate: estimate(spec, PRICES),
     passport: { rows: passportRows(a), input: passportInput(a) },
     protocol: protocolRows(a),
-    acts: { runs: cableRuns(a), works: hiddenWorks(a), materials: hiddenMaterials(a) },
+    acts: { runs: cableRuns(a), works: hiddenWorks(a, p.work), materials: hiddenMaterials(a) },
     labor: { auto: autoQty(a), est: laborEstimate(a, p.work, LABOR) },
     tiers: tierEstimates(p, PRICES, LABOR, MARKUP),
     report: reportText(p, a, PRICES, LABOR),

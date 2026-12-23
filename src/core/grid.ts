@@ -1,6 +1,7 @@
 import type { Calc, Project } from './types';
 import { HEAT_RX } from './norms';
 import { appW } from './calc';
+import { GEN_NAME } from './gensock';
 import { protocolRows } from './protocol';
 import type { Grid, GridStep } from './svcdata';
 
@@ -67,17 +68,21 @@ export function gridLoad(a: Calc): GridLoad {
   const map = new Map<string, Receiver>();
   let heat = 0;
   let cook = 0;
-  a.rows.forEach(({ l }) => {
+  const add = (name: string, n: number, w: number): void => {
+    const key = name.toLowerCase();
+    const cur = map.get(key) ?? { name, n: 0, kw: 0 };
+    cur.n += n;
+    cur.kw += w / 1000;
+    map.set(key, cur);
+  };
+  a.rows.forEach(({ l, r }) => {
+    const sockW = r.pInst - l.apps.reduce((s, app) => s + appW(app), 0);
+    if (sockW > 0) add(GEN_NAME, r.sockets, sockW);
     l.apps.forEach(app => {
       const w = appW(app);
       if (w <= 0) return;
       const name = app.name.trim() || 'Прибор';
-      const key = name.toLowerCase();
-      const n = Math.max(1, Math.round(Number(app.n) || 1));
-      const cur = map.get(key) ?? { name, n: 0, kw: 0 };
-      cur.n += n;
-      cur.kw += w / 1000;
-      map.set(key, cur);
+      add(name, Math.max(1, Math.round(Number(app.n) || 1)), w);
       if (HEAT_RX.test(name)) heat += w / 1000;
       else if (COOK_RX.test(name)) cook += w / 1000;
     });

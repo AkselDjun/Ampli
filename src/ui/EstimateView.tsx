@@ -89,7 +89,7 @@ export function EstimateView({ data, onClose }: { data: EstimateShare; onClose: 
       {cab && <p className="cab-eyebrow">Кабинет заказчика</p>}
       <h1>{cab ? p.name || 'Без названия' : 'Смета: ' + (p.name || 'Без названия')}</h1>
       <p className="pp-sub">
-        {p.address ? p.address + '. ' : ''}{groups} {plural(groups, ['группа', 'группы', 'групп'])}, щиток на {a.size} модулей.{data.at ? (cab ? ' Данные на ' : ' Цены на ') + dfmt(data.at) + '.' : ''}
+        {p.address ? p.address + '. ' : ''}{groups} {plural(groups, ['группа', 'группы', 'групп'])}, щиток на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{data.at ? (cab ? ' Данные на ' : ' Цены на ') + dfmt(data.at) + '.' : ''}
       </p>
     </>
   );
