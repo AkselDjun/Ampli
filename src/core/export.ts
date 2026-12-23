@@ -1,10 +1,12 @@
 import { strToU8, zipSync } from 'fflate';
-import type { Calc } from './types';
+import type { Calc, Project } from './types';
 import { STATUS } from './norms';
 import { buildSpec, estimate } from './spec';
 import { cableName, protName } from './protection';
 import { grandTotal, laborEstimate } from './labor';
-import type { WorkPrices, WorkQty } from './labor';
+import type { WorkPrices } from './labor';
+import { billExtras, extraSum, extrasTotal } from './changes';
+import { dropSet } from './deal';
 
 export type Cell = string | number | null;
 
@@ -56,24 +58,31 @@ export function groupsTable(a: Calc): Table {
   };
 }
 
-export function laborTable(a: Calc, prices: Record<string, number>, labor: WorkPrices, work?: WorkQty, skip?: ReadonlySet<string>): Table | null {
-  const le = laborEstimate(a, work, labor, skip);
-  if (!le.priced) return null;
+export type ExportProject = Partial<Pick<Project, 'work' | 'deal' | 'extras' | 'orders'>>;
+
+export function laborTable(a: Calc, prices: Record<string, number>, labor: WorkPrices, p: ExportProject = {}): Table | null {
+  const skip = dropSet(p.deal);
+  const le = laborEstimate(a, p.work, labor, skip);
+  const extras = billExtras(p);
+  if (!le.priced && !extras.some(e => e.price !== null)) return null;
+  const works = Math.round((le.total + extrasTotal(extras)) * 100) / 100;
   const materials = estimate(buildSpec(a), prices, skip).total;
   const rows: Cell[][] = le.rows.filter(r => r.qty > 0).map((r, i) => [i + 1, r.def.name, r.qty, r.def.unit, r.price, r.sum]);
+  extras.forEach(e => rows.push([rows.length + 1, e.name, e.qty, e.unit, e.price, e.price === null ? null : extraSum(e)]));
   rows.push([null, 'Материалы', null, null, null, materials]);
-  rows.push([null, 'Работы', null, null, null, le.total]);
+  rows.push([null, 'Работы', null, null, null, works]);
   return {
     name: 'Работы',
     head: ['№', 'Работа', 'Количество', 'Ед.', 'Цена, BYN', 'Сумма, BYN'],
     rows,
-    total: { label: 'Итого', col: 5, value: grandTotal(materials, le.total), span: [rows.length - 2, rows.length - 1] },
+    total: { label: 'Итого', col: 5, value: grandTotal(materials, works), span: [rows.length - 2, rows.length - 1] },
     widths: [5, 40, 14, 8, 12, 14]
   };
 }
 
-export function exportTables(a: Calc, prices: Record<string, number>, labor: WorkPrices = {}, work?: WorkQty, skip?: ReadonlySet<string>): Table[] {
-  const lt = laborTable(a, prices, labor, work, skip);
+export function exportTables(a: Calc, prices: Record<string, number>, labor: WorkPrices = {}, p: ExportProject = {}): Table[] {
+  const skip = dropSet(p.deal);
+  const lt = laborTable(a, prices, labor, p);
   return lt ? [estimateTable(a, prices, skip), lt, groupsTable(a)] : [estimateTable(a, prices, skip), groupsTable(a)];
 }
 

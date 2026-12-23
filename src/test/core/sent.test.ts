@@ -14,8 +14,8 @@ describe('снимок отправленной сметы', () => {
     expect(snapshot(rows, 100)).toEqual({
       at: 100,
       lines: [
-        { id: 'a', name: 'Плита', zone: 'Кухня', pd: 7000, In: 32, curve: 'C', S: 6, len: 8 },
-        { id: 'b', name: 'Розетки', zone: 'Кухня', pd: 2000, In: 16, curve: 'C', S: 2.5, len: 18 }
+        { id: 'a', name: 'Плита', zone: 'Кухня', pd: 7000, In: 32, curve: 'C', S: 6, len: 8, prot: '', have: '' },
+        { id: 'b', name: 'Розетки', zone: 'Кухня', pd: 2000, In: 16, curve: 'C', S: 2.5, len: 18, prot: '', have: '' }
       ]
     });
   });

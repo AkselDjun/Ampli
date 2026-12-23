@@ -90,7 +90,7 @@ export function WorkSheet({
     }
   }, [fallback]);
   const copy = async () => {
-    const txt = reportText(p, a, book.prices);
+    const txt = reportText(p, a, book.sale, book.labor);
     try {
       await navigator.clipboard.writeText(txt);
       setFallback(null);

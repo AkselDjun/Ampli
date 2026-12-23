@@ -73,7 +73,7 @@ function raw(): Project {
     stage: 2,
     archived: 1765000000000,
     normsOk: 1796590800000,
-    sent: { at: T + 1800_000, lines: [{ id: ids[0], name: lines[0].name, zone: lines[0].zone ?? '', pd: 1200, In: 16, curve: 'C', S: 2.5, len: 20 }], total: 4000 },
+    sent: { at: T + 1800_000, lines: [{ id: ids[0], name: lines[0].name, zone: lines[0].zone ?? '', pd: 1200, In: 16, curve: 'C', S: 2.5, len: 20, prot: 'rcd', have: 'cab' }], total: 4000, cfg: { supply: '1', method: 'open', prot: 'rcbo', grpCable: 'vvg', inCable: 'vvg', vr: 'off', spd: 'off', afdd: 'off', walls: 'brick', haveBox: 'off', haveIn: 'off' }, work: { switch: 3 } },
     checks: { 'Затяжка клемм': true, 'Маркировка групп': false },
     proto: { date: '2026-11-10', device: 'MPI-540, зав. № 123', by: 'Сидоров С. С.' },
     rooms: [

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
-import { TIERS, cfgChanges, tierEstimates } from '../core/tiers';
+import { TIERS, cfgChanges, tierEstimates, tierMarkup } from '../core/tiers';
 import type { TierEstimate, TierId, TierItem } from '../core/tiers';
 import { unitQty } from '../core/labor';
 import { fmt } from '../core/format';
@@ -69,7 +69,7 @@ export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; c
 
 export function TierSettings({ p, dispatch, book, onCompare }: { p: Project; dispatch: (a: Action) => void; book: PriceBook; onCompare: () => void }) {
   const { lib, dispatch: libDispatch } = useLib();
-  const list = useMemo(() => tierEstimates(p, book.prices, book.labor, lib.tiers.markup, dropSet(p.deal)), [p, book.prices, book.labor, lib.tiers.markup]);
+  const list = useMemo(() => tierEstimates(p, book.prices, book.labor, tierMarkup(lib.tiers.markup, p.deal), dropSet(p.deal)), [p, book.prices, book.labor, lib.tiers.markup]);
   const [pick, setPick] = useState<TierId>('base');
   const cur = list.find(t => t.def.id === pick) ?? list[0];
   const changes = cfgChanges(p.cfg, cur.cfg);
@@ -94,7 +94,7 @@ export function TierSettings({ p, dispatch, book, onCompare }: { p: Project; dis
         <input type="checkbox" checked={lib.tiers.on} onChange={e => libDispatch({ t: 'tiersOn', on: e.target.checked })} />
         <span>Показывать варианты в ссылке для клиента</span>
       </label>
-      {lib.tiers.on && (
+      {(lib.tiers.on || lib.tiers.markup.some(m => m > 0)) && (
         <fieldset className="tier-mk">
           <legend>Наценка на материалы, %</legend>
           {TIERS.map((d, i) => (

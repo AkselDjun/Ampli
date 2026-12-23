@@ -1,7 +1,12 @@
 import type { Project, Row } from './types';
-import type { Sent } from './sent';
+import type { Sent, SentNow } from './sent';
+import type { WorkKey } from './labor';
+import { WORKS, unitQty } from './labor';
+import { IN_CABLE } from './norms';
+import { isWalls, wallOf } from './walls';
 import type { Signs } from './signs';
-import { lineChanges, removedSince } from './sent';
+import { FACTS, factsOf, lineChanges, removedSince } from './sent';
+import type { FactKey } from './sent';
 import { normSigns } from './signs';
 import { groupNo, pn } from './format';
 
@@ -45,6 +50,11 @@ export const extrasTotal = (list: readonly Extra[] | undefined): number => r2((l
 
 export const extrasOf = (p: Pick<Project, 'extras' | 'orders'>): Extra[] => [...(p.orders ?? []).flatMap(o => o.extras), ...(p.extras ?? [])];
 
+export const EXTRA_NAME = 'Дополнительная работа';
+
+export const billExtras = (p: Pick<Project, 'extras' | 'orders'>): Extra[] =>
+  extrasOf(p).filter(e => e.qty > 0 && (e.name.trim() || e.price !== null)).map(e => (e.name.trim() ? e : { ...e, name: EXTRA_NAME }));
+
 const money = (v: unknown): number | null => {
   const n = pn(v, NaN);
   return Number.isFinite(n) && n >= 0 && (typeof v === 'number' || typeof v === 'string') && String(v).trim() !== '' ? Math.min(MONEY_MAX, r2(n)) : null;
@@ -67,13 +77,13 @@ function normExtra(v: unknown): Extra | null {
   };
 }
 
-export function normExtras(v: unknown): Extra[] | undefined {
+export function normExtras(v: unknown, max = EXTRA_MAX): Extra[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: Extra[] = [];
   for (const x of v) {
     const e = normExtra(x);
     if (e && !out.some(y => y.id === e.id)) out.push(e);
-    if (out.length >= EXTRA_MAX) break;
+    if (out.length >= max) break;
   }
   return out.length ? out : undefined;
 }
@@ -99,7 +109,44 @@ export function normOrders(v: unknown): Order[] | undefined {
 
 const low = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
-export function changeList(sent: Sent | undefined, rows: readonly Row[]): string[] {
+const FACT_NAME: Record<FactKey, string> = {
+  supply: 'Ввод', method: 'Прокладка', prot: 'Защита групп', grpCable: 'Кабель групп', inCable: 'Кабель ввода', vr: 'Реле напряжения', spd: 'УЗИП', afdd: 'УЗДП', walls: 'Стены', haveBox: 'Корпус щитка', haveIn: 'Вводной автомат'
+};
+
+const YES: Record<string, string> = { on: 'есть', off: 'нет' };
+const HAVE: Record<string, string> = { on: 'уже стоит', off: 'новый' };
+const FACT_VALUE: Record<FactKey, Record<string, string>> = {
+  supply: { 1: '1 фаза', 3: '3 фазы' },
+  method: { wall: 'скрытая', open: 'открытая' },
+  prot: { rcd: 'УЗО на помещение', rcbo: 'дифавтоматы' },
+  grpCable: IN_CABLE,
+  inCable: IN_CABLE,
+  vr: YES,
+  spd: YES,
+  afdd: { off: 'нет', sock: 'на розетках', all: 'на всех группах' },
+  walls: {},
+  haveBox: HAVE,
+  haveIn: HAVE
+};
+
+const factText = (k: FactKey, v: string): string => (k === 'walls' && isWalls(v) ? wallOf(v).name : FACT_VALUE[k][v] ?? v);
+
+function projectChanges(sent: Sent, now: SentNow): string[] {
+  const out: string[] = [];
+  const cur = factsOf(now.c);
+  for (const k of FACTS) {
+    const was = sent.cfg?.[k];
+    if (was !== undefined && was !== cur[k]) out.push(FACT_NAME[k] + ': ' + factText(k, was) + ' → ' + factText(k, cur[k]));
+  }
+  const work = sent.work;
+  if (work) {
+    const qty = (key: WorkKey, unit: string, from: SentNow['work']): string => (from?.[key] === undefined ? 'по проекту' : unitQty(from[key], unit));
+    for (const w of WORKS) if (work[w.key] !== now.work?.[w.key]) out.push(w.name + ': ' + qty(w.key, w.unit, work) + ' → ' + qty(w.key, w.unit, now.work));
+  }
+  return out;
+}
+
+export function changeList(sent: Sent | undefined, rows: readonly Row[], now?: SentNow): string[] {
   if (!sent) return [];
   const by = new Map(sent.lines.map(x => [x.id, x]));
   const out: string[] = [];
@@ -108,6 +155,7 @@ export function changeList(sent: Sent | undefined, rows: readonly Row[]): string
     if (ch.length) out.push(groupNo(i) + ' ' + (x.l.name || 'Группа') + ': ' + ch.map(low).join(', '));
   });
   for (const name of removedSince(sent, rows)) out.push((name || 'Группа') + ': группа удалена');
+  if (now) out.push(...projectChanges(sent, now));
   return out;
 }
 
@@ -118,7 +166,13 @@ export function baseTotal(p: Pick<Project, 'orders' | 'deal' | 'sent'>): number 
   return p.sent?.total ?? null;
 }
 
-export function makeOrder(p: Project, rows: readonly Row[], total: number, at: number): Order {
+export const sumMoved = (base: number | null, total: number): boolean => base !== null && total > 0 && Math.abs(total - base) >= 0.01;
+
+export function makeOrder(p: Project, rows: readonly Row[], total: number, at: number, now?: SentNow): Order {
   const last = p.orders?.[p.orders.length - 1];
-  return { n: (last?.n ?? 0) + 1, at, base: baseTotal(p), total: r2(total), lines: changeList(p.sent, rows), extras: p.extras ?? [] };
+  const base = baseTotal(p);
+  const lines = changeList(p.sent, rows, now);
+  const extras = p.extras ?? [];
+  if (!lines.length && !extras.length && sumMoved(base, total)) lines.push('Пересчитана сумма: цены, наценка или количество');
+  return { n: (last?.n ?? 0) + 1, at, base, total: r2(total), lines, extras };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../core/types';
+import { billExtras } from '../../core/changes';
 import { normProject } from '../../core/project';
 import { packEstimate, packProject, unpackEstimate, unpackProject } from '../../core/share';
 import { APP_VERSION, NORMS_EDITION } from '../../core/version';
@@ -17,7 +18,8 @@ const kept = (p: Project) => ({ id: p.id, lines: p.lines.map(l => l.id), photos:
 describe('a project with every feature keeps its calculation and documents', () => {
   const p = fullProject();
   const docs = documents(p);
-  const linkDocs = documents({ ...p, lines: p.lines.map(l => ({ ...l, notes: undefined })) });
+  const inLink: Project = { ...p, lines: p.lines.map(l => ({ ...l, notes: undefined })), deal: undefined, extras: undefined, orders: undefined };
+  const linkDocs = documents(inLink);
 
   it('through a project file', () => {
     const q = normProject(JSON.parse(fileText(p))) as Project;
@@ -44,7 +46,8 @@ describe('a project with every feature keeps its calculation and documents', () 
     expect(e?.tiers).toEqual(MARKUP);
     expect(e && linked({ ...e.p, created: p.created })).toEqual(linked(p));
     expect(e?.p.lines.some(l => l.notes)).toBe(false);
-    expect(e && documents(e.p)).toEqual(linkDocs);
+    expect(e?.p.extras).toEqual(billExtras(p));
+    expect(e && documents(e.p)).toEqual(documents({ ...inLink, extras: billExtras(p) }));
   });
 
   it('through the browser storage', async () => {

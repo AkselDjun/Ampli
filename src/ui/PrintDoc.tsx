@@ -35,7 +35,7 @@ import { BuildStepsDoc } from './BuildSteps';
 import { usePriceBook } from './priceBook';
 import { execContacts, execInPerson, execReqs, execSigner, execTitle } from '../core/profile';
 import type { Signs as SignSet } from '../core/signs';
-import { extraSum, extrasOf, extrasTotal } from '../core/changes';
+import { extraSum, billExtras, extrasTotal } from '../core/changes';
 import type { Extra } from '../core/changes';
 import { NO_ZONE, WALK_CHECKS, walkPoints, walkStats } from '../core/walk';
 import { CALL_CAUSES, CALL_SYM_TEXT, callVerdict, markLabel } from '../core/callout';
@@ -424,11 +424,11 @@ function AcceptDoc({ p, a }: { p: Project; a: Calc }) {
   const book = usePriceBook(p, a);
   const le = laborEstimate(a, p.work, book.labor, skip);
   const works = le.rows.filter(r => r.qty > 0);
-  const est = estimate(buildSpec(a), book.prices, skip);
-  const extras = extrasOf(p).filter(e => e.name.trim() && e.qty > 0);
+  const est = estimate(buildSpec(a), book.sale, skip);
+  const extras = billExtras(p);
   const priced = le.priced || extras.some(e => e.price !== null);
   const workSum = le.total + extrasTotal(extras);
-  const mats = Object.keys(book.prices).length > 0 ? est.total : 0;
+  const mats = Object.keys(book.sale).length > 0 ? est.total : 0;
   const total = grandTotal(mats, workSum);
   return (
     <>
@@ -519,7 +519,7 @@ function OrderDoc({ p }: { p: Project }) {
           <p>
             Исполнитель {execTitle(b) || p.author || '________________'}{execInPerson(b)} и заказчик {p.client || '________________'} согласовали изменения работ по монтажу электропроводки{p.address ? ' по адресу: ' + p.address : ''} после отправки сметы.
           </p>
-          <h2>Что изменилось в группах</h2>
+          <h2>Что изменилось</h2>
           {o.lines.length ? <ul>{o.lines.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p>Группы не менялись.</p>}
           <h2>Дополнительные работы</h2>
           {o.extras.length ? <ExtraTable list={o.extras} /> : <p>Дополнительных работ нет.</p>}
@@ -839,11 +839,11 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const three = c.supply === 3;
   const book = usePriceBook(p, a);
   const skip = dropSet(p.deal);
-  const est = estimate(buildSpec(a), book.prices, skip);
-  const priced = Object.keys(book.prices).length > 0;
+  const est = estimate(buildSpec(a), book.sale, skip);
+  const priced = Object.keys(book.sale).length > 0;
   const le = laborEstimate(a, p.work, book.labor, skip);
   const works = le.rows.filter(r => r.qty > 0 && r.price !== null);
-  const extras = extrasOf(p).filter(e => e.name.trim() && e.qty > 0 && e.price !== null);
+  const extras = billExtras(p).filter(e => e.price !== null);
   const workSum = le.total + extrasTotal(extras);
   const now = dfmt(useNow());
   return (

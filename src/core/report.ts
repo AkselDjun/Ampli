@@ -1,4 +1,6 @@
 import { dropSet } from './deal';
+import type { WorkPrices } from './labor';
+import { projectTotals } from './totals';
 import type { Calc, Project } from './types';
 import { fmt, plural } from './format';
 import { buildSpec, estimate } from './spec';
@@ -7,7 +9,7 @@ import { cableName, inCableName, inOf, protMode, protName, uzoName } from './pro
 export const dropText = (drop: number, feeder = 0): string =>
   drop > 0 ? 'не более ' + fmt(drop, 0) + ' %' : fmt(3 - feeder, 1).replace(',0', '') + ' % освещение, ' + fmt(5 - feeder, 1).replace(',0', '') + ' % прочие (СН 4.04.01-2019, п. 9.14' + (feeder > 0 ? ', за вычетом ' + fmt(feeder, 1) + ' % до щитка' : '') + ')';
 
-export function reportText(p: Project, a: Calc, prices: Record<string, number> = {}): string {
+export function reportText(p: Project, a: Calc, prices: Record<string, number> = {}, labor: WorkPrices = {}): string {
   const c = a.c;
   const out: string[] = [];
   out.push('Расчёт электрощита: ' + (p.name || 'Без названия'));
@@ -39,13 +41,15 @@ export function reportText(p: Project, a: Calc, prices: Record<string, number> =
   out.push('Щиток: ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']));
   out.push('');
   out.push('Спецификация:');
-  buildSpec(a).forEach(x => {
+  const e = estimate(buildSpec(a), prices, dropSet(p.deal));
+  e.rows.filter(r => !r.off).forEach(({ item: x }) => {
     out.push('- ' + x.name + ' — ' + x.qty + (x.note ? ' (' + x.note + ')' : ''));
   });
-  if (Object.keys(prices).length) {
-    const e = estimate(buildSpec(a), prices, dropSet(p.deal));
+  const sum = projectTotals(a, p, prices, labor);
+  if (Object.keys(prices).length || sum.works > 0) {
     out.push('');
-    out.push('Итого по смете: ' + fmt(e.total, 2) + ' BYN' + (e.missing ? ' (цена не задана для ' + e.missing + ' поз.)' : ''));
+    if (sum.works > 0) out.push('Материалы: ' + fmt(sum.materials, 2) + ' BYN', 'Работы: ' + fmt(sum.works, 2) + ' BYN');
+    out.push('Итого по смете: ' + fmt(sum.total, 2) + ' BYN' + (e.missing ? ' (цена не задана для ' + e.missing + ' поз.)' : ''));
   }
   return out.join('\n');
 }
