@@ -29,7 +29,7 @@ import { progress } from '../core/checklist';
 import { IncomingSheet } from './IncomingSheet';
 import { LockedLinkSheet } from './LockedLinkSheet';
 import { HOUSE_SAMPLE_NAME, uniqName } from '../core/project';
-import { SENT_STAGE, STAGES, stageOf } from '../core/stage';
+import { SENT_STAGE, STAGES, deliveredAt, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
 import { ACCEPT_STAGE, WORK_STAGE, actsForStage, actsOf, ruDate } from '../core/acts';
@@ -76,7 +76,8 @@ export function App() {
   const scrollPos = useRef(0);
   const p = cur(state);
   const { lines: pLines, cfg: pCfg, weak: pWeak, floor: pFloor } = p;
-  const a = useMemo(() => calcAll(pLines, pCfg, { weak: pWeak, floor: pFloor }), [pLines, pCfg, pWeak, pFloor]);
+  const pAt = deliveredAt(p);
+  const a = useMemo(() => calcAll(pLines, pCfg, { weak: pWeak, floor: pFloor, at: pAt }), [pLines, pCfg, pWeak, pFloor, pAt]);
   const dp = useDeferredValue(p);
   const da = useDeferredValue(a);
   const [hot, setHot] = useState<string | null>(null);

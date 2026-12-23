@@ -223,6 +223,7 @@ export interface Project {
   call?: Call;
   grid?: Grid;
   archived?: number;
+  normsOk?: number;
 }
 
 export interface Content {

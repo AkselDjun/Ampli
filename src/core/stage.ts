@@ -1,3 +1,4 @@
+import type { Acts } from './types';
 import { fmt, plural } from './format';
 
 export interface StageAct {
@@ -55,6 +56,14 @@ export function normStage(v: unknown): number | undefined {
 }
 
 export const stageOf = (p: { stage?: number }): number => normStage(p.stage) ?? 0;
+
+const MINSK_DAY_END = 'T23:59:59+03:00';
+
+export function deliveredAt(p: { stage?: number; acts?: Partial<Acts> }, now: number = Date.now()): number | undefined {
+  if (stageOf(p) !== STAGES.length - 1) return undefined;
+  const at = Date.parse((p.acts?.end ?? '') + MINSK_DAY_END);
+  return at <= now ? at : undefined;
+}
 
 export const showsStage = (p: { sample: boolean; stage?: number }): boolean => !p.sample || normStage(p.stage) !== undefined;
 

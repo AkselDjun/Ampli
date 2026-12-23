@@ -48,6 +48,7 @@
 .pjh-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pjh-addr{flex-basis:100%;overflow:hidden;font-size:var(--t-sm);color:var(--ink-2);text-overflow:ellipsis;white-space:nowrap}
 .pjh-tag{flex:none;padding:0 var(--s-1-5);border:1px solid var(--line);border-radius:var(--r-xs);background:var(--surface-2);color:var(--ink-2);font-size:var(--t-2xs);font-weight:600;line-height:18px}
+.pjh-tag.norms{border-color:var(--warn-mark);background:var(--warn-soft);color:var(--warn)}
 .pjh-tag.cur{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 .pjh-st{grid-area:st;display:grid;justify-items:start;gap:var(--s-1-5)}
 .pjh-pill{display:inline-flex;align-items:center;gap:var(--s-1-5);height:24px;padding:0 var(--s-2-5);border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:600;white-space:nowrap}
@@ -95,6 +96,14 @@
 .pjh-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2);padding:var(--s-3);border-radius:var(--r-m);background:var(--surface-2);font-size:var(--t-sm)}
 .pjh-next.bad{background:var(--bad-soft);color:var(--bad)}
 .pjh-next.warn{background:var(--warn-soft);color:var(--warn)}
+.pjh-norms{display:grid;justify-items:start;gap:var(--s-2);padding:var(--s-3);border-radius:var(--r-m);background:var(--warn-soft);font-size:var(--t-sm)}
+.pjh-norms h4{margin:0;font-size:var(--t-sm);font-weight:600;color:var(--warn)}
+.pjh-norms p{margin:0}
+.pjh-norms ul{display:grid;justify-items:start;gap:var(--s-1);margin:0;padding:0;list-style:none}
+.pjh-norms-g{display:inline-flex;align-items:baseline;gap:var(--s-2);padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.pjh-norms-g>b{font-family:var(--font-num);font-weight:600}
+button.pjh-norms-g{color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+@media (--touch){button.pjh-norms-g{align-items:center;min-height:var(--tap)}}
 .pjh-facts{display:grid;gap:var(--s-2);margin:0;font-size:var(--t-sm)}
 .pjh-facts>div{display:flex;justify-content:space-between;gap:var(--s-3)}
 .pjh-facts dt{flex:none;color:var(--ink-2)}

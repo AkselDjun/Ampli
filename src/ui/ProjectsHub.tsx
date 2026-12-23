@@ -14,6 +14,7 @@ import { initials, whenLabel } from '../core/recent';
 import { TIER_TITLE } from '../core/deal';
 import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFilter, matchQuery, projCtx, projMoney, projNext, projSummary, sortProjects } from '../core/projlist';
 import type { ProjFilter, ProjSort } from '../core/projlist';
+import { normImpact } from '../core/normdiff';
 import { ArmButton, Sheet, Tip } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
 import { ShareBlock } from './ShareBlock';
@@ -31,7 +32,7 @@ const SHORT = ['Расчёт', 'Смета', 'Монтаж', 'Приёмка', '
 const STAGE_FILTERS: ProjFilter[] = ['s0', 's1', 's2', 's3', 's4'];
 
 const FILTER_LABEL: Record<ProjFilter, string> = {
-  all: 'Все', work: 'В работе', s0: STAGES[0].name, s1: STAGES[1].name, s2: STAGES[2].name, s3: STAGES[3].name, s4: STAGES[4].name, due: 'Пора проверить', archive: 'Архив'
+  all: 'Все', work: 'В работе', s0: STAGES[0].name, s1: STAGES[1].name, s2: STAGES[2].name, s3: STAGES[3].name, s4: STAGES[4].name, due: 'Пора проверить', norms: 'Новая редакция норм', archive: 'Архив'
 };
 
 const money = (n: number): string => fmt(n, 0);
@@ -67,12 +68,13 @@ function StageDots({ n }: { n: number }) {
   return <span className={'pjh-dots st' + n} aria-hidden="true">{STAGES.map((s, i) => <i key={s.name} className={i <= n ? 'on' : undefined} />)}</span>;
 }
 
-function Tags({ p, cur }: { p: Project; cur: boolean }) {
+function Tags({ p, cur, now }: { p: Project; cur: boolean; now: number }) {
   return (
     <>
       {cur && <span className="pjh-tag cur">Открыт</span>}
       {p.sample && <span className="pjh-tag">Пример</span>}
       {isArchived(p) && <span className="pjh-tag">В архиве</span>}
+      {normImpact(p, now).length > 0 && <span className="pjh-tag norms">Новые нормы</span>}
     </>
   );
 }
@@ -112,6 +114,26 @@ function menuOf(p: Project, cur: string, go: HubActions, dispatch: (a: Action) =
   ];
 }
 
+function NormsBox({ p, cur, now, go, dispatch }: { p: Project; cur: boolean; now: number; go: HubActions; dispatch: (a: Action) => void }) {
+  const list = normImpact(p, now);
+  if (!list.length) return null;
+  return list.map(({ change, groups }) => (
+    <section key={change.at} className="pjh-norms" aria-label="Новая редакция норм">
+      <h4>Новая редакция норм</h4>
+      <p>С {change.date} действует {change.doc}, {change.point}. {change.text}</p>
+      <p>Проверьте {groups.length > 1 ? 'группы' : 'группу'}:</p>
+      <ul>
+        {groups.map(g => (
+          <li key={g.id}>{cur
+            ? <button type="button" className="pjh-norms-g" onClick={() => go.act({ label: '', sheet: 'group', group: g.id })}><b>{g.no}</b>{g.name}</button>
+            : <span className="pjh-norms-g"><b>{g.no}</b>{g.name}</span>}</li>
+        ))}
+      </ul>
+      <Button size="sm" variant="tonal" onClick={() => dispatch({ t: 'normsOk', id: p.id, at: change.at })}>Отметить как учтённое</Button>
+    </section>
+  ));
+}
+
 function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; now: number; go: HubActions; dispatch: (a: Action) => void; onDel: (p: Project) => void }) {
   const [edit, setEdit] = useState(false);
   const n = stageOf(p);
@@ -143,6 +165,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
           <span>{nx.text}</span>
           {act && <Button size="sm" variant="tonal" onClick={() => go.act(act)}>{act.label}</Button>}
         </div>
+        <NormsBox p={p} cur={cur} now={now} go={go} dispatch={dispatch} />
         {facts.length > 0 && <dl className="pjh-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         <section className="pjh-data" aria-label="Данные объекта">
           <div className="pjh-data-h">
@@ -272,7 +295,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
         <CloudLine offer={list.some(p => !p.sample)} />
         <div className="pjh-chips" role="group" aria-label="Показать проекты">
           {chips.map(x => (
-            <button key={x} type="button" className={'chip pjh-chip' + (STAGE_FILTERS.includes(x) ? ' st' + x.slice(1) : '') + (x === 'due' ? ' due' : '')} aria-pressed={x === f} onClick={() => setFilter(x)}>
+            <button key={x} type="button" className={'chip pjh-chip' + (STAGE_FILTERS.includes(x) ? ' st' + x.slice(1) : '') + (x === 'due' || x === 'norms' ? ' due' : '')} aria-pressed={x === f} onClick={() => setFilter(x)}>
               {STAGE_FILTERS.includes(x) && <i aria-hidden="true" />}{FILTER_LABEL[x]} <span className="pjh-c">{counts[x]}</span>
             </button>
           ))}
@@ -294,7 +317,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
                     <button type="button" className="pjh-open" aria-current={isCur ? 'true' : undefined} aria-pressed={desk ? picked : undefined} onClick={() => (desk ? setSel(p.id) : go.open(p.id))} onDoubleClick={() => desk && go.open(p.id)}>
                       <span className="pjh-name">{p.name || 'Без названия'}</span>
                     </button>
-                    <Tags p={p} cur={isCur} />
+                    <Tags p={p} cur={isCur} now={now} />
                     <span className="pjh-addr">{[p.address, desk ? p.client : ''].filter(Boolean).join(' · ') || (p.lines.length + ' ' + plural(p.lines.length, ['группа', 'группы', 'групп']))}</span>
                   </span>
                   <span className="pjh-st"><StagePill n={n} />{desk && <StageDots n={n} />}</span>

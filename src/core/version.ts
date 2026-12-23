@@ -7,4 +7,4 @@ export const normsEdition = (at: number = Date.now()): string => 'ТКП 339-202
 export const NORMS_EDITION = normsEdition();
 export const NORMS_CHECKED = '05.11.2026';
 
-export const stamp = (date: string): string => 'Ampli ' + APP_VERSION + ' · нормы: ' + normsEdition() + ', сверено ' + NORMS_CHECKED + ' · ' + date;
+export const stamp = (date: string, at?: number): string => 'Ampli ' + APP_VERSION + ' · нормы: ' + normsEdition(at) + ', сверено ' + NORMS_CHECKED + ' · ' + date;
