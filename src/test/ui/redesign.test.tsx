@@ -190,8 +190,8 @@ describe('AddMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     await user.click(toggle());
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('menuitem').map(x => x.getAttribute('aria-label'))).toEqual(['Освещение', 'Розетки', 'Розетки общего пользования', 'Силовая', 'Из комнат']);
-    expect(screen.getByRole('menuitem', { name: 'Освещение' }).textContent).toContain('B10, 1,5 мм²');
+    expect(screen.getAllByRole('menuitem').map(x => x.querySelector('.am-tx')?.firstChild?.textContent?.trim())).toEqual(['Освещение', 'Розетки', 'Розетки общего пользования', 'Силовая', 'Из комнат']);
+    expect(screen.getByRole('menuitem', { name: /^Освещение / }).textContent).toContain('B10, 1,5 мм²');
     await user.click(toggle());
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.querySelector('.addmenu')).toHaveClass('down');
@@ -200,7 +200,7 @@ describe('AddMenu', () => {
     const user = userEvent.setup();
     const { onAdd } = setup();
     await user.click(toggle());
-    await user.click(screen.getByRole('menuitem', { name: label }));
+    await user.click(screen.getByRole('menuitem', { name: new RegExp('^' + label + ' (?!общего)') }));
     expect(onAdd).toHaveBeenCalledWith(type);
     expect(screen.queryByRole('menu')).toBeNull();
   });
@@ -208,7 +208,7 @@ describe('AddMenu', () => {
     const user = userEvent.setup();
     const { onRooms, onAdd } = setup();
     await user.click(toggle());
-    await user.click(screen.getByRole('menuitem', { name: 'Из комнат' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Из комнат / }));
     expect(onRooms).toHaveBeenCalledTimes(1);
     expect(onAdd).not.toHaveBeenCalled();
     expect(screen.queryByRole('menu')).toBeNull();
@@ -239,7 +239,7 @@ describe('AddMenu', () => {
     expect(b.textContent).toBe('+');
     expect(document.querySelector('.addmenu')).toHaveClass('fab');
     await user.click(b);
-    await user.click(screen.getByRole('menuitem', { name: 'Розетки' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Розетки (?!общего)/ }));
     expect(onAdd).toHaveBeenCalledWith('socket');
   });
 });
@@ -331,10 +331,10 @@ describe('GroupList', () => {
     await user.click(rows[2]);
     expect(h.onSelect).toHaveBeenCalledWith(p.lines[2].id);
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Из комнат' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Из комнат / }));
     expect(h.onRooms).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Силовая' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Силовая / }));
     expect(h.onAdd).toHaveBeenCalledWith('power');
   });
   it('shows the sample hint and starts blank after two clicks', async () => {
@@ -513,7 +513,7 @@ describe('App flows', () => {
     render(<App />);
     const n0 = rowsOf().length;
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Силовая' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Силовая / }));
     expect(rowsOf().length).toBe(n0 + 1);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
     expect(screen.getByRole('status')).toHaveTextContent('Добавлена группа: Силовая');
@@ -524,7 +524,7 @@ describe('App flows', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Освещение' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Освещение / }));
     expect(screen.getByRole('status')).toHaveTextContent('Добавлена группа: Освещение');
     expect(screen.queryByRole('button', { name: 'Открыть' })).toBeNull();
   });
@@ -533,7 +533,7 @@ describe('App flows', () => {
     wide(true);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Освещение' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Освещение / }));
     expect(document.querySelector('.toast')).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(4600); });
     expect(document.querySelector('.toast')).toBeNull();

@@ -11,13 +11,13 @@ const editor = () => document.getElementById('editor') as HTMLElement;
 
 const addBath = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-  await user.click(screen.getByRole('menuitem', { name: 'Подщиток' }));
+  await user.click(screen.getByRole('menuitem', { name: /^Подщиток / }));
   change(await within(editor()).findByLabelText('Название подщитка'), 'Баня');
 };
 
 const addGroup = async (user: ReturnType<typeof userEvent.setup>, name: string, watts: string) => {
   await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-  await user.click(screen.getByRole('menuitem', { name: 'Силовая' }));
+  await user.click(screen.getByRole('menuitem', { name: /^Силовая / }));
   change(await within(editor()).findByLabelText('Название группы'), name);
   await user.click(within(editor()).getByRole('button', { name: /свой прибор/i }));
   change(within(editor()).getAllByLabelText(/^Мощность/)[0], watts);
@@ -47,8 +47,8 @@ describe('подщиток на главном экране', () => {
     render(<App />);
     await addBath(user);
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    expect(screen.queryByRole('menuitem', { name: 'Подщиток' })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Из комнат' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /^Подщиток / })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /^Из комнат / })).toBeNull();
   });
 
   it('переносит группу между щитками из окошка автомата', async () => {

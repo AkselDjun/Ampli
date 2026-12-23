@@ -2,16 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { MeasBoard } from '../../ui/MeasBoard';
-import { Onboarding } from '../../ui/Onboarding';
+import { Coach } from '../../ui/Coach';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { cur, init, reducer } from '../../store/reducer';
-import { chapterHintPending, markChapterHint, markSectionHint, sectionHintPending } from '../../features/onboarding/storage';
+import { markSectionHint, sectionHintPending } from '../../features/onboarding/storage';
 import { SECTION_HINTS } from '../../features/onboarding/hints';
-import { TOUR_CHAPTER, chapterStart } from '../../features/onboarding/model';
-import { ONBOARDING_STEPS } from '../../features/onboarding/steps';
+import { TASKS } from '../../features/onboarding/tasks';
 import type { Cfg, Line, Project } from '../../core/types';
 import { byLabel, toastText, wide } from './util';
 import { stored } from '../stored';
@@ -133,49 +132,12 @@ describe('measuring on the board with the keyboard', () => {
   });
 });
 
-describe('chapter hints', () => {
-  it('remembers that a chapter hint was shown', () => {
-    localStorage.removeItem('ampli-chapter-hint-build');
-    expect(chapterHintPending(TOUR_CHAPTER.BUILD)).toBe(true);
-    markChapterHint(TOUR_CHAPTER.BUILD);
-    expect(chapterHintPending(TOUR_CHAPTER.BUILD)).toBe(false);
-  });
-
-  it('starts the tour right at the chapter', () => {
-    render(<Onboarding chapter={TOUR_CHAPTER.HANDOVER} onScene={() => undefined} onClose={() => undefined} />);
-    expect(document.querySelector('.tour [role="dialog"] h2')?.textContent).toBe(ONBOARDING_STEPS[chapterStart(ONBOARDING_STEPS, TOUR_CHAPTER.HANDOVER)].title);
-  });
-
-  it('offers the documents tour once on the first visit to the estimate', async () => {
-    localStorage.removeItem('ampli-chapter-hint-handover');
-    render(<App />);
-    const nav = screen.getByRole('navigation', { name: 'Разделы' });
-    fireEvent.click(within(nav).getByRole('button', { name: /Смета/ }));
-    await waitFor(() => expect(document.querySelector('.sheet:not([hidden]) .sheet-hint')).not.toBeNull());
-    const hint = document.querySelector('.sheet:not([hidden]) .sheet-hint') as HTMLElement;
-    expect(hint.textContent).toContain('Покажем схему, смету и реквизиты');
-    fireEvent.click(within(hint).getByRole('button', { name: 'Показать' }));
-    expect(document.querySelector('.tour [role="dialog"] h2')?.textContent).toBe(ONBOARDING_STEPS[chapterStart(ONBOARDING_STEPS, TOUR_CHAPTER.HANDOVER)].title);
-    expect(chapterHintPending(TOUR_CHAPTER.HANDOVER)).toBe(false);
-  });
-
-  it('stays quiet when the hint was already shown', async () => {
-    markChapterHint(TOUR_CHAPTER.HANDOVER);
-    const { unmount } = render(<App />);
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Смета/ }));
-    await new Promise(r => setTimeout(r, 10));
-    expect(document.querySelector('.sheet-hint')).toBeNull();
-    unmount();
-  });
-});
-
 describe('first-visit hints of new sections', () => {
   const hint = () => document.querySelector('.sheet:not([hidden]) .sheet-hint') as HTMLElement | null;
   const open = (name: RegExp) => fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name }));
   beforeEach(() => window.history.replaceState(null, '', window.location.pathname));
 
-  it('explains the walk-through once, after the chapter hint and without an extra action', async () => {
-    markChapterHint(TOUR_CHAPTER.BUILD);
+  it('explains the walk-through once and without an extra action', async () => {
     const { unmount } = render(<App />);
     open(/Приёмка/);
     fireEvent.click(await screen.findByRole('radio', { name: /^Обход/ }));
@@ -192,14 +154,15 @@ describe('first-visit hints of new sections', () => {
     unmount();
   });
 
-  it('keeps the chapter offer first and tells about changes on the next visit to the estimate', async () => {
+  it('tells about changes on the first visit to the estimate only', async () => {
     const { unmount } = render(<App />);
-    open(/Смета/);
-    await waitFor(() => expect(hint()?.textContent).toContain('Покажем'));
-    fireEvent.keyDown(document, { key: 'Escape' });
     open(/Смета/);
     await waitFor(() => expect(hint()?.textContent).toBe(SECTION_HINTS.estimate));
     fireEvent.click(within(hint() as HTMLElement).getByRole('button', { name: 'Скрыть подсказку' }));
+    expect(hint()).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    open(/Смета/);
+    await new Promise(r => setTimeout(r, 10));
     expect(hint()).toBeNull();
     expect(sectionHintPending('estimate')).toBe(false);
     unmount();
@@ -220,12 +183,11 @@ describe('first-visit hints of new sections', () => {
     again.unmount();
   });
 
-  it('marks a section as told when the tour shows its step', () => {
-    render(<Onboarding mode="fresh" onScene={() => undefined} onClose={() => undefined} />);
-    const steps = ONBOARDING_STEPS.filter(s => s.fresh);
-    for (const s of steps) {
-      if (document.querySelector('.tour [role="dialog"] h2')?.textContent !== s.title) fireEvent.keyDown(document.querySelector('.tour') as HTMLElement, { key: 'ArrowRight' });
+  it('marks a section as told when the tour shows its task', () => {
+    for (const task of TASKS) {
+      const { unmount } = render(<Coach task={task} onPlace={() => undefined} onDone={() => undefined} onMenu={() => undefined} onClose={() => undefined} />);
+      unmount();
     }
-    expect(['walk', 'estimate', 'library'].map(sectionHintPending)).toEqual([false, false, false]);
+    expect((['estimate', 'library', 'walk', 'steps'] as const).map(sectionHintPending)).toEqual([false, false, true, false]);
   });
 });
