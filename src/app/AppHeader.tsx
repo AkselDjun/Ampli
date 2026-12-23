@@ -9,7 +9,7 @@ import type { AppHeaderProps } from './types';
 
 const SAVE: Record<AppHeaderProps['saveStatus'], string> = { saving: 'Сохранение…', saved: 'Сохранено', conflict: 'Конфликт вкладок', error: 'Ошибка сохранения проектов' };
 
-export function AppHeader({ name, nav, selected, selectedIndex, net: netOn, backTo, saveStatus, calc, drawer, tabs, onBack, onDone, onDrawer }: AppHeaderProps) {
+export function AppHeader({ name, nav, selected, selectedIndex, card, backTo, saveStatus, calc, drawer, tabs, onBack, onDone, onDrawer }: AppHeaderProps) {
   const title = name || 'Без названия';
   const net = netLine(calc.c);
   const { lib } = useLib();
@@ -24,7 +24,7 @@ export function AppHeader({ name, nav, selected, selectedIndex, net: netOn, back
         <div className="ab-edit">
           <button className="ab-back" type="button" onClick={onBack} aria-label={backTo ? 'Назад: ' + backTo : 'Группы, назад к списку'}><IconBack /><span aria-hidden="true">{backTo ? 'Назад' : 'Группы'}</span></button>
           <div className="ab-tw">
-            <h1 className="ab-title">{netOn ? 'Параметры сети' : selected ? 'Группа ' + String(selectedIndex + 1).padStart(2, '0') : ''}</h1>
+            <h1 className="ab-title">{card ? card : selected ? 'Группа ' + String(selectedIndex + 1).padStart(2, '0') : ''}</h1>
             <div id="ab-sub" className="ab-sub" />
           </div>
           <Button variant="primary" size="sm" onClick={onDone ?? onBack}>Готово</Button>

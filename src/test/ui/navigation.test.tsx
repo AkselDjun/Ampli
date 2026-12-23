@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
-import { change, dlg, isOpen, netOpen } from './util';
+import { change, dlg, isOpen, netOpen, oldOpen } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -95,8 +95,12 @@ describe('навигация в шапке, меню инструментов и
     expect(within(menu()).getAllByRole('menuitem').map(x => x.textContent)).toEqual(['По фото или описанию', 'Прикинуть цену', 'Старая проводка', 'Поиск неисправности', 'Вопрос по нормам', 'КалькуляторыОткроются в новой вкладке', 'Обучение', 'Сообщить о проблеме']);
     expect(within(menu()).getAllByRole('group').map(x => x.getAttribute('aria-label'))).toEqual(['Начать проект', 'На объекте', 'Справочник', 'Помощь']);
     await user.keyboard('{Escape}');
+    await user.click(tools());
+    await user.click(within(menu()).getByRole('menuitem', { name: 'Старая проводка' }));
+    expect(oldOpen()).toBe(true);
+    await user.keyboard('{Escape}');
+    expect(oldOpen()).toBe(false);
     const cases: [string, string][] = [
-      ['Старая проводка', 'Старая проводка'],
       ['Поиск неисправности', 'Поиск неисправности'],
       ['Вопрос по нормам', 'Вопрос по нормам'],
       ['Прикинуть цену', 'Прикинуть цену']

@@ -76,7 +76,7 @@ export const FloorSheet = part(() => import('./FloorSheet').then(m => m.FloorShe
 export const WeakSheet = part(() => import('./WeakSheet').then(m => m.WeakSheet));
 export const NormSheet = part(() => import('./NormSheet').then(m => m.NormSheet));
 export const QuoteSheet = part(() => import('./QuoteSheet').then(m => m.QuoteSheet));
-export const OldSheet = part(() => import('./OldWiring').then(m => m.OldSheet));
+export const OldCard = part(() => import('./OldWiring').then(m => m.OldCard));
 export const CallSheet = part(() => import('./CallSheet').then(m => m.CallSheet));
 export const GridSheet = part(() => import('./GridSheet').then(m => m.GridSheet));
 export const ShopSheet = part(() => import('./ShopSheet').then(m => m.ShopSheet));

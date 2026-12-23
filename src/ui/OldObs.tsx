@@ -3,11 +3,9 @@ import type { ObsLevel, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { OBS_LABEL, OBS_LEVELS, OBS_MAX, OBS_PRESETS, obsCounts } from '../core/oldwire';
 import { Button, IconButton } from './kit';
-import { Tip } from './common';
 import { IconTrash } from './Icons';
 import { PhotoStrip } from './PhotoStrip';
 import { toastOk } from './toast';
-import '../styles/client.css';
 
 export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) => void }) {
   const list = p.old?.obs ?? [];
@@ -21,14 +19,14 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
     toastOk('Замечание добавлено');
   };
   return (
-    <section className="obs" aria-labelledby="obs-h">
-      <h3 className="sec-t" id="obs-h">Замечания осмотра{list.length ? ' · ' + list.length : ''}<Tip label="О замечаниях">Каждое замечание попадёт в заключение с уровнем опасности, местом и фото.</Tip></h3>
+    <section className="obs" aria-label="Замечания осмотра">
+      <p className="obs-lead">Попадут в заключение с уровнем опасности, местом и фото.</p>
       {list.length > 0 && (
         <p className="obs-sum">
           {OBS_LEVELS.filter(([k]) => c[k]).map(([k]) => <span key={k} className={'obs-lv k-' + k}>{OBS_LABEL[k]}: {c[k]}</span>)}
         </p>
       )}
-      <ol className="obs-list">
+      {list.length > 0 && <ol className="obs-list">
         {list.map((o, i) => (
           <li key={o.id} className={'obs-it k-' + o.lvl}>
             <div className="obs-row">
@@ -64,7 +62,7 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
             />
           </li>
         ))}
-      </ol>
+      </ol>}
       {full ? <p className="muted">Это предел: {OBS_MAX} замечаний.</p> : (
         <>
           <div className="obs-add">
