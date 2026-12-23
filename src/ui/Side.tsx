@@ -215,7 +215,6 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const [listPick, setListOpen] = useState<boolean | null>(null);
   const listOpen = listPick ?? desktop;
   const rows = Math.max(1, Math.round(a.size / rl));
-  const selRow = sel ? a.rows.findIndex(x => x.l.id === sel) : -1;
   const idx = new Map(a.rows.map((x, i) => [x.l.id, i]));
   const live = !mini;
   const movable = live && !!onMove && mode === 'pick';
@@ -398,7 +397,6 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const hotTerms = new Set<string>();
   if (focus >= 0) rel.forEach(j => { const k = idx.get(a.devs[j]?.lid ?? ''); if (k !== undefined) hotTerms.add('Г' + (k + 1)); });
   const buses: BusSpec[] = live && !cover && mode === 'pick' ? busesOf(asmBuses, hotTerms) : [];
-  const sr = selRow >= 0 ? a.rows[selRow] : null;
   const dragDev = drag ? a.devs[devAt(drag)] : undefined;
   const peekDev = peek ? a.devs[peek.i] : undefined;
   const peekRow = peekDev?.lid ? a.rows.findIndex(x => x.l.id === peekDev.lid) : -1;
@@ -495,13 +493,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       {peek && peekDev && (peekRow >= 0
         ? <RowPeek x={a.rows[peekRow]} no={peekRow + 1} top={peek.top} left={peek.left} since={[]} notes={a.rows[peekRow].l.notes ?? []} />
         : <DevPeek a={a} d={peekDev} top={peek.top} left={peek.left} />)}
-      {mini ? (sr && (
-        <div className="pp-sel">
-          <span className="no" data-t={sr.l.type}>{groupNo(selRow)}</span>
-          <span className="grow">{sr.l.name || 'Без названия'}</span>
-          <span className="mono note">{sr.r.In ? sr.r.curve + sr.r.In : '—'}{sr.r.rcd && !sr.r.rcbo ? ' · УЗО «' + sr.r.zone + '»' : ''}</span>
-        </div>
-      )) : (
+      {!mini && (
       <>
         {aside}
         <div className="legend">

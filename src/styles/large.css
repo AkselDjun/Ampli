@@ -10,5 +10,5 @@
   [data-size="l"] .apps .app-h{display:none}
   [data-size="l"] .app .a-lbl{display:block}
   [data-size="l"] .seg span{display:flex;align-items:center;justify-content:center;min-height:var(--tap);white-space:normal}
-  [data-size="l"] .hc-bt{white-space:normal}
+  [data-size="l"] .hc-st{flex-wrap:wrap}
 }

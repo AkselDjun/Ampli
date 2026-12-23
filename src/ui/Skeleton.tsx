@@ -76,7 +76,6 @@ export function HomeSkeleton({ tall }: { tall: boolean }) {
   return (
     <div className="sk-home" aria-hidden="true">
       <i className={'sk sk-hc' + (tall ? ' tall' : '')} />
-      <span className="sk-pair"><i className="sk sk-hb" /><i className="sk sk-hb" /></span>
     </div>
   );
 }

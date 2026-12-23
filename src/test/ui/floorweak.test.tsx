@@ -60,7 +60,7 @@ describe('floor heating sheet', () => {
     click(room, 'Точно?');
     expect(stored().list[0].floor).toHaveLength(1);
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(within(box()).getByRole('button', { name: /^Тёплый пол ?: 1 помещение, \d+ Вт$/ })).toBeTruthy();
+    expect(within(box()).getByRole('button', { name: /^Тёплый пол ?, 1 помещение, \d+ Вт$/ })).toBeTruthy();
     extra('Тёплый пол');
     expect(dlg('Тёплый пол')).toBeTruthy();
   });
@@ -110,7 +110,7 @@ describe('weak current sheet', () => {
     click(rows()[2], 'Удалить точку');
     expect(rows()).toHaveLength(2);
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(within(box()).getByRole('button', { name: /^Слаботочка ?: Интернет 2, ТВ 1, 50 м кабеля$/ })).toBeTruthy();
+    expect(within(box()).getByRole('button', { name: /^Слаботочка ?, 3 точки$/ })).toBeTruthy();
     click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
     const rep = dlg('Смета');
     expect(byLabel(rep, 'Количество: Установка слаботочной розетки').placeholder).toBe('3');
