@@ -34,7 +34,7 @@ beforeEach(() => {
   resetCloudView();
   saveCloud(freshCloud('u1'));
   port.close.mockReset();
-  port.ask.mockReset().mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : 'ok' }));
+  port.ask.mockReset().mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'links' ? [] : m.do === 'links' ? [] : 'ok' }));
 });
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'locks');
@@ -135,7 +135,7 @@ describe('«Мои данные» в аккаунте', () => {
     saveLibCloud(null);
     clearConsent();
     saveAccount(ME);
-    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'mine' ? [] : 'ok' }));
+    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'mine' || m.do === 'links' ? [] : 'ok' }));
   });
 
   it('уходят только после согласия, а подпись и печать по отдельной отметке', async () => {
@@ -160,7 +160,7 @@ describe('«Мои данные» в аккаунте', () => {
   });
 
   it('приходят из аккаунта и дополняют данные устройства', async () => {
-    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'mine' ? [{ id: 'lib', updated: 5, gone: false, schema: 1, data: JSON.stringify({ prices: { Щит: 40 } }) }] : 'ok' }));
+    port.ask.mockImplementation(async (m: { do: string }) => ({ ok: true, value: m.do === 'who' ? ME : m.do === 'pull' ? { docs: [], at: '' } : m.do === 'mine' ? [{ id: 'lib', updated: 5, gone: false, schema: 1, data: JSON.stringify({ prices: { Щит: 40 } }) }] : m.do === 'links' ? [] : 'ok' }));
     saveLibCloud(freshLibCloud('u1'));
     render(<WithLib />);
     await pass(0);
