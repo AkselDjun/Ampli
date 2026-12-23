@@ -44,7 +44,7 @@ const drawing = (page: Page) => page.evaluate(async () => {
 });
 
 const openPlan = async (page: Page): Promise<Locator> => {
-  await toolsGo(page, 'План квартиры');
+  await toolsGo(page, /^План квартиры/);
   const d = plan(page);
   await expect(d).toBeVisible();
   return d;

@@ -263,14 +263,12 @@ html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + 
 .a3-wrap svg.a3+svg.a3{margin-top:var(--s-3);border-top:1px dashed var(--line)}
 .sheet-hint{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-3) var(--pad) 0;padding:var(--s-1-5) var(--s-1-5) var(--s-1-5) var(--s-3);border-radius:var(--r-m);background:var(--accent-soft);color:var(--ink);font-size:var(--t-sm);line-height:1.35}
 .sheet-hint span{flex:1;min-width:0}
-.sheet-hint-a{flex:none;min-height:40px;padding:0 var(--s-3);border:0;border-radius:var(--r-s);background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
 .sheet-hint-x{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:var(--r-s);background:transparent;color:var(--ink-2);cursor:pointer}
 .sheet-hint-x svg{width:16px;height:16px}
-@media (--mouse){.sheet-hint-a:hover,.sheet-hint-x:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}}
-.sheet-hint-a:focus-visible,.sheet-hint-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (--mouse){.sheet-hint-x:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}}
+.sheet-hint-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (--narrow){
   .sheet-hint{margin-top:var(--s-2);padding-block:0;font-size:var(--t-xs)}
-  .sheet-hint-a{min-height:44px;padding:0 var(--s-2)}
   .sheet-hint-x{width:44px;height:44px}
 }
 .sheet:has(.tabpanel:not([hidden]) .mb .pm) .sheet-hint{display:none}

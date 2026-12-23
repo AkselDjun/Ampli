@@ -4,7 +4,7 @@ import { calcAll } from '../core/calc';
 import type { AddKind } from '../core/gensock';
 import { GEN_NAME } from '../core/gensock';
 import { blank, sample } from '../core/templates';
-import { cur, init, reducer } from '../store/reducer';
+import { cur, init, reducer, withoutTraining } from '../store/reducer';
 import { TYPES } from '../core/norms';
 import { HoverTips, Toaster } from './common';
 import { toast, toastBad, toastOk, toastUndo } from './toast';
@@ -29,7 +29,7 @@ import { oldStarted, oldVerdict } from '../core/oldwire';
 import { progress } from '../core/checklist';
 import { IncomingSheet } from './IncomingSheet';
 import { LockedLinkSheet } from './LockedLinkSheet';
-import { HOUSE_SAMPLE_NAME, uniqName } from '../core/project';
+import { HOUSE_SAMPLE_NAME, newProject, uniqName } from '../core/project';
 import { SENT_STAGE, STAGES, deliveredAt, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
@@ -104,7 +104,8 @@ export function App() {
   const idx = selected ? pv.p.lines.findIndex(l => l.id === selected.id) : -1;
   const viewOnly = !!shared || !!owner || !!loc.live || !!loc.pass || !!loc.ask;
   const [replyOf, setReplyOf] = useState<{ id: string; n: number } | null>(null);
-  const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state, dispatch, viewOnly });
+  const kept = useMemo(() => withoutTraining(state), [state]);
+  const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state: kept, dispatch, viewOnly });
   const { printing, printModes, doPrint } = usePrint(p);
 
   useEffect(() => {
@@ -358,19 +359,20 @@ export function App() {
   const openTodo = useStable(() => setTodo(true));
   const closeTodo = useCallback(() => setTodo(false), []);
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? openNet() : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
+  const onTrainOff = useStable(() => dispatch({ t: 'trainOff' }));
   const tour = useTour({
     atStart: tourAtStart,
     quiet: !!incoming || !!loc.locked || !!join || viewOnly,
     sheet,
     tab: sheet ? loc.tabOf(sheet as AppSheet) : undefined,
     nav: loc.nav,
-    lines: p.lines,
-    dispatch,
     setSheet,
     openSheet,
     setView,
-    onNew: openNewFor
+    onNew: openNewFor,
+    onTrainOff
   });
+  const onTrain = useStable(() => dispatch({ t: 'trainOn', project: newProject(sample(), 'Учебный пример') }));
   const switchProject = useStable((id: string) => {
     if (id === state.cur) return;
     setSheet(null);
@@ -598,7 +600,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} p={p} a={a} dispatch={dispatch} tab={tabOf(APP_SHEET.SHOP) ?? 'buy'} onTab={onShopTab} /></Hold>
         <Toaster />
         <StatsSlot page={sheet ? sheet + (tabOf(sheet) ? '/' + tabOf(sheet) : '') : view} ask={!tourOpen && !signing && !incoming && !loc.locked && !join} print={printing ? printModes.join('+') : undefined} stage={{ id: p.id, n: stageOf(p) }} />
-        <CloudSlot ready={ready && !viewOnly} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} onEstimate={openEstimateOf} onAsks={openAsksOf} onTeam={openTeamAt} />
+        <CloudSlot ready={ready && !viewOnly && !state.train} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} onEstimate={openEstimateOf} onAsks={openAsksOf} onTeam={openTeamAt} />
         <AccountSlot list={state.list} onEntered={onEntered} />
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} /></Hold>
@@ -609,7 +611,7 @@ export function App() {
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
         {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} reply={loc.reply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={closeReply} /></Suspense>}
         {nudged && <Suspense fallback={null}><NudgeSheet key={nudged.id} p={nudged} dispatch={dispatch} onClose={() => setNudge(null)} /></Suspense>}
-        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} chapter={tour.tourChapter} mode={tour.tourMode} first={tour.first} />}</Hold>
+        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onPlace={tour.onTaskPlace} onTrain={onTrain} onClose={tour.closeTour} onFinish={tour.finishTour} own={state.list.some(x => !x.sample)} mode={tour.tourMode} first={tour.first} />}</Hold>
       </div>
       <Hold open={printing}>{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>
     </LibContext.Provider>

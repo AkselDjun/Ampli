@@ -18,7 +18,7 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
   const groups = (): MenuGroup[] => toolGroups(nav).map(g => ({ ...g, items: g.items.map(item) }));
   return (
     <nav className={'tabs' + (hide ? ' hide' : '')} aria-label="Разделы" data-tour="reports">
-      <button className="tab" type="button" onClick={onGroups} aria-current={at('groups')}>
+      <button className="tab" type="button" data-tour="groups" onClick={onGroups} aria-current={at('groups')}>
         <IconList />
         <span>Группы</span>
         {allCalcs(calc).some(x => x.issues > 0) && <em className="tab-dot" data-tip="Есть нарушения"><span className="vh">, есть нарушения</span></em>}

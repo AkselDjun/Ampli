@@ -37,7 +37,7 @@ export const toolGroups = (go: NavActions): DrawerGroup[] => [
   ] },
   { id: 'help', title: 'Помощь', items: [
     ...(go.whatsNew ? [{ id: 'fresh', label: 'Что нового', hint: FRESH_HINT, icon: <IconSpark />, run: go.whatsNew }] : []),
-    { id: 'tour', label: 'Обучение', hint: 'Короткий тур по приложению', icon: <IconCap />, run: go.tour },
+    { id: 'tour', label: 'Обучение', hint: 'Шесть разделов за минуту', icon: <IconCap />, run: go.tour },
     { id: 'problem', label: 'Сообщить о проблеме', hint: 'Отчёт без проектов и контактов', icon: <IconBug />, run: go.problem }
   ] }
 ];

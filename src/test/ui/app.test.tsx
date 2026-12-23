@@ -25,8 +25,8 @@ describe('App', () => {
     render(<App />);
     const n0 = rowsOf().length;
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    expect(screen.getByRole('menuitem', { name: 'Розетки общего пользования' }).textContent).toContain('6 шт. по 300 Вт');
-    await user.click(screen.getByRole('menuitem', { name: 'Розетки общего пользования' }));
+    expect(screen.getByRole('menuitem', { name: /^Розетки общего пользования / }).textContent).toContain('6 шт. по 300 Вт');
+    await user.click(screen.getByRole('menuitem', { name: /^Розетки общего пользования / }));
     expect(rowsOf().length).toBe(n0 + 1);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
     expect((document.querySelector('.ed-name') as HTMLInputElement).value).toBe('Розетки общего пользования');
@@ -40,7 +40,7 @@ describe('App', () => {
     render(<App />);
     const n0 = rowsOf().length;
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Освещение' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Освещение / }));
     expect(rowsOf().length).toBe(n0 + 1);
     expect(document.getElementById('app')).toHaveAttribute('data-view', 'edit');
     expect(screen.queryByRole('button', { name: 'Копировать группу' })).toBeNull();
@@ -98,7 +98,7 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Вернуть' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Добавить группу' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Розетки' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Розетки (?!общего)/ }));
     expect(rowsOf().length).toBe(n0 + 1);
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
     fireEvent.keyDown(document.body, { key: 'z', metaKey: true, shiftKey: true });
@@ -134,7 +134,7 @@ describe('App', () => {
     expect(isOpen('Мои данные')).toBe(true);
     click(dlg('Мои данные'), 'Закрыть');
     click(document.querySelector('.col-list') as HTMLElement, 'Добавить группу');
-    click(document.querySelector('.col-list') as HTMLElement, 'Из комнат');
+    click(document.querySelector('.col-list') as HTMLElement, /\|Из комнат /);
     expect(isOpen('Комнаты')).toBe(true);
     fireEvent.click(dlg('Комнаты').parentElement as HTMLElement);
     expect(isOpen('Комнаты')).toBe(false);
