@@ -23,10 +23,12 @@ export function pullTeam(): void {
 
 async function run<T>(work: (send: (m: TeamOp) => Promise<TeamReply>, uid: string, ask: Ask) => Promise<T>): Promise<Done<T>> {
   try {
-    return await talk(async ask => {
+    const value = await talk(async ask => {
       const uid = await whoIs(ask);
-      return { ok: true as const, value: await work(m => ask({ do: 'team', uid, m }) as Promise<TeamReply>, uid, ask) };
+      return work(m => ask({ do: 'team', uid, m }) as Promise<TeamReply>, uid, ask);
     });
+    pullTeam();
+    return { ok: true, value };
   } catch (e) {
     return { ok: false, code: failOf(e) };
   }
@@ -78,9 +80,7 @@ export async function joinTeam(lead: string, code: string, role: TeamRole, name:
     if ((await openTeam(uid)).crews.some(c => c.lead === lead)) return 'in';
     return await send({ op: 'join', lead, code, role, name }) === 'ok' ? 'ok' : 'in';
   });
-  if (!r.ok && r.code === 'denied') return { ok: false, code: 'used' };
-  if (r.ok) pullTeam();
-  return r;
+  return !r.ok && r.code === 'denied' ? { ok: false, code: 'used' } : r;
 }
 
 export const leaveTeam = (lead: string): Promise<Done<null>> => run(async (send, uid) => {
