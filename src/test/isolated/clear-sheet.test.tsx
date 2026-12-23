@@ -3,8 +3,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { newProject } from '../../core/project';
 import { blank } from '../../core/templates';
 
-const api = vi.hoisted(() => ({ names: [] as string[], photos: 0, own: true, clear: vi.fn(), backup: vi.fn(), folder: null as null | { name: string } }));
-vi.mock('../../store/cleardevice', () => ({ notInCloud: async () => api.names, photosHere: async () => api.photos, libIsFrom: () => api.own, clearDevice: api.clear }));
+const api = vi.hoisted(() => ({ names: [] as string[], photos: 0, marks: false, own: true, clear: vi.fn(), backup: vi.fn(), folder: null as null | { name: string } }));
+vi.mock('../../store/cleardevice', () => ({ notInCloud: async () => api.names, photosHere: async () => api.photos, crewUnsent: async () => api.marks, libIsFrom: () => api.own, clearDevice: api.clear }));
 vi.mock('../../store/autobackup', async load => ({ ...(await load<typeof import('../../store/autobackup')>()), folderInfo: async () => api.folder }));
 vi.mock('../../ui/download', () => ({ exportBackup: api.backup }));
 
@@ -29,7 +29,7 @@ const open = async () => {
 };
 
 beforeEach(() => {
-  Object.assign(api, { names: [], photos: 0, own: true, folder: null });
+  Object.assign(api, { names: [], photos: 0, marks: false, own: true, folder: null });
   api.clear.mockReset().mockResolvedValue(undefined);
   api.backup.mockReset().mockResolvedValue(true);
   flush.mockReset().mockResolvedValue('');
@@ -65,6 +65,7 @@ it.each([
   ['отказ базы', () => flush.mockResolvedValue('denied'), /Не удалось сохранить последние правки/],
   ['сбой', () => flush.mockRejectedValue(new Error('x')), /Не удалось сохранить последние правки/],
   ['проект не ушёл', () => { api.names = ['Дом']; }, /Не сохранены в аккаунт: «Дом»/],
+  ['отметки бригады не ушли', () => { api.marks = true; }, /Отметки по объектам бригады ещё не отправлены/],
   ['выход не удался', () => leave.mockResolvedValue(false), /Не удалось сохранить последние правки/],
   ['другая вкладка', () => { setCloudHand(null); setCloudView({ phase: 'other-tab' }); }, /другая вкладка Ampli/]
 ])('keeps everything when %s', async (_, spoil, text) => {

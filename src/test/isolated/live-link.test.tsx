@@ -18,7 +18,7 @@ import { freshCloud } from '../../core/cloudtypes';
 import { saveCloud, setCloudHand } from '../../store/cloudstate';
 import { LIVE_CLOSE_KEY, readClosing, setLiveLinks } from '../../store/livelinks';
 
-const me = { uid: 'u1', token: 't' };
+const me = { uid: 'u1', token: 'u1' };
 const net = vi.hoisted(() => ({ down: false, code: 'offline' }));
 
 const serve = async (m: CloudAsk): Promise<CloudReply> => {

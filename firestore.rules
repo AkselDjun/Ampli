@@ -119,5 +119,139 @@ service cloud.firestore {
       allow update: if owner() && written();
       allow delete: if resource == null || owner();
     }
+
+    match /users/{uid}/teams/{lead} {
+      allow get, delete: if me(uid);
+      allow list: if me(uid) && request.query.limit <= 100;
+      allow create, update: if me(uid)
+        && verified()
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time
+        && existsAfter(/databases/$(database)/documents/teams/$(lead)/members/$(uid));
+    }
+
+    match /teams/{lead} {
+      function member() {
+        return request.auth != null && exists(/databases/$(database)/documents/teams/$(lead)/members/$(request.auth.uid));
+      }
+
+      function roleOk(r) {
+        return r in ['work', 'meas', 'both'];
+      }
+
+      function changedOnly(fields) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+      }
+
+      function onObject(pid) {
+        return request.auth.uid in get(/databases/$(database)/documents/teams/$(lead)/objects/$(pid)).data.who;
+      }
+
+      allow get: if me(lead) || member();
+      allow create, update: if me(lead)
+        && verified()
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.keys().hasAll(['name', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.at == request.time;
+      allow delete: if me(lead);
+
+      match /members/{uid} {
+        function invited() {
+          let d = request.resource.data;
+          let invite = /databases/$(database)/documents/teams/$(lead)/invites/$(d.code);
+          return d.keys().hasOnly(['name', 'role', 'code', 'at'])
+            && d.keys().hasAll(['name', 'role', 'code', 'at'])
+            && d.name is string
+            && d.name.size() > 0
+            && d.name.size() <= 60
+            && d.code is string
+            && d.code.matches('^[A-Za-z0-9_-]{22}$')
+            && d.at == request.time
+            && exists(invite)
+            && get(invite).data.role == d.role
+            && get(invite).data.till > request.time
+            && !existsAfter(invite);
+        }
+
+        allow get: if me(lead) || me(uid);
+        allow list: if me(lead) && request.query.limit <= 100;
+        allow create: if me(uid) && uid != lead && verified() && invited();
+        allow update: if me(lead) && verified() && changedOnly(['role']) && roleOk(request.resource.data.role);
+        allow delete: if me(lead) || me(uid);
+      }
+
+      match /invites/{code} {
+        function used() {
+          let seat = /databases/$(database)/documents/teams/$(lead)/members/$(request.auth.uid);
+          return request.auth != null && !exists(seat) && existsAfter(seat) && getAfter(seat).data.code == code;
+        }
+
+        allow get: if resource != null && (me(lead) || resource.data.till > request.time);
+        allow list: if me(lead) && request.query.limit <= 100;
+        allow create: if me(lead)
+          && verified()
+          && code.matches('^[A-Za-z0-9_-]{22}$')
+          && request.resource.data.keys().hasOnly(['role', 'team', 'by', 'till', 'at'])
+          && request.resource.data.keys().hasAll(['role', 'team', 'by', 'till', 'at'])
+          && roleOk(request.resource.data.role)
+          && request.resource.data.team is string
+          && request.resource.data.team.size() <= 80
+          && request.resource.data.by is string
+          && request.resource.data.by.size() <= 60
+          && request.resource.data.till is timestamp
+          && request.resource.data.till > request.time
+          && request.resource.data.till <= request.time + duration.value(8, 'd')
+          && request.resource.data.at == request.time;
+        allow delete: if me(lead) || used();
+      }
+
+      match /objects/{pid} {
+        function shared() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['who', 'data', 'updated', 'schema', 'at', 'marked'])
+            && d.keys().hasAll(['who', 'data', 'updated', 'schema', 'at'])
+            && d.who is list
+            && d.who.size() > 0
+            && d.who.size() <= 20
+            && d.data is string
+            && d.data.size() > 0
+            && d.data.size() <= 900000
+            && d.updated is int
+            && d.schema is int
+            && d.at == request.time;
+        }
+
+        function given() {
+          return member() && request.auth.uid in resource.data.who;
+        }
+
+        allow get: if me(lead) || (resource != null && given());
+        allow list: if request.query.limit <= 100 && (me(lead) || given());
+        allow create: if me(lead) && verified() && pid.size() <= 400 && shared() && !('marked' in request.resource.data);
+        allow update: if (me(lead) && verified() && shared() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['marked']))
+          || (verified() && given() && changedOnly(['marked']) && request.resource.data.marked == request.time);
+        allow delete: if me(lead);
+
+        match /marks/{uid} {
+          function written() {
+            let d = request.resource.data;
+            return d.keys().hasOnly(['role', 'data', 'at'])
+              && d.keys().hasAll(['role', 'data', 'at'])
+              && d.role == get(/databases/$(database)/documents/teams/$(lead)/members/$(uid)).data.role
+              && d.data is string
+              && d.data.size() <= 250000
+              && d.at == request.time;
+          }
+
+          allow get: if me(lead) || (member() && onObject(pid));
+          allow list: if request.query.limit <= 100 && (me(lead) || (member() && onObject(pid)));
+          allow create, update: if me(uid) && verified() && member() && onObject(pid) && written();
+          allow delete: if me(lead);
+        }
+      }
+    }
   }
 }

@@ -144,6 +144,7 @@ async function wipeAll(who: Who, at: Shelf): Promise<void> {
 }
 
 export async function wipe(who: Who): Promise<void> {
+  await (await import('./teamrest')).wipeTeams(who);
   await wipeAll(who, 'projects');
   await wipeAll(who, 'mydata');
   await wipeOwned(who, 'links');

@@ -26,6 +26,7 @@ import { normExtras, normOrders } from './changes';
 import { normWalk } from './walk';
 import { normCall, normGrid } from './svcdata';
 import { normPlan, normRun } from './planpoints';
+import { normTeam } from './team';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
@@ -221,7 +222,8 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(keep && normPass(x.pass) ? { pass: normPass(x.pass) } : {}),
     ...(keep && normAsks(x.asks) ? { asks: normAsks(x.asks) } : {}),
     ...(normLog(x.log) ? { log: normLog(x.log) } : {}),
-    ...(plan ? { plan } : {})
+    ...(plan ? { plan } : {}),
+    ...(keep && normTeam(x.team) ? { team: normTeam(x.team) } : {})
   };
 }
 

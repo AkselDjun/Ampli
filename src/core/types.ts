@@ -14,6 +14,7 @@ import type { PriceAsk } from './asks';
 import type { LogEntry } from './worklog';
 import type { Signs } from './signs';
 import type { PlanRun, SitePlan } from './planpoints';
+import type { TeamShare } from './team';
 
 export type LineType = 'light' | 'socket' | 'power';
 export type Phase = 'L1' | 'L2' | 'L3' | '3';
@@ -249,6 +250,7 @@ export interface Project {
   asks?: PriceAsk[];
   log?: LogEntry[];
   plan?: SitePlan;
+  team?: TeamShare;
 }
 
 export interface Content {

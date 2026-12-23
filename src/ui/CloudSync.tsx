@@ -9,7 +9,7 @@ import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudHand, setClo
 import { dropShelf, getLibShelf, getShelf, putLibShelf, putShelf } from '../store/shelf';
 import { useLib } from '../store/LibContext';
 import { readLibCloud, saveLibCloud } from '../store/libcloud';
-import { hasConsent, saveAccount, saveConsent } from './account';
+import { hasConsent, readAccount, saveAccount, saveConsent } from './account';
 import { arrangeLib, syncLib } from '../cloud/libsync';
 import type { LibIo } from '../cloud/libsync';
 import { createEngine } from '../cloud/engine';
@@ -17,11 +17,17 @@ import type { Engine } from '../cloud/engine';
 import { openPort } from '../cloud/port';
 import { toast, toastWhenFree } from './toast';
 import { syncLinks } from '../cloud/live';
+import { syncTeam } from '../cloud/teamsync';
+import type { TeamNews } from '../cloud/teamsync';
+import { mergeCrew, stampOwn } from '../store/teammarks';
+import { closeTeamBox, lookedAt, unsentAt, useTeamBox } from '../store/teambox';
+import { execShort } from '../core/profile';
 import { backoffMs } from '../core/backoff';
 
 export const PUSH_DELAY_MS = 4_000;
 export const POLL_MS = 5 * 60_000;
 export const RETRY_MS = 15_000;
+export const TEAM_RETRY_MS = 60_000;
 const FOCUS_GAP_MS = 20_000;
 
 export interface CloudProps {
@@ -31,11 +37,29 @@ export interface CloudProps {
   stopped: boolean;
   onEstimate?: (id: string) => void;
   onAsks?: (id: string) => void;
+  onTeam?: (at: TeamPlace) => void;
+}
+
+export interface TeamPlace {
+  id: string;
+  lead?: string;
 }
 
 const tellClash = (names: string[]): void => toast(names.length === 1
   ? 'Проект «' + names[0] + '» изменён и на другом устройстве. Сохранены обе версии'
   : names.length + ' ' + plural(names.length, ['проект изменён', 'проекта изменены', 'проектов изменены']) + ' и на другом устройстве. Сохранены обе версии каждого');
+
+const teamNote = (n: TeamNews): string => {
+  const at = '«' + n.project + '»';
+  switch (n.k) {
+    case 'marks': return n.who + ': ' + n.n + ' ' + plural(n.n, ['новая отметка', 'новые отметки', 'новых отметок']) + ' по объекту ' + at;
+    case 'say': return 'Вопрос по объекту ' + at + '. ' + n.who + ': ' + n.text;
+    case 'object': return 'Вам открыли объект ' + at;
+    case 'tasks': return 'Новые задачи по объекту ' + at + ': ' + n.n;
+    case 'reply': return 'Ответ на ваш вопрос по объекту ' + at + ': ' + n.text;
+    case 'gone': return 'Объект ' + at + ' больше вам не открыт' + (n.lost ? '. Не отправлено отметок: ' + n.lost : '');
+  }
+};
 
 const alone = (run: () => Promise<void>): Promise<boolean> =>
   (navigator.locks as LockManager | undefined | null)
@@ -50,8 +74,8 @@ const alone = (run: () => Promise<void>): Promise<boolean> =>
       return true;
     });
 
-export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }: CloudProps) {
-  const goTo = useRef({ onEstimate, onAsks });
+export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, onTeam }: CloudProps) {
+  const goTo = useRef({ onEstimate, onAsks, onTeam });
   const told = useRef(new Map<string, number>());
   const engine = useRef<Engine | null>(null);
   const latest = useRef({ list, sync });
@@ -71,6 +95,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }:
     let fails = 0;
     let till = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let again: ReturnType<typeof setTimeout> | undefined;
     let job: Promise<unknown> | null = null;
     const now = () => {
       const e = engine.current;
@@ -135,6 +160,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }:
           clash: tellClash,
           now: Date.now,
           arranged: uid => arrangeLib(uid, libIo),
+          join: mergeCrew,
           after: async uid => {
             const phase = await syncLib(port.ask, uid, libIo);
             const s = readLibCloud();
@@ -150,6 +176,22 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }:
               if (answered(p.live?.id, p.live?.got)) toastWhenFree('Заказчик ответил по смете «' + p.name + '»', { tone: 'ok', label: 'Открыть смету', run: () => goTo.current.onEstimate?.(p.id) });
               for (const x of p.asks ?? []) if (answered(x.id, x.got)) toastWhenFree('«' + x.shop + '» прислал цены для проекта «' + p.name + '»', { tone: 'ok', label: 'Сравнить цены', run: () => goTo.current.onAsks?.(p.id) });
             }
+            await syncTeam(uid, {
+              ask: port.ask,
+              list: () => latest.current.list,
+              base: () => readCloud()?.base ?? {},
+              edit: (id, change) => dispatch({ t: 'edit', id, run: change }),
+              name: () => execShort(latestLib.current.brand.name || (readAccount()?.name ?? '')),
+              tell: n => {
+                if (n.k === 'gone') toastWhenFree(teamNote(n));
+                else if (lookedAt() !== n.id) toastWhenFree(teamNote(n), { tone: 'ok', label: 'Открыть', run: () => goTo.current.onTeam?.({ id: n.id, ...('lead' in n ? { lead: n.lead } : {}) }) });
+              },
+              now: Date.now
+            }).then(() => setCloudView({ team: 'ok' }), () => {
+              setCloudView({ team: 'error' });
+              clearTimeout(again);
+              again = setTimeout(go, TEAM_RETRY_MS);
+            });
           }
         });
         e.list(latest.current.list, latest.current.sync);
@@ -163,6 +205,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }:
             port.close();
             libWaits.current.splice(0).forEach(done => done());
             engine.current = null;
+            closeTeamBox();
             done();
           };
         });
@@ -187,19 +230,35 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks }:
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('online', online);
       clearTimeout(retry);
+      clearTimeout(again);
       run.current = () => undefined;
       release();
     };
   }, [stopped, dispatch, libDispatch]);
 
-  useEffect(() => { goTo.current = { onEstimate, onAsks }; }, [onEstimate, onAsks]);
+  useEffect(() => { goTo.current = { onEstimate, onAsks, onTeam }; }, [onEstimate, onAsks, onTeam]);
 
   useEffect(() => {
+    const was = latest.current;
     latest.current = { list, sync };
+    if (was.sync === sync && was.list !== list) {
+      for (const p of list) {
+        const before = p.team?.who.length ? was.list.find(x => x.id === p.id) : undefined;
+        const now = Date.now();
+        if (before && stampOwn(before, p, now) !== p) dispatch({ t: 'edit', id: p.id, run: q => stampOwn(before, q, now) });
+      }
+    }
     engine.current?.list(list, sync);
     const t = setTimeout(() => run.current(), PUSH_DELAY_MS);
     return () => clearTimeout(t);
-  }, [list, sync]);
+  }, [list, sync, dispatch]);
+
+  const unsent = unsentAt(useTeamBox());
+  useEffect(() => {
+    if (!unsent) return undefined;
+    const t = setTimeout(() => run.current(), PUSH_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [unsent]);
 
   const { brand, prices, labor, tiers, defs, shops, templates } = lib;
   useEffect(() => {

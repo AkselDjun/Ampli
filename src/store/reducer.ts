@@ -164,6 +164,7 @@ export type Action =
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
   | { t: 'pass'; id: string; pass?: PassLink }
+  | { t: 'edit'; id: string; run: (p: Project) => Project }
   | { t: 'ask'; id: string; ask: PriceAsk }
   | { t: 'askDel'; id: string; ask: string }
   | { t: 'logAdd'; date: string; text: string }
@@ -819,6 +820,10 @@ function reduce(s: State, a: Action): State {
         void live;
         return a.live ? { ...q, live: a.live } : q;
       });
+    case 'edit': {
+      const was = s.list.find(x => x.id === a.id);
+      return !was || a.run(was) === was ? s : patchOf(s, a.id, a.run);
+    }
     case 'pass':
       return patchOf(s, a.id, ({ pass, ...q }) => {
         void pass;

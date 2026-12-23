@@ -17,7 +17,7 @@ function NoteInput({ label, value, onCommit }: { label: string; value: string; o
   return <input className="walk-note" type="text" maxLength={200} aria-label={label} placeholder="Куда перенести" value={text ?? value} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== null && text !== value) onCommit(text); setText(null); }} />;
 }
 
-export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Action) => void; onPrint: (m: PrintMode) => void }) {
+export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Action) => void; onPrint?: (m: PrintMode) => void }) {
   const [add, setAdd] = useState('');
   const [pad, setPad] = useState(false);
   const items = walkPoints(p.lines);
@@ -41,16 +41,16 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
   if (!items.length) return <p className="muted wk-walk-empty">Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</p>;
   return (
     <div className="ks-page">
-      <KpiStrip label="Итог обхода">
+      <KpiStrip label="Итог обхода" className={onPrint ? undefined : 'ks-fit'}>
         <Kpi label="Проверено точек" value={st.done} unit={'из ' + st.total} tone={all ? 'ok' : undefined} sub={all ? 'Все точки проверены' : 'Осталось ' + (st.total - st.done)} meter={<Meter done={st.done} total={st.total} tone={all ? 'ok' : undefined} label={'Проверено точек ' + st.done + ' из ' + st.total} />} />
-        <Kpi label="Перенести и добавить" value={toFix} unit={plural(toFix, ['точка', 'точки', 'точек'])} sub={<>перенести <b>{st.move}</b>, добавить <b>{st.adds}</b></>} action={<Button size="sm" variant="tonal" disabled={!toFix} onClick={toExtras}>Перенести в доп. работы{toFix ? ' · ' + toFix : ''}</Button>} />
+        <Kpi label="Перенести и добавить" value={toFix} unit={plural(toFix, ['точка', 'точки', 'точек'])} sub={<>перенести <b>{st.move}</b>, добавить <b>{st.adds}</b></>} action={onPrint && <Button size="sm" variant="tonal" disabled={!toFix} onClick={toExtras}>Перенести в доп. работы{toFix ? ' · ' + toFix : ''}</Button>} />
         <Kpi label="Перед штукатуркой" value={pre} unit={'из ' + WALK_CHECKS.length} tone={pre === WALK_CHECKS.length ? 'ok' : undefined} sub={pre === WALK_CHECKS.length ? 'можно штукатурить' : 'отметьте проверки ниже'} />
-        <Kpi label="Акт обхода" text value={w?.signs?.client ? 'Подписан заказчиком' : 'Без подписи'} sub="печать с подписью заказчика" action={(
+        {onPrint && <Kpi label="Акт обхода" text value={w?.signs?.client ? 'Подписан заказчиком' : 'Без подписи'} sub="печать с подписью заказчика" action={(
           <>
             <Button size="sm" variant={w?.signs?.client ? 'quiet' : 'tonal'} onClick={() => setPad(true)}>{w?.signs?.client ? 'Подписать заново' : 'Подпись заказчика'}</Button>
             <IconButton label="Печать акта обхода" tip="Печать акта" onClick={() => onPrint('walk')}><IconPrint /></IconButton>
           </>
-        )} />
+        )} />}
       </KpiStrip>
       <div className="wk-ck">
         {zones.map(z => {
@@ -98,7 +98,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
         </section>
         <section className="box wk-sec" aria-labelledby="walk-add-h">
           <div className="wk-sec-h">
-            <h3 id="walk-add-h">Добавить точки<Tip label="О новых точках">Точки, которых нет в проекте: розетка у дивана, ещё один светильник. Их можно перенести в доп. работы, а в проект добавить приборами в группах.</Tip></h3>
+            <h3 id="walk-add-h">Добавить точки<Tip label="О новых точках">Точки, которых нет в проекте: розетка у дивана, ещё один светильник. {onPrint ? 'Их можно перенести в доп. работы, а в проект добавить приборами в группах.' : 'Руководитель увидит их в проекте и внесёт в смету.'}</Tip></h3>
             <span className="pill none">{st.adds}</span>
           </div>
           {(w?.adds?.length ?? 0) > 0 && (
