@@ -75,7 +75,7 @@ jobs:
           retention-days: 7
 
   lighthouse:
-    name: Lighthouse
+    name: Lighthouse (${{ matrix.part }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -148,9 +148,10 @@ jobs:
         env:
           CI: true
           E2E_SERVER: ${{ matrix.server }}
-      - if: failure()
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.part }}
           path: test-results
+          if-no-files-found: ignore
           retention-days: 7
