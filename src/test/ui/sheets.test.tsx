@@ -4,8 +4,6 @@ import { App } from '../../ui/App';
 import { LIB_KEY } from '../../store/lib';
 import { btn, byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen } from './util';
 import { stored } from '../stored';
-import { markChapterHint } from '../../features/onboarding/storage';
-import { TOUR_CHAPTER } from '../../features/onboarding/model';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -389,7 +387,6 @@ describe('estimate and calculation', () => {
   it('falls back to a selectable textarea when clipboard fails and clears status', async () => {
     vi.useFakeTimers();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('x')) }, configurable: true });
-    markChapterHint(TOUR_CHAPTER.HANDOVER);
     render(<App />);
     const d = openCalc();
     click(d, 'Скопировать отчёт');

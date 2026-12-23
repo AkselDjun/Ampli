@@ -25,14 +25,9 @@ export const SHEET_TITLE: Readonly<Record<AppSheet, string>> = {
 };
 
 const TOUR_SHEET: Partial<Record<TourScene, AppSheet>> = {
-  [TOUR_SCENE.NETWORK]: APP_SHEET.NETWORK,
-  [TOUR_SCENE.ROOMS]: APP_SHEET.ROOMS,
-  [TOUR_SCENE.WALK]: APP_SHEET.WORK,
   [TOUR_SCENE.PANEL]: APP_SHEET.PANEL,
   [TOUR_SCENE.WORK]: APP_SHEET.WORK,
-  [TOUR_SCENE.REPORT]: APP_SHEET.WORK,
-  [TOUR_SCENE.ESTIMATE]: APP_SHEET.ESTIMATE,
-  [TOUR_SCENE.PROJECTS]: APP_SHEET.PROJECTS
+  [TOUR_SCENE.ESTIMATE]: APP_SHEET.ESTIMATE
 };
 
 export const sheetForTourScene = (scene: TourScene): AppSheet | null => TOUR_SHEET[scene] ?? null;

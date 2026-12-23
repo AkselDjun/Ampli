@@ -1,51 +1,30 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, JSX, KeyboardEvent as ReactKeyEvent, TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyEvent, TouchEvent as ReactTouchEvent } from 'react';
 import '../styles/onboarding.css';
 import { Button } from './kit';
 import { ACCOUNT_ON, useAccount } from './account';
 import { openAccount } from './accountDialog';
-import { plural } from '../core/format';
-import { IconBolt, IconBulb, IconCamera, IconCheck, IconChev, IconClose, IconDoc, IconDone, IconFolder, IconInfo, IconList, IconNet, IconPanel, IconPlug, IconRooms, IconShare, IconSocket, IconTools, IconUser } from './Icons';
-import { TOUR_MODE, TOUR_SCENE, chapterProgress, chapterStart, chapterSteps, clampStep, copyFor, minutesFor, stepsFor, targetsFor } from '../features/onboarding/model';
+import { IconChev, IconClose, IconList, IconPlug, IconRooms } from './Icons';
+import { TOUR_MODE, TOUR_SCENE, clampStep, factsFor, minutesFor, stepsFor, titleFor } from '../features/onboarding/model';
+import type { TourMode, TourScene } from '../features/onboarding/model';
+import { ONBOARDING_STEPS } from '../features/onboarding/steps';
+import { markOnboardingDone, markSectionHint } from '../features/onboarding/storage';
+import { placeCard, spotBox } from '../features/onboarding/placement';
+import type { Box } from '../features/onboarding/placement';
 import { useMedia } from './media';
-import type { TourChapter, TourIcon, TourMode, TourScene } from '../features/onboarding/model';
-import { ONBOARDING_CHAPTERS, ONBOARDING_STEPS } from '../features/onboarding/steps';
-import { markOnboardingDone, markSectionHint, saveStep, savedStep } from '../features/onboarding/storage';
-import { EDGE, NARROW, needsScroll, placeCard, spotBox } from '../features/onboarding/placement';
-import type { Box, CardPlace } from '../features/onboarding/placement';
 
 export type TourFinish = 'create' | 'house' | 'stay';
-type Phase = 'start' | 'welcome' | 'step' | 'finish';
 
-const ICON: Record<TourIcon, () => JSX.Element> = {
-  summary: () => <IconBolt />,
-  group: () => <IconList />,
-  editor: () => <IconSocket />,
-  network: () => <IconNet />,
-  rooms: () => <IconRooms />,
-  walk: () => <IconCamera />,
-  panel: () => <IconPanel />,
-  work: () => <IconCheck />,
-  report: () => <IconDoc />,
-  tiers: () => <IconShare />,
-  me: () => <IconUser />,
-  projects: () => <IconFolder />
-};
+interface Layout {
+  spot: Box | null;
+  width: number;
+  view: { width: number; height: number };
+}
 
-const visibleTarget = (selectors: readonly string[]): HTMLElement | null => {
-  for (const selector of selectors) {
-    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      if (el.closest('[hidden]')) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden') return el;
-    }
-  }
-  return null;
-};
+const EMPTY: Layout = { spot: null, width: 0, view: { width: 0, height: 0 } };
 
-const toBox = (r: DOMRect): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
-const sameBox = (a: Box | null, b: Box | null): boolean => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
-const view = () => ({ width: window.innerWidth, height: window.innerHeight });
+const sameLayout = (a: Layout, b: Layout): boolean => a.width === b.width && a.view.width === b.view.width && a.view.height === b.view.height
+  && (a.spot === b.spot || (!!a.spot && !!b.spot && a.spot.left === b.spot.left && a.spot.top === b.spot.top && a.spot.width === b.spot.width && a.spot.height === b.spot.height));
 
 function Board() {
   const devs = [
@@ -73,62 +52,37 @@ function Board() {
   );
 }
 
-export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, mode = TOUR_MODE.FULL, first = false }: { first?: boolean; onScene: (scene: TourScene) => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; chapter?: TourChapter; mode?: TourMode }) {
+export function Onboarding({ onScene, onClose, onFinish, mode = TOUR_MODE.FULL, first = false, own = false }: { first?: boolean; own?: boolean; onScene: (scene: TourScene) => void; onClose: () => void; onFinish?: (choice: TourFinish) => void; mode?: TourMode }) {
   const account = useAccount();
   const fresh = mode === TOUR_MODE.FRESH;
-  const steps = stepsFor(ONBOARDING_STEPS, mode);
+  const steps = stepsFor(ONBOARDING_STEPS, mode, ACCOUNT_ON);
   const total = steps.length;
-  const [resume] = useState(() => (fresh ? null : savedStep(total)));
-  const [phase, setPhase] = useState<Phase>(startChapter || fresh ? 'step' : first ? 'start' : 'welcome');
-  const [step, setStep] = useState(() => (startChapter && !fresh ? Math.max(0, chapterStart(steps, startChapter)) : 0));
-  const [target, setTarget] = useState<Box | null>(null);
-  const [place, setPlace] = useState<CardPlace>({ mode: 'center' });
-  const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
+  const [start, setStart] = useState(first && !fresh);
+  const [step, setStep] = useState(0);
+  const [layout, setLayout] = useState<Layout>(EMPTY);
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const touch = useRef<number | null>(null);
+  const compact = useMedia('(max-width: 760px)');
   const current = steps[step];
-  const coarse = useMedia('(hover: none), (pointer: coarse)');
-  const copy = copyFor(current, coarse);
-  const scene: TourScene = phase === 'step' ? current.scene : TOUR_SCENE.HOME;
-  const targets = phase === 'step' ? targetsFor(current, window.innerWidth < NARROW) : null;
-
-  const close = useCallback((keepStep: boolean) => {
-    markOnboardingDone();
-    if (!fresh) saveStep(keepStep ? step : null);
-    onClose();
-  }, [onClose, step, fresh]);
+  const title = titleFor(current, compact);
+  const facts = factsFor(current, mode, ACCOUNT_ON);
+  const last = step === total - 1;
+  const create = last && !own && !fresh;
+  const scene: TourScene = start ? TOUR_SCENE.HOME : current.scene;
+  const target = start ? null : current.target;
 
   const finish = (choice: TourFinish) => {
     markOnboardingDone();
-    if (!fresh) saveStep(null);
     onClose();
     onFinish?.(choice);
   };
-
-  const [until, setUntil] = useState(total - 1);
-  const go = (i: number, last = total - 1) => {
-    setUntil(last);
-    setPhase('step');
-    setStep(clampStep(steps, i));
-  };
-  const calcLast = steps.findIndex(s => s.chapter !== steps[0]?.chapter) - 1;
-  const short = until < total - 1;
+  const go = (i: number) => setStep(clampStep(steps, i));
   const next = () => {
-    if (phase === 'start') {
-      setPhase('welcome');
-      return;
-    }
-    if (phase === 'welcome') go(resume ?? 0);
-    else if (phase === 'finish') finish('stay');
-    else if (step >= until) setPhase('finish');
-    else setStep(step + 1);
-  };
-  const back = () => {
-    if (phase === 'finish') go(until, until);
-    else if (phase === 'step' && step > 0) setStep(step - 1);
-    else if (phase === 'step' && !fresh) setPhase('welcome');
+    if (start) setStart(false);
+    else if (last) finish(create ? 'create' : 'stay');
+    else go(step + 1);
   };
 
   useEffect(() => {
@@ -153,97 +107,67 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
-  }, [phase, step]);
+  }, [start, step]);
 
-  const seen = phase === 'step' ? current.hint : undefined;
+  const seen = start ? undefined : current.hint;
   useEffect(() => {
     if (seen) markSectionHint(seen);
   }, [seen]);
 
   useLayoutEffect(() => {
-    if (!targets) return;
     let frame = 0;
-    let scrolled = false;
     const measure = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => {
-        const el = visibleTarget(targets);
-        if (el && !scrolled) {
-          scrolled = true;
-          const v = view();
-          const bar = el.closest('.sheet, .appbar') ? 0 : document.querySelector('.appbar')?.getBoundingClientRect().bottom ?? 0;
-          const size = card.current ? { width: card.current.offsetWidth, height: card.current.offsetHeight } : { width: 0, height: 0 };
-          if (needsScroll(toBox(el.getBoundingClientRect()), v, size, bar)) {
-            el.style.scrollMarginTop = bar + EDGE + 'px';
-            el.scrollIntoView?.({ block: 'start', behavior: 'instant' as ScrollBehavior });
-            el.style.scrollMarginTop = '';
-          }
-        }
-        const next = el ? toBox(el.getBoundingClientRect()) : null;
-        setTarget(prev => (sameBox(prev, next) ? prev : next));
-      });
+      const r = target ? document.querySelector(target)?.getBoundingClientRect() : undefined;
+      const view = { width: window.innerWidth, height: window.innerHeight };
+      const spot = r ? spotBox({ left: r.left, top: r.top, width: r.width, height: r.height }, view) : null;
+      const now = { spot, width: card.current?.offsetWidth ?? 0, view };
+      setLayout(prev => (sameLayout(prev, now) ? prev : now));
     };
-    measure();
-    const observer = new MutationObserver(measure);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
-    window.addEventListener('resize', measure);
-    document.addEventListener('scroll', measure, true);
-    document.addEventListener('animationend', measure, true);
-    document.addEventListener('transitionend', measure, true);
+    const plan = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(measure);
+    };
+    plan();
+    const bar = document.querySelector('.appbar');
+    const observer = new MutationObserver(plan);
+    if (bar) observer.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', plan);
+    document.addEventListener('transitionend', plan, true);
     return () => {
       window.cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener('resize', measure);
-      document.removeEventListener('scroll', measure, true);
-      document.removeEventListener('animationend', measure, true);
-      document.removeEventListener('transitionend', measure, true);
+      window.removeEventListener('resize', plan);
+      document.removeEventListener('transitionend', plan, true);
     };
-  }, [targets]);
-
-  useLayoutEffect(() => {
-    const el = card.current;
-    const size = el ? { width: el.offsetWidth, height: el.offsetHeight } : { width: 0, height: 0 };
-    const p = placeCard(phase === 'step' ? target : null, view(), size);
-    setPlace(prev => (prev.mode === p.mode && prev.side === p.side && prev.left === p.left && prev.top === p.top && prev.arrow === p.arrow ? prev : p));
-  }, [target, phase, step, cardSize]);
-
-  useEffect(() => {
-    const el = card.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setCardSize(prev => (prev.width === el.offsetWidth && prev.height === el.offsetHeight ? prev : { width: el.offsetWidth, height: el.offsetHeight })));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [phase]);
+  }, [target]);
 
   const onKey = (e: ReactKeyEvent<HTMLDivElement>) => {
-    const tag = (e.target as HTMLElement).tagName;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      close(phase === 'step');
+      finish('stay');
       return;
     }
-    if (e.key === 'ArrowRight' && tag !== 'INPUT') {
+    if (e.key === 'ArrowRight' && !last) {
       e.preventDefault();
       next();
       return;
     }
-    if (e.key === 'ArrowLeft' && tag !== 'INPUT') {
+    if (e.key === 'ArrowLeft' && !start) {
       e.preventDefault();
-      back();
+      go(step - 1);
       return;
     }
     if (e.key !== 'Tab') return;
     const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    if (!first || !last) return;
-    if (e.shiftKey && (document.activeElement === first || !e.currentTarget.contains(document.activeElement))) {
+    const head = controls[0];
+    const tail = controls[controls.length - 1];
+    if (e.shiftKey && document.activeElement === head) {
       e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+      tail.focus();
+    } else if (!e.shiftKey && document.activeElement === tail) {
       e.preventDefault();
-      first.focus();
+      head.focus();
     }
   };
 
@@ -253,22 +177,21 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
       const x0 = touch.current;
       touch.current = null;
       const x1 = e.changedTouches[0]?.clientX;
-      if (x0 === null || x1 === undefined || phase !== 'step') return;
-      if (x1 - x0 < -60) next();
-      else if (x1 - x0 > 60) back();
+      if (x0 === null || x1 === undefined) return;
+      if (x1 - x0 < -60) go(step + 1);
+      else if (x1 - x0 > 60) go(step - 1);
     }
   };
 
-  const spot = phase === 'step' ? spotBox(target, view()) : null;
-  const cardStyle: CSSProperties | undefined = place.mode === 'float' ? { left: place.left, top: place.top, '--arrow': place.arrow + 'px' } as CSSProperties : undefined;
-  const progress = chapterProgress(ONBOARDING_CHAPTERS, steps, step);
-  const chapter = ONBOARDING_CHAPTERS.find(c => c.id === current.chapter);
+  const spot = start ? null : layout.spot;
+  const place = placeCard(spot, layout.view, layout.width);
+  const style = place ? { left: place.left, [place.side === 'bottom' ? 'top' : 'bottom']: place.edge, '--room': place.room + 'px', '--arrow': place.arrow + 'px' } as CSSProperties : undefined;
 
   return (
-    <div ref={root} className={'tour tour-' + phase} data-place={place.mode} onKeyDown={onKey}>
+    <div ref={root} className="tour" data-place={place?.side ?? 'center'} onKeyDown={onKey}>
       {spot ? <div className="tour-spot" style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }} aria-hidden="true" /> : <div className="tour-shade" aria-hidden="true" />}
 
-      {phase === 'start' && (
+      {start && (
         <section ref={card} key="start" className="tour-card tour-hero" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
           <button className="tour-x" type="button" aria-label="Закрыть и остаться в примере" onClick={() => finish('stay')}><IconClose /></button>
           <Board />
@@ -291,87 +214,33 @@ export function Onboarding({ onScene, onClose, onFinish, chapter: startChapter, 
               <IconChev className="tour-ch-c" />
             </button>
           </div>
-          <button type="button" className="link tour-learn" onClick={next}>{'Пройти обучение · ' + minutesFor(total) + ' мин'}</button>
+          <button type="button" className="link tour-learn" onClick={() => setStart(false)}>{'Как устроен Ampli · ' + minutesFor(total) + ' мин'}</button>
           {ACCOUNT_ON && !account && <p className="tour-acc"><button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
         </section>
       )}
 
-      {phase === 'welcome' && (
-        <section ref={card} key="welcome" className="tour-card tour-hero" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
-          <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => close(false)}><IconClose /></button>
-          <Board />
-          <h2 id="tour-title">{resume ? 'С возвращением в обучение' : 'Обучение Ampli'}</h2>
-          <p id="tour-text">Ampli считает электропроводку квартиры или частного дома по нормам РБ: кабели, автоматы, УЗО, щиток и документы для сдачи объекта.</p>
-          <ol className="tour-chapters" aria-label="Что покажем">
-            {ONBOARDING_CHAPTERS.map((c, i) => (
-              <li key={c.id}>
-                <button type="button" className="tour-ch" onClick={() => go(chapterStart(steps, c.id))}>
-                  <span className="tour-ch-n" aria-hidden="true">{i + 1}</span>
-                  <span className="tour-ch-t"><b><span className="vh">Начать с раздела </span>{c.title}</b><small>{c.text}</small></span>
-                  <span className="tour-ch-c" aria-hidden="true">{chapterSteps(steps, c.id)} {plural(chapterSteps(steps, c.id), ['шаг', 'шага', 'шагов'])}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="tour-actions">
-            <Button variant="ghost" onClick={() => close(false)}>Пропустить</Button>
-            {resume && <Button variant="quiet" onClick={() => go(0)}>Сначала</Button>}
-            {!resume && !fresh && calcLast > 0 && <Button onClick={() => go(0, calcLast)}>{'Только расчёт · ' + minutesFor(calcLast + 1) + ' мин'}</Button>}
-            <Button ref={primary} variant="primary" onClick={next}>{resume ? 'Продолжить с шага ' + (resume + 1) : 'Начать · ' + minutesFor(total) + ' мин'}</Button>
-          </div>
-          <p className="tour-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> листать · <kbd>Esc</kbd> закрыть</p>
-        </section>
-      )}
-
-      {phase === 'step' && (
-        <section ref={card} className={'tour-card tour-step' + (place.side ? ' side-' + place.side : '')} style={cardStyle} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" {...swipe}>
+      {!start && (
+        <section ref={card} key="step" className="tour-card tour-step" style={style} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text" {...swipe}>
           <div className="tour-top">
-            <span className="tour-ico" aria-hidden="true">{ICON[current.icon]()}</span>
-            <span className="tour-chap">{fresh ? 'Новое · ' : ''}{chapter?.title}</span>
+            <h2 id="tour-title">{title}</h2>
+            {fresh && <span className="tour-new">Новое</span>}
             <span className="tour-num" aria-hidden="true">{step + 1} из {total}</span>
-            <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => close(true)}><IconClose /></button>
+            <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
           </div>
           <div key={step} className="tour-body">
-            <h2 id="tour-title">{current.title}</h2>
-            <p id="tour-text">{copy.text}</p>
-            {copy.tip && <p className="tour-tip"><IconBulb /><span>{copy.tip}</span></p>}
-          </div>
-          <div className="tour-prog" role="progressbar" aria-label="Прогресс обучения" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-valuetext={'Шаг ' + (step + 1) + ' из ' + total}>
-            {progress.map(c => (
-              <span key={c.id} className={'tour-seg' + (c.current ? ' on' : '')} style={{ flexGrow: c.total }}>
-                <i style={{ transform: 'scaleX(' + c.done / c.total + ')' }} />
-              </span>
-            ))}
+            {!fresh && <p id="tour-text">{current.text}</p>}
+            <dl className="tour-facts" id={fresh ? 'tour-text' : undefined}>
+              {facts.map(f => <div key={f.name}><dt>{f.name}</dt><dd>{f.text}</dd></div>)}
+            </dl>
           </div>
           <div className="tour-actions">
-            <button className="link tour-skip" type="button" onClick={() => close(true)}>Пропустить</button>
-            {!(fresh && step === 0) && <Button onClick={back} aria-label={step === 0 ? 'Назад к приветствию' : 'Назад'}>Назад</Button>}
-            <Button ref={primary} variant="primary" onClick={next}>{step >= until ? 'Завершить' : 'Далее'}</Button>
+            <span className="tour-dots" role="progressbar" aria-label="Прогресс обучения" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-valuetext={'Шаг ' + (step + 1) + ' из ' + total}>
+              {steps.map((s, i) => <i key={s.id} className={i === step ? 'on' : undefined} />)}
+            </span>
+            {step === 0 ? <Button variant="ghost" onClick={() => finish('stay')}>Пропустить</Button> : <Button onClick={() => go(step - 1)}>Назад</Button>}
+            <Button ref={primary} variant="primary" onClick={next}>{create ? 'Создать проект' : last ? 'Готово' : 'Далее'}</Button>
           </div>
-          <span className="vh" aria-live="polite">{'Шаг ' + (step + 1) + ' из ' + total + ': ' + current.title}</span>
-        </section>
-      )}
-
-      {phase === 'finish' && (
-        <section ref={card} key="finish" className="tour-card tour-hero tour-done" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
-          <button className="tour-x" type="button" aria-label="Закрыть обучение" onClick={() => finish('stay')}><IconClose /></button>
-          <span className="tour-badge" aria-hidden="true"><IconDone /></span>
-          <h2 id="tour-title">{fresh ? 'Теперь вы знаете всё новое' : 'Готово, основное вы знаете'}</h2>
-          <p id="tour-text">{fresh ? 'Полное обучение можно пройти заново: «Инструменты» в шапке, «Обучение».' : (short ? 'Монтаж и документы покажем, когда откроете «Приёмку» и «Смету». ' : '') + 'Создайте свой объект по фото, описанию или шаблону. Или ещё посмотрите пример двухкомнатной квартиры.'}</p>
-          <ul className="tour-hints">
-            <li><kbd className="tour-i"><IconTools /></kbd><span>«Инструменты» в шапке или «Ещё» на телефоне, затем «Обучение»: пройти его заново</span></li>
-            <li><kbd className="tour-i"><IconInfo /></kbd><span>у поля объяснит, откуда значение</span></li>
-          </ul>
-          <div className="tour-actions">
-            {fresh ? (
-              <Button ref={primary} variant="primary" onClick={() => finish('stay')}>Понятно</Button>
-            ) : (
-              <>
-                <Button variant="ghost" onClick={() => finish('stay')}>Остаться в примере</Button>
-                <Button ref={primary} variant="primary" onClick={() => finish('create')}>Создать свой проект</Button>
-              </>
-            )}
-          </div>
+          <span className="vh" aria-live="polite">{'Шаг ' + (step + 1) + ' из ' + total + ': ' + title}</span>
         </section>
       )}
     </div>

@@ -37,8 +37,6 @@ export type { CheckFix as HeaderCheckFix } from '../core/checks';
 
 export interface SheetHint {
   text: string;
-  label?: string;
-  run?: () => void;
   close: () => void;
 }
 

@@ -349,8 +349,6 @@ export function App() {
     sheet,
     tab: sheet ? loc.tabOf(sheet as AppSheet) : undefined,
     nav: loc.nav,
-    lines: p.lines,
-    dispatch,
     setSheet,
     openSheet,
     setView,
@@ -567,7 +565,7 @@ export function App() {
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
         {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={closeReply} /></Suspense>}
         {nudged && <Suspense fallback={null}><NudgeSheet key={nudged.id} p={nudged} dispatch={dispatch} onClose={() => setNudge(null)} /></Suspense>}
-        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} chapter={tour.tourChapter} mode={tour.tourMode} first={tour.first} />}</Hold>
+        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onClose={tour.closeTour} onFinish={tour.finishTour} own={!p.sample} mode={tour.tourMode} first={tour.first} />}</Hold>
       </div>
       <Hold open={printing}>{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>
     </LibContext.Provider>

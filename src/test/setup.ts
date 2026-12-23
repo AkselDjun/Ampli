@@ -44,7 +44,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'localStorage', { value: new MemStorage(), configurable: true, writable: true });
   Object.defineProperty(globalThis, 'localStorage', { value: window.localStorage, configurable: true, writable: true });
   localStorage.setItem('ampli-onboarding-v1', 'done');
-  localStorage.setItem('ampli-onboarding-fresh', '6');
+  localStorage.setItem('ampli-onboarding-fresh', '7');
   resetPhotoCache();
   resetProjectDb();
   resetAutoDb();

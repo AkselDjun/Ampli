@@ -1,148 +1,104 @@
-import { TOUR_CHAPTER, TOUR_SCENE } from './model';
-import type { OnboardingChapter, OnboardingStep } from './model';
-
-export const ONBOARDING_CHAPTERS: readonly OnboardingChapter[] = [
-  { id: TOUR_CHAPTER.DESIGN, title: 'Расчёт', text: 'Новый проект, группы, ввод и выделенная мощность' },
-  { id: TOUR_CHAPTER.BUILD, title: 'Монтаж', text: 'Черновой обход, щиток с замерами и приёмка' },
-  { id: TOUR_CHAPTER.HANDOVER, title: 'Документы', text: 'Схема, смета, ваши реквизиты и обмен' }
-];
+import { TOUR_SCENE } from './model';
+import type { OnboardingStep } from './model';
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
-    id: 'summary',
-    chapter: TOUR_CHAPTER.DESIGN,
+    id: 'groups',
     scene: TOUR_SCENE.HOME,
-    icon: 'summary',
-    title: 'Главное всегда на виду',
-    text: 'Сводка показывает этап и следующий шаг, мощность, ток ввода и проверки. Такая же полоса итога стоит сверху в «Смете», «Проверках» и «Замерах».',
-    tip: 'Нажмите на мощность, чтобы открыть параметры сети.',
-    touch: { tip: 'Нажмите на итоги, чтобы открыть параметры сети.' },
-    targets: ['[data-tour="summary"]']
-  },
-  {
-    id: 'group',
-    chapter: TOUR_CHAPTER.DESIGN,
-    scene: TOUR_SCENE.HOME,
-    icon: 'group',
-    title: 'Группа — это одна линия от щитка',
-    text: 'Свет, розетки или мощный прибор. Справа ток и значок: норма, совет или нарушение. Новая группа сама берёт помещение и длину соседней.',
-    tip: 'Наведите на группу: справа появится кнопка «Удалить».',
-    touch: { tip: 'Смахните группу влево, чтобы удалить.' },
-    fresh: true,
-    targets: ['[data-tour="group"]', '.rows .row-wrap']
-  },
-  {
-    id: 'editor',
-    chapter: TOUR_CHAPTER.DESIGN,
-    scene: TOUR_SCENE.EDITOR,
-    icon: 'editor',
-    title: 'Впишите приборы — остальное посчитает Ampli',
-    text: 'Сверху автомат, сечение и проверки, под ними вкладки группы. Для насоса или компрессора на кривой B Ampli предложит кривую C.',
-    tip: 'Длина, помещение, свой автомат и УЗО во вкладке «Линия и аппарат».',
-    fresh: true,
-    targets: ['#editor .ed-res', '[aria-label="Редактор группы"]']
-  },
-  {
-    id: 'network',
-    chapter: TOUR_CHAPTER.DESIGN,
-    scene: TOUR_SCENE.NETWORK,
-    icon: 'network',
-    title: 'Квартира или частный дом',
-    text: 'Выберите объект и фазы: для дома Ampli добавит ввод СИП, разделение PEN и УЗИП. Если мощности не хватит, ниже появятся советы, например реле приоритета.',
-    tip: 'При реконструкции отметьте корпус и вводной, которые остаются.',
-    targets: ['[data-tour-view="network"] [data-tour="object"]', '[data-tour-view="network"]']
-  },
-  {
-    id: 'rooms',
-    chapter: TOUR_CHAPTER.DESIGN,
-    scene: TOUR_SCENE.ROOMS,
-    icon: 'rooms',
-    title: 'Быстрый старт по планировке или комнатам',
-    text: 'В новом проекте приложите фото планировки: Ampli прочтёт подписи помещений и соберёт группы. Или отметьте комнаты и крупные приборы здесь.',
-    tip: 'Цену по площади до выезда прикинет «Прикинуть цену» в «Инструментах» или «Ещё».',
-    fresh: true,
-    targets: ['[data-tour-view="rooms"] .chips', '[data-tour-view="rooms"]']
-  },
-  {
-    id: 'walk',
-    chapter: TOUR_CHAPTER.BUILD,
-    scene: TOUR_SCENE.WALK,
-    icon: 'walk',
-    title: 'Черновой обход с заказчиком',
-    text: 'До штукатурки пройдите с заказчиком помещения и отметьте каждую точку: на месте или перенести. Переносы попадут в дополнительные работы.',
-    tip: 'Фото стен с трассами в карточке группы станут картой проводки.',
-    fresh: true,
-    hint: 'walk',
-    targets: ['[data-tour-view="work"] .ks-page > .ks', '[data-tour-view="work"] .ks-page', '[data-tour-view="work"]'],
-    compactTargets: ['[data-tour-view="work"] .walk-list > li:first-child', '[data-tour-view="work"] .ks-page > .ks']
+    title: 'Группы',
+    text: 'Группа это одна линия от щитка. Впишите приборы и длину, а автомат, кабель и УЗО подберёт Ampli.',
+    facts: [
+      { name: 'Добавить', text: 'группа, комнаты целиком или подщиток' },
+      { name: 'Параметры сети', text: 'квартира или дом, фазы и мощность' },
+      { name: 'Что сделать', text: 'нарушения и советы по порядку важности' }
+    ],
+    news: [
+      { name: 'Подщиток', text: 'баня, гараж или этаж со своим щитком' },
+      { name: 'Вкладки группы', text: 'приборы, линия, замеры и расчёт в одной карточке' },
+      { name: 'Запас линии', text: 'до какой длины хватит кабеля' }
+    ],
+    target: '.tabs [data-tour="groups"]'
   },
   {
     id: 'panel',
-    chapter: TOUR_CHAPTER.BUILD,
     scene: TOUR_SCENE.PANEL,
-    icon: 'panel',
-    title: 'Щиток: состав, сборка и замеры',
-    text: 'На корпусе аппарата видна отключающая способность. В «Сборке» монтажная схема и шаги, в «Замерах» нажмите на автомат и запишите результаты.',
-    tip: 'Цвет рычажка: зелёный соответствует, красный нет, серый ещё не измерено.',
-    fresh: true,
-    hint: 'steps',
-    targets: ['[data-tour-view="panel"] .pmb-dev.sel', '[data-tour-view="panel"] .pmb-box', '[data-tour-view="panel"]'],
-    compactTargets: ['[data-tour-view="panel"] .pmb-dev.sel', '[data-tour-view="panel"] .pmb-box']
+    title: 'Щиток',
+    text: 'Щиток собирается сам из ваших групп. Аппараты можно переставлять.',
+    facts: [
+      { name: 'Состав', text: 'что отключится и что выбьет при КЗ' },
+      { name: 'Сборка', text: 'схема проводов и порядок по шагам' },
+      { name: 'Замеры', text: 'нажмите на автомат и впишите значения' }
+    ],
+    news: [
+      { name: 'КЗ в группе', text: 'какой аппарат сработает и что останется без питания' },
+      { name: 'Сборка', text: 'монтажная схема и шаги теперь на одной странице' }
+    ],
+    target: '.tabs [data-tour="panel"]'
+  },
+  {
+    id: 'estimate',
+    scene: TOUR_SCENE.ESTIMATE,
+    title: 'Смета',
+    text: 'Материалы и работы уже посчитаны. Впишите свои цены или включите ориентировочные.',
+    facts: [
+      { name: 'Три варианта', text: 'заказчик выбирает и согласует по ссылке' },
+      { name: 'Изменения', text: 'дополнительные работы после отправки сметы' },
+      { name: 'Где купить', text: 'поиск по магазинам и раскрой кабеля' }
+    ],
+    news: [
+      { name: 'Короткая ссылка', text: 'адрес не меняется, видно просмотр и ответ заказчика', account: true },
+      { name: 'Напоминание', text: 'если заказчик не ответил за три дня' },
+      { name: 'Раскрой кабеля', text: 'какие куски отрезать от каждой бухты' }
+    ],
+    hint: 'estimate',
+    target: '.tabs [data-tour="estimate"]'
   },
   {
     id: 'work',
-    chapter: TOUR_CHAPTER.BUILD,
     scene: TOUR_SCENE.WORK,
-    icon: 'work',
-    title: 'Приёмка и документы',
-    text: '«Проверки» держат обход и чек-лист, «Документы» печатают комплект. Даты работ в актах ставятся сами по этапу, а перед печатью Ampli покажет, что не заполнено.',
-    tip: 'В «Документах» подписи на экране, наклейки и повторная проверка.',
-    fresh: true,
-    targets: ['[data-tour-view="work"] .tabbar', '[data-tour-view="work"]']
+    title: 'Приёмка',
+    text: 'Всё для сдачи объекта: от чернового обхода до подписанных актов.',
+    facts: [
+      { name: 'Проверки', text: 'чек-лист и обход с заказчиком' },
+      { name: 'Документы', text: 'акты, протокол, паспорт и наклейки' },
+      { name: 'Схема и расчёт', text: 'лист А3 по ГОСТ и основания по нормам' }
+    ],
+    target: '.tabs [data-tour="work"]'
   },
   {
-    id: 'report',
-    chapter: TOUR_CHAPTER.HANDOVER,
-    scene: TOUR_SCENE.REPORT,
-    icon: 'report',
-    title: 'Схема А3 и расчёт',
-    text: 'Однолинейная схема собирается сама и печатается листом А3 по ГОСТ 21.613. Во вкладке «Расчёт» таблица групп и основания расчёта.',
-    tip: 'Смета теперь отдельный раздел, её вкладка рядом с «Приёмкой».',
-    fresh: true,
-    targets: ['[data-tour-view="work"] .tabbar', '[data-tour-view="work"]']
-  },
-  {
-    id: 'tiers',
-    chapter: TOUR_CHAPTER.HANDOVER,
-    scene: TOUR_SCENE.ESTIMATE,
-    icon: 'tiers',
-    title: 'Смета, которую клиент согласует сам',
-    text: 'Ориентировочные цены заполнят пустые поля. Клиент выберет по ссылке Базовый, Надёжный или Максимум, а изменения после сметы подпишет на экране.',
-    tip: 'Включите «Ориентировочные цены для пустых полей» в начале сметы.',
-    fresh: true,
-    hint: 'estimate',
-    targets: ['[data-tour-view="estimate"] .tier-set .tier-on', '[data-tour-view="estimate"]']
+    id: 'tools',
+    scene: TOUR_SCENE.HOME,
+    title: 'Инструменты',
+    compactTitle: 'Ещё',
+    text: 'То, что нужно до проекта и на вызове. Здесь же можно повторить это обучение.',
+    facts: [
+      { name: 'Начать проект', text: 'черновик по фото планировки, цена по площади' },
+      { name: 'На объекте', text: 'старая проводка и поиск неисправности' },
+      { name: 'Справочник', text: 'вопрос по нормам и калькуляторы' }
+    ],
+    news: [
+      { name: 'По фото', text: 'читает любой план: без подписей, боком и в PDF' },
+      { name: 'Неисправность', text: 'поиск по группам и заключение для заказчика' },
+      { name: 'Нормы', text: 'короткий ответ с пунктом документа' }
+    ],
+    target: '.tabs .tab-tools'
   },
   {
     id: 'me',
-    chapter: TOUR_CHAPTER.HANDOVER,
     scene: TOUR_SCENE.HOME,
-    icon: 'me',
-    title: 'Ваши реквизиты в каждом документе',
-    text: 'Кружок с инициалами в шапке открывает «Мои данные». Реквизиты, подпись, печать и приборы с поверкой сами попадут в акты и протокол.',
-    tip: 'Точка на кружке: основные реквизиты ещё не заполнены.',
-    fresh: true,
+    title: 'Мои данные и проекты',
+    text: 'Заполните реквизиты один раз, и они попадут во все документы.',
+    facts: [
+      { name: 'Мои данные', text: 'подпись, печать, приборы и цены' },
+      { name: 'Аккаунт', text: 'проекты на всех ваших устройствах', account: true },
+      { name: 'Имя проекта', text: 'слева в шапке: другие объекты и файл проекта' }
+    ],
+    news: [
+      { name: 'Аккаунт', text: 'проекты, реквизиты и цены на всех устройствах', account: true },
+      { name: 'Без интернета', text: 'Ampli ставится на телефон и работает без сети' },
+      { name: 'Крупно', text: 'большие шрифт и кнопки: «Вид и версия»' }
+    ],
     hint: 'library',
-    targets: ['.appbar .ab-me', '.appbar']
-  },
-  {
-    id: 'projects',
-    chapter: TOUR_CHAPTER.HANDOVER,
-    scene: TOUR_SCENE.PROJECTS,
-    icon: 'projects',
-    title: 'Проекты и резервные копии',
-    text: 'Ведите несколько объектов в одном списке. Любой проект отправляется из его карточки ссылкой, QR-кодом или файлом. Данные хранятся только на этом устройстве.',
-    tip: 'Раз в неделю сохраняйте резервную копию через «Файл и примеры».',
-    targets: ['[data-tour-view="projects"] .pjh-kpis', '[data-tour-view="projects"]']
+    target: '.appbar .ab-me'
   }
 ];

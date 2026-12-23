@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { ONBOARDING_STEPS } from '../src/features/onboarding/steps';
+import { titleFor } from '../src/features/onboarding/model';
+import type { OnboardingStep } from '../src/features/onboarding/model';
 import { toolsGo } from './drawer';
 
 const TOTAL = ONBOARDING_STEPS.length;
-const FRESH = ONBOARDING_STEPS.filter(s => s.fresh);
-const VIEW: Record<string, string> = { report: 'work', walk: 'work' };
+const FRESH = ONBOARDING_STEPS.filter(s => s.news);
 const card = (page: Page) => page.locator('.tour [role="dialog"]');
 const heading = (page: Page) => card(page).locator('h2');
 
@@ -36,17 +37,33 @@ const settled = async (l: Locator) => {
   return box(l);
 };
 
-const learn = async (page: Page) => {
-  await expect(card(page)).toHaveAccessibleName('Добро пожаловать в Ampli');
-  await card(page).getByRole('button', { name: /^Пройти обучение ·/ }).click();
-  await expect(card(page)).toHaveAccessibleName('Обучение Ampli');
-};
+const titleOf = (page: Page, s: OnboardingStep): string => titleFor(s, (page.viewportSize()?.width ?? 0) <= 760);
 
 const start = async (page: Page) => {
   await page.goto('/');
-  await learn(page);
-  await card(page).getByRole('button', { name: /^Начать ·/ }).click();
+  await expect(card(page)).toHaveAccessibleName('Добро пожаловать в Ampli');
+  await card(page).getByRole('button', { name: /^Как устроен Ampli ·/ }).click();
   await expect(heading(page)).toHaveText(ONBOARDING_STEPS[0].title);
+};
+
+const fits = async (page: Page, id: string) => {
+  const vp = page.viewportSize();
+  if (!vp) throw new Error('no viewport');
+  const spot = page.locator('.tour-spot');
+  await expect(spot, id).toBeVisible();
+  const sb = await settled(spot);
+  const cb = await settled(card(page));
+  expect(cb.x, id).toBeGreaterThanOrEqual(0);
+  expect(cb.y, id).toBeGreaterThanOrEqual(0);
+  expect(cb.x + cb.width, id).toBeLessThanOrEqual(vp.width + 1);
+  expect(cb.y + cb.height, id).toBeLessThanOrEqual(vp.height + 1);
+  expect(sb.width, id).toBeGreaterThan(20);
+  expect(sb.height, id).toBeGreaterThan(20);
+  const apart = cb.x >= sb.x + sb.width - 1 || sb.x >= cb.x + cb.width - 1 || cb.y >= sb.y + sb.height - 1 || sb.y >= cb.y + cb.height - 1;
+  expect(apart, `${id}: card ${JSON.stringify(cb)} covers spot ${JSON.stringify(sb)}`).toBe(true);
+  expect(await card(page).locator('.tour-body').evaluate(e => e.scrollHeight - e.clientHeight), id).toBeLessThanOrEqual(1);
+  for (const b of await card(page).getByRole('button').all()) await expect(b, id).toBeInViewport({ ratio: 0.99 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 };
 
 test('greets a first-time visitor without slowing the first screen', async ({ page }) => {
@@ -70,46 +87,32 @@ test('greets a first-time visitor without slowing the first screen', async ({ pa
   expect(errs).toEqual([]);
 });
 
-test('highlights every step and never covers the highlighted element', async ({ page }) => {
-  const errs = errors(page);
-  await start(page);
-  const vp = page.viewportSize();
-  if (!vp) throw new Error('no viewport');
-  for (let i = 0; i < TOTAL; i++) {
-    const s = ONBOARDING_STEPS[i];
-    await expect(heading(page)).toHaveText(s.title);
-    await expect(card(page)).toContainText((i + 1) + ' из ' + TOTAL);
-    if (!['home', 'editor'].includes(s.scene)) await expect(page.locator(`[data-tour-view="${VIEW[s.scene] ?? s.scene}"]`)).toBeVisible();
-    if (s.fresh) await expect.poll(() => page.evaluate(sel => sel.some(x => [...document.querySelectorAll(x)].some(el => el.getBoundingClientRect().height > 0)), s.targets.slice(0, -1)), s.id).toBe(true);
-    const spot = page.locator('.tour-spot');
-    await expect(spot, s.id).toBeVisible();
-    const sb = await settled(spot);
-    const cb = await settled(card(page));
-    expect(cb.x, s.id).toBeGreaterThanOrEqual(0);
-    expect(cb.y, s.id).toBeGreaterThanOrEqual(0);
-    expect(cb.x + cb.width, s.id).toBeLessThanOrEqual(vp.width + 1);
-    expect(cb.y + cb.height, s.id).toBeLessThanOrEqual(vp.height + 1);
-    expect(sb.width, s.id).toBeGreaterThan(20);
-    expect(sb.height, s.id).toBeGreaterThan(20);
-    const apart = cb.x >= sb.x + sb.width - 1 || sb.x >= cb.x + cb.width - 1 || cb.y >= sb.y + sb.height - 1 || sb.y >= cb.y + cb.height - 1;
-    expect(apart, `${s.id}: card ${JSON.stringify(cb)} covers spot ${JSON.stringify(sb)}`).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-    await card(page).getByRole('button', { name: i === TOTAL - 1 ? 'Завершить' : 'Далее' }).click();
-  }
-  await expect(card(page)).toHaveAccessibleName('Готово, основное вы знаете');
-  await expect(page.locator('.tour-spot')).toHaveCount(0);
-  await card(page).getByRole('button', { name: 'Остаться в примере' }).click();
-  await expect(page.locator('.tour')).toHaveCount(0);
-  await expect(page.locator('.sheet:not([hidden])')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('ampli-onboarding-v1'))).toBe('done');
-  expect(errs).toEqual([]);
-});
+for (const size of [null, { width: 320, height: 568 }, { width: 844, height: 390 }, { width: 820, height: 1180 }, { width: 1920, height: 1080 }]) {
+  test(`points at every section without covering its tab: ${size ? size.width + ' × ' + size.height : 'default size'}`, async ({ page }) => {
+    const errs = errors(page);
+    if (size) await page.setViewportSize(size);
+    await start(page);
+    for (let i = 0; i < TOTAL; i++) {
+      const s = ONBOARDING_STEPS[i];
+      await expect(heading(page)).toHaveText(titleOf(page, s));
+      await expect(card(page)).toContainText((i + 1) + ' из ' + TOTAL);
+      if (s.scene === 'home') await expect(page.locator('.sheet:not([hidden])')).toHaveCount(0);
+      else await expect(page.locator(`[data-tour-view="${s.scene}"]`)).toBeVisible();
+      await fits(page, s.id);
+      if (i < TOTAL - 1) await card(page).getByRole('button', { name: 'Далее' }).click();
+    }
+    await card(page).getByRole('button', { name: 'Закрыть обучение' }).click();
+    await expect(page.locator('.tour')).toHaveCount(0);
+    await expect(page.locator('.sheet:not([hidden])')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ampli-onboarding-v1'))).toBe('done');
+    expect(errs).toEqual([]);
+  });
+}
 
 test('turns the finish into the new project window and creates the first own project', async ({ page }) => {
   await start(page);
-  for (let i = 0; i < TOTAL; i++) await page.keyboard.press('ArrowRight');
-  await expect(card(page)).toHaveAccessibleName('Готово, основное вы знаете');
-  await card(page).getByRole('button', { name: 'Создать свой проект' }).click();
+  for (let i = 1; i < TOTAL; i++) await page.keyboard.press('ArrowRight');
+  await card(page).getByRole('button', { name: 'Создать проект' }).click();
   const np = page.getByRole('dialog', { name: 'Новый проект' });
   await expect(np).toBeVisible();
   await expect(np.getByRole('radio', { name: /По фото или описанию/ })).toBeChecked();
@@ -126,11 +129,8 @@ test('turns the finish into the new project window and creates the first own pro
   await expect(page.locator('.tour')).toHaveCount(0);
 });
 
-test('works from the keyboard and resumes where the user stopped', async ({ page }) => {
-  await page.goto('/');
-  await learn(page);
-  await page.keyboard.press('ArrowRight');
-  await expect(heading(page)).toHaveText(ONBOARDING_STEPS[0].title);
+test('works from the keyboard and opens again from the tools', async ({ page }) => {
+  await start(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(heading(page)).toHaveText(ONBOARDING_STEPS[2].title);
@@ -147,10 +147,7 @@ test('works from the keyboard and resumes where the user stopped', async ({ page
   await expect(page.locator('.rows .row').first()).toBeVisible();
   await expect(page.locator('.tour')).toHaveCount(0);
   await toolsGo(page, 'Обучение');
-  await expect(card(page)).toHaveAccessibleName('С возвращением в обучение');
-  await expect(card(page).getByRole('button', { name: 'Продолжить с шага 2' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(heading(page)).toHaveText(ONBOARDING_STEPS[1].title);
+  await expect(heading(page)).toHaveText(ONBOARDING_STEPS[0].title);
 });
 
 test('shows returning users only what is new', async ({ page }) => {
@@ -164,20 +161,13 @@ test('shows returning users only what is new', async ({ page }) => {
   await expect(page.locator('.ab-dot').filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator('.toast')).toHaveCount(0);
   await toolsGo(page, /^Что нового/);
-  const vp = page.viewportSize();
-  if (!vp) throw new Error('no viewport');
   for (let i = 0; i < FRESH.length; i++) {
-    await expect(heading(page)).toHaveText(FRESH[i].title);
+    await expect(heading(page)).toHaveText(titleOf(page, FRESH[i]));
     await expect(card(page)).toContainText((i + 1) + ' из ' + FRESH.length);
-    await expect(card(page).locator('.tour-chap')).toContainText('Новое');
-    const spot = page.locator('.tour-spot');
-    await expect(spot, FRESH[i].id).toBeVisible();
-    const cb = await settled(card(page));
-    expect(cb.y + cb.height, FRESH[i].id).toBeLessThanOrEqual(vp.height + 1);
-    await card(page).getByRole('button', { name: i === FRESH.length - 1 ? 'Завершить' : 'Далее' }).click();
+    await expect(card(page).locator('.tour-new')).toHaveText('Новое');
+    await fits(page, FRESH[i].id);
+    await card(page).getByRole('button', { name: i === FRESH.length - 1 ? 'Готово' : 'Далее' }).click();
   }
-  await expect(card(page)).toHaveAccessibleName('Теперь вы знаете всё новое');
-  await card(page).getByRole('button', { name: 'Понятно' }).click();
   await expect(page.locator('.tour')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
@@ -191,8 +181,7 @@ test('explains a new section once when it is opened for the first time', async (
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '6');
-    localStorage.setItem('ampli-chapter-hint-build', 'shown');
+    localStorage.setItem('ampli-onboarding-fresh', '7');
   });
   await page.goto('/#work/walk');
   const sheet = page.getByRole('dialog', { name: 'Приёмка' });

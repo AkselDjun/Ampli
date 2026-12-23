@@ -66,26 +66,18 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page), 'lib').toEqual([]);
     });
 
-    test('guided onboarding from welcome to finish', async ({ page }) => {
+    test('guided onboarding from the first section to the last', async ({ page }) => {
       test.setTimeout(90000);
       await toolsGo(page, 'Обучение');
       const tour = page.locator('.tour [role="dialog"]');
-      await expect(tour).toHaveAccessibleName('Обучение Ampli');
-      expect(await scan(page), 'welcome').toEqual([]);
-      await tour.getByRole('button', { name: /^Начать ·/ }).click();
-      await expect(page.locator('.tour-spot')).toBeVisible();
-      expect(await scan(page), 'summary').toEqual([]);
-      for (const s of ONBOARDING_STEPS.slice(1)) {
-        await tour.getByRole('button', { name: 'Далее' }).click();
-        await expect(tour).toHaveAccessibleName(s.title);
-        if (s.fresh) {
-          await expect(page.locator('.tour-spot')).toBeVisible();
-          expect(await scan(page), s.id).toEqual([]);
-        }
+      for (const s of ONBOARDING_STEPS) {
+        await expect(tour.locator('h2')).toHaveText(s.id === 'tools' ? /^(Инструменты|Ещё)$/ : s.title);
+        await expect(page.locator('.tour-spot')).toBeVisible();
+        expect(await scan(page), s.id).toEqual([]);
+        await page.keyboard.press('ArrowRight');
       }
-      await tour.getByRole('button', { name: 'Завершить' }).click();
-      await expect(tour).toHaveAccessibleName('Готово, основное вы знаете');
-      expect(await scan(page), 'finish').toEqual([]);
+      await tour.getByRole('button', { name: 'Создать проект' }).click();
+      await expect(tour).toHaveCount(0);
     });
   });
 }
