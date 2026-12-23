@@ -22,7 +22,7 @@ import { saveCloud, setCloudHand } from '../../store/cloudstate';
 import { LIVE_CLOSE_KEY, readClosing, setLiveLinks } from '../../store/livelinks';
 
 const me = { uid: 'u1', token: 'u1' };
-const net = vi.hoisted(() => ({ down: false, code: 'offline' }));
+const net = vi.hoisted(() => ({ down: false, code: 'offline', deaf: false, blind: false }));
 
 const serve = async (m: CloudAsk): Promise<CloudReply> => {
   if (net.down) return { ok: false, code: net.code as 'offline' };
@@ -31,10 +31,13 @@ const serve = async (m: CloudAsk): Promise<CloudReply> => {
       case 'who': return { ok: true, value: { id: 'u1', email: 'a@b.by', name: '', phone: '' } };
       case 'look': return { ok: true, value: await look(m.id) };
       case 'seen': return { ok: true, value: await markSeen(m.id) };
-      case 'reply': return { ok: true, value: await sendReply(m.id, m.data, m.n, m.signed) };
+      case 'reply': {
+        const value = await sendReply(m.id, m.data, m.n, m.signed);
+        return net.deaf ? { ok: false, code: 'offline' } : { ok: true, value };
+      }
       case 'try': return { ok: true, value: await tryCode(m.item) };
       case 'gate': return { ok: true, value: await setGate(me, m.id, m.proof) };
-      case 'links': return { ok: true, value: await links(me) };
+      case 'links': return net.blind ? { ok: false, code: 'offline' } : { ok: true, value: await links(me) };
       case 'publish': return { ok: true, value: await publish(me, m.item) };
       case 'close': return { ok: true, value: await closeLink(me, m.id) };
       default: return { ok: false, code: 'failed' };
@@ -115,6 +118,8 @@ const create = async () => {
 beforeEach(() => {
   db = fakeFirestore();
   net.down = false;
+  net.deaf = false;
+  net.blind = false;
   net.code = 'offline';
   onReply.mockReset();
   vi.stubEnv('VITE_FIREBASE_AUTH_DOMAIN', 'demo.firebaseapp.com');
@@ -188,6 +193,34 @@ describe('короткая ссылка у мастера', () => {
     await press('Обновить смету по ссылке');
     expect(await screen.findByText(/Сначала посмотрите ответ/)).toBeTruthy();
     expect((await look(live.id))?.n).toBe(1);
+  });
+
+  it('просит согласовать ещё раз, если ответ прочитан, а смета не менялась', async () => {
+    const { live } = await create();
+    await answer(live, ['x']);
+    await press('заново');
+    await screen.findByRole('button', { name: 'Посмотреть ответ заказчика' });
+    expect(screen.queryByRole('button', { name: 'Запросить согласование ещё раз' })).toBeNull();
+    fireEvent.click(screen.getByText('прочитано'));
+    await press('Запросить согласование ещё раз');
+    await screen.findAllByText('Заказчик сможет согласовать смету ещё раз по той же ссылке');
+    expect((await look(live.id))?.n).toBe(0);
+    render(<LiveView live={live} own={false} onClose={() => undefined} />);
+    await press('Согласовать смету');
+    await enter(code());
+    expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
+  });
+
+  it('показывает новый код, даже если связь пропала сразу после его замены', async () => {
+    const { live } = await create();
+    const old = code();
+    net.blind = true;
+    await press('Создать новый код');
+    await waitFor(() => expect(code()).not.toBe(old));
+    render(<LiveView live={live} own={false} onClose={() => undefined} />);
+    await press('Согласовать смету');
+    await enter(code());
+    expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
   });
 
   it('закрывает доступ вторым нажатием', async () => {
@@ -284,6 +317,19 @@ describe('короткая ссылка у заказчика', () => {
     net.down = false;
     await press('Согласовать');
     expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
+  });
+
+  it('если ответ дошёл, а подтверждение потерялось, повтор не отправляет его второй раз', async () => {
+    const { live } = await create();
+    render(<LiveView live={live} own={false} onClose={() => undefined} />);
+    await press('Согласовать смету');
+    net.deaf = true;
+    await enter(code());
+    expect(await screen.findByText(/Согласование не отправлено/)).toBeTruthy();
+    net.deaf = false;
+    await press('Согласовать');
+    expect(await screen.findByText(/Вы согласовали смету/)).toBeTruthy();
+    expect((await look(live.id))?.n).toBe(1);
   });
 
   it('закрытая ссылка, чужой ключ и пропавшая связь объясняются словами', async () => {

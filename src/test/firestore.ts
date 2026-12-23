@@ -40,9 +40,10 @@ export function fakeFirestore(): FakeFirestore {
     if (!guests.length) return true;
     const link = LINK.exec(guests[0].update?.name ?? guests[0].delete ?? '')?.[1] ?? '';
     const was = docs.get(link)?.fields;
-    if (!was?.gate) return guests.every(w => w.update?.name === link);
     const next = guests.find(w => w.update?.name === link);
     const mask = next?.updateMask?.fieldPaths.join() ?? '';
+    if (mask.startsWith('reply,n') && Number(next?.update?.fields.n.integerValue) !== (Number(was?.n?.integerValue) || 0) + 1) return false;
+    if (!was?.gate) return guests.every(w => w.update?.name === link);
     if (mask === '') return guests.length === 1;
     const tries = Number(was.tries?.integerValue) || 0;
     if (mask === 'tries,turn') {
