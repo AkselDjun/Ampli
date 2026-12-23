@@ -8,7 +8,7 @@ import { calcAll } from '../../core/calc';
 import { snapshot } from '../../core/sent';
 import type { Project } from '../../core/types';
 import { stored } from '../stored';
-import { wide } from './util';
+import { edMsgs, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -74,6 +74,7 @@ describe('этап проекта', () => {
     await user.click(chip);
     expect(rows()).toHaveLength(1);
     await user.click(rows()[0]);
+    edMsgs();
     expect(screen.getByRole('note')).toHaveTextContent(/Изменено после отправки сметы.*Длина/);
     wide(false);
   });

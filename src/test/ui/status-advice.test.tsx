@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { calcAll } from '../../core/calc';
 import { sampleProject } from '../../core/project';
 import { checksOf, checksState } from '../../core/checks';
-import { wide } from './util';
+import { edMsgs, wide } from './util';
 
 describe('advice without violations', () => {
   it('lists groups with advice as information that does not count as a remark', () => {
@@ -23,6 +23,7 @@ describe('advice without violations', () => {
     render(<App />);
     const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes('Варочная'));
     fireEvent.click(row as HTMLElement);
+    edMsgs();
     expect(screen.getByText(/^Советы · \d+$/)).toBeTruthy();
   });
 });

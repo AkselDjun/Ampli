@@ -7,6 +7,14 @@ const posOf = (t: EventTarget | null): { el: EventTarget | null; y: number } | n
 };
 
 let jump: number | null = null;
+let touched = false;
+
+const HANDS = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
+const touch = () => {
+  touched = true;
+  HANDS.forEach(k => window.removeEventListener(k, touch, true));
+};
+if (typeof window !== 'undefined') HANDS.forEach(k => window.addEventListener(k, touch, { passive: true, capture: true }));
 
 export const jumpTo = (y: number): void => {
   jump = y;
@@ -33,6 +41,10 @@ export function useScrollHide(on: boolean, from = 80, pages = false): boolean {
         return;
       }
       jump = null;
+      if (!touched) {
+        last = at.y;
+        return;
+      }
       if (Math.abs(at.y - last) < 8) return;
       setHide(at.y > last && at.y > from);
       last = at.y;

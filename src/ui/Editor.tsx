@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Calc, Line, LineProt, LineType, Phase, Photo } from '../core/types';
+import type { Calc, Line, Photo } from '../core/types';
 import { NB, fmt, fs, groupNo, plural, pn, round2 } from '../core/format';
-import { STATUS, TYPES, TYPE_KEYS } from '../core/norms';
+import { STATUS, TYPES } from '../core/norms';
 import { ZONES } from '../core/rooms';
 import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
 import { cableAmps, whyRows } from '../core/why';
-import { lineReserve, reserveLenText, reserveWText } from '../core/reserve';
+import { lineReserve, reserveWText } from '../core/reserve';
 import type { Action } from '../store/reducer';
 import { toastOk } from './toast';
 import { IconChev, IconClose, IconDown, IconSearch, IconTrash } from './Icons';
@@ -17,22 +17,22 @@ import { FixBar } from './FixBar';
 import { fixFor } from '../core/fixes';
 import { roomGroups } from '../core/zonelist';
 import { openNotes } from '../core/notes';
-import { cableName } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { Err, TabPanel, Tabs, errAttrs } from './common';
 import { mediaMatches } from './media';
-import { ChoiceField, Empty, FieldLabel, StepField } from './fields';
+import { ChoiceField, Empty } from './fields';
 import { LEN_EMPTY, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
-import { appCos, appW, has, lineRcd, zoneOf } from '../core/calc';
+import { appCos, appW, lineRcd, zoneOf } from '../core/calc';
 import { Button, IconButton } from './kit';
 import type { Sent } from '../core/sent';
 import { lineChanges } from '../core/sent';
 import { whenLabel } from '../core/recent';
 import { LineNotes } from './LineNotes';
-import { DevFields } from './DevFields';
+import { LineCards, MsgLine } from './LineCards';
+import { useAway } from './Popover';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
 
@@ -99,6 +99,10 @@ export function Editor({
   usePopLayer(menuOpen, mkTriggerRef, mkListRef);
   const powRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const lid = l?.id;
+  const fxRef = useRef<HTMLDivElement>(null);
+  const fxOn = !!fxPick && fxPick.id === lid;
+  usePopLayer(fxOn, resRef, fxRef);
+  useAway(fxOn, t => !!fxRef.current?.contains(t) || !!resRef.current?.contains(t), () => setFx(null));
   const [lidSeen, setLidSeen] = useState(lid);
   if (lid !== lidSeen) {
     setLidSeen(lid);
@@ -138,9 +142,6 @@ export function Editor({
   const x = a.rows.find(y => y.l.id === l.id);
   const r = x ? x.r : null;
   const reserve = r ? lineReserve(l, r, a.c, a.house?.sip.drop ?? 0) : null;
-  const three = a.c.supply === 3;
-  const phItems: [Phase, string][] = [['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3']];
-  if (l.type === 'power') phItems.push(['3', '3 фазы']);
   const tag = TYPES[l.type].tag;
   const keepChips = (fn: () => void) => {
     const sl = chips.current ? chips.current.scrollLeft : 0;
@@ -164,9 +165,7 @@ export function Editor({
   const nMeas = (['zs', 'ins', 'leak', 'rcd'] as const).filter(k => String(l.meas?.[k] ?? '').trim() !== '').length;
   const nPhotos = photos.filter(ph => ph.line === l.id).length;
   const uzoLine = lineRcd(l, a.c);
-  const morePrio = l.type === 'power';
   const zones = Array.from(new Set([...a.rows.map(y => (y.l.zone ?? '').trim()).filter(Boolean), ...ZONES]));
-  const hasBr = !!r && r.len > pn(l.len, 0);
   const showBr = brOn || l.apps.some(ap => pn(ap.br, 0) > 0);
   const showExt = extOn || l.apps.some(ap => !!ap.alt || String(ap.cos ?? '').trim() !== '');
   const addEmpty = () => keepChips(() => { focusNew.current = true; dispatch({ t: 'addApp', line: l.id }); });
@@ -202,12 +201,15 @@ export function Editor({
   const order = roomGroups(a.rows.map(y => y.l)).flatMap(g => g.items).map(i => a.rows[i].l.id);
   const at = order.indexOf(l.id);
   const fxRow = fx && r && !r.empty ? whyRows(l, r, a.c).find(w => w.title === FX_TITLE[fx]) ?? null : null;
+  const since = sent && x ? lineChanges(sent.lines.find(y => y.id === l.id), x) : [];
+  const sinceT = sent ? 'Изменено после отправки сметы ' + whenLabel(sent.at, now) : '';
+  const own = !r || r.empty ? [] : [...r.notes, ...(fix?.act?.k === 'wet' ? [fix.text] : []), ...r.tips, ...(r.rcd && !r.rcbo ? uzoTips : [])];
+  const msgs = [...(!own.length && fix ? [fix.text] : own), ...(since.length ? [sinceT] : [])];
   const cond = a.c.house ? (
     <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.out ? 'out' : (l.wet ? 'wet' : 'dry')} items={[['dry', 'Обычные'], ['wet', 'Особо опасные'], ['out', 'На улице']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet', out: v === 'out' })} />
   ) : (
     <ChoiceField<string> className="blk" name={'w-' + l.id} label="Условия" value={l.wet ? 'wet' : 'dry'} items={[['dry', 'Обычные'], ['wet', 'Вне помещения или особо опасные']]} onChange={v => dispatch({ t: 'lineWet', id: l.id, wet: v === 'wet' })} />
   );
-  const setLen = (v: number) => dispatch({ t: 'lineField', id: l.id, field: 'len', value: Math.max(0, Math.min(500, round2(v))) });
   return (
     <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы">
       <div className="box ed">
@@ -248,7 +250,7 @@ export function Editor({
               ) : (
                 <>
                   <div className={'ed-res ' + r.status} ref={resRef} key={l.id}>
-                    <Tile k="in" main on={fx} onFx={pickFx} label="Автомат" val={r.In ? r.curve + r.In : '—'} tone={r.In ? undefined : 'bad'} />
+                    <Tile k="in" main on={fx} onFx={pickFx} label="Автомат" val={r.In ? r.curve + r.In : '—'} tone={r.In ? undefined : 'bad'} sub={r.In ? undefined : 'Подбор невозможен'} />
                     <Tile k="s" main on={fx} onFx={pickFx} label="Кабель" val={r.S ? fs(r.S) : '—'} unit={r.S ? 'мм²' : undefined} />
                     <Tile k="i" on={fx} onFx={pickFx} label="Ток" val={fmt(r.I, 1)} unit="А" bar={load} tone={load > 1 ? 'bad' : load > 0.9 ? 'warn' : undefined} sub={r.In ? 'автомат ' + r.In + NB + 'А, загрузка ' + fmt(load * 100, 0) + NB + '%' : undefined} />
                     <Tile k="iz" on={fx} onFx={pickFx} label="Кабель держит" val={iz ? fs(Math.floor(iz * 10) / 10) : '—'} unit={iz ? 'А' : undefined} bar={iz && r.In ? r.In / iz : 0} sub={r.In ? 'не меньше ' + r.In + NB + 'А' : undefined} />
@@ -256,65 +258,68 @@ export function Editor({
                     <Tile k="z" on={fx} onFx={pickFx} label="Петля фаза-нуль" val={r.ik > 0 ? fmt(230 / r.ik, 2) : '—'} unit={r.ik > 0 ? 'Ом' : undefined} bar={r.ik > 0 ? r.ikNeed / r.ik : 0} tone={r.ik > 0 && r.ik < r.ikNeed ? 'bad' : undefined} sub={r.ik > 0 && r.ikNeed > 0 ? 'предел ' + fmt(Math.floor(23000 / r.ikNeed) / 100, 2) + NB + 'Ом' : undefined} />
                   </div>
                   {fxRow ? (
-                    <div className="fx" role="region" aria-label={'Формула: ' + fxRow.title}>
+                    <div className="fx" popover="manual" ref={fxRef} role="region" aria-label={'Формула: ' + fxRow.title}>
                       <div className="fx-h"><b>{fxRow.title}</b><button type="button" className="fx-x" aria-label="Скрыть формулу" onClick={() => setFx(null)}><IconClose /></button></div>
                       <pre className="fx-code mono">{fxRow.formula}{fxRow.note ? '\n' + fxRow.note : ''}</pre>
                     </div>
-                  ) : !r.In && <p className="fx-hint">Подбор невозможен, см. замечание ниже.</p>}
+                  ) : null}
                 </>
               )}
-              <div className="ed-msg">
-                {fix && (
-                  <FixBar
-                    fix={fix}
-                    bad={r.status === 'bad'}
-                    onApply={() => {
-                      if (!fix.act) return;
-                      if (fix.act.k === 'wet') {
-                        dispatch({ t: 'lineWet', id: l.id, wet: true });
-                        toastOk('Отмечено как мокрое');
-                        return;
-                      }
-                      if (fix.act.k === 'curve') {
-                        dispatch({ t: 'lineDev', id: l.id, field: 'curve', value: fix.act.curve });
-                        toastOk('Кривая ' + fix.act.curve + ' поставлена');
-                        return;
-                      }
-                      if (fix.act.k === 'len') dispatch({ t: 'lineField', id: l.id, field: 'len', value: fix.act.len });
-                      else dispatch({ t: 'splitLine', id: l.id, mode: fix.act.k });
-                      toastOk('Исправлено');
-                    }}
-                  />
-                )}
-                <ul className={'notes' + (r.status === 'bad' ? ' bad' : '')}>
-                  {!r.empty && r.notes.map(n => <li key={n}>{n}</li>)}
-                </ul>
-                {!r.empty && r.tips.length > 0 && (
-                  <details className="tips-fold" open={r.tips.length === 1}>
-                    <summary>{'Советы · ' + r.tips.length}<IconDown /></summary>
-                    <ul className="notes">
-                      {r.tips.map(n => <li key={n} className="tip-n">{n}</li>)}
+              <MsgLine key={'m-' + l.id} list={msgs} tone={r.status} empty={r.empty}>
+                {close => (
+                  <div className="ed-msg">
+                    {fix && (
+                      <FixBar
+                        fix={fix}
+                        bad={r.status === 'bad'}
+                        onApply={() => {
+                          if (!fix.act) return;
+                          close();
+                          document.getElementById('editor')?.focus({ preventScroll: true });
+                          if (fix.act.k === 'wet') {
+                            dispatch({ t: 'lineWet', id: l.id, wet: true });
+                            toastOk('Отмечено как мокрое');
+                            return;
+                          }
+                          if (fix.act.k === 'curve') {
+                            dispatch({ t: 'lineDev', id: l.id, field: 'curve', value: fix.act.curve });
+                            toastOk('Кривая ' + fix.act.curve + ' поставлена');
+                            return;
+                          }
+                          if (fix.act.k === 'len') dispatch({ t: 'lineField', id: l.id, field: 'len', value: fix.act.len });
+                          else dispatch({ t: 'splitLine', id: l.id, mode: fix.act.k });
+                          toastOk('Исправлено');
+                        }}
+                      />
+                    )}
+                    <ul className={'notes' + (r.status === 'bad' ? ' bad' : '')}>
+                      {!r.empty && r.notes.map(n => <li key={n}>{n}</li>)}
                     </ul>
-                  </details>
+                    {!r.empty && r.tips.length > 0 && (
+                      <details className="tips-fold" open>
+                        <summary>{'Советы · ' + r.tips.length}<IconDown /></summary>
+                        <ul className="notes">
+                          {r.tips.map(n => <li key={n} className="tip-n">{n}</li>)}
+                        </ul>
+                      </details>
+                    )}
+                    {!r.empty && r.rcd && !r.rcbo && uzoTips.length > 0 && (
+                      <details className="tips-fold" open>
+                        <summary>{'Для всего УЗО «' + r.zone + '»'}<IconDown /></summary>
+                        <ul className="notes">
+                          {uzoTips.map(n => <li key={n} className="tip-n">{n}</li>)}
+                        </ul>
+                      </details>
+                    )}
+                    {since.length > 0 && (
+                      <div className="since" role="note">
+                        <b>{sinceT}</b>
+                        <ul>{since.map(t => <li key={t}>{t}</li>)}</ul>
+                      </div>
+                    )}
+                  </div>
                 )}
-                {!r.empty && r.rcd && !r.rcbo && uzoTips.length > 0 && (
-                  <details className="tips-fold">
-                    <summary>{'Для всего УЗО «' + r.zone + '»'}<IconDown /></summary>
-                    <ul className="notes">
-                      {uzoTips.map(n => <li key={n} className="tip-n">{n}</li>)}
-                    </ul>
-                  </details>
-                )}
-                {sent && x && (() => {
-                  const since = lineChanges(sent.lines.find(y => y.id === l.id), x);
-                  return since.length > 0 && (
-                    <div className="since" role="note">
-                      <b>Изменено после отправки сметы {whenLabel(sent.at, now)}</b>
-                      <ul>{since.map(t => <li key={t}>{t}</li>)}</ul>
-                    </div>
-                  );
-                })()}
-              </div>
+              </MsgLine>
             </>
           )}
         </div>
@@ -487,68 +492,18 @@ export function Editor({
           </div>
         </TabPanel>
         <TabPanel scope="ed" id="line" cur={cur}>
-          <div className="ed-cq">
-            <div className="ed-two">
-              <div className="ed-part ed-core">
-                <ChoiceField<LineType> className="blk" name={'t-' + l.id} label="Тип" value={l.type} items={TYPE_KEYS.map(k => [k, TYPES[k].short])} onChange={v => dispatch({ t: 'lineType', id: l.id, type: v })} />
-                <StepField
-                  className="len-f"
-                  label="Длина до распредкоробки, м"
-                  tip="Если распредкоробки нет, укажите всю длину линии от щитка."
-                  tipLabel="Что указать в длине"
-                  aria="Длина до распредкоробки, м"
-                  value={l.len}
-                  onChange={v => dispatch({ t: 'lineField', id: l.id, field: 'len', value: v })}
-                  onStep={d => setLen(pn(l.len, 0) + d)}
-                  d={1}
-                  min={0}
-                  max={500}
-                  step="any"
-                  less="Короче"
-                  more="Длиннее"
-                  err={lenErr}
-                />
-                {three && <ChoiceField<Phase> className="ph-f" name={'p-' + l.id} label="Фаза" value={l.phase} items={phItems} onChange={v => dispatch({ t: 'linePhase', id: l.id, phase: v })} />}
-                {l.lenTyp && (
-                  <div className="len-typ" role="group" aria-label="Типовая длина">
-                    <p>Длина типовая, не измерена. Введите свою или подтвердите эту</p>
-                    <Button size="sm" variant="tonal" onClick={() => { dispatch({ t: 'lineLenOk', id: l.id }); toastOk('Длина подтверждена'); }}>Подтвердить {fs(pn(l.len, 0))}{NB}м</Button>
-                  </div>
-                )}
-                {r && reserve && reserve.by && <p className="muted len-note">{reserveLenText(r, reserve)}</p>}
-                {hasBr && r && <p className="muted len-note">{'До дальней точки ' + fmt(r.len, 0) + ' м, кабеля всего ' + fmt(r.cable, 0) + ' м.'}</p>}
-                <div className="f">
-                  <FieldLabel label="Помещение" tip={uzoLine ? 'Группы одного помещения ставятся под одно УЗО. Название печатается на щитке, бирках и в паспорте.' : 'Подпись группы на щитке, бирках и в паспорте.'} tipLabel="Зачем указывать помещение" />
-                  <input className="ed-zone" list={'zones-' + l.id} aria-label={uzoLine ? 'Помещение для УЗО' : 'Помещение группы'} placeholder="Например, кухня" maxLength={60} value={l.zone ?? ''} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'zone', value: e.target.value })} />
-                  <datalist id={'zones-' + l.id}>
-                    {zones.map(z => <option key={z} value={z} />)}
-                  </datalist>
-                </div>
-                {(a.c.house || l.type !== 'light') && cond}
-              </div>
-              <div className="ed-part ed-dev">
-                <ChoiceField<LineProt> className="blk" name={'pt-' + l.id} label="Защита от утечки" value={uzoLine ? 'rcd' : 'rcbo'} items={[['rcd', 'УЗО помещения'], ['rcbo', 'Дифавтомат']]} onChange={v => dispatch({ t: 'lineProt', id: l.id, prot: v })} tipLabel="О защите группы" tip={'В проекте по умолчанию ' + (a.c.rcdMode ? 'УЗО на помещение' : 'дифавтомат на группу') + '. Группе можно поставить другую защиту: например, остальные группы под УЗО помещения, а стиральная машина или котёл на своём дифавтомате.'} />
-                {r && !r.empty && r.In ? <DevFields l={l} r={r} a={a} dispatch={dispatch} /> : null}
-                {r && !r.empty && r.S ? <div className="kvr ed-cab"><span className="lbl">Кабель</span><span className="mono">{cableName(r)}</span></div> : null}
-                {morePrio && (
-                  <ChoiceField<string> className="blk" name={'pr-' + l.id} label="Реле приоритета нагрузки" value={l.prio ?? ''} items={[['', 'Нет'], ['p', 'Приоритетная'], ['s', 'Отключается']]} onChange={v => dispatch({ t: 'prio', set: { [l.id]: v === 'p' || v === 's' ? v : '' } })} />
-                )}
-                {r && !r.empty && r.In ? (
-                  <fieldset className="blk ed-have">
-                    <legend className="lbl">Уже стоит, в смету не входит</legend>
-                    <label>
-                      <input type="checkbox" checked={has(l, 'dev')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'dev', on: e.target.checked })} />
-                      <span>{r.rcbo ? 'Дифавтомат' : 'Автомат'} группы</span>
-                    </label>
-                    <label>
-                      <input type="checkbox" checked={has(l, 'cab')} onChange={e => dispatch({ t: 'lineHave', id: l.id, key: 'cab', on: e.target.checked })} />
-                      <span>Кабель проложен</span>
-                    </label>
-                  </fieldset>
-                ) : null}
-              </div>
-            </div>
-          </div>
+          <LineCards
+            key={'c-' + l.id}
+            l={l}
+            r={r}
+            a={a}
+            uzoLine={uzoLine}
+            reserve={reserve}
+            lenErr={lenErr}
+            zones={zones}
+            cond={a.c.house || l.type !== 'light' ? cond : null}
+            dispatch={dispatch}
+          />
         </TabPanel>
         <TabPanel scope="ed" id="meas" cur={cur}>
           <div className="meas">

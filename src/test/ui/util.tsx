@@ -116,3 +116,17 @@ export const edTab = (name: string): HTMLElement => {
   fireEvent.click(b);
   return document.getElementById(b.getAttribute('aria-controls') as string) as HTMLElement;
 };
+
+export const edPop = (name: 'Автомат' | 'Защита от утечки' | 'Кабель'): HTMLElement => {
+  const b = document.querySelector<HTMLElement>(`#editor [aria-label="Изменить: ${name}"]`);
+  if (!b) throw new Error('no card ' + name);
+  if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
+  return document.querySelector(`#editor [role="dialog"][aria-label="Изменить: ${name}"]`) as HTMLElement;
+};
+
+export const edMsgs = (): HTMLElement => {
+  const b = document.querySelector<HTMLElement>('#editor button.lmsg');
+  if (!b) throw new Error('no messages');
+  if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
+  return document.querySelector('#editor [role="dialog"][aria-label="Замечания и советы"]') as HTMLElement;
+};

@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
-import { byLabel, change, netCard, wide, openNetwork } from './util';
+import { byLabel, change, edPop, netCard, openNetwork, wide } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -47,8 +47,7 @@ describe('private house in the app', () => {
     localStorage.setItem(KEY, JSON.stringify({ cur: p.id, list: [p] }));
     render(<App />);
     fireEvent.click(document.querySelector('.rows .row') as HTMLElement);
-    expect(ed().textContent).toContain('Условия');
-    fireEvent.click(ed().querySelector('input[name^="w-"][value="out"]') as HTMLElement);
+    fireEvent.click(edPop('Защита от утечки').querySelector('input[name^="w-"][value="out"]') as HTMLElement);
     expect(stored().list[0].lines[0]).toMatchObject({ out: true, wet: false });
     expect(ed().textContent).toContain('на улице');
   });

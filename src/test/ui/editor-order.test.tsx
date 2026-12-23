@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { click, edTab, netCard, wide, openNetwork } from './util';
+import { click, edPop, edTab, netCard, openNetwork, wide } from './util';
 
 const open = (name: string): HTMLElement => {
   const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes(name));
@@ -25,7 +25,8 @@ describe('group editor order', () => {
     render(<App />);
     const ed = open('Духовой');
     expect(tabs(ed)).toEqual(['Приборы', 'Линия и аппарат', 'Замеры', 'Заметки', 'Расчёт']);
-    const chain = [ed.querySelector('.ed-res'), ed.querySelector('[role="tablist"]'), ed.querySelector('.apps'), label(ed, 'Тип'), label(ed, 'Длина до распредкоробки, м'), label(ed, 'Помещение'), label(ed, 'Защита от утечки'), ed.querySelector('.meas'), ed.querySelector('.gn'), ed.querySelector('.why-b')] as Element[];
+    edPop('Защита от утечки');
+    const chain = [ed.querySelector('.ed-res'), ed.querySelector('[role="tablist"]'), ed.querySelector('.apps'), label(ed, 'Тип'), label(ed, 'Помещение'), label(ed, 'Длина до распредкоробки, м'), label(ed, 'Защита от утечки'), ed.querySelector('.meas'), ed.querySelector('.gn'), ed.querySelector('.why-b')] as Element[];
     chain.slice(1).forEach((el, i) => expect(before(chain[i], el)).toBe(true));
   });
 

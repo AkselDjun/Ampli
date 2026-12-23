@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { edTab, btn, byLabel, change, click, wide, openNetwork } from './util';
+import { btn, byLabel, change, click, edPop, edTab, openNetwork, wide } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -55,9 +55,9 @@ describe('Editor', () => {
   it('changes type, wet and phase', () => {
     boot();
     fireEvent.click(radio('t', 'light'));
-    expect(ed().textContent).not.toContain('Условия');
+    expect(radio('w', 'dry')).toBeNull();
     fireEvent.click(radio('t', 'power'));
-    expect(ed().textContent).toContain('Условия');
+    edPop('Защита от утечки');
     expect(ed().textContent).toContain('Вне помещения или особо опасные');
     fireEvent.click(radio('w', 'wet'));
     expect(radio('w', 'wet').checked).toBe(true);

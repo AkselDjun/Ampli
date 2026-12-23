@@ -4,7 +4,7 @@ import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY } from '../../store/storage';
-import { wide } from './util';
+import { edPop, wide } from './util';
 
 const ed = () => document.querySelector('[aria-label="Редактор группы"]') as HTMLElement;
 
@@ -33,11 +33,12 @@ describe('group editor extras section', () => {
     seed('rcd');
     render(<App />);
     open('Свет кухни');
-    expect(labels(line())).not.toContain('Условия');
-    expect(labels(line())).toContain('Защита от утечки');
+    const guard = edPop('Защита от утечки');
+    expect(labels(guard)).not.toContain('Условия');
+    expect(labels(guard)).toContain('Защита от утечки');
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
     fireEvent.click(ed().querySelector('input[name^="t-"][value="socket"]') as HTMLElement);
-    expect(labels(line())).toContain('Условия');
+    expect(labels(edPop('Защита от утечки'))).toContain('Условия');
   });
 
   it('shows one room field and the protection choice in any group type, protection or object', () => {
@@ -51,7 +52,7 @@ describe('group editor extras section', () => {
           const { unmount } = render(<App />);
           open(name);
           expect(labels(line()).filter(x => x === 'Помещение')).toHaveLength(1);
-          expect(labels(line())).toContain('Защита от утечки');
+          expect(labels(edPop('Защита от утечки'))).toContain('Защита от утечки');
           unmount();
         }
       }
@@ -63,7 +64,10 @@ describe('group editor extras section', () => {
     seed('rcbo');
     render(<App />);
     open('Плита');
-    for (const t of ['Реле приоритета нагрузки', 'Условия', 'Уже стоит, в смету не входит']) expect(labels(line())).toContain(t);
+    expect(labels(edPop('Автомат'))).toContain('Реле приоритета нагрузки');
+    expect(edPop('Автомат')).toHaveTextContent('Дифавтомат уже стоит, в смету не входит');
+    expect(edPop('Кабель')).toHaveTextContent('Кабель уже проложен, в смету не входит');
+    expect(labels(edPop('Защита от утечки'))).toContain('Условия');
   });
 
   it('moves one group from the room RCD to its own RCBO and back', () => {
@@ -72,6 +76,7 @@ describe('group editor extras section', () => {
     render(<App />);
     open('Плита');
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).not.toBeNull();
+    edPop('Защита от утечки');
     fireEvent.click(ed().querySelector('input[name^="pt-"][value="rcbo"]') as HTMLElement);
     expect(ed().querySelector('[aria-label="Помещение для УЗО"]')).toBeNull();
     expect(ed().querySelector('[aria-label="Помещение группы"]')).not.toBeNull();
@@ -87,11 +92,13 @@ describe('group editor extras section', () => {
     seed('rcd');
     render(<App />);
     open('Розетки кухни');
-    const box = ed().querySelector('.ed-have') as HTMLElement;
-    const [dev, cab] = Array.from(box.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    fireEvent.click(dev);
-    fireEvent.click(cab);
-    expect(dev.checked).toBe(true);
-    expect(cab.checked).toBe(true);
+    const card = (name: string) => ed().querySelector(`section[aria-label="${name}"]`) as HTMLElement;
+    const box = (name: 'Автомат' | 'Кабель') => edPop(name).querySelector('input[type="checkbox"]') as HTMLInputElement;
+    fireEvent.click(box('Автомат'));
+    expect(box('Автомат').checked).toBe(true);
+    fireEvent.click(box('Кабель'));
+    expect(box('Кабель').checked).toBe(true);
+    expect(card('Автомат').querySelector('.basis')).toHaveTextContent('Уже стоит');
+    expect(card('Кабель')).toHaveTextContent('не нужно');
   });
 });

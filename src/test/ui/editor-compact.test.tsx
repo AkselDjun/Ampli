@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { edTab, wide } from './util';
+import { edMsgs, edTab, wide } from './util';
 
 const open = (name: string): HTMLElement => {
   const row = Array.from(document.querySelectorAll<HTMLElement>('.rows .row')).find(x => x.textContent?.includes(name));
@@ -29,6 +29,6 @@ describe('compact group card', () => {
     const chips = Array.from(ed.querySelectorAll('.chip')).map(x => x.textContent?.trim());
     expect(chips).toEqual(['+ Свой прибор']);
     expect(ed.querySelector('.ed-solo')?.textContent).toContain('своей группой');
-    expect(ed.querySelector('.tips-fold summary')?.textContent).toMatch(/^Советы · \d+$/);
+    expect(edMsgs().querySelector('.tips-fold summary')?.textContent).toMatch(/^Советы · \d+$/);
   });
 });

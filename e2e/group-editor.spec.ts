@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { editorTab } from './editor';
+import { editorTab, groupMessages, lineCard } from './editor';
 
 const openGroup = async (page: Page, name: string): Promise<Locator> => {
   await page.locator('.rows .row').filter({ hasText: name }).first().click();
@@ -35,6 +35,7 @@ test('puts one group of a room on its own RCBO while the rest stay under the roo
   const ed = await openGroup(page, 'Стиральная машина');
   await editorTab(page, 'Линия и аппарат');
   await expect(ed.getByRole('combobox', { name: 'Помещение для УЗО' })).toBeVisible();
+  await lineCard(page, 'Защита от утечки');
   const prot = ed.getByRole('radiogroup', { name: 'Защита от утечки' });
   await prot.getByRole('radio', { name: 'Дифавтомат' }).check();
   await expect(ed.getByRole('combobox', { name: 'Помещение для УЗО' })).toHaveCount(0);
@@ -103,13 +104,61 @@ for (const width of [320, 375]) {
 test('показывает запас линии по длине и мощности и не выходит за край карточки', async ({ page }) => {
   const ed = await openGroup(page, 'Варочная');
   await editorTab(page, 'Линия и аппарат');
-  const note = ed.locator('.ed-core .len-note').first();
+  const note = ed.locator('.lks-w .len-note').first();
   await expect(note).toHaveText('Кабеля 4 мм² хватит до 31 м. Дальше ток КЗ станет мал для C32.');
   const len = ed.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
   await len.fill('31');
   await expect(note).toContainText('на пределе по длине');
   await expect(ed.locator('.ed-res')).toContainText('4');
   await len.fill('32');
-  await expect(ed.locator('.notes').first()).toContainText('Сечение увеличено до 6 мм²');
+  await expect((await groupMessages(page)).locator('.notes').first()).toContainText('Сечение увеличено до 6 мм²');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('правка линии и замечания не сдвигают вкладки и не меняют высоту карточки', async ({ page }) => {
+  const ed = await openGroup(page, 'Посудомойка');
+  await editorTab(page, 'Линия и аппарат');
+  const shape = () => page.evaluate(() => {
+    const card = document.querySelector('.ed')!.getBoundingClientRect();
+    return [Math.round(document.querySelector('.ed > .tabbar')!.getBoundingClientRect().top - card.top), Math.round(card.height)];
+  });
+  const start = await shape();
+  const len = ed.getByRole('textbox', { name: 'Длина до распредкоробки, м' });
+  await len.fill('');
+  expect(await shape(), 'пустая длина').toEqual(start);
+  await len.fill('12');
+  const pop = await lineCard(page, 'Автомат');
+  await pop.getByLabel('Номинал').selectOption('6');
+  await expect(ed.locator('.ed-sub')).toContainText('Нарушение');
+  expect(await shape(), 'нарушение').toEqual(start);
+  await page.keyboard.press('Escape');
+  await expect(pop).toBeHidden();
+  await expect(ed.getByRole('region', { name: 'Автомат' })).toContainText('Задано вами');
+  expect(await shape(), 'отметка «Задано вами»').toEqual(start);
+  await ed.getByRole('button', { name: /^Ток/ }).click();
+  await expect(ed.getByRole('region', { name: 'Формула: Ток' })).toBeVisible();
+  expect(await shape(), 'формула').toEqual(start);
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe('окошки карточек, ' + scheme, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
+    test('помещаются на экран и проходят axe', async ({ page }) => {
+      await openGroup(page, 'Варочная');
+      await editorTab(page, 'Линия и аппарат');
+      for (const name of ['Автомат', 'Защита от утечки', 'Кабель'] as const) {
+        const pop = await lineCard(page, name);
+        const box = (await pop.boundingBox())!;
+        const view = page.viewportSize()!;
+        expect(box.x, name).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, name).toBeLessThanOrEqual(view.width);
+        expect(box.y, name).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, name).toBeLessThanOrEqual(view.height);
+        const res = await new AxeBuilder({ page }).include('.lpop').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        expect(res.violations.map(v => v.id), name).toEqual([]);
+        await page.keyboard.press('Escape');
+        await expect(pop).toBeHidden();
+      }
+    });
+  });
+}

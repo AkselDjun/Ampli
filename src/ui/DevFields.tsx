@@ -33,7 +33,7 @@ function Brand({ id, value, onChange }: { id: string; value: string; onChange: (
 
 const icuTxt = (x: number): string => fs(x) + ' кА';
 
-export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Calc; dispatch: (x: Action) => void }) {
+export function DevFields({ l, r, a, only, dispatch }: { only: 'dev' | 'uzo'; l: Line; r: LineResult; a: Calc; dispatch: (x: Action) => void }) {
   const d = l.dev ?? {};
   const base = calcLine({ ...l, dev: undefined }, a.c);
   const u = r.uzo !== null ? a.uzos[r.uzo] : null;
@@ -47,7 +47,7 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
   const resetU = () => u && (Object.keys(us) as (keyof UzoSet)[]).forEach(k => dispatch({ t: 'uzoDev', zone: u.zone, field: k, value: null }));
   return (
     <div className="dv">
-      <fieldset className="dv-set">
+      {only === 'dev' && <fieldset className="dv-set">
         <legend>{r.rcbo ? 'Дифавтомат группы' : 'Автомат группы'}{own && <span className="basis user">Задано вами</span>}<Tip label="Об аппарате">Тип, кривая и номинал подобраны по ТКП 339-2022. Если ставите другой аппарат, задайте его здесь: расчёт и проверки пойдут по вашим значениям, нарушения появятся в замечаниях группы.</Tip></legend>
         <div className="dv-grid">
           <Pick id={id('curve')} label="Кривая" value={d.curve ?? ''} auto={base.curve} items={CURVES.map(c => [c, c])} onChange={set('curve')} />
@@ -58,8 +58,8 @@ export function DevFields({ l, r, a, dispatch }: { l: Line; r: LineResult; a: Ca
           <Brand id={id('brand')} value={d.brand ?? ''} onChange={set('brand')} />
         </div>
         {own && <Button size="sm" variant="quiet" onClick={reset}>Вернуть подобранные</Button>}
-      </fieldset>
-      {u && (
+      </fieldset>}
+      {only === 'uzo' && u && (
         <fieldset className="dv-set">
           <legend>{'УЗО помещения «' + u.zone + '»'}{ownU && <span className="basis user">Задано вами</span>}</legend>
           <p className="muted dv-note">Меняет УЗО для всех групп помещения.</p>
