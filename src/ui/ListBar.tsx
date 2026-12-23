@@ -1,5 +1,7 @@
+import { useState } from 'react';
+import { plural } from '../core/format';
 import type { ListFilter, ListSort } from '../core/listview';
-import { IconSort } from './Icons';
+import { IconDown, IconSort } from './Icons';
 import { MenuButton } from './MenuButton';
 
 const SORTS: [ListSort, string][] = [
@@ -15,6 +17,17 @@ export interface ChipDef {
   n: number;
 }
 
+const ROOMY = 3;
+const LEAD = 2;
+const MARKED: ListFilter[] = ['bad', 'warn', 'chg'];
+
+const split = (shown: ChipDef[], picked: ListFilter | null): [ChipDef[], ChipDef[]] => {
+  if (shown.length <= ROOMY) return [shown, []];
+  const at = shown.findIndex(c => c.id === picked);
+  const lead = at < LEAD ? shown.slice(0, LEAD) : [...shown.slice(0, LEAD - 1), shown[at]];
+  return [lead, shown.filter(c => !lead.includes(c))];
+};
+
 export function ListBar({ chips, filter, onFilter, sort, onSort, renumber }: {
   chips: ChipDef[];
   filter: ListFilter | null;
@@ -24,17 +37,27 @@ export function ListBar({ chips, filter, onFilter, sort, onSort, renumber }: {
   renumber?: () => void;
 }) {
   const shown = chips.filter(c => c.n > 0 || c.id === filter);
+  const [picked, setPicked] = useState<ListFilter | null>(null);
+  const [lead, more] = split(shown, picked);
   return (
     <div className="ltb" role="toolbar" aria-label="Отбор и порядок групп">
       {shown.length > 0 && (
         <div className="ltb-chips" role="group" aria-label="Показать только">
-          {shown.map(c => (
+          {lead.map(c => (
             <button key={c.id} type="button" className={'qf qf-' + c.id} aria-pressed={filter === c.id} onClick={() => onFilter(filter === c.id ? null : c.id)}>
-              <i aria-hidden="true" />
+              {MARKED.includes(c.id) && <i aria-hidden="true" />}
               {c.label}
               <b>{c.n}</b>
             </button>
           ))}
+          {more.length > 0 && (
+            <MenuButton
+              className="qf qf-more"
+              label={'Ещё ' + more.length + ' ' + plural(more.length, ['фильтр', 'фильтра', 'фильтров'])}
+              trigger={<>Ещё<b>{more.length}</b><IconDown className="dd-c" /></>}
+              groups={[{ id: 'filters', title: 'Показать только', items: more.map(c => ({ id: c.id, label: c.label, mark: String(c.n), run: () => { setPicked(c.id); onFilter(c.id); } })) }]}
+            />
+          )}
         </div>
       )}
       <MenuButton

@@ -26,7 +26,7 @@ export function NotesTab({ p }: { p: Project }) {
   const used = BASES.filter(k => count(k) > 0);
   const pick = (k: Basis) => setBasis(basis === k ? null : k);
   return (
-    <RepLayout side={(
+    <RepLayout className="rep-bases" side={(
       <SumCard title="Основания расчёта" className="rep-card">
         <Stack data={used.map(k => ({ key: k, label: BASIS_LABEL[k], w: count(k), part: count(k) / list.length }))} label="Основания расчёта" cls={s => 'st-' + s.key} hot={basis} onPick={k => pick(k as Basis)} />
         <div className="rep-filter" role="group" aria-label="Показать основания">

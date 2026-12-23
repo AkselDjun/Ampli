@@ -124,10 +124,15 @@
 .gtab tr.gt-on>td{background:var(--accent-soft)}
 .gtab tbody tr{transition:background var(--dur-fast)}
 @media (--desktop){
-  .rep-groups{grid-template-columns:minmax(0,1fr) 380px}
-  @media (--wide-l){.rep-groups{grid-template-columns:minmax(0,1fr) 420px}}
-  .rep-groups .rep-side{position:sticky;top:0;align-self:start;z-index:var(--z-local-2)}
+  .rep-groups{grid-template-columns:minmax(0,1fr)}
+  .rep-groups>.rep-side,.rep-groups>.rep-main{grid-column:1;grid-row:auto}
 }
+@media (--wide){
+  .rep-groups,.rep-bases{grid-template-columns:minmax(0,1fr) 380px}
+  .rep-groups>.rep-side{position:sticky;top:0;grid-column:2;grid-row:1;align-self:start;z-index:var(--z-local-2)}
+  .rep-groups>.rep-main{grid-row:1}
+}
+@media (--wide-l){.rep-groups,.rep-bases{grid-template-columns:minmax(0,1fr) 420px}}
 @media (prefers-reduced-motion:reduce){
   .ring-v,.bars-v,.bars-hit,.donut-s,.ch-tab,.gtab tbody tr{transition:none}
 }
