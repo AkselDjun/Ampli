@@ -66,6 +66,18 @@ describe('names as shops write them', () => {
   });
 });
 
+describe('names found by the searches of Onliner and 21vek', () => {
+  it('matches them to the positions of the spec', () => {
+    expect(fits('Дифавтомат 1P+N C16 30 мА', 'Дифференциальный автомат Атрион AD63 1P+N 16A 30mA (С)4.5kA тип АС')).toBe(true);
+    expect(fits('Автомат 1P C16', 'Выключатель автоматический Eaton HL-C16/1 1P 16A C 4.5кA 1M / 194731')).toBe(true);
+    expect(fits('Провод ПуГВ (ПВ3) 6 мм² жёлто-зелёный', 'Провод силовой Автопровод ПуГВ-1х6 (желто/зеленый)')).toBe(true);
+    expect(fits('Труба гофрированная ПВХ 20 мм', 'Труба для кабеля Эра ПВХ d 20мм с зондом Б0042996 (50м, серый)')).toBe(true);
+    expect(fits('ВВГнг(А)-LS 3×2,5', 'Кабель силовой Конкорд ВВГнг(А)-LS 3х2.5 ок (N,PE)-0.66 (10м)')).toBe(true);
+    expect(fits('УЗИП тип 2 1P+N', 'Ограничитель перенапряжения ETP ОПС1-B 1P+N / 16711')).toBe(false);
+    expect(packOf('Провод силовой Автопровод ПуГВ 1х6 (5м, синий)', 'м')).toBe(5);
+  });
+});
+
 describe('manufacturers', () => {
   it('searches and matches only the manufacturer set for the group', () => {
     expect(setBrand(part('Автомат 1P C16, 6 кА, ABB'))).toBe('ABB');

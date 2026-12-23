@@ -153,7 +153,8 @@ export function shopQuery(item: SpecItem, like = ''): string {
   return baseQuery(item.name, w) + (brand ? ' ' + brand : '');
 }
 
-export function searchUrl(q: string, shop?: Shop, city = ''): string {
+export function searchUrl(q: string, shop?: Shop, city = '', part = ''): string {
+  if (shop?.find && (!shop.kinds || shop.kinds.includes(parseAttrs(part).kind))) return shop.find + encodeURIComponent(q);
   const text = shop ? q + ' site:' + shop.site : q + ' купить ' + (city.trim() || 'Беларусь');
   return 'https://www.google.com/search?q=' + encodeURIComponent(text);
 }

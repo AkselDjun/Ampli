@@ -46,7 +46,7 @@ describe('Where to buy', () => {
     expect((items[1].querySelector('a') as HTMLAnchorElement).getAttribute('aria-label')).toMatch(/на Onliner$/);
     expect(localStorage.getItem('ampli-shop')).toBe('onliner');
     links.forEach(a => {
-      expect(a.href).toContain('google.com/search');
+      expect(a.href).toContain('https://catalog.onliner.by/search?query=');
       expect(a.target).toBe('_blank');
       expect(a.rel).toContain('noopener');
     });
@@ -150,7 +150,7 @@ describe('Where to buy', () => {
     click(row(), 'Уточнить поиск «Шина N (нулевая)»');
     fireEvent.change(within(row()).getByRole('textbox', { name: 'Что искать' }), { target: { value: 'колодка' } });
     expect(decodeURIComponent((within(row()).getByRole('link', { name: /^Найти/ }) as HTMLAnchorElement).href)).toContain('колодка');
-    expect(within(row()).getByRole('link', { name: '21vek' }).getAttribute('href')).toContain('site%3A21vek.by');
+    expect(within(row()).getByRole('link', { name: '21vek' }).getAttribute('href')).toContain('https://www.21vek.by/search/?term=');
     click(row(), 'Выбрать: Колодка нулевая латунь');
     expect(row().querySelector('.shop-price')?.textContent).toContain('7');
     expect(loadPicks()['Шина N (нулевая)']).toEqual({ src: 'опт', name: 'Колодка нулевая латунь' });

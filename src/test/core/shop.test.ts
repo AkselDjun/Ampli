@@ -98,6 +98,12 @@ describe('shopQuery and searchUrl', () => {
     expect(decodeURIComponent(searchUrl('Автомат C16'))).toContain('купить Беларусь');
     expect(decodeURIComponent(searchUrl('Автомат C16', undefined, 'Пинск'))).toContain('купить Пинск');
   });
+  it('opens the search of the shop itself where it finds such parts', () => {
+    const [onliner, vek] = SHOPS;
+    expect(searchUrl('УЗО 2P 40А', vek, '', 'УЗО 2P 40 А 30 мА')).toBe('https://www.21vek.by/search/?term=' + encodeURIComponent('УЗО 2P 40А'));
+    expect(searchUrl('Автомат & C16', onliner, '', 'Автомат 1P C16')).toBe('https://catalog.onliner.by/search?query=' + encodeURIComponent('Автомат & C16'));
+    expect(searchUrl('Шина N', onliner, '', 'Шина N (нулевая)')).toContain('google.com');
+  });
   it('accepts any shop site of the electrician and keeps up to ten', () => {
     expect(shopSite('https://www.Elektrika.by/catalog/?q=1')).toBe('elektrika.by');
     expect(shopSite('магазин.бел')).toBe('магазин.бел');

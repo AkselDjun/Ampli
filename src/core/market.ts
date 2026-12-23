@@ -1,3 +1,4 @@
+import type { Kind } from './partname';
 import type { Market, Region } from './types';
 
 export interface RegionDef {
@@ -47,11 +48,13 @@ export interface Shop {
   name: string;
   site: string;
   city?: string;
+  find?: string;
+  kinds?: readonly Kind[];
 }
 
 export const SHOPS: Shop[] = [
-  { id: 'onliner', name: 'Onliner', site: 'catalog.onliner.by' },
-  { id: '21vek', name: '21vek', site: '21vek.by' },
+  { id: 'onliner', name: 'Onliner', site: 'catalog.onliner.by', find: 'https://catalog.onliner.by/search?query=', kinds: ['breaker', 'rcbo', 'rcd', 'cable', 'wire', 'tube'] },
+  { id: '21vek', name: '21vek', site: '21vek.by', find: 'https://www.21vek.by/search/?term=' },
   { id: 'shopby', name: 'shop.by', site: 'shop.by' },
   { id: 'mile', name: 'Mile', site: 'mile.by' },
   { id: 'elemor', name: 'elemor.by', site: 'elemor.by' },

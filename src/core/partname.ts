@@ -23,7 +23,7 @@ export interface Attrs {
   typeA?: boolean;
   arc?: boolean;
   spd12?: boolean;
-  spd3?: boolean;
+  spdOther?: boolean;
   brand?: string;
 }
 
@@ -60,7 +60,7 @@ const LEAK_TYPE = new RegExp(`tип[aы]?\\s*[-:«"(]?\\s*(ac|a|f|b)(?![${WORD}]
 const SELECTIVE = new RegExp(`ceлektиbh|(?:tип|,)\\s*s(?![${WORD}])`);
 
 const COLORS: [string, RegExp][] = [
-  ['жёлто-зелёный', /желто-?\s?зелен|зелено-?\s?желт|ж\/з|з\/ж/],
+  ['жёлто-зелёный', /желто[-/\s]*зелен|зелено-?\s?желт|ж\/з|з\/ж/],
   ['коричневый', /коричн/],
   ['синий', /син(?:ий|яя|его)|голуб/],
   ['чёрный', /черн/],
@@ -162,7 +162,7 @@ export function parseAttrs(raw: string): Attrs {
     if (c) a.color = c[0];
     return a;
   }
-  if (/гофр/.test(s)) {
+  if (/гофр|труба для кабеля/.test(s)) {
     a.kind = 'tube';
     const m = s.match(/(\d{2})\s*мм/) ?? s.match(/(?:ø|(?<![a-zа-я])[dд]\s?=?)\s?(\d{2})(?!\d)/);
     if (m) a.size = m[1];
@@ -206,7 +206,7 @@ export function parseAttrs(raw: string): Attrs {
     a.kind = 'spd';
     readPoles(a, f);
     if (/(?:тип|класс|type)\s*(?:1|i)\s*\+\s*(?:2|ii)|[tт]\s?1\s*\+\s*[tт]\s?2|(?:класс|тип)\s*b\s*\+\s*c/.test(s)) a.spd12 = true;
-    else if (/(?:тип|класс)\s*(?:3|iii|d)(?![a-z0-9])/.test(s)) a.spd3 = true;
+    else if (/(?:тип|класс)\s*(?:3|iii|d)(?![a-z0-9])|опс-?1-?\s?[bdв](?![a-zа-я])/.test(s)) a.spdOther = true;
     return a;
   }
   if (/реле.*напряжен|(?<![а-я])рн-?\d|(?<![а-я])узм(?![а-я])/.test(s)) {
@@ -257,7 +257,7 @@ export function matches(want: Attrs, got: Attrs): boolean {
     case 'ferrule': return !!got.sect && want.sect === got.sect;
     case 'tube':
     case 'duct': return !!got.size && want.size === got.size;
-    case 'spd': return !got.spd3 && (!want.spd12 || !!got.spd12) && polesFit(want, got);
+    case 'spd': return !got.spdOther && (!want.spd12 || !!got.spd12) && polesFit(want, got);
     case 'box':
     case 'utp':
     case 'coax': return true;
@@ -308,7 +308,7 @@ export function setBrand(item: Pick<SpecItem, 'name'>): string {
 export function packOf(name: string, unit: string): number {
   const s = norm(name);
   const m = unit === 'м'
-    ? s.match(/(?:бухт[аеы]?|\()\s*(\d{2,3})\s?м(?![а-я0-9²2])/) ?? s.match(/(?<![\d.,xх])(\d{2,3})\s?м\s?(?:бухт|\)|\/)/)
+    ? s.match(/(?:бухт[аеы]?|\()\s*(\d{1,3})\s?м(?![а-я0-9²2])/) ?? s.match(/(?<![\d.,xх])(\d{2,3})\s?м\s?(?:бухт|\)|\/)/)
     : s.match(/(?<![\d.,])(\d{2,4})\s?шт/);
   return m && Number(m[1]) > 1 ? Number(m[1]) : 1;
 }

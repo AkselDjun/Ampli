@@ -34,7 +34,7 @@ function Refine({ row, buy, query, own, city, onQuery }: { row: BuyRow; buy: Buy
       </div>
       <div className="chips" role="group" aria-label={'Искать «' + item.name + '» в другом магазине'}>
         {[...SHOPS.filter(x => !x.city || x.city === city), ...own].map(x => (
-          <a key={x.id} className="chip" href={searchUrl(q, x, city)} target="_blank" rel="noopener noreferrer">{x.name}</a>
+          <a key={x.id} className="chip" href={searchUrl(q, x, city, item.name)} target="_blank" rel="noopener noreferrer">{x.name}</a>
         ))}
         <a className="chip" href={searchUrl(q, undefined, city)} target="_blank" rel="noopener noreferrer">Все магазины</a>
       </div>
@@ -71,7 +71,7 @@ function Row({ row, buy, shop, own, city }: { row: BuyRow; buy: Buy; shop: Shop 
         <span className="shop-n"><b>{item.name}</b><span className="muted">{item.qty}</span></span>
         <span className="shop-act">
           <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={id} aria-label={'Уточнить поиск «' + item.name + '»'} onClick={() => setOpen(!open)}>Уточнить</Button>
-          <a className="btn sm shop-go" href={searchUrl(query.trim() || item.name, shop, city)} target="_blank" rel="noopener noreferrer" aria-label={'Найти «' + item.name + '» ' + (shop ? 'на ' + shop.name : 'во всех магазинах' + (city ? ', ' + city : ''))}>Найти<IconOut /></a>
+          <a className="btn sm shop-go" href={searchUrl(query.trim() || item.name, shop, city, item.name)} target="_blank" rel="noopener noreferrer" aria-label={'Найти «' + item.name + '» ' + (shop ? 'на ' + shop.name : 'во всех магазинах' + (city ? ', ' + city : ''))}>Найти<IconOut /></a>
         </span>
       </div>
       {buy.priced && (
