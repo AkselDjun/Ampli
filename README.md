@@ -449,8 +449,8 @@ flowchart LR
 | Lint and types | ESLint, Stylelint, TypeScript |
 | Unit tests | Vitest с порогом покрытия |
 | Build and size budget | Сборка и бюджеты размера |
-| Lighthouse | Производительность, доступность, лучшие практики, Web Vitals |
-| Browser tests | Playwright, при падении прикладываются трейсы |
+| Lighthouse | Производительность, доступность, лучшие практики, Web Vitals, страницы в трёх параллельных задачах |
+| Browser tests | Playwright в семи параллельных задачах, при падении прикладываются трейсы повтора |
 
 Dependabot раз в неделю предлагает обновления npm-пакетов, сгруппированные по React, сборке, тестам и линтеру, и раз в месяц обновления GitHub Actions.
 

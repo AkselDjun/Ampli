@@ -75,11 +75,21 @@ jobs:
           retention-days: 7
 
   lighthouse:
-    name: Lighthouse
+    name: Lighthouse (${{ matrix.part }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: app
+            pages: index.html
+          - part: privacy-calc
+            pages: privacy.html calc/index.html
+          - part: calculators
+            pages: calc/cable.html calc/drop.html
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,22 +101,31 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: npx --yes @lhci/cli@0.15.1 autorun
+      - run: npx --yes @lhci/cli@0.15.1 autorun $(printf -- '--collect.url=http://localhost/%s ' $PAGES)
+        env:
+          PAGES: ${{ matrix.pages }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: lighthouse
+          name: lighthouse-${{ matrix.part }}
           path: lighthouse
           retention-days: 7
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        include:
+          - { part: 1, server: app, args: --project=phone --project=desktop --workers=4 --shard=1/5 }
+          - { part: 2, server: app, args: --project=phone --project=desktop --workers=4 --shard=2/5 }
+          - { part: 3, server: app, args: --project=phone --project=desktop --workers=4 --shard=3/5 }
+          - { part: 4, server: app, args: --project=phone --project=desktop --workers=4 --shard=4/5 }
+          - { part: 5, server: app, args: --project=phone --project=desktop --workers=4 --shard=5/5 }
+          - { part: account, server: stats, args: --project=stats --workers=4 }
+          - { part: perf, server: app, args: --project=perf --workers=1 }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -125,12 +144,14 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
       - if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --only-shell chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+      - run: npm run test:e2e -- ${{ matrix.args }}
         env:
           CI: true
-      - if: failure()
+          E2E_SERVER: ${{ matrix.server }}
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.part }}
           path: test-results
+          if-no-files-found: ignore
           retention-days: 7
