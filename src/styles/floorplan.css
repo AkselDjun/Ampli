@@ -190,6 +190,7 @@
   .pd-mk[data-t=power]{color:var(--pl-power)}
   .pd-mk circle:first-child{fill:var(--print-paper);stroke:currentColor;stroke-width:1.5px;vector-effect:non-scaling-stroke}
   .pd-mk text{fill:currentColor;font-family:var(--font-num);font-weight:600;stroke:var(--print-paper);stroke-width:3px;paint-order:stroke;vector-effect:non-scaling-stroke}
+  .printdoc td.pd-br{text-align:right}
   .pd-legend{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0 0 var(--s-2);font-size:var(--t-2xs)}
   .pd-legend span{display:inline-flex;align-items:center;gap:var(--s-1)}
   .pd-legend svg{width:14px;height:14px}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
-import { CEIL_DEF } from '../../core/planpoints';
+import { CEIL_DEF, planDrawn } from '../../core/planpoints';
 import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
@@ -298,7 +298,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
       {walls
         ? <span className="foot-st" role="status">Помещений: <b>{lv.rooms?.length ?? 0}</b>{lv.rooms && unitMm(lv) > 0 ? ', площадь ' + areaText(roomsArea(lv)) : ''}</span>
         : <span className="foot-st" role="status">Длины по плану: <b>{byPlan}</b> из {p.lines.length} {plural(p.lines.length, ['группы', 'групп', 'групп'])}</span>}
-      <Button disabled={!plan.levels.some(q => q.pts.length || q.panels.length || q.rooms)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>
+      <Button disabled={!planDrawn(plan)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>
       <Button variant="primary" onClick={onClose}>Готово</Button>
     </>
   );

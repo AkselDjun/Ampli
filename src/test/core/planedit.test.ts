@@ -4,7 +4,7 @@ import { PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS } from '../../core/planpoint
 import { blankLevel, isRoute, planRoutes, unitMm } from '../../core/floorplan';
 import { mkLine } from '../../core/templates';
 import { insideRoom, rectAt } from '../../core/roomplan';
-import { addLevel, dropLevel, dropTarget, ontoBlank, ontoImage, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLoop, setPoint, setRiser, snapTo, turnLevel } from '../../core/planedit';
+import { addLevel, asideOf, dropLevel, dropTarget, ontoBlank, ontoImage, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLoop, setPoint, setRiser, snapTo, turnLevel } from '../../core/planedit';
 
 const pt = (id: string, x: number, y: number, more: Partial<PlanPoint> = {}): PlanPoint => ({ id, k: 's', line: 'g', x, y, ...more });
 const level = (more: Partial<PlanLevel> = {}): PlanLevel => ({ ...blankLevel('a', 'Этаж 1', 10, 8), ...more });
@@ -193,5 +193,15 @@ describe('помощь при расстановке', () => {
     const lv = level({ pts: [pt('p', 503, 300)], panels: [{ board: '', x: 300, y: 402 }], rooms: [{ id: 'r', name: 'Кухня', at: rectAt([100, 100, 505, 600]) }] });
     expect(snapTo(lv, 504, 404, 5)).toMatchObject({ x: 503, y: 402 });
     expect(snapTo(lv, 504, 404, 5, undefined, true)).toEqual({ x: 505, y: 404, gx: 505 });
+  });
+});
+
+describe('коробка на месте точки', () => {
+  it('сдвигается туда, где свободно, а на свободном месте остаётся', () => {
+    const row = [100, 136, 172].map(y => ({ x: 500, y }));
+    expect(asideOf(row, 300, 136, 30)).toEqual([300, 136]);
+    expect(asideOf(row, 500, 136, 30)).toEqual([530, 136]);
+    expect(asideOf([...row, { x: 535, y: 136 }], 500, 136, 30)).toEqual([470, 136]);
+    expect(asideOf([], 500, 136, 30)).toEqual([500, 136]);
   });
 });

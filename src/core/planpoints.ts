@@ -190,3 +190,5 @@ export function normPlan(v: unknown, line: Find): SitePlan | undefined {
 }
 
 export const planImages = (p: { plan?: SitePlan }): string[] => (p.plan?.levels ?? []).flatMap(l => (l.img ? [l.img] : []));
+
+export const planDrawn = (plan?: SitePlan): boolean => !!plan?.levels.some(q => q.pts.length || q.panels.length || q.rooms);

@@ -273,3 +273,11 @@ export function setLineWay(plan: SitePlan, line: string, way: CableWay): SitePla
   if (way !== (plan.way ?? 'ceil')) own.push([line, way]);
   return { ...rest, ...(own.length ? { ways: Object.fromEntries(own) } : {}) };
 }
+
+const SIDES: readonly [number, number][] = [[1, 0], [-1, 0], [0, -1], [0, 1]];
+
+export function asideOf(marks: { x: number; y: number }[], x: number, y: number, gap: number): [number, number] {
+  const near = (px: number, py: number): number => marks.reduce((m, q) => Math.min(m, Math.hypot(q.x - px, q.y - py)), Infinity);
+  if (near(x, y) >= gap * 0.6) return [x, y];
+  return SIDES.map(([dx, dy]): [number, number] => [x + dx * gap, y + dy * gap]).reduce((a, b) => (near(...b) > near(...a) + 0.01 ? b : a));
+}

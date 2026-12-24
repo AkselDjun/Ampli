@@ -85,6 +85,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(d.getByRole('button', { name: /^Розетка, группа 05/ })).toHaveCount(3);
       await expect(d.getByRole('region', { name: 'Выбранная группа' }).getByText('До коробки', { exact: true })).toBeVisible();
       await d.getByLabel('Высота от пола, см').fill('110');
+      await expect(d.getByText('Длины по плану: 0 из 14 групп')).toBeVisible();
+      await expect(row(d, 'Розетки: кухня')).toContainText('вручную');
+      await d.getByRole('region', { name: 'Выбранная группа' }).getByRole('button', { name: 'Взять с плана', exact: true }).click();
       await expect(d.getByText('Длины по плану: 1 из 14 групп')).toBeVisible();
       await expect(row(d, 'Розетки: кухня')).toContainText(/\d+(,\d)?\sм/);
       await quiet(page);

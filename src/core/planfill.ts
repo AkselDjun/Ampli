@@ -261,6 +261,8 @@ function lampsIn(l: Line, at: Site[]): { got: number[]; lost: string[] } | null 
   return { got: deal(pool, at.map(s => s.area), got), lost };
 }
 
+const onSheet = (v: number, max: number): number => Math.round(Math.min(max, Math.max(0, v)) * 10) / 10;
+
 export function fillPlan(plan: SitePlan, i: number, lines: Line[]): Filled {
   const lv = plan.levels[i];
   const mm = unitMm(lv);
@@ -290,7 +292,7 @@ export function fillPlan(plan: SitePlan, i: number, lines: Line[]): Filled {
       full = true;
       return;
     }
-    pts.push({ id: nid(), k, line: line.id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, ...(h === undefined ? {} : { h }), ...(n && n > 1 ? { n } : {}), ...(t ? { t: t.slice(0, PLAN_T_MAX) } : {}) });
+    pts.push({ id: nid(), k, line: line.id, x: onSheet(x, PLAN_GRID), y: onSheet(y, PLAN_GRID * lv.ratio), ...(h === undefined ? {} : { h }), ...(n && n > 1 ? { n } : {}), ...(t ? { t: t.slice(0, PLAN_T_MAX) } : {}) });
     count.set(line.id, (count.get(line.id) ?? 0) + 1);
     touched.add(s.r.id);
     if (k !== 'l' && k !== 'w' && WET.includes(s.kind)) wet.add(s.r.name);

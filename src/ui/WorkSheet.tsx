@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { allRows } from '../core/boards';
 import type { Calc, Project } from '../core/types';
+import { planDrawn } from '../core/planpoints';
 import { plural } from '../core/format';
 import { progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
@@ -117,7 +118,7 @@ export function WorkSheet({
     { m: 'proto', name: 'Протокол замеров', hint: rows.length ? 'измерено ' + done + ' из ' + rows.length + ' групп' : 'групп пока нет', one: 'Печать протокола' },
     { m: 'hidden', name: 'Акт скрытых работ', hint: 'подписывают до заделки штроб', one: 'Акт скрытых работ' },
     { m: 'wiring', name: 'Карта скрытой проводки', hint: walls ? 'фото стен: ' + walls + ', трасс: ' + traced : 'в карточке группы добавьте фото «Стена» и разметьте трассы', one: 'Печать карты проводки' },
-    ...(p.plan ? [{ m: 'plan' as PrintMode, name: p.cfg.obj === 'house' ? 'План дома' : 'План квартиры', hint: 'точки для заказчика и трассы с длинами для монтажника', one: 'Печать плана' }] : []),
+    ...(planDrawn(p.plan) ? [{ m: 'plan' as PrintMode, name: p.cfg.obj === 'house' ? 'План дома' : 'План квартиры', hint: 'точки для заказчика и трассы с длинами для монтажника', one: 'Печать плана' }] : []),
     { m: 'accept', name: 'Акт сдачи-приёмки', hint: failed ? 'в протоколе ' + failed + ' ' + plural(failed, ['группа не соответствует', 'группы не соответствуют', 'групп не соответствуют']) + ', сначала устраните' : 'работы из сметы, сроки и гарантия', one: 'Акт приёмки' },
     { m: 'passport', name: 'Паспорт для владельца', hint: 'оставить у щитка', one: 'Печать паспорта' },
     ...(p.pass ? [{ m: 'door' as PrintMode, name: 'Наклейка паспорта на дверцу', hint: 'QR-код с постоянным адресом', one: 'Наклейка паспорта на дверцу' }] : []),

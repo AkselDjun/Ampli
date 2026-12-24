@@ -346,6 +346,16 @@ describe('план квартиры', () => {
     expect(last.plan?.levels[0].pts).toHaveLength(1);
   });
 
+  it('коробка, которая встаёт на место точки, показана рядом и не закрывает её', () => {
+    const l = sockets();
+    const pts = [300, 500, 700].map((x, k) => ({ id: 'q' + k, k: 's' as const, line: l.id, x, y: 400 }));
+    render(<Host p={withPlan([l], { levels: [sheet({ panels: [{ board: '', x: 500, y: 100 }], pts })] })} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Розетка, группа 01/ })[1]);
+    const at = (name: RegExp, k = 0) => screen.getAllByRole('button', { name })[k].style.left;
+    expect(at(/^Розетка, группа 01/, 1)).toBe('50%');
+    expect(parseFloat(at(/^Коробка/))).toBeGreaterThan(51);
+  });
+
   it('берёт с плана длины всех групп сразу и возвращает вписанные', () => {
     const lines = [{ ...oven(), len: 7 }, { ...oven(), len: 9 }, sockets()];
     const pts = lines.map((l, k) => ({ id: 'q' + k, k: 'o' as const, line: l.id, x: 300 + k * 100, y: 400 }));
@@ -489,7 +499,30 @@ describe('план в остальных разделах', () => {
     expect(within(doc).getByText('План розеток, выключателей и светильников')).toBeTruthy();
     expect(doc.textContent).toContain('4 розетки в 2 рамках, 30 см от пола (Чайник)');
     expect(within(doc).getByText('План прокладки кабелей')).toBeTruthy();
-    expect(doc.textContent).toMatch(/Г1Розетки: кухня.*6,03,0 \+ 2,511,5/);
+    expect(doc.textContent).toMatch(/Г1Розетки: кухня.*6,03,0 \+\s2,511,5/);
     expect(doc.textContent).toContain('без запаса');
+  });
+
+  it('план без точек и комнат не печатает пустой лист, а без точек обходится без таблицы', () => {
+    const show = (plan: SitePlan) => {
+      const { unmount } = render(<PrintDoc p={{ ...drawn, plan }} a={calcAll(drawn.lines, drawn.cfg)} mode="plan" />);
+      const doc = document.querySelector('.printdoc') as HTMLElement;
+      const out = { text: doc.textContent ?? '', tables: doc.querySelectorAll('table').length, box: !!within(doc).queryByText('распределительная коробка') };
+      unmount();
+      return out;
+    };
+    expect(show({ levels: [sheet({})] }).text).toContain('На плане пока нет ни точек, ни комнат');
+    const walls = show({ levels: [sheet({ rooms: [{ id: 'r', name: 'Кухня', at: [100, 100, 500, 100, 500, 400, 100, 400] }] })] });
+    expect(walls.text).toContain('План розеток, выключателей и светильников');
+    expect(walls.tables).toBe(0);
+    expect(walls.box).toBe(false);
+  });
+
+  it('лист монтажника печатается и для групп, у которых длина вписана вручную', () => {
+    const lines = drawn.lines.map(l => ({ ...l, byPlan: undefined, len: '9' }));
+    render(<PrintDoc p={{ ...drawn, lines }} a={calcAll(lines, drawn.cfg)} mode="plan" />);
+    const doc = document.querySelector('.printdoc') as HTMLElement;
+    expect(within(doc).getByText('План прокладки кабелей')).toBeTruthy();
+    expect(doc.textContent).toMatch(/Г1Розетки: кухня, длина вписана вручную.*9,0—9,0/);
   });
 });

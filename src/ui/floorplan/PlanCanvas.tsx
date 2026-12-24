@@ -4,7 +4,7 @@ import type { Line } from '../../core/types';
 import type { PlanLevel, SitePlan } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
 import type { Snap, Target } from '../../core/planedit';
-import { moveTarget, snapTo, targetAt } from '../../core/planedit';
+import { asideOf, moveTarget, snapTo, targetAt } from '../../core/planedit';
 import { isRoute, planRoutes, routeOf, unitMm } from '../../core/floorplan';
 import { boardName } from '../../core/boards';
 import { NB, fmt } from '../../core/format';
@@ -44,6 +44,7 @@ const ZOOM_STEP = 1.5;
 const SNAP_PX = 8;
 const HIT_PX = 16;
 const CORNER_PX = 12;
+const ASIDE_PX = 32;
 const TOUCH_SLOP = 8;
 const MOUSE_SLOP = 3;
 const KEEP_PX = 80;
@@ -257,9 +258,10 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const typeOf = new Map(lines.map(l => [l.id, l]));
   const mine = active ? routes.get(active) : undefined;
   const boxAt = isRoute(mine) && mine.box?.lv === i ? mine.box : null;
+  const boxSpot = boxAt && drag?.t.k !== 'box' ? asideOf([...now.pts, ...now.panels], boxAt.x, boxAt.y, (ASIDE_PX * PLAN_GRID) / Math.max(1, w * view.z)) : undefined;
   const dense = !walls && mm > 0 && now.pts.length > DENSE_PTS && (w * view.z) / ((PLAN_GRID * mm) / 1000) < DENSE_PX;
   const place100 = (x: number, y: number): CSSProperties => ({ left: x / (PLAN_GRID / 100) + '%', top: y / ((PLAN_GRID * now.ratio) / 100) + '%' });
-  const marker = (t: Target, x: number, y: number, k: GlyphKind, label: string, cls: string, no?: string, n?: number, type?: string) => (
+  const marker = (t: Target, x: number, y: number, k: GlyphKind, label: string, cls: string, no?: string, n?: number, type?: string, spot: [number, number] = [x, y]) => (
     <button
       key={JSON.stringify(t)}
       type="button"
@@ -269,7 +271,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       data-tip={drag || tool !== 'sel' ? undefined : label}
       aria-label={label}
       aria-pressed={sameTarget(t, sel)}
-      style={place100(x, y)}
+      style={place100(...spot)}
       onClick={() => onSel(t)}
       onKeyDown={e => keys(e, t, x, y)}
     >
@@ -329,7 +331,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
           const no = nos.get(p.line) ?? '';
           return marker({ k: 'pt', id: p.id }, p.x, p.y, p.k, [MARK_NAME[p.k] + ', группа ' + no, p.n && p.n > 1 ? p.n + NB + 'шт' : '', p.t || l.name].filter(Boolean).join(', '), p.line === active ? 'mine' : 'other', no, p.n, l.type);
         })}
-        {!walls && boxAt && active && marker({ k: 'box', line: active }, boxAt.x, boxAt.y, 'box', (boxAt.own ? 'Коробка' : 'Коробка, место подобрано') + ', группа ' + (nos.get(active) ?? ''), boxAt.own ? 'box own' : 'box')}
+        {!walls && boxAt && active && marker({ k: 'box', line: active }, boxAt.x, boxAt.y, 'box', (boxAt.own ? 'Коробка' : 'Коробка, место подобрано') + ', группа ' + (nos.get(active) ?? ''), boxAt.own ? 'box own' : 'box', undefined, undefined, undefined, boxSpot)}
         {!walls && now.riser && marker({ k: 'riser' }, now.riser[0], now.riser[1], 'riser', 'Стояк между этажами', 'riser')}
         {!walls && now.panels.map(q => {
           const name = q.board ? boardName(typeOf.get(q.board) ?? { name: '' }) : 'Щиток';
