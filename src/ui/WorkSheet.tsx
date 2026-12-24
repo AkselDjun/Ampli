@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { allRows } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import { plural } from '../core/format';
-import { checkGroups, nextCheck, progress } from '../core/checklist';
+import { progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
 import type { Action } from '../store/reducer';
 import { Err, Seg, Sheet, TabPanel, Tabs, errAttrs } from './common';
@@ -40,7 +40,6 @@ import '../styles/kpis.css';
 
 export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'door';
 
-const SHORT: Record<string, string> = { panel: 'Щиток', circuits: 'Изоляция', rcd: 'УЗО', handover: 'Сдача' };
 
 export function WorkSheet({
   open, onClose, p, a, dispatch, onPrint, tab: tabIn, onTab, onBrand, onMeta, onMeas
@@ -71,8 +70,6 @@ export function WorkSheet({
   useWakeLock(open && tab === 'walk');
   const checks = p.checks ?? {};
   const pr = progress(p.checks);
-  const groups = checkGroups(p.checks);
-  const next = nextCheck(p.checks);
   const allDone = pr.total > 0 && pr.done === pr.total;
   const rows = protocolRows(a);
   const acts = actsOf(p.acts);
@@ -156,7 +153,7 @@ export function WorkSheet({
       </>
     ) : (
       <>
-        <span className="foot-st">Чек-лист <b>{pr.done}/{pr.total}</b>{rows.length ? <>, замеры <b>{done}/{rows.length}</b></> : null}</span>
+        {tab === 'docs' && <span className="foot-st">Чек-лист <b>{pr.done}/{pr.total}</b>{rows.length ? <>, замеры <b>{done}/{rows.length}</b></> : null}</span>}
         {tab === 'docs'
           ? <Button variant="primary" disabled={!chosen.length || empty} onClick={() => onPrint(chosen)}>Печать комплекта{chosen.length ? ' · ' + chosen.length : ''}</Button>
           : <Button variant="primary" onClick={() => setTab('docs')}>К документам</Button>}
@@ -170,11 +167,9 @@ export function WorkSheet({
         <WalkTab p={p} dispatch={dispatch} onPrint={m => onPrint(m)} />
       ) : (
       <div className="ks-page">
-      <KpiStrip label="Итог чек-листа">
+      <KpiStrip label="Итог чек-листа" className="ks-fit">
         <Kpi label="Готовность к сдаче" value={pr.done} unit={'из ' + pr.total} tone={allDone ? 'ok' : undefined} sub={allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)} meter={<Meter done={pr.done} total={pr.total} tone={allDone ? 'ok' : undefined} label={'Выполнено ' + pr.done + ' из ' + pr.total} />} />
-        <Kpi label="Дальше" text value={next ? next.title : 'Можно печатать акт сдачи-приёмки'} sub={next ? 'первый неотмеченный пункт' : 'все пункты отмечены'} className="wk-next" />
         <Kpi label="Замеры групп" value={done} unit={'из ' + rows.length} tone={failed ? 'bad' : undefined} sub={failed ? <em>не соответствуют: {failed}</em> : (rows.length ? (done === rows.length ? 'все группы измерены' : 'вносятся на щитке') : 'нет групп с приборами')} action={rows.length > 0 && <Button size="sm" variant="tonal" onClick={() => onMeas?.()}>{done ? 'К замерам' : 'Ввести замеры'}</Button>} />
-        <Kpi label="Разделы" value={groups.filter(g => g.done === g.items.length).length} unit={'из ' + groups.length + ' закрыто'} sub={<span className="wk-secs">{groups.map((g, i) => <span key={g.id} className={g.done === g.items.length ? 'on' : undefined}>{i ? ' · ' : ''}{SHORT[g.id] ?? g.title} <b>{g.done}/{g.items.length}</b></span>)}</span>} />
       </KpiStrip>
       <CheckSections checks={checks} onCheck={(id, on) => dispatch({ t: 'check', id, on })}>
         <p className="wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
@@ -214,10 +209,10 @@ export function WorkSheet({
           <Suspense fallback={null}><PassBox key={p.id} p={p} a={a} dispatch={dispatch} onSticker={() => onPrint('door')} onBrand={onBrand} /></Suspense>
           <details className="live-long">
             <summary>Обычная ссылка, весь паспорт внутри адреса</summary>
-            <ShareBlock p={p} owner />
+            <ShareBlock p={p} kind="owner" />
           </details>
         </>
-      ) : <ShareBlock p={p} owner />}
+      ) : <ShareBlock p={p} kind="owner" />}
       {!empty && ACCOUNT_ON && !signed && !p.sample && <p className="muted">С аккаунтом у паспорта будет постоянный адрес, история работ и кнопка вызова мастера. <button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
       {!empty && <LogBox p={p} a={a} dispatch={dispatch} />}
       </TabPanel>

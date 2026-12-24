@@ -64,7 +64,8 @@ describe('сводка проекта на компьютере', () => {
     expect(onAct).toHaveBeenCalledWith(expect.objectContaining({ sheet: 'estimate' }));
     fireEvent.click(within(box).getByRole('button', { name: /Изменить выделенную мощность/ }));
     expect(onNet).toHaveBeenCalled();
-    expect(box.textContent).toContain('0 нарушений');
+    expect(box.textContent).toMatch(/Нарушений нет\d+\u00a0совет/);
+    expect(box.querySelector('.cp-checks')).toBeNull();
     expect(box.textContent).toContain('этап 1 из 5');
     expect(box.textContent).toMatch(/запас [\d,]+\u00a0кВт выделено [\d,]+\u00a0кВт/);
     expect(box.textContent).toMatch(/запас [\d,]+\u00a0А вводной /);
@@ -78,7 +79,7 @@ describe('сводка проекта на компьютере', () => {
     const onTodo = vi.fn();
     render(<ProjectStrip p={p} a={a} onAct={vi.fn()} onNet={vi.fn()} onTodo={onTodo} onBlank={vi.fn()} />);
     const btn = screen.getByRole('button', { name: /Проверки по нормам/ });
-    expect([...btn.querySelectorAll('.cp-checks b')].map(x => Number(x.textContent))).toEqual([s.bad, s.warn, s.tips]);
+    expect([...btn.querySelectorAll('.cp-checks b')].map(x => Number(x.textContent))).toEqual([s.bad, s.warn, s.tips].filter(Boolean));
     expect(s.bad).toBeGreaterThan(0);
     expect(btn.querySelector('.n-bad')).not.toBeNull();
     fireEvent.click(btn);
@@ -121,20 +122,33 @@ describe('сводка проекта на компьютере', () => {
 });
 
 describe('сводка проекта на телефоне', () => {
-  it('открывает щиток, «Что сделать» и следующий шаг', async () => {
-    const p = proj(2);
-    const a = calcAll(p.lines, p.cfg);
-    const onPanel = vi.fn();
-    const onTodo = vi.fn();
-    const onAct = vi.fn();
-    render(<HomeCard p={p} a={a} onNet={vi.fn()} onStage={vi.fn()} onAct={onAct} onPanel={onPanel} onTodo={onTodo} />);
-    expect(document.querySelector('.hc-of')?.textContent).toBe('3 из 5');
-    fireEvent.click(screen.getByRole('button', { name: /^Щиток/ }));
-    expect(onPanel).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /^Что сделать/ }));
-    expect(onTodo).toHaveBeenCalled();
+  const card = (p: Project, a = calcAll(p.lines, p.cfg)) => {
+    const on = { onNet: vi.fn(), onStage: vi.fn(), onAct: vi.fn(), onTodo: vi.fn() };
+    render(<HomeCard p={p} a={a} {...on} />);
+    return on;
+  };
+
+  it('в двух строках показывает этап, следующий шаг, мощность, ввод и советы', () => {
+    const on = card(proj(2));
+    expect(document.querySelector('.hc-of')?.textContent).toBe('этап 3 из 5');
+    expect(screen.queryByRole('button', { name: /^Щиток/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Что сделать: \d+\u00a0совет/ }));
+    expect(on.onTodo).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Открыть замеры' }));
-    expect(onAct).toHaveBeenCalledWith(expect.objectContaining({ tab: 'meas' }));
+    expect(on.onAct).toHaveBeenCalledWith(expect.objectContaining({ tab: 'meas' }));
+    fireEvent.click(screen.getByRole('button', { name: /Расчётная мощность [\d,]+ из \d+.кВт.*ввод.C\d+.*Открыть параметры сети/ }));
+    expect(on.onNet).toHaveBeenCalled();
+  });
+
+  it('называет нарушения раньше советов и говорит, когда их нет', () => {
+    card(proj(), calcAll([mkLine('Плита', 'power', 5, [['x', 9000, 1]])], { ...defaultCfg(), alloc: 5 }));
+    expect(screen.getByRole('button', { name: /^Что сделать: \d+\u00a0нарушени/ })).toHaveClass('bad');
+    expect(document.querySelector('.hc-nums .bad')).not.toBeNull();
+  });
+
+  it('без замечаний и советов пишет «Нарушений нет»', () => {
+    card(proj(), calcAll([], defaultCfg()));
+    expect(screen.getByRole('button', { name: 'Что сделать: Нарушений нет' })).toHaveClass('ok');
   });
 });
 

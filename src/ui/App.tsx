@@ -515,7 +515,6 @@ export function App() {
             onDelete={deleteLine}
             onFix={fixLine}
             onRenumber={renumber}
-            onPanel={openPanel}
             onStage={onStage}
             onStageAct={onStageAct}
             onOpenProj={openProj}

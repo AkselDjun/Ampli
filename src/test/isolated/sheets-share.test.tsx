@@ -11,7 +11,7 @@ import { defaultCfg, mkLine } from '../../core/templates';
 import { newProject, sampleProject } from '../../core/project';
 import { packProject, SHARE_PREFIX } from '../../core/share';
 import type { Project } from '../../core/types';
-import { byLabel, change, click, dlg, isOpen, wide, toastText, openProjects } from '../ui/util';
+import { byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, sendGo, sendOpen } from '../ui/util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -172,11 +172,12 @@ describe('ShareBlock', () => {
     render(<App />);
     const d = openProj();
     vi.useFakeTimers();
-    await act(async () => { click(d, /ссылку на проект/); });
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
     expect(write).toHaveBeenCalledTimes(1);
     expect(write.mock.calls[0][0]).toContain(SHARE_PREFIX + 'v1.');
     expect(toastText()).toBe('Ссылка скопирована');
-    expect(d.querySelector('.share textarea')).toBeNull();
+    expect(d.querySelector('.send-p textarea')).toBeNull();
     act(() => { vi.advanceTimersByTime(4600); });
     expect(toastText()).toBe('');
   });
@@ -185,14 +186,16 @@ describe('ShareBlock', () => {
     clip(() => (fail ? Promise.reject(new Error('no')) : Promise.resolve()));
     render(<App />);
     const d = openProj();
-    await act(async () => { click(d, /ссылку на проект/); });
-    const ta = d.querySelector('.share textarea') as HTMLTextAreaElement;
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
+    const ta = d.querySelector('.send-p textarea') as HTMLTextAreaElement;
     expect(ta.value).toContain(SHARE_PREFIX);
     expect(document.activeElement).toBe(ta);
     expect(toastText()).toContain('вручную');
     fail = false;
-    await act(async () => { click(d, /ссылку на проект/); });
-    expect(d.querySelector('.share textarea')).toBeNull();
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
+    expect(d.querySelector('.send-p textarea')).toBeNull();
   });
   it('opens a message for Viber and Telegram that can be edited, copied and shared', async () => {
     const write = clip(() => Promise.resolve());
@@ -200,10 +203,7 @@ describe('ShareBlock', () => {
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     render(<App />);
     const d = openProj();
-    const btn = within(d).getByRole('button', { name: 'Отправить в Viber или Telegram' });
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(btn);
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    sendGo(d, 'Viber или Telegram');
     const ta = within(d).getByLabelText('Текст сообщения') as HTMLTextAreaElement;
     expect(ta.value).toContain(SHARE_PREFIX + 'v1.');
     expect(ta.value).toContain('Откройте ссылку');
@@ -219,7 +219,7 @@ describe('ShareBlock', () => {
     expect(toastText()).toBe('Текст скопирован');
     await act(async () => { click(d, 'Другое приложение'); });
     expect(share).toHaveBeenCalledWith({ text: 'Привет' });
-    fireEvent.click(btn);
+    click(d, 'Скрыть');
     expect(within(d).queryByLabelText('Текст сообщения')).toBeNull();
     delete (navigator as unknown as { share?: unknown }).share;
   });
@@ -228,26 +228,22 @@ describe('ShareBlock', () => {
     Object.defineProperty(navigator, 'share', { value: vi.fn(() => Promise.reject(new Error('cancel'))), configurable: true });
     render(<App />);
     const d = openProj();
-    fireEvent.click(within(d).getByRole('button', { name: 'Отправить в Viber или Telegram' }));
+    sendGo(d, 'Viber или Telegram');
     await act(async () => { click(d, 'Копировать текст'); });
     expect(toastText()).toContain('вручную');
     await act(async () => { click(d, 'Другое приложение'); });
     delete (navigator as unknown as { share?: unknown }).share;
-    fireEvent.click(within(d).getByRole('button', { name: 'Отправить в Viber или Telegram' }));
-    fireEvent.click(within(d).getByRole('button', { name: 'Отправить в Viber или Telegram' }));
+    sendGo(d, 'Viber или Telegram');
     expect(within(d).queryByRole('button', { name: 'Другое приложение' })).toBeNull();
   });
   it('toggles the QR code of the project link', async () => {
     render(<App />);
     const d = openProj();
-    const q = within(d).getByRole('button', { name: 'QR-код' });
     expect(d.querySelector('.qr')).toBeNull();
-    fireEvent.click(q);
-    expect(q).toHaveAttribute('aria-pressed', 'true');
+    sendGo(d, 'QR-код');
     const img = await within(d).findByRole('img', { name: 'QR-код проекта' });
     expect(img.querySelector('path')?.getAttribute('d')).toMatch(/^M\d+ \d+h\d+v1h-\d+z/);
-    fireEvent.click(q);
-    expect(q).toHaveAttribute('aria-pressed', 'false');
+    click(d, 'Скрыть');
     expect(d.querySelector('.qr')).toBeNull();
   });
   it('explains when the project is too large for a QR code', async () => {
@@ -261,8 +257,8 @@ describe('ShareBlock', () => {
     });
     render(<App />);
     const d = openProj();
-    fireEvent.click(within(d).getByRole('button', { name: 'QR-код' }));
-    await waitFor(() => expect(d.querySelector('.share [role="status"]')?.textContent).toBe('Проект слишком большой для QR-кода. Отправьте ссылку.'));
+    sendGo(d, 'QR-код');
+    await waitFor(() => expect(d.querySelector('.send-p [role="status"]')?.textContent).toBe('Проект слишком большой для QR-кода. Отправьте ссылку.'));
     expect(d.querySelector('.qr')).toBeNull();
   });
 });
@@ -369,9 +365,10 @@ describe('Owner passport', () => {
     render(<App />);
     click(nav(), /Приёмка/);
     const d = dlg('Приёмка');
-    await act(async () => { click(d, /ссылку для владельца/); });
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
     expect(write.mock.calls[0][0]).toContain('#o=v1.');
-    click(d, 'QR-код');
+    sendGo(d, 'QR-код');
     await waitFor(() => expect(d.querySelector('svg.qr[aria-label="QR-код паспорта"] path')).toBeTruthy());
   });
 

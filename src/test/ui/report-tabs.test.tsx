@@ -48,7 +48,7 @@ describe('calculation, scheme and estimate sections', () => {
     const d = dlg('Щиток');
     const sections = [...d.querySelectorAll('details.bv-sec > summary > span:first-child')].map(x => x.textContent);
     expect(sections).toEqual(expect.arrayContaining(['Ряды щитка', 'Шины N и PE', 'Подключение групп']));
-    expect(within(d).getByText('Кабелей групп')).toBeTruthy();
+    expect(d.querySelector('.facts')).toBeNull();
   });
 
   it('shows the A3 sheet only on request in the scheme tab of acceptance', () => {

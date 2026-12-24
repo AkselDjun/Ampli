@@ -36,7 +36,7 @@ export const TASKS: readonly TourTask[] = [
       { at: TASK_PLACE.HOME, act: 'press', title: 'Откройте «Смету»', text: 'Материалы и работы уже посчитаны по группам.', target: '.tabs [data-tour="estimate"]' },
       { at: TASK_PLACE.ESTIMATE, act: 'press', title: 'Нажмите «Показать ориентировочные цены»', text: 'Пустые цены заполнятся. Свою цену впишите в строку позиции.', target: '[data-tour-view="estimate"] button', label: /^Показать ориентировочные цены$/ },
       { at: TASK_PLACE.ESTIMATE, act: 'press', title: 'Выберите вариант', text: 'Состав и цена каждого варианта видны сразу. Заказчик тоже сможет выбрать.', target: '[data-tour-view="estimate"] .tier-h', label: /Надёжный/ },
-      { at: TASK_PLACE.ESTIMATE, act: 'press', title: 'Отправьте смету заказчику', text: 'Кнопка скопирует ссылку. Чтобы согласовать смету, заказчику нужен код: он показан рядом, сообщите его отдельно.', target: '[data-tour-view="estimate"] button', label: /^\s*Скопировать ссылку для клиента$/, own: true }
+      { at: TASK_PLACE.ESTIMATE, act: 'press', title: 'Отправьте смету заказчику', text: 'В меню ссылка, мессенджер и QR-код. Чтобы согласовать смету, заказчику нужен код рядом: сообщите его отдельно.', target: '[data-tour-view="estimate"] .rep-client .send-b', own: true }
     ]
   },
   {

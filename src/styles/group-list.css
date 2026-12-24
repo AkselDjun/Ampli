@@ -6,10 +6,6 @@
 .sample-t{flex:1 1 220px;min-width:0}
 .sample-s{display:none}
 .sample-new{flex:none}
-.extras{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}
-.xchip{display:inline-flex;align-items:center;gap:var(--s-1-5);height:30px;padding:0 var(--s-2-5);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xchip svg{width:14px;height:14px;flex:none}
-@media (--mouse){.xchip:hover{color:var(--ink);border-color:var(--line-strong)}}
 
 .lst{display:flex;flex-direction:column;overflow:visible}
 .folders{display:flex;gap:var(--s-0-5);overflow-x:auto;scrollbar-width:none;padding:0 var(--s-2);border-bottom:1px solid var(--line-soft)}
@@ -125,6 +121,8 @@
 .nc-no svg{width:18px;height:18px}
 .nrow>.st{justify-content:center;width:20px}
 .nrow>.st svg{width:18px;height:18px}
+.row-net{display:none}
+.rows+.xrow{border-top:1px solid var(--line-soft)}
 .orow{flex-wrap:wrap}
 .orow .row-main{flex:1 1 120px}
 @container rows (max-width:319px){.row-i,.row-ph{display:none}}
@@ -215,7 +213,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .lst:not(.duo) .ltb-chips{order:6;flex:1 1 100%}
   .list-head .add-b{width:var(--tap);padding:0}
   .add-t{display:none}
-  .nrow .row-i{display:none}
+  .nrow:not(.xrow) .row-i{display:none}
   .lst{gap:0}
 }
 @media (--tablet){
@@ -224,8 +222,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .col-list>.sample .sample-t,.col-list>.sample .sample-x{display:none}
   .col-list>.sample .sample-s{display:block;flex:1 1 auto;min-width:0}
   .col-list>.sample .sample-new{min-height:var(--tap)}
-  .col-list>.home,.col-list>.extras{margin:var(--s-3) var(--s-4) 0}
-  .col-list>.home{margin-top:var(--s-4)}
+  .col-list>.home{margin:var(--s-4) var(--s-4) 0}
   .col-list>.sample+.home{margin-top:var(--s-3)}
   .lst{margin-top:var(--s-2);border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line-soft)}
   .addmenu.down{display:none}
@@ -237,6 +234,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 @media (prefers-reduced-motion:reduce){.zone-chev,.row,.fab-b,.addmenu.fab .fab-b,.row-act,.rfold::after{transition:none}.am-list{animation:none}}
 @media (--tablet) and (max-height:500px){
   .col-list>.home{display:none}
+  .row-net{display:inline}
 }
 @media (--touch){
   .ltb-b{min-width:var(--tap);min-height:var(--tap)}
