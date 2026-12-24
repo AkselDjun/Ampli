@@ -181,19 +181,19 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .lst-foot{padding:var(--s-1) var(--s-1) 0}
 }
 @media (--above-tablet){
-  .row.sel{background:var(--row-on);color:var(--row-on-ink);box-shadow:inset 0 0 0 1px var(--row-on-line)}
+  .row.sel{background:var(--accent);color:var(--accent-ink)}
   .row.sel>.no,.nrow.sel>.no{background:var(--surface)}
-  .nrow.sel{background:var(--row-on);color:var(--row-on-ink);box-shadow:inset 0 0 0 1px var(--row-on-line)}
+  .nrow.sel{background:var(--accent);color:var(--accent-ink)}
   .nrow.sel>:is(.row-i,.st){color:inherit}
-  .nrow.sel:focus-visible{outline-color:var(--row-on-ink);outline-offset:-4px}
+  .nrow.sel:focus-visible{outline-color:var(--accent-ink);outline-offset:-4px}
   .row.sel :is(.row-i,.hot,.row-mk,.row-in small),.row.sel>:is(.row-i,.row-ph,.st){color:inherit}
-  .row.sel .row-mk.was::before{background:var(--row-on-ink)}
-  .row.sel:focus-visible{outline-color:var(--row-on-ink);outline-offset:-4px}
-  .row-wrap:has(.sel) .ra-b{color:var(--row-on-ink)}
+  .row.sel .row-mk.was::before{background:var(--accent-ink)}
+  .row.sel:focus-visible{outline-color:var(--accent-ink);outline-offset:-4px}
+  .row-wrap:has(.sel) .ra-b{color:var(--accent-ink)}
 }
 @media (--above-tablet){
   @media (--mouse){
-    .nrow.sel:hover,.row.sel:hover{background:var(--row-on)}
+    .nrow.sel:hover,.row.sel:hover{background:var(--accent)}
     .row-wrap:has(.sel) .ra-b:hover{color:var(--ink)}
   }
 }

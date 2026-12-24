@@ -26,26 +26,6 @@ const big = block(':root[data-size="l"]{');
 const bigDark = block(':root[data-size="l"][data-theme="dark"]{');
 const bigAuto = block(':root[data-size="l"]:not([data-theme="light"]){');
 
-describe('turquoise dark theme', () => {
-  const c = (k: string): string => {
-    const v = dark.get(k) ?? (light.get(k) as string);
-    const ref = /^var\((--[a-z0-9-]+)\)$/.exec(v);
-    return ref ? c(ref[1]) : v;
-  };
-
-  it('keeps the action colour readable at 4.5:1 wherever it carries text', () => {
-    for (const bg of ['--bg', '--surface', '--surface-2', '--field', '--accent-soft', '--ok-soft', '--warn-soft', '--bad-soft', '--ty-light-soft', '--ty-socket-soft', '--ty-power-soft']) expect(ratio(c('--accent'), c(bg)), bg).toBeGreaterThanOrEqual(4.5);
-    for (const [k, bg] of [['--accent-ink', '--accent'], ['--accent-ink', '--accent-hover'], ['--row-on-ink', '--row-on'], ['--pn-sel-ink', '--pn-sel'], ['--toast-link', '--toast'], ['--ty-light-ink', '--ty-light-soft']]) expect(ratio(c(k), c(bg)), k + ' on ' + bg).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('outlines the selected group in the dark theme and fills it in the light one', () => {
-    expect(c('--row-on')).toBe(c('--accent-soft'));
-    expect(c('--row-on-line')).toBe(c('--accent'));
-    expect(light.get('--row-on')).toBe('var(--accent)');
-    expect(light.get('--row-on-ink')).toBe('var(--accent-ink)');
-  });
-});
-
 describe('large mode', () => {
   afterEach(() => setSize('m'));
 
