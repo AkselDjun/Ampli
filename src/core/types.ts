@@ -251,6 +251,7 @@ export interface Project {
   asks?: PriceAsk[];
   log?: LogEntry[];
   plan?: SitePlan;
+  show3d?: true;
   team?: TeamShare;
 }
 

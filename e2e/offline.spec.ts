@@ -30,6 +30,25 @@ test('открывает разделы и калькуляторы без ин�
   await expect(page.getByText(/Автомат C\d+, кабель/).first()).toBeVisible();
 });
 
+test('квартира в 3D открывается без интернета', async ({ page, context }) => {
+  await start(page);
+  await context.setOffline(true);
+  await toolsGo(page, /^План квартиры/);
+  const d = page.getByRole('dialog', { name: 'План квартиры' });
+  await d.getByRole('button', { name: 'Открыть пример плана' }).click();
+  await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
+  const s = d.getByRole('group', { name: /^План: / });
+  await expect(async () => {
+    const b = await s.boundingBox();
+    if (!b) throw new Error('no plan');
+    await s.click({ position: { x: b.width * 305 / 1180, y: b.height * 390 / 900 } });
+    await expect(d.getByRole('region', { name: 'Помещения на плане' }).getByRole('listitem')).toHaveCount(1, { timeout: 2000 });
+  }).toPass();
+  await d.getByRole('radio', { name: '3D' }).check({ force: true });
+  await expect(d.getByRole('group', { name: /^Квартира сверху/ })).toBeVisible();
+  await expect(d.getByRole('button', { name: /^Войти: / })).toHaveCount(1);
+});
+
 test('файлы чтения фото не загружаются заранее', async ({ page }) => {
   const ocr: string[] = [];
   page.context().on('request', r => { if (r.url().includes('/ocr/')) ocr.push(r.url()); });

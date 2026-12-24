@@ -245,3 +245,14 @@ describe('schema 22: slanted walls on the plan', () => {
     expect(p?.schema).toBe(SCHEMA);
   });
 });
+
+describe('schema 23: heights of doors and windows', () => {
+  it('keeps the heights within limits and drops the sill of a door', () => {
+    const base = JSON.parse(JSON.stringify(sampleProject())) as object;
+    const gaps = [{ id: 'd', k: 'door', x: 400, y: 300, w: 80, h: 2000, b: 500 }, { id: 'w', k: 'win', x: 300, y: 100, w: 140, h: 99999, b: -5 }, { id: 'q', k: 'win', x: 200, y: 100, w: 140, h: 'много' }];
+    const level = { id: 'lv', name: 'Квартира', ratio: 0.8, cal: [0, 0, 1000, 0, 10000], ceil: 2700, panels: [], pts: [], boxes: [], rooms: [{ id: 'k', name: 'Кухня', at: [100, 100, 400, 100, 400, 500, 100, 500] }], gaps };
+    const p = normProject({ ...base, schema: 22, plan: { levels: [level] } }, true);
+    expect(p?.plan?.levels[0].gaps?.map(g => [g.h, g.b])).toEqual([[2000, undefined], [6000, 0], [undefined, undefined]]);
+    expect(p?.schema).toBe(SCHEMA);
+  });
+});

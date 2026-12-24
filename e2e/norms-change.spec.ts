@@ -9,7 +9,7 @@ const line = (id: string, name: string, type: string, a: ReturnType<typeof app>)
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(([lines]) => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '9');
+    localStorage.setItem('ampli-onboarding-fresh', '10');
     if (localStorage.getItem('ampli-v1') || sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     const p = { schema: 10, id: 'old', name: 'Квартира на Сурганова', address: 'Минск, Сурганова 24', client: 'Петров', author: '', created: Date.UTC(2026, 10, 20), updated: Date.UTC(2026, 10, 25), sample: false, cfg: { supply: 1, prot: 'rcd' }, lines };

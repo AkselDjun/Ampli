@@ -43,6 +43,8 @@ export interface PlanGap {
   w: number;
   v?: true;
   a?: number;
+  h?: number;
+  b?: number;
 }
 
 export interface PlanLevel {
@@ -93,6 +95,7 @@ export const ROOM_CORNERS = 24;
 export const CEIL_DEF = 2700;
 export const CEIL_MIN = 2000;
 export const CEIL_MAX = 6000;
+export const HOLE_MIN = 300;
 const MARKS: readonly PlanMark[] = ['s', 'w', 'l', 'o'];
 const PIECE_MAX = 200;
 const COUNT_MAX = 999;
@@ -150,6 +153,11 @@ export function isSimple(at: number[]): boolean {
   return true;
 }
 
+const tall = (g: Raw): { h?: number; b?: number } => ({
+  ...(typeof g.h === 'number' && Number.isFinite(g.h) ? { h: Math.round(between(g.h, HOLE_MIN, CEIL_MAX, 0)) } : {}),
+  ...(g.k === 'win' && typeof g.b === 'number' && Number.isFinite(g.b) ? { b: Math.round(between(g.b, 0, CEIL_MAX, 0)) } : {})
+});
+
 const slope = (v: unknown): { a?: number } => (typeof v === 'number' && Math.abs(v) < 90 && tenth(v) ? { a: tenth(v) } : {});
 
 function normLevel(o: Raw, line: Find, i: number): PlanLevel {
@@ -173,7 +181,7 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   });
   const gaps = rows(o.gaps, PLAN_GAPS).flatMap((g): PlanGap[] => {
     const w = tenth(between(g.w, 0, PLAN_GRID * Math.max(1, ratio), 0));
-    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : slope(g.a)) }] : [];
+    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : slope(g.a)), ...tall(g) }] : [];
   });
   return {
     id: keepId(typeof o.id === 'string' ? o.id.slice(0, 64) : undefined),

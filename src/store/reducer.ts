@@ -168,6 +168,7 @@ export type Action =
   | { t: 'meta'; field: 'name' | 'address' | 'client' | 'author'; value: string; id?: string }
   | { t: 'archiveProject'; id: string; on: boolean }
   | { t: 'normsOk'; id: string; at: number }
+  | { t: 'show3d'; on: boolean }
   | { t: 'nudged'; id: string; at: number }
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
@@ -453,6 +454,11 @@ function reduce(s: State, a: Action): State {
     }
     case 'lineLenOk':
       return patchLine(s, a.id, measuredLen);
+    case 'show3d':
+      return patch(s, ({ show3d: _was, ...q }) => {
+        void _was;
+        return a.on ? { ...q, show3d: true } : q;
+      });
     case 'sitePlan': {
       const add = a.add ?? [];
       const next = patch(s, ({ plan: _p, ...q }) => {

@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { toolsGo } from './drawer';
 import { editorTab } from './editor';
+import { sendAs } from './send';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -461,7 +462,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await room(d, 580, 200);
       await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
       await picked(d).getByLabel('Название').fill('Кухня');
-      await d.getByRole('radio', { name: 'Точки и кабель' }).check({ force: true });
+      await d.getByRole('radio', { name: 'Точки', exact: true }).check({ force: true });
       const box = d.getByRole('region', { name: 'Точки по комнатам' });
       await box.getByRole('button', { name: 'Расставить точки' }).click();
       await expect(page.getByText(/^Поставлено \d+ точ/)).toBeVisible();
@@ -485,7 +486,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await room(d, 580, 200);
       await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
       await picked(d).getByLabel('Название').fill('Мастерская');
-      await d.getByRole('radio', { name: 'Точки и кабель' }).check({ force: true });
+      await d.getByRole('radio', { name: 'Точки', exact: true }).check({ force: true });
       const box = d.getByRole('region', { name: 'Точки по комнатам' });
       await box.getByRole('button', { name: 'Расставить точки' }).click();
       await quiet(page);
@@ -513,7 +514,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const d = await example(page);
       await room(d, 215, 300);
       await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
-      await d.getByRole('radio', { name: 'Точки и кабель' }).check({ force: true });
+      await d.getByRole('radio', { name: 'Точки', exact: true }).check({ force: true });
       const name = 'Розетки: гостиная';
       await row(d, name).click();
       if (await d.getByText(/стоит главный щиток/).isVisible()) await room(d, 30, 300);
@@ -538,3 +539,117 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+const twoRooms = async (page: Page): Promise<Locator> => {
+  await page.goto('/');
+  const d = await example(page);
+  await room(d, 215, 300);
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+  await picked(d).getByLabel('Название').fill('Гостиная');
+  await room(d, 580, 200);
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
+  await picked(d).getByLabel('Название').fill('Кухня');
+  await d.getByRole('radio', { name: 'Точки', exact: true }).check({ force: true });
+  await d.getByRole('button', { name: 'Расставить точки' }).click();
+  await quiet(page);
+  await d.getByRole('radio', { name: '3D' }).check({ force: true });
+  return d;
+};
+
+const colours = async (page: Page, root: Locator): Promise<number> => {
+  const shot = (await root.locator('canvas').screenshot()).toString('base64');
+  return page.evaluate(async code => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + code;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = 60;
+    c.height = 60;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.drawImage(img, 0, 0, 60, 60);
+    const { data } = g.getImageData(0, 0, 60, 60);
+    return new Set(Array.from({ length: 3600 }, (_x, i) => [0, 1, 2].map(k => data[i * 4 + k] >> 4).join())).size;
+  }, shot);
+};
+
+const full = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`квартира в 3D, тема ${scheme}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
+
+    test('по квартире можно пройти, найти точку и показать её заказчику по ссылке', async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+      const d = await twoRooms(page);
+      const top = d.getByRole('group', { name: /^Квартира сверху/ });
+      await expect(top).toBeVisible();
+      await expect.poll(() => colours(page, top)).toBeGreaterThan(12);
+      expect(await scan(page), 'сверху').toEqual([]);
+      expect(await wide(page)).toBe(0);
+
+      await top.getByRole('button', { name: 'Войти: Гостиная' }).click();
+      const inside = d.getByRole('group', { name: /^Вы внутри: Гостиная/ });
+      await expect(inside).toBeFocused();
+      await expect.poll(() => colours(page, inside)).toBeGreaterThan(12);
+      const before = await inside.locator('canvas').screenshot();
+      await page.keyboard.down('ArrowRight');
+      await expect.poll(async () => before.equals(await inside.locator('canvas').screenshot())).toBe(false);
+      await page.keyboard.up('ArrowRight');
+      expect(await scan(page), 'внутри').toEqual([]);
+
+      await d.getByLabel('Помещение', { exact: true }).selectOption({ label: 'Кухня' });
+      await expect(d.getByRole('group', { name: /^Вы внутри: Кухня/ })).toBeVisible();
+      const list = d.getByRole('region', { name: 'Точки по комнатам' });
+      await list.locator('summary').filter({ hasText: 'Гостиная' }).click();
+      await list.getByRole('button', { name: /Розетка.*30.см от пола/ }).first().click();
+      const card = d.getByRole('region', { name: 'Выбранная точка' });
+      await expect(card).toContainText(/Гостиная, 30.см от пола/);
+      await card.getByRole('button', { name: 'Подойти' }).click();
+      await expect(inside).toBeVisible();
+      expect(await scan(page), 'точка').toEqual([]);
+      expect(await wide(page)).toBe(0);
+
+      await d.getByRole('checkbox', { name: 'Показать заказчику квартиру в 3D' }).check();
+      await page.goto('/#estimate');
+      const r = page.getByRole('dialog', { name: 'Смета' });
+      await expect(r.getByRole('checkbox', { name: 'Показать заказчику квартиру в 3D' })).toBeChecked();
+      await sendAs(page, r, 'Скопировать ссылку');
+      const clip = () => page.evaluate(() => navigator.clipboard.readText());
+      await expect.poll(clip).toContain('#e=');
+      await page.goto(await clip());
+      await page.getByRole('tab', { name: '3D' }).click();
+      const cab = page.getByRole('group', { name: /^Квартира сверху/ });
+      await expect(cab).toBeVisible();
+      await expect.poll(() => colours(page, cab)).toBeGreaterThan(12);
+      await expect(page.getByRole('region', { name: 'Точки по комнатам' })).toContainText('Гостиная');
+      await expect(page.getByRole('button', { name: 'Изменить' })).toHaveCount(0);
+      expect(await full(page), 'кабинет').toEqual([]);
+      expect(await wide(page)).toBe(0);
+    });
+  });
+}
+
+test('из карточки точки в 3D открывается её правка на плане', async ({ page }) => {
+  const d = await twoRooms(page);
+  const list = d.getByRole('region', { name: 'Точки по комнатам' });
+  await list.locator('summary').filter({ hasText: 'Кухня' }).click();
+  await list.getByRole('button', { name: /см от пола/ }).first().click();
+  await d.getByRole('region', { name: 'Выбранная точка' }).getByRole('button', { name: 'Изменить' }).click();
+  await expect(d.getByRole('radio', { name: 'Точки', exact: true })).toBeChecked();
+  await expect(d.getByLabel('Высота от пола, см')).toBeVisible();
+});
+
+test('если браузер не показывает 3D, остаются список точек и чертежи', async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...more: unknown[]) {
+      return kind === 'webgl2' ? null : (own as (...a: unknown[]) => unknown).call(this, kind, ...more);
+    } as typeof own;
+  });
+  const d = await twoRooms(page);
+  await expect(d.getByText(/Этот браузер не показывает 3D/)).toBeVisible();
+  await expect(d.getByRole('region', { name: 'Точки по комнатам' }).getByRole('heading')).toContainText(/Точки \d+/);
+  await d.getByRole('button', { name: 'Открыть «Чертежи»' }).click();
+  await expect(d.getByRole('region', { name: 'Стена на чертеже' })).toBeVisible();
+});

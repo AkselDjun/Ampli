@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 const open = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '9');
+    localStorage.setItem('ampli-onboarding-fresh', '10');
   });
   await page.goto('/');
   await expect(page.locator('#groups .row').first()).toBeVisible();

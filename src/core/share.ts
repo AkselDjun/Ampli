@@ -1,5 +1,8 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import type { Project } from './types';
+import type { SitePlan } from './planpoints';
+import { normPlan } from './planpoints';
+import { flatLevels } from './roomplan';
 import { normWork } from './labor';
 import { normProject } from './project';
 import { NewerSchema, SCHEMA, isNewer } from './migrate';
@@ -51,6 +54,23 @@ export const slimProject = (p: Project) => ({
   floor: p.floor?.map(r => ({ ...r, id: undefined })),
   weak: p.weak ? { ...p.weak, pts: p.weak.pts.map(q => ({ ...q, id: undefined })) } : undefined
 });
+
+export function slimPlan(p: Pick<Project, 'plan' | 'lines' | 'show3d'>): SitePlan | undefined {
+  const { plan } = p;
+  if (!p.show3d || !plan || !flatLevels(plan).length) return undefined;
+  const at = new Map(p.lines.map((l, i) => [l.id, String(i)]));
+  const no = (id: string): string => at.get(id) ?? '';
+  const known = <T extends { line: string }>(all: T[]): T[] => all.flatMap(q => (at.has(q.line) ? [{ ...q, line: no(q.line) }] : []));
+  return {
+    levels: plan.levels.map(({ img: _img, ...lv }) => {
+      void _img;
+      return { ...lv, panels: lv.panels.flatMap(q => (!q.board || at.has(q.board) ? [{ ...q, board: no(q.board) }] : [])), pts: known(lv.pts), boxes: known(lv.boxes) };
+    }),
+    ...(plan.way ? { way: plan.way } : {}),
+    ...(plan.ways ? { ways: Object.fromEntries(Object.entries(plan.ways).flatMap(([id, w]) => (at.has(id) ? [[no(id), w]] : []))) } : {}),
+    ...(plan.loops ? { loops: plan.loops.flatMap(id => at.get(id) ?? []) } : {})
+  };
+}
 
 export const packJson = (o: unknown): string => SHARE_VERSION + b64(deflateSync(strToU8(JSON.stringify(o)), { level: 9 }));
 
@@ -145,17 +165,19 @@ function linkPrices(o: { prices?: unknown; up?: unknown; tiers?: unknown }, deal
 
 export function packEstimate(e: EstimateShare): string {
   const extras = billExtras(e.p);
-  return packJson({ p: slimProject(e.p), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { up: [priceDiff(e.prices, e.tiers[0]), priceDiff(e.tiers[0], e.tiers[1])] } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}), ...(e.code ? { code: true } : {}) });
+  const flat = slimPlan(e.p);
+  return packJson({ p: slimProject(e.p), ...(flat ? { flat } : {}), ...(extras.length ? { extras } : {}), prices: e.prices, labor: e.labor, company: e.company, contacts: e.contacts, at: e.at, ...(e.tiers ? { up: [priceDiff(e.prices, e.tiers[0]), priceDiff(e.tiers[0], e.tiers[1])] } : {}), ...(e.ref ? { ref: e.ref } : {}), ...(e.cab ? { cab: e.cab } : {}), ...(e.code ? { code: true } : {}) });
 }
 
 export function unpackEstimate(text: string): EstimateShare | null {
   try {
-    const o = unpackJson(text) as Partial<Record<keyof EstimateShare | 'extras' | 'up', unknown>> | null;
+    const o = unpackJson(text) as Partial<Record<keyof EstimateShare | 'extras' | 'up' | 'flat', unknown>> | null;
     const q = o ? normProject(newerGuard(o.p)) : null;
     if (!o || !q) return null;
     const cab = normCabinet(o.cab);
     const extras = o.extras === undefined ? cab?.orders.flatMap(x => x.extras) : normExtras(o.extras, EXTRA_MAX * (ORDER_MAX + 1));
-    const p: Project = { ...q, ...(extras?.length ? { extras } : {}) };
+    const plan = normPlan(o.flat, id => (typeof id === 'string' && /^\d{1,3}$/.test(id) ? q.lines[Number(id)]?.id : undefined));
+    const p: Project = { ...q, plan, ...(extras?.length ? { extras } : {}) };
     return {
       p,
       ...linkPrices(o, cab?.deal),
