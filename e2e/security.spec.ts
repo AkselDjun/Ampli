@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { sendAs } from './send';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
 
@@ -26,7 +27,7 @@ const projectCard = async (page: Page) => {
   if (await side.isVisible()) return side;
   await sheet.getByRole('button', { name: /^Действия: / }).first().click();
   await page.getByRole('menuitem', { name: /^Карточка объекта/ }).click();
-  const card = page.getByRole('dialog').filter({ has: page.getByRole('region', { name: 'Отправить проект' }) }).last();
+  const card = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Отправить проект' }) }).last();
   await expect(card).toBeVisible();
   return card;
 };
@@ -62,7 +63,7 @@ test('opens a shared project link without policy violations and keeps the forced
   await page.goto('/');
   await go(page, 'Проекты');
   const card = await projectCard(page);
-  await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
+  await sendAs(page, card, 'Viber или Telegram');
   const text = await card.getByLabel('Текст сообщения').inputValue();
   const link = (text.match(/https?:\/\/\S+#p=v1\.\S+/) ?? [''])[0];
   expect(link).not.toBe('');

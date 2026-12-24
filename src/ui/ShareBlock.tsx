@@ -1,135 +1,32 @@
-import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import type { Project } from '../core/types';
-import { estimateUrl, ownerUrl, shareUrl } from '../core/share';
+import { estimateUrl, ownerUrl } from '../core/share';
 import { estimateShareOf } from './estimateShare';
 import { useLib } from '../store/LibContext';
-import { IconDownload, IconLink, IconQr, IconSend, IconShare } from './Icons';
-import { toast, toastOk } from './toast';
 import { newSignCode } from '../core/signcode';
 import { shareText } from '../core/message';
-import { SendText } from './SendText';
-import { Button } from './kit';
 import { Tip } from './common';
-import { Qr } from './parts';
+import { SendMenu } from './SendMenu';
 
-type Kind = 'project' | 'owner' | 'estimate';
+type Kind = 'owner' | 'estimate';
 
 const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; tip: string }> = {
-  project: { name: 'Ссылка на проект', btn: 'Скопировать ссылку на проект', qr: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.', tip: 'Проект хранится в самой ссылке, без сервера. Получатель добавит себе копию. Фото не передаются.' },
-  owner: { name: 'Ссылка для владельца', btn: 'Скопировать ссылку для владельца', qr: 'QR-код паспорта', big: 'Паспорт слишком большой для QR-кода. Отправьте ссылку.', tip: 'Паспорт щитка только для просмотра. Данные хранятся в самой ссылке, без сервера. Фото не передаются.' },
-  estimate: { name: 'Ссылка для клиента', btn: 'Скопировать ссылку для клиента', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации клиент увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой и кодом, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
+  owner: { name: 'Ссылка для владельца', btn: 'Отправить паспорт', qr: 'QR-код паспорта', big: 'Паспорт слишком большой для QR-кода. Отправьте ссылку.', tip: 'Паспорт щитка только для просмотра. Данные хранятся в самой ссылке, без сервера. Фото не передаются.' },
+  estimate: { name: 'Ссылка для клиента', btn: 'Отправить смету', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации клиент увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой и кодом, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
 };
 
-export interface ShareFile {
-  name: string;
-  save: () => void;
-  send?: () => void;
-}
-
-export function ShareBlock({ p, owner = false, kind, file, onCode }: { p: Project; onCode?: (code: string) => void; owner?: boolean; kind?: Kind; file?: ShareFile }) {
-  const uid = useId();
-  const k: Kind = kind ?? (owner ? 'owner' : 'project');
+export function ShareBlock({ p, kind, onCode }: { p: Project; onCode?: (code: string) => void; kind: Kind }) {
   const { lib } = useLib();
-  const [fallback, setFallback] = useState<string | null>(null);
-  const [send, setSend] = useState<{ url: string; text: string } | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
-  const ta = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (fallback !== null && ta.current) {
-      ta.current.focus();
-      ta.current.select();
-    }
-  }, [fallback]);
-  const url = (at: number = Date.now()): string => {
+  const t = TEXT[kind];
+  const url = (): string => {
     const base = window.location.href;
-    if (k === 'owner') return ownerUrl(p, base);
-    if (k === 'project') return shareUrl(p, base);
+    if (kind === 'owner') return ownerUrl(p, base);
     if (!p.signCode) onCode?.(newSignCode());
-    return estimateUrl({ ...estimateShareOf(p, lib, at), code: !!p.signCode || !!onCode }, base);
+    return estimateUrl({ ...estimateShareOf(p, lib, Date.now()), code: !!p.signCode || !!onCode }, base);
   };
-  const t = TEXT[k];
-  const copyUrl = async (u: string) => {
-    try {
-      await navigator.clipboard.writeText(u);
-      setFallback(null);
-      toastOk('Ссылка скопирована');
-    } catch (e) {
-      void e;
-      setFallback(u);
-      toast('Ссылка выделена, скопируйте её вручную');
-    }
-  };
-  const copy = () => copyUrl(url());
-  const toggle = () => {
-    if (send) {
-      setSend(null);
-      return;
-    }
-    const u = url();
-    setSend({ url: u, text: shareText(k, p, u, k === 'estimate' && (!!p.signCode || !!onCode)) });
-  };
-  const toggleQr = () => {
-    if (qr !== null) {
-      setQr(null);
-      return;
-    }
-    setQr(url());
-  };
-  const panels = (
-    <>
-      {fallback !== null && <textarea ref={ta} readOnly value={fallback} aria-label={t.name} />}
-      {qr !== null && <Suspense fallback={null}><Qr text={qr} label={t.qr} tooBig={t.big} /></Suspense>}
-      {send && <SendText id={'msg-' + k} text={send.text} url={send.url} onText={text => setSend({ ...send, text })} />}
-    </>
-  );
-  if (file) {
-    const d = (x: string) => uid + x;
-    return (
-      <div className="share st-share">
-        <div className="st-acts">
-          <div className="st-act">
-            <IconLink />
-            <button type="button" aria-describedby={d('l')} onClick={() => { void copy(); }}>Скопировать ссылку<span className="vh"> на проект</span></button>
-            <span id={d('l')}>Откроется в браузере, фото не передаются</span>
-          </div>
-          <div className="st-act">
-            <IconQr />
-            <button type="button" aria-pressed={qr !== null} aria-describedby={d('q')} onClick={toggleQr}>QR-код</button>
-            <span id={d('q')}>Для телефона рядом с вами</span>
-          </div>
-          <div className="st-act">
-            <IconSend />
-            <button type="button" aria-expanded={send !== null} aria-describedby={d('s')} onClick={toggle}><span className="vh">Отправить в </span>Viber или Telegram</button>
-            <span id={d('s')}>Ссылка с текстом сообщения</span>
-          </div>
-          <div className="st-act">
-            <IconDownload />
-            <button type="button" aria-describedby={d('f')} onClick={file.save}>Сохранить в файл</button>
-            <span id={d('f')}>{file.name}</span>
-          </div>
-          {file.send && (
-            <div className="st-act">
-              <IconShare />
-              <button type="button" aria-describedby={d('m')} onClick={file.send}>Отправить файл</button>
-              <span id={d('m')}>Через мессенджер или почту, фото не передаются</span>
-            </div>
-          )}
-        </div>
-        {panels}
-      </div>
-    );
-  }
   return (
-    <div className="share">
-      <div className="share-main">
-        <Button onClick={() => { void copy(); }}><IconShare /> {t.btn}</Button>
-        <Tip label="Что увидит получатель">{t.tip}</Tip>
-      </div>
-      <div className="data-row share-row">
-        <Button size="sm" variant="tonal" aria-expanded={send !== null} onClick={toggle}>Отправить в Viber или Telegram</Button>
-        <Button size="sm" variant="tonal" aria-pressed={qr !== null} onClick={toggleQr}>QR-код</Button>
-      </div>
-      {panels}
+    <div className="share share-main">
+      <SendMenu id={'msg-' + kind} label={t.btn} url={url} text={u => shareText(kind, p, u, kind === 'estimate' && (!!p.signCode || !!onCode))} link={t.name} qr={{ label: t.qr, big: t.big }} />
+      <Tip label="Что увидит получатель">{t.tip}</Tip>
     </div>
   );
 }

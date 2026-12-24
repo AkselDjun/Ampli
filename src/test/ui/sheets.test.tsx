@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, act, within, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { LIB_KEY } from '../../store/lib';
-import { btn, byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen } from './util';
+import { btn, byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen, sendGo, cardGo } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -119,11 +119,13 @@ describe('NetCard', () => {
     wide(true);
     render(<App />);
     let d = open('Проекты');
+    cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
     click(d, 'Удалить все группы?');
     expect(isOpen('Проекты')).toBe(false);
     expect(document.querySelectorAll('.rows .row').length).toBe(0);
     d = open('Проекты');
+    cardGo(d, 'Заменить группы…');
     click(d, 'Загрузить пример');
     click(d, 'Заменить группы примером?');
     expect(document.querySelectorAll('.rows .row').length).toBeGreaterThan(3);
@@ -134,6 +136,7 @@ describe('NetCard', () => {
     wide(true);
     render(<App />);
     const d = open('Проекты');
+    cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
     expect(btn(d, 'Удалить все группы?')).toBeTruthy();
     act(() => { vi.advanceTimersByTime(3100); });
@@ -193,7 +196,7 @@ describe('ProjectsSheet', () => {
     render(<App />);
     let d = open('Проекты');
     const card = () => d.querySelector('.pjh-side') as HTMLElement;
-    for (let i = 0; i < 3; i++) click(card(), 'Копия');
+    for (let i = 0; i < 3; i++) cardGo(card(), 'Копировать проект');
     click(card(), 'Изменить');
     change(card().querySelector('[id^="pjAddr-"]') as HTMLElement, 'Гомель, Советская 5');
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -253,7 +256,7 @@ describe('ProjectsSheet', () => {
     wide(true);
     render(<App />);
     const d = open('Проекты');
-    click(d, 'Сохранить в файл');
+    sendGo(d, 'Сохранить в файл');
     expect(create).toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalled();
     expect(toastText()).toBe('Файл сохранён');
@@ -266,7 +269,7 @@ describe('ProjectsSheet', () => {
     wide(true);
     render(<App />);
     const d = open('Проекты');
-    click(d, 'Сохранить в файл');
+    sendGo(d, 'Сохранить в файл');
     expect(toastText()).toContain('Не удалось сохранить');
   });
 
@@ -400,6 +403,7 @@ describe('estimate and calculation', () => {
     wide(true);
     render(<App />);
     let d = open('Проекты');
+    cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
     click(d, 'Удалить все группы?');
     fireEvent.click(document.querySelector('.start-ty[data-t="socket"]') as HTMLElement);

@@ -5,7 +5,7 @@ import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { BACKUP_AT, DAY } from '../../store/backup';
 import { KEY } from '../../store/storage';
-import { btn, click, dlg, toastText, wide, openProjects as goProjects } from './util';
+import { btn, click, dlg, toastText, wide, openProjects as goProjects, sendGo } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -74,9 +74,9 @@ describe('projects page with data on this device', () => {
     click(d, 'Дача у озера');
     const card = d.querySelector('.pjh-side') as HTMLElement;
     expect(card.getAttribute('aria-label')).toBe('Карточка объекта: Дача у озера');
-    expect(card.textContent).toContain('Отправить проект');
+    click(card, 'Отправить проект');
     expect(card.textContent).toContain('ampli-дача-у-озера.json');
-    click(card, 'Сохранить в файл');
+    sendGo(card, 'Сохранить в файл');
     await waitFor(() => expect(toastText()).toContain('Файл сохранён'));
     const data = JSON.parse(await (create.mock.calls[0][0] as Blob).text());
     expect(data.id).toBe(b.id);

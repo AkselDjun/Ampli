@@ -1,4 +1,4 @@
-import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { LIVE_DAYS, liveMark, liveOpen, liveUrl, openReplies } from '../core/live';
@@ -13,12 +13,11 @@ import { useLiveLinks } from '../store/livelinks';
 import { estimateShareOf } from './estimateShare';
 import { Button, Pill } from './kit';
 import { Tip } from './common';
-import { Qr } from './parts';
 import { NeedNet } from './NeedNet';
 import { useOnline } from './online';
-import { SendText } from './SendText';
+import { SendMenu } from './SendMenu';
 import { SignCode } from './SignCode';
-import { toast, toastBad, toastOk } from './toast';
+import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
 
 export const LOOK_MS = 20_000;
@@ -44,8 +43,6 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   const info = links?.find(l => l.id === live?.id);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [qr, setQr] = useState(false);
   const [replies, setReplies] = useState<string[]>([]);
   const late = useDeferredValue(p);
   const mark = useMemo(() => (live ? liveMark(packEstimate(estimateShareOf({ ...late, updated: 1 }, lib, 1))) : ''), [live, late, lib]);
@@ -133,15 +130,6 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
         : fresh ? <Pill tone="ok">Согласовано {dfmt(info.replied ?? now)}</Pill>
           : info.seen ? <Pill tone="ok">Просмотрено {dfmt(info.seen)}</Pill>
             : <Pill tone="none">Ещё не открывали</Pill>;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toastOk('Ссылка скопирована');
-    } catch (e) {
-      void e;
-      toast('Выделите ссылку и скопируйте её вручную');
-    }
-  };
   const close = async () => {
     if (!sure && !gone) {
       setSure(true);
@@ -189,17 +177,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
           )}
           {open && locked && <p className="pass-note" role="status">Код ввели неверно {CODE_TRIES} раз, согласование остановлено. Уточните у заказчика, он ли это был, и создайте новый код.</p>}
           {open && !openToAll && <SignCode p={p} busy={busy} onNew={code => void setCode(code)} />}
-          {open && (
-            <>
-              <Button onClick={() => void copy()}>Скопировать короткую ссылку</Button>
-              <div className="data-row share-row">
-                <Button size="sm" variant="tonal" aria-expanded={msg !== null} onClick={() => setMsg(msg === null ? shareText('estimate', p, url, !openToAll) : null)}>Отправить в Viber или Telegram</Button>
-                <Button size="sm" variant="tonal" aria-pressed={qr} onClick={() => setQr(!qr)}>QR-код</Button>
-              </div>
-              {qr && <Suspense fallback={null}><Qr text={url} label="QR-код короткой ссылки" tooBig="Ссылка слишком длинная для QR-кода." /></Suspense>}
-              {msg !== null && <SendText id="msg-live" text={msg} url={url} onText={setMsg} />}
-            </>
-          )}
+          {open && <SendMenu id="msg-live" label="Отправить смету по короткой ссылке" face="Отправить смету" url={() => url} text={u => shareText('estimate', p, u, !openToAll)} link="Короткая ссылка" qr={{ label: 'QR-код короткой ссылки', big: 'Ссылка слишком длинная для QR-кода.' }} />}
           <Button size="sm" variant={sure ? 'danger' : 'quiet'} disabled={busy} onBlur={() => setSure(false)} onClick={() => void close()}>{sure ? 'Закрыть доступ навсегда' : 'Закрыть доступ'}</Button>
         </>
       )}
