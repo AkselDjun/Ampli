@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { Line } from '../../core/types';
-import type { SitePlan } from '../../core/planpoints';
+import type { PlanLevel, SitePlan } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
 import type { Snap, Target } from '../../core/planedit';
 import { moveTarget, snapTo } from '../../core/planedit';
-import { isRoute, planRoutes, unitMm } from '../../core/floorplan';
+import { isRoute, planRoutes, routeOf, unitMm } from '../../core/floorplan';
 import { boardName } from '../../core/boards';
 import { NB, fmt } from '../../core/format';
 import { IconButton } from '../kit';
@@ -53,6 +53,8 @@ const NUDGE_MM = 50;
 const HOME: View = { z: 1, x: 0, y: 0 };
 
 export const sameTarget = (a: Target | null, b: Target | null): boolean => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
+const holder = (lv: PlanLevel, id: string): string | undefined => lv.pts.find(p => p.id === id)?.line;
 
 const readTarget = (el: EventTarget | null): Target | null => {
   const raw = el instanceof Element ? el.closest<HTMLElement>('[data-at]')?.dataset.at : undefined;
@@ -114,6 +116,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   };
   const unitAt = (px: number, py: number): [number, number] => [((px - left - view.x) / (w * view.z)) * PLAN_GRID, ((py - top - view.y) / (w * view.z)) * PLAN_GRID];
   const reach = (SNAP_PX / (w * view.z)) * PLAN_GRID;
+  const bare = walls || tool === 'scale';
 
   const wheel = useRef<(e: WheelEvent) => void>(() => undefined);
   useEffect(() => {
@@ -182,15 +185,15 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     }
     if (g.mode === 'pan') setView(clamp({ z: g.view.z, x: g.view.x + at.x - g.x, y: g.view.y + at.y - g.y }));
     if (g.mode === 'rect') {
-      const a = snapTo(lv, ...unitAt(g.x, g.y), reach);
-      const b = snapTo(lv, ...unitAt(at.x, at.y), reach);
+      const a = snapTo(lv, ...unitAt(g.x, g.y), reach, undefined, bare);
+      const b = snapTo(lv, ...unitAt(at.x, at.y), reach, undefined, bare);
       const max = PLAN_GRID * lv.ratio;
       const cut = (v: number, top: number): number => Math.min(top, Math.max(0, v));
       setRect([cut(Math.min(a.x, b.x), PLAN_GRID), cut(Math.min(a.y, b.y), max), cut(Math.max(a.x, b.x), PLAN_GRID), cut(Math.max(a.y, b.y), max)]);
     }
     if (g.mode === 'drag' && g.target) {
       const [x, y] = unitAt(at.x, at.y);
-      setDrag({ t: g.target, ...snapTo(lv, x, y, reach, g.target) });
+      setDrag({ t: g.target, ...snapTo(lv, x, y, reach, g.target, bare || g.target.k === 'cal') });
     }
   };
   const end = (e: ReactPointerEvent<HTMLDivElement>, off = false) => {
@@ -217,12 +220,13 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       return;
     }
     if (off || g.mode !== 'tap') return;
-    if (g.target && g.target.k !== 'corner') {
-      onSel(g.target);
+    const corner = g.target?.k === 'corner' ? g.target : null;
+    if (g.target && (!corner || tool === 'room' || tool === 'sel')) {
+      onSel(corner ? { k: 'room', id: corner.id } : g.target);
       return;
     }
     const [x, y] = unitAt(g.x, g.y);
-    const s = snapTo(lv, x, y, reach);
+    const s = snapTo(lv, x, y, reach, undefined, bare);
     if (x >= 0 && y >= 0 && x <= PLAN_GRID && y <= PLAN_GRID * lv.ratio) onTap(s.x, s.y);
     else onSel(null);
   };
@@ -241,7 +245,10 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const zoom = (k: number) => setView(v => zoomAt(v, k, (size.w || 800) / 2, (size.h || 600) / 2));
 
   const shown = drag ? moveTarget(plan, i, drag.t, drag.x, drag.y) : plan;
-  const routes = planRoutes(shown, lines);
+  const still = planRoutes(walls ? undefined : plan, lines);
+  const held = drag?.t.k === 'pt' ? holder(lv, drag.t.id) : drag?.t.k === 'box' ? drag.t.line : undefined;
+  const own = held === undefined ? undefined : lines.find(l => l.id === held);
+  const routes = walls || !drag ? still : own ? new Map(still).set(own.id, routeOf(shown, lines, own)) : planRoutes(shown, lines);
   const now = shown.levels[i];
   const typeOf = new Map(lines.map(l => [l.id, l]));
   const mine = active ? routes.get(active) : undefined;

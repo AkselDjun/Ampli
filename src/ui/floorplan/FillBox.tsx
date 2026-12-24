@@ -1,17 +1,20 @@
 import type { FillMiss, Filled } from '../../core/planfill';
+import { NB } from '../../core/format';
 import { Button } from '../kit';
 
 const WHAT: [FillMiss['what'], string][] = [
   ['name', 'Назовите помещение, чтобы Ampli понял, что в нём ставить'],
   ['light', 'Нет группы света'],
   ['socket', 'Нет группы розеток'],
-  ['door', 'Нет двери, поэтому выключатель не поставлен']
+  ['door', 'Нет двери, поэтому выключатель не поставлен'],
+  ['wall', 'Не хватило места на стенах'],
+  ['place', 'На плане нет комнаты для']
 ];
 
 export type FillNote = Pick<Filled, 'miss' | 'wet' | 'full'>;
 
 export function FillBox({ note, rooms, ready, onFill, onWalls }: { note: FillNote | null; rooms: boolean; ready: boolean; onFill: () => void; onWalls: () => void }) {
-  const lost = note ? WHAT.map(([k, text]) => ({ k, text, at: note.miss.filter(m => m.what === k).map(m => m.room) })).filter(x => x.at.length) : [];
+  const lost = note ? WHAT.map(([k, text]) => ({ k, text, at: note.miss.filter(m => m.what === k).map(m => m.room + (m.n && m.n > 1 ? ', ' + m.n + NB + 'шт' : '')) })).filter(x => x.at.length) : [];
   return (
     <section className="fp-sec fp-fill" aria-label="Точки по комнатам">
       <h3>Точки по комнатам</h3>

@@ -5,6 +5,7 @@ import { FloorPlan } from '../../ui/floorplan/FloorPlan';
 import { LineCards } from '../../ui/LineCards';
 import { GroupList } from '../../ui/GroupList';
 import { PrintDoc } from '../../ui/PrintDoc';
+import { assumptionsOf } from '../../ui/Assumptions';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { roomLine, sample } from '../../core/templates';
@@ -321,6 +322,90 @@ describe('план квартиры', () => {
     expect(toastText()).toContain('Новых точек нет');
   });
 
+  it('возврат расстановки возвращает и прежние длины', () => {
+    const rooms = [{ id: 'a', name: 'Гостиная', at: [10, 10, 400, 10, 400, 400, 10, 400] }];
+    const l = { ...light(), len: 23 };
+    render(<Host p={withPlan([l], { levels: [sheet({ rooms, panels: [{ board: '', x: 500, y: 10 }] })] })} />);
+    expect(last.lines[0].len).toBe(23);
+    press('Расставить точки');
+    expect(last.lines[0].byPlan?.l).toBe(1);
+    expect(last.lines[0].len).not.toBe(23);
+    act(() => currentToast()?.run?.());
+    expect(last.lines[0]).toMatchObject({ len: 23, lenTyp: true });
+    expect(last.lines[0].byPlan).toBeUndefined();
+  });
+
+  it('берёт с плана длины всех групп сразу и возвращает вписанные', () => {
+    const lines = [{ ...oven(), len: 7 }, { ...oven(), len: 9 }, sockets()];
+    const pts = lines.map((l, k) => ({ id: 'q' + k, k: 'o' as const, line: l.id, x: 300 + k * 100, y: 400 }));
+    render(<Host p={withPlan(lines, { levels: [sheet({ panels: [{ board: '', x: 100, y: 100 }], pts })] })} />);
+    expect(side().getByText(/^У 2 групп длина вписана вручную/)).toBeTruthy();
+    press('Взять с плана у всех');
+    expect(last.lines.every(l => l.byPlan)).toBe(true);
+    expect(toastText()).toBe('Длины взяты с плана: 2 группы');
+    expect(screen.queryByRole('button', { name: 'Взять с плана у всех' })).toBeNull();
+    act(() => currentToast()?.run?.());
+    expect(last.lines.map(l => l.len).slice(0, 2)).toEqual([7, 9]);
+    expect(last.lines[2].byPlan).toBeDefined();
+  });
+
+  it('размер комнаты вписывается посимвольно и не сдвигает дверь, а угол обновляет поле', () => {
+    const rooms = [{ id: 'a', name: 'Гостиная', at: [100, 100, 600, 100, 600, 500, 100, 500] }];
+    const gaps = [{ id: 'g', k: 'door' as const, x: 500, y: 500, w: 80 }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms, gaps })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    press(/^Гостиная/);
+    const width = side().getByLabelText<HTMLInputElement>('Ширина, м');
+    fireEvent.focus(width);
+    change(width, '3');
+    change(width, '3,');
+    change(width, '5,5');
+    fireEvent.blur(width);
+    expect(last.plan?.levels[0].rooms?.[0].at.slice(0, 4)).toEqual([100, 100, 650, 100]);
+    expect(last.plan?.levels[0].gaps?.[0].x).toBe(500);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Угол 3, Гостиная' }), { key: 'ArrowRight', shiftKey: true });
+    expect(width.value).toBe('6,00');
+    change(width, '12');
+    expect(side().getByText('Не больше 9 м. Дальше край плана')).toBeTruthy();
+    expect(last.plan?.levels[0].rooms?.[0].at[2]).toBe(700);
+  });
+
+  it('нажатие на угол выбранной комнаты не ищет новую и не снимает выбор', () => {
+    const rooms = [{ id: 'a', name: 'Гостиная', at: [100, 100, 600, 100, 600, 500, 100, 500] }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    press(/^Гостиная/);
+    for (const name of ['Помещение', 'Выбор']) {
+      tool(name);
+      press(/^Гостиная/);
+      const corner = screen.getByRole('button', { name: 'Угол 3, Гостиная' });
+      fireEvent.pointerDown(corner, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: at(6, 5)[0], clientY: at(6, 5)[1] });
+      fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: at(6, 5)[0], clientY: at(6, 5)[1] });
+      expect(last.plan?.levels[0].rooms).toHaveLength(1);
+      expect(side().getByRole('region', { name: 'Выбранное помещение' })).toBeTruthy();
+    }
+  });
+
+  it('снимок меняется на чистый лист без потери размеров, а тесный лист не принимается', () => {
+    const l = sockets();
+    const lv = { ...sheet({ panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's' as const, line: l.id, x: 900, y: 400 }] }), img: 'pic' };
+    render(<Host p={withPlan([l], { levels: [lv] })} />);
+    const len = last.lines[0].len;
+    press('Заменить снимок');
+    change(screen.getByLabelText('Ширина, м'), '6');
+    change(screen.getByLabelText('Длина, м'), '6');
+    press('Открыть чистый лист');
+    expect(toastText()).toBe('План не помещается на лист. Нужен лист не меньше 8,0 × 3,0 м');
+    change(screen.getByLabelText('Ширина, м'), '20');
+    change(screen.getByLabelText('Длина, м'), '20');
+    press('Открыть чистый лист');
+    expect(last.plan?.levels[0].img).toBeUndefined();
+    expect(last.plan?.levels[0].cal).toEqual([0, 0, 1000, 0, 20000]);
+    expect(last.lines[0].len).toBe(len);
+    act(() => currentToast()?.run?.());
+    expect(last.plan?.levels[0].img).toBe('pic');
+  });
+
   it('без комнат вместо расстановки ведёт в «Стены»', () => {
     render(<Host p={withPlan([light()], { levels: [sheet()] })} />);
     expect(screen.queryByRole('button', { name: 'Расставить точки' })).toBeNull();
@@ -343,6 +428,14 @@ describe('план в остальных разделах', () => {
     rerender(card(1));
     press('Посчитать по плану');
     expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('основание длин остаётся и в проекте, который пришёл по ссылке без плана', () => {
+    const { plan: _p, ...link } = drawn;
+    void _p;
+    const row = (p: Project) => assumptionsOf(p).find(x => x.name === 'Длины по плану')?.value;
+    expect(row(drawn)).toBe('1 группа, трассы параллельно стенам: по потолку со спусками к точкам');
+    expect(row(link)).toBe('1 группа, трассы параллельно стенам');
   });
 
   it('список групп показывает строку плана, только когда он есть', () => {

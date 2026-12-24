@@ -1,6 +1,6 @@
 import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
-import { unitMm } from './floorplan';
+import { blankLevel, unitMm } from './floorplan';
 import { dropGap, dropRoom, moveCorner, moveGap, reshapeRoom } from './roomplan';
 
 export type Target =
@@ -171,12 +171,60 @@ export function tiltLevel(lv: PlanLevel, deg: number, ratio: number, scale: numb
   };
 }
 
-export function snapTo(lv: PlanLevel, x: number, y: number, r: number, skip?: Target): Snap {
+const spotsOf = (lv: PlanLevel): [number, number][] => [
+  ...[...lv.pts, ...lv.panels, ...lv.boxes, ...(lv.gaps ?? [])].map((p): [number, number] => [p.x, p.y]),
+  ...(lv.riser ? [lv.riser] : []),
+  ...(lv.rooms ?? []).flatMap(r => cornersOf(r.at))
+];
+
+const cornersOf = (at: number[]): [number, number][] => at.flatMap((v, k): [number, number][] => (k % 2 ? [] : [[v, at[k + 1]]]));
+
+function resize(lv: PlanLevel, ratio: number, k: number, dx = 0, dy = 0): PlanLevel {
+  const go = (x: number, y: number): [number, number] => [fit(x * k + dx, PLAN_GRID), fit(y * k + dy, PLAN_GRID * ratio)];
+  const move = <T extends { x: number; y: number }>(p: T): T => {
+    const [x, y] = go(p.x, p.y);
+    return { ...p, x, y };
+  };
+  return {
+    ...lv,
+    ratio,
+    ...(lv.cal ? { cal: [lv.cal[0] * k + dx, lv.cal[1] * k + dy, lv.cal[2] * k + dx, lv.cal[3] * k + dy, lv.cal[4]] as PlanLevel['cal'] } : {}),
+    ...(lv.riser ? { riser: go(...lv.riser) } : {}),
+    panels: lv.panels.map(move),
+    pts: lv.pts.map(move),
+    boxes: lv.boxes.map(move),
+    ...(lv.rooms ? { rooms: lv.rooms.map(r => ({ ...r, at: cornersOf(r.at).flatMap(([x, y]) => go(x, y)) })) } : {}),
+    ...(lv.gaps ? { gaps: lv.gaps.map(g => ({ ...move(g), w: g.w * k })) } : {})
+  };
+}
+
+export const ontoImage = (lv: PlanLevel, ratio: number): PlanLevel => resize(lv, ratio, Math.min(1, ratio / lv.ratio));
+
+export function ontoBlank(lv: PlanLevel, w: number, h: number): { lv?: PlanLevel; need?: [number, number] } {
+  const { img: _i, ...rest } = lv;
+  void _i;
+  const fresh = blankLevel(lv.id, lv.name, w, h);
+  const put = (k: number, dx = 0, dy = 0): { lv: PlanLevel } => ({ lv: { ...resize(rest, fresh.ratio, k, dx, dy), cal: fresh.cal } });
+  const mm = unitMm(lv);
+  const spots = spotsOf(lv);
+  if (!mm || !spots.length) return put(Math.min(1, fresh.ratio / lv.ratio));
+  const [xs, ys] = [spots.map(s => s[0]), spots.map(s => s[1])];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  const k = mm / unitMm(fresh);
+  const [wide, tall] = [(Math.max(...xs) - x) * k, (Math.max(...ys) - y) * k];
+  const up = (v: number): number => Math.ceil(v * unitMm(fresh) / 100 - 1e-6) / 10;
+  if (wide > PLAN_GRID || tall > PLAN_GRID * fresh.ratio) return { need: [up(wide), up(tall)] };
+  return put(k, (PLAN_GRID - wide) / 2 - x * k, (PLAN_GRID * fresh.ratio - tall) / 2 - y * k);
+}
+
+export function snapTo(lv: PlanLevel, x: number, y: number, r: number, skip?: Target, walls = false): Snap {
   const spots: [number, number][] = [
-    ...lv.pts.filter(p => !(skip?.k === 'pt' && skip.id === p.id)).map((p): [number, number] => [p.x, p.y]),
-    ...lv.panels.filter(p => !(skip?.k === 'panel' && skip.board === p.board)).map((p): [number, number] => [p.x, p.y]),
-    ...(lv.riser && skip?.k !== 'riser' ? [lv.riser] : []),
-    ...(lv.rooms ?? []).filter(r => !(skip?.k === 'corner' && skip.id === r.id)).flatMap(r => r.at.flatMap((v, k): [number, number][] => (k % 2 ? [] : [[v, r.at[k + 1]]])))
+    ...(walls ? [] : [
+      ...lv.pts.filter(p => !(skip?.k === 'pt' && skip.id === p.id)).map((p): [number, number] => [p.x, p.y]),
+      ...lv.panels.filter(p => !(skip?.k === 'panel' && skip.board === p.board)).map((p): [number, number] => [p.x, p.y]),
+      ...(lv.riser && skip?.k !== 'riser' ? [lv.riser] : [])
+    ]),
+    ...(lv.rooms ?? []).filter(q => !(skip?.k === 'corner' && skip.id === q.id)).flatMap(q => cornersOf(q.at))
   ];
   const near = (v: number, k: 0 | 1): number | undefined => {
     const best = spots.map(s => s[k]).reduce<number | undefined>((a, b) => (a === undefined || Math.abs(b - v) < Math.abs(a - v) ? b : a), undefined);

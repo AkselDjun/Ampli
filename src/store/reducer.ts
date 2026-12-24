@@ -85,6 +85,7 @@ export type Action =
   | { t: 'restoreLine'; was: Removed }
   | { t: 'lineLenOk'; id: string }
   | { t: 'sitePlan'; plan?: SitePlan; lens: Record<string, { len: number; run: PlanRun } | null> }
+  | { t: 'planBack'; project: string; plan?: SitePlan; lines: Line[] }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
@@ -455,6 +456,21 @@ function reduce(s: State, a: Action): State {
           const run = x && normRun(x.run);
           return x && run ? { ...handLen(l), len: numIn(x.len, LINE_MAX.len), byPlan: run } : offPlan(l);
         });
+        return { ...q, lines, ...(plan ? { plan } : {}) };
+      });
+    case 'planBack':
+      return patchOf(s, a.project, ({ plan: _p, ...q }) => {
+        void _p;
+        const lines = q.lines.map(l => {
+          const was = a.lines.find(w => w.id === l.id);
+          if (!was) return offPlan(l);
+          if (!l.byPlan && !l.lenTyp) return l;
+          const { byPlan: _b, lenTyp: _t, ...rest } = l;
+          void _b;
+          void _t;
+          return { ...rest, len: was.len, ...(was.lenTyp ? { lenTyp: true as const } : {}), ...(was.byPlan ? { byPlan: was.byPlan } : {}) };
+        });
+        const plan = normPlan(a.plan, id => q.lines.find(l => l.id === id)?.id);
         return { ...q, lines, ...(plan ? { plan } : {}) };
       });
     case 'lineType':

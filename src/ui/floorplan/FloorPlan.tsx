@@ -5,8 +5,8 @@ import { CEIL_DEF } from '../../core/planpoints';
 import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
-import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, turnLevel } from '../../core/planedit';
-import { GAP_NAME, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
+import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, turnLevel } from '../../core/planedit';
+import { GAP_NAME, reshapeRoom, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
 import { boardName, boardOf, numbered } from '../../core/boards';
 import { nid } from '../../core/ids';
@@ -26,7 +26,7 @@ import { PlanStart } from './PlanStart';
 import type { PlanImage } from './planImage';
 import { imageFail, turnPlanImage } from './planImage';
 import { usePlanImage } from './usePlanImage';
-import { hintText, isMark, wallHint, wallPlace } from './planText';
+import { hintText, isManual, isMark, wallHint, wallPlace } from './planText';
 import { GapBox, RoomBox, RoomList, areaText } from './WallSide';
 import { useWalls } from './useWalls';
 import type { FillNote } from './FillBox';
@@ -54,7 +54,6 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const [at, setAt] = useState(0);
   const [mode, setMode] = useState<Mode>('points');
   const [demo, setDemo] = useState('');
-  const [rev, setRev] = useState(0);
   const [tool, setTool] = useState<Tool | null>(null);
   const [sel, setSel] = useState<Target | null>(null);
   const [draft, setDraft] = useState<number[]>([]);
@@ -77,6 +76,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const cur: Tool = tool ?? auto;
 
   const commit = useStable((next: SitePlan | undefined, more?: Record<string, LineLen>) => dispatch({ t: 'sitePlan', plan: next, lens: { ...planLens(p.plan, next, p.lines), ...more } }));
+  const back = () => {
+    const was = { project: p.id, plan: p.plan, lines: p.lines };
+    return () => dispatch({ t: 'planBack', ...was });
+  };
   const resync = useStable(() => {
     if (!p.plan) return;
     const lens = planLens(p.plan, p.plan, p.lines);
@@ -88,7 +91,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const roomId = sel?.k === 'room' || sel?.k === 'corner' ? sel.id : '';
   const room = lv.rooms?.find(r => r.id === roomId);
   const gap = sel?.k === 'gap' ? lv.gaps?.find(g => g.id === sel.id) : undefined;
-  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, onSel: t => { setSel(t); toTop(); } });
+  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, back, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale') });
   const switchMode = (m: Mode) => {
     setMode(m);
     setTool(null);
@@ -103,14 +106,14 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
 
   const drop = (t: Target) => {
     if (!plan) return;
-    const was = plan;
+    const undo = back();
     const own = t.k !== 'box' || lv.boxes.some(b => b.line === t.line);
     if (!own || t.k === 'corner') return;
     commit(dropTarget(plan, i, t));
     setSel(null);
     main.current?.focus({ preventScroll: true });
     if (t.k === 'box') return;
-    toast(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : t.k === 'room' ? 'Помещение удалено' : t.k === 'gap' ? 'Проём удалён' : 'Масштаб убран', { label: 'Вернуть', run: () => commit(was) });
+    toast(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : t.k === 'room' ? 'Помещение удалено' : t.k === 'gap' ? 'Проём удалён' : 'Масштаб убран', { label: 'Вернуть', run: undo });
   };
   const choose = (t: Tool) => {
     setTool(t);
@@ -186,7 +189,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   };
   const fill = () => {
     if (!plan) return;
-    const was = plan;
+    const undo = back();
     const f = fillPlan(plan, i, p.lines);
     setNote({ lv: lv.id, miss: f.miss, wet: f.wet, full: f.full });
     if (!f.n) {
@@ -197,7 +200,17 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setSel(null);
     setTool(null);
     setAll(true);
-    toast('Поставлено ' + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']) + ', помещений: ' + f.rooms, { label: 'Вернуть', run: () => { commit(was); setNote(null); } });
+    toast('Поставлено ' + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']) + ', помещений: ' + f.rooms, { label: 'Вернуть', run: () => { undo(); setNote(null); } });
+  };
+  const takeAll = () => {
+    if (!plan) return;
+    const undo = back();
+    const own = p.lines.flatMap((l): [string, LineLen][] => {
+      const r = routes.get(l.id);
+      return isManual(l, r) && isRoute(r) ? [[l.id, { len: r.len, run: r.run }]] : [];
+    });
+    commit(plan, Object.fromEntries(own));
+    toast('Длины взяты с плана: ' + own.length + ' ' + plural(own.length, ['группа', 'группы', 'групп']), { label: 'Вернуть', run: undo });
   };
   const go = (n: number) => {
     setAt(n);
@@ -215,9 +228,12 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   };
   const onImage = (x: PlanImage) => {
     if (adding === 'image' && plan) {
-      commit(setLevel(plan, i, x));
+      const undo = back();
+      const same = Math.abs(x.ratio / lv.ratio - 1) < 0.002;
+      commit(setLevel(plan, i, { ...ontoImage(lv, x.ratio), img: x.img }));
       setAdding(null);
-      toastOk(pic.lost ? 'Снимок вернулся на место' : 'Снимок заменён. Проверьте масштаб и точки');
+      if (pic.lost && same) toastOk('Снимок вернулся на место');
+      else toast('Снимок заменён. Проверьте масштаб, стены и точки', { label: 'Вернуть', run: undo });
       return;
     }
     addSheet({ id: nid(), name: levelName(plan, house), ...x, ceil: plan?.levels[0].ceil ?? CEIL_DEF, panels: [], pts: [], boxes: [] });
@@ -233,6 +249,13 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     }
     setBusy(false);
   };
+  const applyTurn = useStable((id: string, img: PlanImage | null) => {
+    if (!plan || !lv || lv.id !== id) return;
+    const next = turnLevel(lv);
+    commit(setLevel(plan, i, img ? { ...next, img: img.img } : next));
+    setSel(null);
+    setDraft([]);
+  });
   const turn = async () => {
     if (!plan) return;
     let img: PlanImage | null = null;
@@ -247,25 +270,22 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
       }
       setBusy(false);
     }
-    const next = turnLevel(lv);
-    commit(setLevel(plan, i, img ? { ...next, img: img.img } : next));
-    setSel(null);
-    setDraft([]);
+    applyTurn(lv.id, img);
   };
   const dropPlan = () => {
-    const was = plan;
+    const undo = back();
     commit(undefined);
     setSel(null);
     setTool(null);
     setAt(0);
-    toast('План удалён. Длины остались типовыми', { label: 'Вернуть', run: () => commit(was) });
+    toast('План удалён. Длины остались типовыми', { label: 'Вернуть', run: undo });
   };
   const dropSheet = () => {
     if (!plan) return;
-    const was = plan;
+    const undo = back();
     commit(dropLevel(plan, i));
     go(Math.max(0, i - 1));
-    toast('Удалено: ' + lv.name, { label: 'Вернуть', run: () => commit(was) });
+    toast('Удалено: ' + lv.name, { label: 'Вернуть', run: () => { undo(); go(i); } });
   };
 
   const panelName = board ? 'щиток «' + boardName(p.lines.find(l => l.id === board) ?? { name: '' }) + '»' : 'главный щиток';
@@ -292,11 +312,16 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
       {!plan || adding ? (
         <PlanStart key={adding ?? 'new'} house={house} more={adding === 'level'} onImage={onImage} onBlank={(w, h) => {
           if (adding === 'image' && plan) {
-            const { img: _i, ...rest } = lv;
-            void _i;
-            const fresh = blankLevel(lv.id, lv.name, w, h);
-            commit({ ...plan, levels: plan.levels.map((q, k) => (k === i ? { ...rest, ratio: fresh.ratio, cal: fresh.cal } : q)) });
+            const next = ontoBlank(lv, w, h);
+            if (!next.lv) {
+              toastBad('План не помещается на лист. Нужен лист не меньше ' + (next.need ?? []).map(v => fmt(v, 1)).join(' × ') + ' м');
+              return;
+            }
+            const sheet = next.lv;
+            const undo = back();
+            commit({ ...plan, levels: plan.levels.map((q, k) => (k === i ? sheet : q)) });
             setAdding(null);
+            if (lv.img) toast('Снимок убран, план перенесён на чистый лист', { label: 'Вернуть', run: undo });
           } else addSheet(blankLevel(nid(), levelName(plan, house), w, h));
         }} onDemo={adding ? undefined : () => void openDemo()} onCancel={adding ? () => setAdding(null) : undefined} />
       ) : (
@@ -344,7 +369,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               place={cur === 'sel' ? '' : cur === 'room' || cur === 'door' || cur === 'win' ? wallPlace(cur, !!pic.url) : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
               onTap={tap}
               onSel={t => { setSel(t); if (t) toTop(); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
-              onMove={(t, x, y) => { commit(moveTarget(plan, i, t, x, y)); if (t.k === 'corner') setRev(n => n + 1); }}
+              onMove={(t, x, y) => commit(moveTarget(plan, i, t, x, y))}
               onDrop={drop}
             />
             {!walls && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
@@ -358,9 +383,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 lv={lv}
                 zones={zones}
                 joining={wl.joining}
-                rev={rev}
                 onName={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name })))}
-                onSize={(w, h) => commit(setLevel(plan, i, setRoom(lv, room.id, { at: resizeRoom(room.at, w, h) })))}
+                onSize={(w, h, from) => commit(setLevel(plan, i, reshapeRoom(lv, room.id, resizeRoom(from.rooms?.find(r => r.id === room.id)?.at ?? room.at, w, h), { from })))}
                 onJoin={() => { wl.setJoining(!wl.joining); setTool('room'); }}
                 onDrop={() => drop({ k: 'room', id: room.id })}
                 onDone={() => { wl.setJoining(false); setSel(null); }}
@@ -388,7 +412,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               if (isRoute(r)) commit(plan, { [line.id]: { len: r.len, run: r.run } });
               toastOk('Длина взята с плана');
             }} />}
-            {!walls && <LineList rows={rows} routes={routes} plan={plan} active={active} onPick={pickLine} onAdd={t => { dispatch({ t: 'addLine', type: t }); setTool(null); setSel(null); }} />}
+            {!walls && <LineList rows={rows} routes={routes} plan={plan} active={active} onPick={pickLine} onTake={takeAll} onAdd={t => { dispatch({ t: 'addLine', type: t }); setTool(null); setSel(null); }} />}
             <PlanSettings
               plan={plan}
               lv={lv}

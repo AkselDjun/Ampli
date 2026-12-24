@@ -34,7 +34,8 @@ export function NumField({ label, start, hint, placeholder, bound, need, onValue
   onValue: (v: number | undefined) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(start);
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? start;
   const err = rangeErr(text, bound);
   return (
     <Field id={id} label={label} hint={hint}>
@@ -47,11 +48,12 @@ export function NumField({ label, start, hint, placeholder, bound, need, onValue
         value={text}
         onChange={e => {
           const v = e.target.value;
-          setText(v);
+          setDraft(v);
           if (!v.trim()) {
             if (!need) onValue(undefined);
           } else if (!rangeErr(v, bound)) onValue(pn(v, 0));
         }}
+        onBlur={() => { if (!err) setDraft(null); }}
         {...errAttrs(err, id + 'e')}
       />
       <Err e={err} id={id + 'e'} />
@@ -197,8 +199,9 @@ export function LineBox({ l, no, r, plan, loop, onLoop, onWay, onWalls, onTake }
   );
 }
 
-export function LineList({ rows, routes, plan, active, onPick, onAdd }: { rows: Numbered[]; routes: Map<string, RouteResult>; plan: SitePlan; active: string | null; onPick: (id: string) => void; onAdd: (t: AddKind) => void }) {
+export function LineList({ rows, routes, plan, active, onPick, onTake, onAdd }: { rows: Numbered[]; routes: Map<string, RouteResult>; plan: SitePlan; active: string | null; onPick: (id: string) => void; onTake: () => void; onAdd: (t: AddKind) => void }) {
   const done = rows.filter(n => n.x.l.byPlan).length;
+  const own = rows.filter(n => isManual(n.x.l, routes.get(n.x.l.id))).length;
   return (
     <section className="fp-sec fp-list" aria-label="Группы на плане">
       <div className="fp-list-h">
@@ -206,6 +209,12 @@ export function LineList({ rows, routes, plan, active, onPick, onAdd }: { rows: 
         <AddMenu down onAdd={onAdd} />
       </div>
       {!rows.length && <p className="fp-note">В проекте нет групп. Добавьте первую, чтобы поставить её точки.</p>}
+      {own > 1 && (
+        <div className="fp-manual">
+          <span>У {own} {plural(own, ['группы', 'групп', 'групп'])} длина вписана вручную, план её не меняет.</span>
+          <Button size="sm" variant="tonal" onClick={onTake}>Взять с плана у всех</Button>
+        </div>
+      )}
       <ul>
         {rows.map(({ x: { l }, no }) => {
           const r = routes.get(l.id);
