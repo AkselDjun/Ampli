@@ -7,6 +7,7 @@ import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, turnLevel } from '../../core/planedit';
 import { GAP_NAME, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
+import { canFill, fillPlan } from '../../core/planfill';
 import { boardName, boardOf, numbered } from '../../core/boards';
 import { nid } from '../../core/ids';
 import { fmt, plural } from '../../core/format';
@@ -28,6 +29,8 @@ import { usePlanImage } from './usePlanImage';
 import { hintText, isMark, wallHint, wallPlace } from './planText';
 import { GapBox, RoomBox, RoomList, areaText } from './WallSide';
 import { useWalls } from './useWalls';
+import type { FillNote } from './FillBox';
+import { FillBox } from './FillBox';
 import { DEMO_AIM, demoLevel } from './demoPlan';
 import '../../styles/floorplan.css';
 
@@ -58,6 +61,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const [all, setAll] = useState(true);
   const [adding, setAdding] = useState<'level' | 'image' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<(FillNote & { lv: string }) | null>(null);
   const i = plan ? Math.min(at, plan.levels.length - 1) : 0;
   const lv = plan?.levels[i] ?? NO_LEVEL;
   const pic = usePlanImage(lv.img);
@@ -179,6 +183,21 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     if (!plan) return;
     const home = plan.levels.findIndex(q => q.pts.some(z => z.line === id) || q.panels.some(z => z.board === id));
     if (home >= 0 && !lv.pts.some(z => z.line === id)) setAt(home);
+  };
+  const fill = () => {
+    if (!plan) return;
+    const was = plan;
+    const f = fillPlan(plan, i, p.lines);
+    setNote({ lv: lv.id, miss: f.miss, wet: f.wet, full: f.full });
+    if (!f.n) {
+      toast(f.miss.length || f.full ? 'Новых точек нет: посмотрите, чего не хватает' : 'Во всех комнатах точки уже стоят');
+      return;
+    }
+    commit(f.plan);
+    setSel(null);
+    setTool(null);
+    setAll(true);
+    toast('Поставлено ' + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']) + ', помещений: ' + f.rooms, { label: 'Вернуть', run: () => { commit(was); setNote(null); } });
   };
   const go = (n: number) => {
     setAt(n);
@@ -363,6 +382,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               />
             )}
             {walls && <RoomList lv={lv} on={roomId} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
+            {!walls && !sel && draft.length < 4 && <FillBox note={note?.lv === lv.id ? note : null} rooms={!!lv.rooms?.length} ready={canFill(lv)} onFill={fill} onWalls={() => switchMode('walls')} />}
             {!walls && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {
               const r = routes.get(line.id);
               if (isRoute(r)) commit(plan, { [line.id]: { len: r.len, run: r.run } });
