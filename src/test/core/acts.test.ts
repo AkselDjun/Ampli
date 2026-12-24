@@ -14,6 +14,14 @@ const lines = (): Line[] => [
 ];
 const calc = (ls: Line[], cfg: Partial<Cfg> = {}) => calcAll(ls, { ...defaultCfg(), ...cfg });
 
+describe('акт скрытых работ и план', () => {
+  it('не пишет «в штробах» про кабель, который идёт по перекрытиям', () => {
+    const l = { ...mkLine('Розетки', 'socket' as const, 6, [['Чайник', 2000, 1]] as [string, number, number][]), byPlan: { far: 0, br: [], s: 1, w: 0, l: 0, o: 0, ch: 2 } };
+    expect(hiddenWorks(calcAll([l], defaultCfg()))[0]).toContain('в штробах и по перекрытиям');
+    expect(hiddenWorks(calcAll([{ ...l, byPlan: { ...l.byPlan, ch: 6 } }], defaultCfg()))[0]).toMatch(/в штробах, /);
+  });
+});
+
 describe('acts data', () => {
   it('normalises dates and warranty', () => {
     expect(normActs(null)).toEqual(DEFAULT_ACTS);

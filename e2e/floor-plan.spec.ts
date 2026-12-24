@@ -279,3 +279,38 @@ test('наклонённый снимок выравнивается, после
   await put(d, 0.35, 0.35);
   await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`прокладка кабеля, тема ${scheme}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
+
+    test('кабель вдоль стен обходит обведённую комнату, способ остаётся у группы после перезагрузки', async ({ page }) => {
+      await page.goto('/');
+      const d = await example(page);
+      await room(d, 215, 300);
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+      await d.getByRole('radio', { name: 'Точки и кабель' }).check({ force: true });
+      const name = 'Розетки: гостиная';
+      await row(d, name).click();
+      if (await d.getByText(/стоит главный щиток/).isVisible()) await room(d, 30, 300);
+      await expect(d.getByText(/Нажмите на место розетки/)).toBeVisible();
+      await room(d, 400, 300);
+      const card = d.getByRole('region', { name: 'Выбранная группа' });
+      const metres = async () => parseFloat(((await card.locator('dd').first().textContent()) ?? '').replace(',', '.'));
+      await expect(card.locator('dd').first()).toBeVisible();
+      const ceil = await metres();
+      const ways = card.getByRole('radiogroup', { name: 'Кабель этой группы' });
+      await expect(ways.getByRole('radio', { name: 'По потолку' })).toBeChecked();
+      await ways.getByRole('radio', { name: 'Вдоль стен' }).check({ force: true });
+      await expect.poll(metres).toBeGreaterThan(ceil + 1);
+      await expect(card.getByText(/посчитана напрямик/)).toHaveCount(0);
+      await quiet(page);
+      expect(await scan(page), 'прокладка').toEqual([]);
+      expect(await wide(page)).toBe(0);
+      await page.waitForTimeout(600);
+      await page.reload();
+      await row(d, name).click();
+      await expect(ways.getByRole('radio', { name: 'Вдоль стен' })).toBeChecked();
+    });
+  });
+}

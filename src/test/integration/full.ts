@@ -118,7 +118,8 @@ function raw(): Project {
         { id: 'lv1', name: '1 этаж', img: 'ph-plan', ratio: 0.8, cal: [0, 0, 1000, 0, 11000], ceil: 2700, panels: [{ board: '', x: 100, y: 100, h: 1600 }, { board: ids[lines.findIndex(l => l.feed)], x: 900, y: 700 }], riser: [150, 120], pts: [{ id: 'pp1', k: 's', line: ids[lines.length - 1], x: 700, y: 300, h: 1100, n: 2, t: 'Чайник' }, { id: 'pp2', k: 'w', line: ids[lines.length - 2], x: 600, y: 200 }], boxes: [{ line: ids[lines.length - 1], x: 650, y: 280 }], rooms: [{ id: 'rm1', name: 'Кухня', at: [100, 100, 400, 100, 400, 500, 100, 500] }], gaps: [{ id: 'gp1', k: 'door', x: 400, y: 300, w: 73, v: true }, { id: 'gp2', k: 'win', x: 250, y: 100, w: 127 }] },
         { id: 'lv2', name: 'Мансарда', ratio: 0.7, ceil: 2400, panels: [], riser: [150, 120], pts: [], boxes: [] }
       ],
-      way: 'floor'
+      way: 'floor',
+      ways: { [ids[lines.length - 1]]: 'wall' }
     },
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [
@@ -145,7 +146,7 @@ export function withoutIds(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutIds);
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = k === 'board' || k === 'line' ? true : withoutIds(x);
+    for (const [k, x] of Object.entries(v)) if (k !== 'id' && k !== 'lid' && x !== undefined) out[k] = k === 'board' || k === 'line' ? true : k === 'ways' ? Object.values(x as object) : withoutIds(x);
     return out;
   }
   return v;

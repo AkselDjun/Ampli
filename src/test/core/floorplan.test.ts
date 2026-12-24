@@ -49,7 +49,7 @@ describe('route of a group', () => {
   it('goes up from the panel, along the walls under the ceiling and down to a single socket without a box', () => {
     const r = ok(plan(level({ pts: [pt('a', 's', 300, 200)] })));
     expect(r.len).toBeCloseTo(1.2 + 2 + 1 + 2.4);
-    expect(r.run).toEqual({ far: 0, br: [], s: 1, w: 0, l: 0, o: 0 });
+    expect(r.run).toEqual({ far: 0, br: [], s: 1, w: 0, l: 0, o: 0, ch: 3.6 });
     expect(r.box).toBeNull();
   });
 
@@ -57,7 +57,7 @@ describe('route of a group', () => {
     const r = ok(plan(level({ pts: [pt('a', 's', 300, 100), pt('b', 's', 300, 300)] })));
     expect(r.box).toMatchObject({ lv: 0, x: 300, y: 100 });
     expect(r.len).toBeCloseTo(3.2);
-    expect(r.run).toEqual({ far: 4.4, br: [2.4, 4.4], s: 2, w: 0, l: 0, o: 0, box: true });
+    expect(r.run).toEqual({ far: 4.4, br: [2.4, 4.4], s: 2, w: 0, l: 0, o: 0, ch: 6, box: true });
   });
 
   it('never needs more cable than any other place of the box on the grid of points', () => {
@@ -82,7 +82,7 @@ describe('route of a group', () => {
   it('counts the cable to the switch but takes the far point by the lamps', () => {
     const l = line({ type: 'light' });
     const r = ok(plan(level({ pts: [pt('a', 'l', 300, 100), pt('b', 'w', 500, 100)] })), l);
-    expect(r.run).toEqual({ far: 0, br: [0, 3.8], s: 0, w: 1, l: 1, o: 0, box: true });
+    expect(r.run).toEqual({ far: 0, br: [0, 3.8], s: 0, w: 1, l: 1, o: 0, ch: 3, box: true });
   });
 
   it('uses the height set for the point and counts sockets in one frame', () => {
@@ -115,7 +115,7 @@ describe('route of a group', () => {
     const p = plan(level({ panels: [{ board: '', x: 100, y: 100, h: 1500 }, { board: 'bath', x: 500, y: 100, h: 1500 }], pts: [pt('a', 's', 600, 100)] }));
     const feeder = ok(p, bath, [bath, g]);
     expect(feeder.len).toBeCloseTo(6.4);
-    expect(feeder.run).toEqual({ far: 0, br: [], s: 0, w: 0, l: 0, o: 0 });
+    expect(feeder.run).toEqual({ far: 0, br: [], s: 0, w: 0, l: 0, o: 0, ch: 2.4 });
     expect(ok(p, g, [bath, g]).len).toBeCloseTo(1.2 + 1 + 2.4);
   });
 
@@ -123,7 +123,7 @@ describe('route of a group', () => {
     const p = { ...plan(level({ pts: [pt('b', 's', 500, 100), pt('a', 's', 300, 100)] })), loops: ['g'] };
     const r = ok(p);
     expect(r.box).toBeNull();
-    expect(r.run).toEqual({ far: 0, br: [], s: 2, w: 0, l: 0, o: 0 });
+    expect(r.run).toEqual({ far: 0, br: [], s: 2, w: 0, l: 0, o: 0, ch: 6 });
     expect(r.len).toBeCloseTo(1.2 + 2 + 2.4 + 2.4 + 2 + 2.4);
     expect(r.legs.map(g => g.pts[0])).toEqual([100, 300]);
   });

@@ -1,4 +1,4 @@
-import type { PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
+import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
 import { unitMm } from './floorplan';
 import { dropGap, dropRoom, moveCorner, moveGap, setRoom } from './roomplan';
@@ -202,3 +202,17 @@ export function placeLimit(plan: SitePlan, i: number, line: string): 'line' | 'l
 }
 
 export const MARK_FOR: Record<'light' | 'socket' | 'power', PlanMark> = { light: 'l', socket: 's', power: 'o' };
+
+export function setWay(plan: SitePlan, way: CableWay): SitePlan {
+  const { way: _was, ways, ...rest } = plan;
+  void _was;
+  const own = Object.entries(ways ?? {}).filter(([, w]) => w !== way);
+  return { ...rest, ...(way === 'ceil' ? {} : { way }), ...(own.length ? { ways: Object.fromEntries(own) } : {}) };
+}
+
+export function setLineWay(plan: SitePlan, line: string, way: CableWay): SitePlan {
+  const { ways, ...rest } = plan;
+  const own = Object.entries(ways ?? {}).filter(([id]) => id !== line);
+  if (way !== (plan.way ?? 'ceil')) own.push([line, way]);
+  return { ...rest, ...(own.length ? { ways: Object.fromEntries(own) } : {}) };
+}

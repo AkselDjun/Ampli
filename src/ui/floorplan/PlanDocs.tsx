@@ -3,8 +3,8 @@ import type { Calc, Line, Project } from '../../core/types';
 import type { PlanLevel } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
 import type { Route } from '../../core/floorplan';
-import { isRoute, planRoutes, unitMm } from '../../core/floorplan';
-import { itemText, planItems, planTotals } from '../../core/planlist';
+import { isRoute, planRoutes, unitMm, wayOf } from '../../core/floorplan';
+import { WAY_NAME, itemText, planItems, planTotals } from '../../core/planlist';
 import { boardName, docNo, numbered } from '../../core/boards';
 import { cableName } from '../../core/protection';
 import { fmt, pn } from '../../core/format';
@@ -119,7 +119,7 @@ export function FloorPlanDoc({ p, a }: { p: Project; a: Calc }) {
                     return (
                       <tr key={l.id}>
                         <td className="nw">{docs.get(l.id)}</td>
-                        <td>{l.feed ? 'Питание: ' + boardName(l) : l.name || 'Без названия'}{plan.loops?.includes(l.id) && !br.length ? ', шлейф' : ''}</td>
+                        <td>{l.feed ? 'Питание: ' + boardName(l) : l.name || 'Без названия'}{plan.loops?.includes(l.id) && !br.length ? ', шлейф' : ''}{l.byPlan && wayOf(plan, l) !== 'ceil' ? ', ' + WAY_NAME[wayOf(plan, l)] : ''}{routes.get(l.id)?.part ? ' (часть напрямик)' : ''}</td>
                         <td>{r.empty || !r.S ? '—' : cableName(r)}</td>
                         <td className="r">{fmt(pn(l.len, 0), 1)}</td>
                         <td className="r">{br.length ? br.map(m => fmt(m, 1)).join(' + ') : '—'}</td>
@@ -129,7 +129,7 @@ export function FloorPlanDoc({ p, a }: { p: Project; a: Calc }) {
                   })}
                 </tbody>
               </table>
-              <p className="pd-note">Трассы показаны параллельно стенам: {plan.way === 'floor' ? 'розеточные и силовые кабели по полу, свет под потолком' : 'под потолком со спусками к точкам'}. Длины посчитаны по масштабу плана без запаса. Перед штроблением сверьте места с хозяином и другими коммуникациями.</p>
+              <p className="pd-note">Трассы показаны параллельно стенам. Если у группы не указано другое, кабель идёт по потолку со спусками к точкам. Длины посчитаны по масштабу плана без запаса. Перед штроблением сверьте места с хозяином и другими коммуникациями.</p>
             </>
           )}
         </section>

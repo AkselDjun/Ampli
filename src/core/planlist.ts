@@ -1,6 +1,15 @@
-import type { PlanLevel, PlanMark } from './planpoints';
-import { pointH } from './floorplan';
+import type { Line } from './types';
+import type { CableWay, PlanLevel, PlanMark, SitePlan } from './planpoints';
+import { pointH, wayOf } from './floorplan';
 import { fmt, plural } from './format';
+
+export const WAY_NAME: Record<CableWay, string> = { ceil: 'по потолку', wall: 'вдоль стен', floor: 'по полу' };
+const WAY_LONG: Record<CableWay, string> = { ceil: 'по потолку со спусками к точкам', wall: 'вдоль стен под потолком', floor: 'по полу с подъёмами к точкам' };
+
+export function waysText(plan: SitePlan, lines: Line[]): string {
+  const used = new Set(lines.filter(l => l.byPlan).map(l => wayOf(plan, l)));
+  return (['ceil', 'wall', 'floor'] as const).filter(w => used.has(w)).map(w => WAY_LONG[w]).join(', ');
+}
 
 export interface PlanItem {
   k: PlanMark;

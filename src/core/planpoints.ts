@@ -59,9 +59,12 @@ export interface PlanLevel {
   gaps?: PlanGap[];
 }
 
+export type CableWay = 'ceil' | 'wall' | 'floor';
+
 export interface SitePlan {
   levels: PlanLevel[];
-  way?: 'floor';
+  way?: 'wall' | 'floor';
+  ways?: Record<string, CableWay>;
   loops?: string[];
 }
 
@@ -72,6 +75,7 @@ export interface PlanRun {
   w: number;
   l: number;
   o: number;
+  ch?: number;
   box?: true;
 }
 
@@ -113,6 +117,7 @@ export function normRun(v: unknown): PlanRun | undefined {
     far: tenth(between(o.far, 0, PIECE_MAX * 2, 0)),
     br: (Array.isArray(o.br) ? o.br : []).slice(0, PLAN_LINE_POINTS).map(x => tenth(between(x, 0, PIECE_MAX, 0))),
     s: n(o.s), w: n(o.w), l: n(o.l), o: n(o.o),
+    ...(Number.isFinite(pn(o.ch, NaN)) ? { ch: tenth(between(o.ch, 0, PIECE_MAX * PLAN_LINE_POINTS, 0)) } : {}),
     ...(o.box === true ? { box: true as const } : {})
   };
 }
@@ -177,7 +182,11 @@ export function normPlan(v: unknown, line: Find): SitePlan | undefined {
   const o = raw(v);
   const levels = rows(o?.levels, PLAN_LEVELS).map((x, i) => normLevel(x, line, i));
   const loops = [...new Set((Array.isArray(o?.loops) ? o.loops : []).flatMap(id => line(id) ?? []))];
-  return o && levels.length ? { levels, ...(o.way === 'floor' ? { way: 'floor' as const } : {}), ...(loops.length ? { loops } : {}) } : undefined;
+  const ways = Object.fromEntries(Object.entries(raw(o?.ways) ?? {}).flatMap(([k, w]): [string, CableWay][] => {
+    const id = line(k);
+    return id && (w === 'ceil' || w === 'wall' || w === 'floor') ? [[id, w]] : [];
+  }));
+  return o && levels.length ? { levels, ...(o.way === 'floor' || o.way === 'wall' ? { way: o.way } : {}), ...(Object.keys(ways).length ? { ways } : {}), ...(loops.length ? { loops } : {}) } : undefined;
 }
 
 export const planImages = (p: { plan?: SitePlan }): string[] => (p.plan?.levels ?? []).flatMap(l => (l.img ? [l.img] : []));

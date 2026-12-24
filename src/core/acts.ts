@@ -2,7 +2,7 @@ import type { Acts, Calc } from './types';
 import { cableName } from './protection';
 import { fmt, plural, pn } from './format';
 import { BOX_NAME } from './norms';
-import { autoQty } from './labor';
+import { autoQty, offWalls } from './labor';
 import type { WorkQty } from './labor';
 import { has } from './calc';
 import { allCalcs, panelNo } from './boards';
@@ -89,8 +89,9 @@ function boxKinds(a: Calc): string[] {
 export function hiddenWorks(a: Calc, work?: WorkQty): string[] {
   const runs = cableRuns(a);
   const wall = a.c.method === 'wall';
+  const over = offWalls(a) > 0;
   const q = { ...autoQty(a), ...work };
-  const out = runs.map(r => 'прокладка кабеля ' + r.name + (wall ? ' в штробах' : ' по основанию') + (r.m > 0 ? ', ' + fmt(r.m, 0) + ' м' : '') + ' (' + r.groups.join(', ') + ')');
+  const out = runs.map(r => 'прокладка кабеля ' + r.name + (wall ? (over ? ' в штробах и по перекрытиям' : ' в штробах') : ' по основанию') + (r.m > 0 ? ', ' + fmt(r.m, 0) + ' м' : '') + ' (' + r.groups.join(', ') + ')');
   const points = q.socket + q.light + q.switch;
   if (points > 0) out.push('установка монтажных коробок под розетки, выключатели и выводы светильников, ' + points + ' шт');
   boxKinds(a).forEach(t => out.push('установка распределительных коробок ' + t + ', соединения в коробках'));

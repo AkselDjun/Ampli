@@ -5,7 +5,7 @@ import { CEIL_DEF } from '../../core/planpoints';
 import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
-import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLoop, setPoint, setRiser, turnLevel } from '../../core/planedit';
+import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, turnLevel } from '../../core/planedit';
 import { GAP_NAME, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { boardName, boardOf, numbered } from '../../core/boards';
 import { nid } from '../../core/ids';
@@ -363,7 +363,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               />
             )}
             {walls && <RoomList lv={lv} on={roomId} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
-            {!walls && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onTake={() => {
+            {!walls && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {
               const r = routes.get(line.id);
               if (isRoute(r)) commit(plan, { [line.id]: { len: r.len, run: r.run } });
               toastOk('Длина взята с плана');
@@ -375,7 +375,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               house={house}
               busy={busy}
               onLevel={v => commit(setLevel(plan, i, v))}
-              onWay={floor => { const { way: _w, ...rest } = plan; void _w; commit(floor ? { ...rest, way: 'floor' } : rest); }}
+              onWay={way => commit(setWay(plan, way))}
               onAdd={() => setAdding('level')}
               onReplace={() => setAdding('image')}
               onTurn={() => void turn()}

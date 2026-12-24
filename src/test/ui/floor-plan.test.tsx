@@ -211,9 +211,36 @@ describe('план квартиры', () => {
     fireEvent.click(side().getByRole('radio', { name: 'Шлейфом' }));
     expect(last.lines[0].byPlan?.box).toBeUndefined();
     expect(last.plan?.loops).toEqual([l.id]);
-    fireEvent.click(side().getByRole('radio', { name: 'По полу' }));
+    fireEvent.click(within(side().getByRole('radiogroup', { name: /^Розеточные/ })).getByRole('radio', { name: 'По полу' }));
     expect(last.plan?.way).toBe('floor');
     expect(Number(last.lines[0].len)).toBeLessThan(Number(was.len) + (was.byPlan?.br ?? []).reduce((s, m) => s + m, 0));
+  });
+
+  it('ведёт отдельную группу вдоль стен, остальные по потолку, и зовёт обвести комнаты', () => {
+    const l = sockets();
+    const rooms = [{ id: 'r', name: 'Кухня', at: [100, 100, 900, 100, 900, 900, 100, 900] }];
+    const pts = [{ id: 'q', k: 's' as const, line: l.id, x: 900, y: 500 }];
+    const panels = [{ board: '', x: 100, y: 500 }];
+    const own = () => within(side().getByRole('radiogroup', { name: 'Кабель этой группы' }));
+    const { unmount } = render(<Host p={withPlan([l], { levels: [sheet({ panels, pts, rooms })] })} />);
+    const was = Number(last.lines[0].len);
+    fireEvent.click(own().getByRole('radio', { name: 'Вдоль стен' }));
+    expect(last.plan).toMatchObject({ ways: { [l.id]: 'wall' } });
+    expect(last.plan?.way).toBeUndefined();
+    expect(Number(last.lines[0].len)).toBeCloseTo(was + 8);
+    expect(side().queryByText(/посчитана напрямик/)).toBeNull();
+    fireEvent.click(own().getByRole('radio', { name: 'По потолку' }));
+    expect(last.plan?.ways).toBeUndefined();
+    unmount();
+    render(<Host p={withPlan([l], { levels: [sheet({ panels, pts })], way: 'wall' })} />);
+    expect(side().getByText(/посчитана напрямик/)).toBeTruthy();
+    press('Обвести комнаты');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Стены' }).checked).toBe(true);
+  });
+
+  it('у группы света способа прокладки нет', () => {
+    render(<Host p={withPlan([light()], { levels: [sheet({ panels: [{ board: '', x: 100, y: 100 }], pts: [] })] })} />);
+    expect(side().queryByRole('radiogroup', { name: 'Кабель этой группы' })).toBeNull();
   });
 
   it('коробку в подобранном месте можно сдвинуть стрелками и вернуть обратно', () => {

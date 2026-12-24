@@ -219,3 +219,15 @@ describe('schema 19: the signing code of a project', () => {
     expect(normProject(p18, true)?.schema).toBe(SCHEMA);
   });
 });
+
+describe('schema 21: the way of the cable on the plan', () => {
+  it('keeps the way of the object and of a group and drops the unknown ones', () => {
+    const base = JSON.parse(JSON.stringify(sampleProject())) as { lines: { id: string }[] };
+    const [a, b] = base.lines;
+    const level = { id: 'lv', name: 'Квартира', ratio: 0.8, cal: [0, 0, 1000, 0, 10000], ceil: 2700, panels: [], pts: [], boxes: [] };
+    const p = normProject({ ...base, schema: 20, plan: { levels: [level], way: 'wall', ways: { [a.id]: 'floor', [b.id]: 'air', gone: 'wall' } } }, true);
+    expect(p?.plan?.way).toBe('wall');
+    expect(p?.plan?.ways).toEqual({ [p?.lines[0].id ?? '']: 'floor' });
+    expect(p?.schema).toBe(SCHEMA);
+  });
+});

@@ -1,6 +1,6 @@
 import type { GapKind, PlanGap, PlanLevel, PlanRoom } from './planpoints';
 import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS, ROOM_CORNERS } from './planpoints';
-import { unitMm } from './floorplan';
+import { unitMm } from './planscale';
 
 export type Rect = [number, number, number, number];
 

@@ -1,7 +1,11 @@
-import type { Line, LineType } from './types';
-import type { PlanBox, PlanLevel, PlanMark, PlanPoint, PlanRun, SitePlan } from './planpoints';
+import type { Line } from './types';
+import type { CableWay, PlanBox, PlanLevel, PlanMark, PlanPoint, PlanRun, SitePlan } from './planpoints';
 import { CEIL_DEF, PLAN_GRID } from './planpoints';
 import { pn } from './format';
+import { unitMm } from './planscale';
+import { wallNet } from './wallnet';
+
+export { unitMm };
 
 export const PANEL_H = 1500;
 export const SLAB = 300;
@@ -26,6 +30,7 @@ export interface Route {
   run: PlanRun;
   box: (Spot & { own?: true }) | null;
   legs: Leg[];
+  part?: true;
 }
 
 export type RouteResult = Route | { gap: RouteGap; lv?: number };
@@ -36,13 +41,6 @@ export interface LineLen {
 }
 
 export const isRoute = (r: RouteResult | undefined): r is Route => !!r && !('gap' in r);
-
-export function unitMm(lv: PlanLevel): number {
-  if (!lv.cal) return 0;
-  const [x1, y1, x2, y2, mm] = lv.cal;
-  const d = Math.hypot(x2 - x1, y2 - y1);
-  return d >= 1 && mm > 0 ? mm / d : 0;
-}
 
 export const blankLevel = (id: string, name: string, w: number, h: number): PlanLevel => ({
   id, name, ratio: h / w, cal: [0, 0, PLAN_GRID, 0, Math.round(w * 1000)], ceil: CEIL_DEF, panels: [], pts: [], boxes: []
@@ -62,19 +60,25 @@ const metres = (mm: number): number => Math.max(0, Math.ceil(mm / 100 - 1e-6)) /
 
 const elbow = (x1: number, y1: number, x2: number, y2: number): number[] => (x1 === x2 || y1 === y2 ? [x1, y1, x2, y2] : [x1, y1, x2, y1, x2, y2]);
 
-const byFloor = (plan: SitePlan, t: LineType): boolean => plan.way === 'floor' && t !== 'light';
+export const wayOf = (plan: SitePlan, l: Pick<Line, 'id' | 'type'>): CableWay => (l.type === 'light' ? 'ceil' : plan.ways?.[l.id] ?? plan.way ?? 'ceil');
 
 interface Way {
   mm: number;
+  ch: number;
+  part: boolean;
   legs: { lv: number; pts: number[] }[];
 }
 
-function between(plan: SitePlan, a: Spot, b: Spot, floor: boolean): Way {
-  const step = (lv: number, x1: number, y1: number, x2: number, y2: number): Way => ({
-    mm: (Math.abs(x2 - x1) + Math.abs(y2 - y1)) * unitMm(plan.levels[lv]),
-    legs: [{ lv, pts: elbow(x1, y1, x2, y2) }]
-  });
+function between(plan: SitePlan, a: Spot, b: Spot, way: CableWay): Way {
+  const step = (lv: number, x1: number, y1: number, x2: number, y2: number): Way => {
+    const mm = unitMm(plan.levels[lv]);
+    const along = way === 'wall' ? wallNet(plan.levels[lv])?.path([x1, y1], [x2, y2]) : null;
+    if (along) return { mm: along.d * mm, ch: along.d * mm, part: false, legs: [{ lv, pts: along.pts }] };
+    const d = (Math.abs(x2 - x1) + Math.abs(y2 - y1)) * mm;
+    return { mm: d, ch: way === 'wall' ? d : 0, part: way === 'wall', legs: [{ lv, pts: elbow(x1, y1, x2, y2) }] };
+  };
   if (a.lv === b.lv) return step(a.lv, a.x, a.y, b.x, b.y);
+  const floor = way === 'floor';
   const ra = plan.levels[a.lv].riser as [number, number];
   const rb = plan.levels[b.lv].riser as [number, number];
   const lo = Math.min(a.lv, b.lv);
@@ -82,7 +86,7 @@ function between(plan: SitePlan, a: Spot, b: Spot, floor: boolean): Way {
   const rise = plan.levels.slice(floor ? lo : lo + 1, floor ? hi : hi + 1).reduce((s, l) => s + l.ceil + SLAB, 0);
   const one = step(a.lv, a.x, a.y, ra[0], ra[1]);
   const two = step(b.lv, rb[0], rb[1], b.x, b.y);
-  return { mm: one.mm + rise + two.mm, legs: [...one.legs, ...two.legs] };
+  return { mm: one.mm + rise + two.mm, ch: one.ch + two.ch, part: one.part || two.part, legs: [...one.legs, ...two.legs] };
 }
 
 function chain(cost: number[][]): number[] {
@@ -113,7 +117,8 @@ function chain(cost: number[][]): number[] {
 }
 
 export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
-  const floor = byFloor(plan, l.type);
+  const way = wayOf(plan, l);
+  const floor = way === 'floor';
   const drop = (lv: number, h: number | null): number => (floor ? h ?? plan.levels[lv].ceil : Math.max(0, plan.levels[lv].ceil - (h ?? plan.levels[lv].ceil)));
   const panelOf = (board: string): (Spot & { h: number }) | null => {
     for (let lv = 0; lv < plan.levels.length; lv++) {
@@ -137,47 +142,54 @@ export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
   const up = drop(from.lv, from.h);
   const none: PlanRun = { far: 0, br: [], s: 0, w: 0, l: 0, o: 0 };
   const legs = (w: Way, k: Leg['k']): Leg[] => w.legs.map(g => ({ ...g, k }));
+  const cut = (...w: Way[]): { part?: true } => (w.some(q => q.part) ? { part: true } : {});
   if (end) {
-    const w = between(plan, from, end, floor);
-    return { len: metres(up + w.mm + drop(end.lv, end.h)), run: none, box: null, legs: legs(w, 'main') };
+    const w = between(plan, from, end, way);
+    const down = drop(end.lv, end.h);
+    return { len: metres(up + w.mm + down), run: { ...none, ch: metres(up + w.ch + down) }, box: null, legs: legs(w, 'main'), ...cut(w) };
   }
   const run: PlanRun = { ...none };
   pts.forEach(({ p }) => { run[p.k] += p.n ?? 1; });
   if (pts.length === 1) {
     const { p, at } = pts[0];
-    const w = between(plan, from, at, floor);
-    return { len: metres(up + w.mm + drop(at.lv, pointH(p))), run, box: null, legs: legs(w, 'main') };
+    const w = between(plan, from, at, way);
+    const down = drop(at.lv, pointH(p));
+    run.ch = metres(up + w.ch + down);
+    return { len: metres(up + w.mm + down), run, box: null, legs: legs(w, 'main'), ...cut(w) };
   }
   if (plan.loops?.includes(l.id)) {
     const spots = [{ at: from as Spot, d: up }, ...pts.map(({ p, at }) => ({ at, d: drop(at.lv, pointH(p)) }))];
-    const cost = spots.map(a => spots.map(b => between(plan, a.at, b.at, floor).mm));
+    const cost = spots.map(a => spots.map(b => between(plan, a.at, b.at, way).mm));
     let mm = 0;
     let was = 0;
-    const way = chain(cost).flatMap(i => {
-      const w = between(plan, spots[was].at, spots[i].at, floor);
+    const hops = chain(cost).map(i => {
+      const w = between(plan, spots[was].at, spots[i].at, way);
       mm += spots[was].d + w.mm + spots[i].d;
       was = i;
-      return legs(w, 'main');
+      return w;
     });
-    return { len: metres(mm), run, box: null, legs: way };
+    run.ch = metres(spots.reduce((s, q) => s + q.d, 0) + hops.reduce((s, w) => s + w.ch, 0));
+    return { len: metres(mm), run, box: null, legs: hops.flatMap(w => legs(w, 'main')), ...cut(...hops) };
   }
   const moved = plan.levels.flatMap((lv, i) => lv.boxes.filter(b => b.line === l.id).map((b: PlanBox) => ({ lv: i, x: b.x, y: b.y, own: true as const })))[0];
   const most = plan.levels.map((_, i) => pts.filter(q => q.at.lv === i).length);
   const lv = most.indexOf(Math.max(...most));
   const near = pts.filter(q => q.at.lv === lv).map(q => [q.at.x, q.at.y] as [number, number]);
   const door: [number, number] = from.lv === lv ? [from.x, from.y] : (plan.levels[lv].riser as [number, number]);
-  const auto = autoBox([door, ...near]);
+  const auto = (way === 'wall' ? wallNet(plan.levels[lv])?.best([door, ...near]) : null) ?? autoBox([door, ...near]);
   const box = moved && unitMm(plan.levels[moved.lv]) && (moved.lv === from.lv || plan.levels[moved.lv].riser) ? moved : { lv, x: auto[0], y: auto[1] };
-  const main = between(plan, from, box, floor);
+  const main = between(plan, from, box, way);
   const ways = pts.map(({ p, at }) => {
-    const w = between(plan, box, at, floor);
-    return { p, w, m: metres(w.mm + drop(at.lv, pointH(p))) };
+    const w = between(plan, box, at, way);
+    const down = drop(at.lv, pointH(p));
+    return { p, w, down, m: metres(w.mm + down) };
   });
   const loads = ways.filter(x => x.p.k !== 'w');
   run.br = ways.map(x => x.m);
   run.far = Math.max(...(loads.length ? loads : ways).map(x => x.m));
   run.box = true;
-  return { len: metres(up + main.mm), run, box, legs: [...legs(main, 'main'), ...ways.flatMap(x => legs(x.w, 'br'))] };
+  run.ch = metres(up + main.ch + ways.reduce((s, x) => s + x.w.ch + x.down, 0));
+  return { len: metres(up + main.mm), run, box, legs: [...legs(main, 'main'), ...ways.flatMap(x => legs(x.w, 'br'))], ...cut(main, ...ways.map(x => x.w)) };
 }
 
 export const planRoutes = (plan: SitePlan | undefined, lines: Line[]): Map<string, RouteResult> =>
