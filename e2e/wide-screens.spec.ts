@@ -58,13 +58,15 @@ test('щиток на широком экране: состав щитка ст�
   expect(await noSideScroll(page)).toBe(true);
 });
 
-test('щиток на 1440 px: состав щитка остаётся под рейкой', async ({ page, isMobile }) => {
+test('щиток на 1440 px: состав щитка свёрнут под рейкой', async ({ page, isMobile }) => {
   test.skip(isMobile, 'раскладка компьютера');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
   const res = page.getByRole('dialog', { name: 'Щиток' });
   const rail = await box(res.getByRole('button', { name: /Открыть группу/ }).first());
+  await expect(res.getByRole('list', { name: 'Состав щитка' })).toBeHidden();
+  await res.getByText(/^Состав щитка: \d+/).click();
   const list = await box(res.getByRole('list', { name: 'Состав щитка' }));
   expect(list.y).toBeGreaterThan(rail.y + rail.height);
 });

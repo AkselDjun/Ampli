@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { BP, useMedia } from '../../ui/media';
 import css from '../../styles/media.css?raw';
 
-const NAMES: Record<keyof typeof BP, string> = { tablet: '--tablet', aboveTablet: '--above-tablet', desktop: '--desktop', wide: '--wide' };
+const NAMES: Record<keyof typeof BP, string> = { tablet: '--tablet', aboveTablet: '--above-tablet', desktop: '--desktop', wide: '--wide', wide2: '--wide-2xl' };
 
 describe('breakpoints', () => {
   it('match the custom media in CSS', () => {

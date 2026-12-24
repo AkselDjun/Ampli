@@ -23,7 +23,7 @@ export interface MeasFocus {
 }
 
 export function PanelSheet({
-  open, onClose, p, a: whole, board = '', onBoard = () => undefined, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onNet, onBalance, onAdd, onRooms, focus
+  open, onClose, p, a: whole, board = '', onBoard = () => undefined, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onBalance, onAdd, onRooms, focus
 }: {
   open: boolean;
   onClose: () => void;
@@ -42,7 +42,6 @@ export function PanelSheet({
   onOpenGroup: (id: string) => void;
   onMove: (id: string, to: string) => void;
   onZone: (id: string, zone: string) => void;
-  onNet: () => void;
   onBalance: () => void;
   onAdd: () => void;
   onRooms: () => void;
@@ -84,7 +83,7 @@ export function PanelSheet({
         {empty ? (
           <Empty className="rep-empty" action={<><Button variant="primary" onClick={onAdd}>Добавить группу</Button>{!board && <Button onClick={onRooms}>Собрать по комнатам</Button>}</>}>{board ? 'Подщиток соберётся, когда в нём появится группа с приборами.' : 'Щиток соберётся, когда в проекте появится группа с приборами.'}</Empty>
         ) : <div className="pnl-board">
-          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onNet={board ? () => onOpenGroup(board) : onNet} onBalance={onBalance} />} />
+          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onFeed={() => board && onOpenGroup(board)} onBalance={onBalance} />} />
         </div>}
       </TabPanel>
       <TabPanel scope="pnl" id="assembly" cur={bar} lazy>

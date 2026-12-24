@@ -132,7 +132,6 @@
 .legend .lg-comb{background:var(--pn-comb)}
 .legend .lg-n{background:var(--wire-n)}
 .legend .lg-pe{background:linear-gradient(90deg,var(--wire-pe) 50%,var(--wire-pe-2) 50%)}
-.legend .pp-cover{margin-left:auto}
 @media (prefers-reduced-motion:reduce){
   .rail .dev,.w-flow{animation:none}
   .dev,.lb,.f-lvg,.f-st{transition:none}
