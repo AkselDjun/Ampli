@@ -10,7 +10,7 @@ import { cableName } from '../../core/protection';
 import { fmt, pn } from '../../core/format';
 import { usePhotoUrls } from '../PhotoStrip';
 import type { GlyphKind } from './PlanArt';
-import { Glyph, MARKS, MARK_NAME, MetreGrid, RouteLines } from './PlanArt';
+import { GapShapes, Glyph, MARKS, MARK_NAME, MetreGrid, RoomShapes, RouteLines } from './PlanArt';
 import '../../styles/floorplan.css';
 
 const PAGE_W = 182;
@@ -38,6 +38,8 @@ function Drawing({ lv, i, url, lines, docs, routes }: { lv: PlanLevel; i: number
       {url && <img src={url} alt="" />}
       <svg viewBox={'0 0 ' + PLAN_GRID + ' ' + PLAN_GRID * lv.ratio} style={{ height: mm * lv.ratio + 'mm' }}>
         {!lv.img && <MetreGrid lv={lv} mm={unitMm(lv)} />}
+        {lv.rooms && <RoomShapes rooms={lv.rooms} />}
+        {lv.gaps && <GapShapes gaps={lv.gaps} />}
         {routes && lines.map(l => {
           const r = routes.get(l.id);
           return r ? <RouteLines key={l.id} legs={r.legs} lv={i} t={l.type} /> : null;
@@ -80,7 +82,7 @@ export function FloorPlanDoc({ p, a }: { p: Project; a: Calc }) {
   const head = [p.name || 'Без названия', p.address].filter(Boolean).join(', ');
   const title = (lv: PlanLevel): string => (plan.levels.length > 1 ? ': ' + lv.name : '');
   const drawn = rows.filter(n => n.x.l.byPlan && routes.has(n.x.l.id));
-  const floors = plan.levels.map((lv, i) => ({ lv, i })).filter(x => x.lv.pts.length || x.lv.panels.length);
+  const floors = plan.levels.map((lv, i) => ({ lv, i })).filter(x => x.lv.pts.length || x.lv.panels.length || x.lv.rooms);
   return (
     <>
       {floors.map(({ lv, i }) => (

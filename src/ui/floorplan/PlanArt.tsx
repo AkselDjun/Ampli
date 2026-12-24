@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import type { LineType } from '../../core/types';
-import type { PlanLevel, PlanMark } from '../../core/planpoints';
+import type { PlanGap, PlanLevel, PlanMark, PlanRoom } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
 import type { Leg } from '../../core/floorplan';
 
-export type GlyphKind = PlanMark | 'panel' | 'riser' | 'box' | 'sel' | 'scale';
+export type GlyphKind = PlanMark | 'panel' | 'riser' | 'box' | 'sel' | 'scale' | 'room' | 'door' | 'win' | 'corner';
 
 export const MARK_NAME: Record<PlanMark, string> = { s: 'Розетка', w: 'Выключатель', l: 'Светильник', o: 'Вывод кабеля' };
 export const MARKS: readonly PlanMark[] = ['s', 'w', 'l', 'o'];
@@ -17,6 +17,10 @@ const SHAPE: Record<GlyphKind, ReactNode> = {
   panel: <><rect x="3" y="6" width="18" height="12" rx="1" /><path d="M3 18 21 6v12z" fill="currentColor" /></>,
   riser: <><circle cx="8" cy="16" r="4" /><path d="m11 13 8-8M13 5h6v6" /></>,
   box: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /></>,
+  room: <path d="M4 4h16v9h-7v7H4z" />,
+  door: <path d="M5 20V6a14 14 0 0 1 14 14zM3 20h18" />,
+  win: <path d="M3 9h18v6H3zM3 12h18" />,
+  corner: <circle cx="12" cy="12" r="4" fill="currentColor" />,
   sel: <path d="m6 3 13 9-6 1.4L10 20z" />,
   scale: <path d="M3 12h18M3 8v8M21 8v8M9 10v4M15 10v4" />
 };
@@ -35,6 +39,36 @@ export function RouteLines({ legs, lv, t, dim }: { legs: Leg[]; lv: number; t: L
   return (
     <g className={'pl-route' + (dim ? ' dim' : '')} data-t={t}>
       {legs.filter(g => g.lv === lv).map((g, i) => <polyline key={i} className={'pl-leg ' + g.k} points={pairs(g.pts)} />)}
+    </g>
+  );
+}
+
+export function RoomShapes({ rooms, on }: { rooms: PlanRoom[]; on?: string }) {
+  return (
+    <g>
+      {rooms.map(r => <polygon key={r.id} className={'pl-room' + (r.id === on ? ' on' : '')} points={pairs(r.at)} />)}
+    </g>
+  );
+}
+
+const TICK = 7;
+
+export function GapShapes({ gaps }: { gaps: PlanGap[] }) {
+  return (
+    <g>
+      {gaps.map(g => {
+        const h = g.w / 2;
+        const line = g.v ? `M${g.x} ${g.y - h}V${g.y + h}` : `M${g.x - h} ${g.y}H${g.x + h}`;
+        const ends = g.v
+          ? `M${g.x - TICK} ${g.y - h}H${g.x + TICK}M${g.x - TICK} ${g.y + h}H${g.x + TICK}`
+          : `M${g.x - h} ${g.y - TICK}V${g.y + TICK}M${g.x + h} ${g.y - TICK}V${g.y + TICK}`;
+        return (
+          <g key={g.id}>
+            <path className="pl-gap" d={line} />
+            <path className="pl-gap-e" d={ends + (g.k === 'win' ? line : '')} />
+          </g>
+        );
+      })}
     </g>
   );
 }

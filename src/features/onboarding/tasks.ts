@@ -16,6 +16,20 @@ export const TASKS: readonly TourTask[] = [
     ]
   },
   {
+    id: 'plan',
+    title: 'Обвести комнаты на плане',
+    about: 'Размеры, двери и окна по снимку',
+    steps: [
+      { at: TASK_PLACE.HOME, act: 'press', title: 'Нажмите «Инструменты»', compactTitle: 'Нажмите «Ещё»', text: 'План квартиры лежит в этом меню.', target: '.tabs .tab-tools' },
+      { at: TASK_PLACE.HOME, act: 'press', title: 'Выберите «План квартиры»', text: 'Сюда добавляют фото, скриншот или PDF планировки.', target: '.tl-menu [role="menuitem"]', label: /^План (квартиры|дома)/, menu: true },
+      { at: TASK_PLACE.PLAN, act: 'press', title: 'Откройте пример плана', text: 'На своём объекте здесь нажимают «Добавить фото или PDF плана».', target: '.fp-demo' },
+      { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Стены»', text: 'Здесь обводят комнаты, двери и окна.', target: '.fp-mode label', label: /^Стены$/ },
+      { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите внутрь кухни', text: 'Стены найдутся сами. Если не нашлись, протяните прямоугольник от угла до угла.', target: '.pl-aim', done: '.pl-stage .pl-room' },
+      { at: TASK_PLACE.PLAN, act: 'look', title: 'Проверьте размеры', text: 'Впишите название. Если размер не сошёлся, исправьте его или потяните угол на плане.', target: '.fp-side .fp-sel h3', zone: '.fp-side .fp-sel h3,.fp-side .fp-sel .fp-two' },
+      { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Точки и кабель»', text: 'Здесь ставят щиток, розетки и свет. Длины кабеля попадут в расчёт и смету.', target: '.fp-mode label', label: /^Точки и кабель$/ }
+    ]
+  },
+  {
     id: 'panel',
     title: 'Собрать щиток',
     about: 'Порядок сборки и лист на объект',

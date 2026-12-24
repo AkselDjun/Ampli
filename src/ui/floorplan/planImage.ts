@@ -31,7 +31,7 @@ export const IMAGE_FAIL: Record<ImageFail, string> = {
 
 export const imageFail = (e: unknown): string => IMAGE_FAIL[e instanceof PlanImageError ? e.why : 'broken'];
 
-const load = (blob: Blob): Promise<HTMLImageElement> =>
+export const loadImage = (blob: Blob): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const src = URL.createObjectURL(blob);
     const img = new Image();
@@ -46,12 +46,7 @@ const load = (blob: Blob): Promise<HTMLImageElement> =>
     img.src = src;
   });
 
-async function redraw(blob: Blob, turn: boolean): Promise<PlanImage> {
-  const img = await load(blob);
-  const s = fitSide(img.naturalWidth, img.naturalHeight, SIDE);
-  if (!s.w || !s.h) throw new PlanImageError('broken');
-  const w = turn ? s.h : s.w;
-  const h = turn ? s.w : s.h;
+async function save(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): Promise<PlanImage> {
   if (Math.max(w / h, h / w) > NARROW) throw new PlanImageError('narrow');
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -60,11 +55,7 @@ async function redraw(blob: Blob, turn: boolean): Promise<PlanImage> {
   if (!ctx) throw new PlanImageError('broken');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, w, h);
-  if (turn) {
-    ctx.translate(w, 0);
-    ctx.rotate(Math.PI / 2);
-  }
-  ctx.drawImage(img, 0, 0, s.w, s.h);
+  draw(ctx);
   const out = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
   if (!out) throw new PlanImageError('broken');
   const id = nid();
@@ -74,6 +65,19 @@ async function redraw(blob: Blob, turn: boolean): Promise<PlanImage> {
     throw new PlanImageError('store');
   }
   return { img: id, ratio: h / w };
+}
+
+async function redraw(blob: Blob, turn: boolean): Promise<PlanImage> {
+  const img = await loadImage(blob);
+  const s = fitSide(img.naturalWidth, img.naturalHeight, SIDE);
+  if (!s.w || !s.h) throw new PlanImageError('broken');
+  return save(turn ? s.h : s.w, turn ? s.w : s.h, ctx => {
+    if (turn) {
+      ctx.translate(s.h, 0);
+      ctx.rotate(Math.PI / 2);
+    }
+    ctx.drawImage(img, 0, 0, s.w, s.h);
+  });
 }
 
 export async function storePlanImage(file: File): Promise<PlanImage> {
@@ -86,4 +90,22 @@ export async function turnPlanImage(id: string): Promise<PlanImage> {
   const blob = await getPhoto(id);
   if (!blob) throw new PlanImageError('broken');
   return redraw(blob, true);
+}
+
+export async function tiltPlanImage(id: string, deg: number): Promise<PlanImage & { scale: number }> {
+  const blob = await getPhoto(id);
+  if (!blob) throw new PlanImageError('broken');
+  const img = await loadImage(blob);
+  const { naturalWidth: w, naturalHeight: h } = img;
+  if (!w || !h) throw new PlanImageError('broken');
+  const a = (deg * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(a), Math.abs(Math.sin(a))];
+  const nw = Math.round(w * cos + h * sin);
+  const nh = Math.round(w * sin + h * cos);
+  const out = await save(nw, nh, ctx => {
+    ctx.translate(nw / 2, nh / 2);
+    ctx.rotate(a);
+    ctx.drawImage(img, -w / 2, -h / 2);
+  });
+  return { ...out, scale: w / nw };
 }

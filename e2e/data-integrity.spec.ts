@@ -49,7 +49,7 @@ const names = async (sheet: Locator) => (await sheet.locator('.pjh-name').allTex
 
 const quiet = () => {
   localStorage.setItem('ampli-onboarding-v1', 'done');
-  localStorage.setItem('ampli-onboarding-fresh', '8');
+  localStorage.setItem('ampli-onboarding-fresh', '9');
 };
 
 test.beforeEach(async ({ page }) => {

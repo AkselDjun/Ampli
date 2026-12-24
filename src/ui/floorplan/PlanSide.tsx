@@ -23,7 +23,7 @@ const heightBound = (ceil: number): Bound => ({ min: 0, max: ceil / CM, u: 'см
 const CEIL: Bound = { min: CEIL_MIN / CM, max: CEIL_MAX / CM, u: 'см', low: 'высота нужна в сантиметрах', why: 'высота нужна в сантиметрах' };
 const STRETCH: Bound = { min: 0.3, max: 100, u: 'м', low: 'на коротком отрезке масштаб получится неточным', why: 'длина нужна в метрах' };
 
-function NumField({ label, start, hint, placeholder, bound, need, onValue }: {
+export function NumField({ label, start, hint, placeholder, bound, need, onValue }: {
   label: string;
   start: string;
   hint?: string;

@@ -94,6 +94,7 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
   const card = useRef<HTMLElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const typed = useRef(false);
+  const held = useRef(false);
   const compact = useMedia(BP.tablet);
   const total = task.steps.length;
   const cur = task.steps[step];
@@ -158,8 +159,12 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
     let retried = false;
     let steady = 0;
     let lifts = 0;
-    let base = -1;
+    const base = cur.done ? document.querySelectorAll(cur.done).length : 0;
     const look = () => {
+      if (cur.done && document.querySelectorAll(cur.done).length > base) {
+        advance(step);
+        return;
+      }
       const el = measure();
       if (!el) {
         lost++;
@@ -173,11 +178,6 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
         return;
       }
       lost = 0;
-      if (cur.done) {
-        const n = document.querySelectorAll(cur.done).length;
-        if (base < 0) base = n;
-        else if (n > base) advance(step);
-      }
       if (steady >= LOST_AFTER) return;
       const r = el.getBoundingClientRect();
       if (el.closest('.tabs,.fab') && r.top >= window.innerHeight - 1) {
@@ -227,8 +227,11 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
         if (e.type === 'pointerdown') e.stopPropagation();
         return;
       }
-      if (allowed(e.target)) {
-        if (e.type === 'click' && cur.act === 'press' && findTarget(cur)?.contains(e.target as Node)) {
+      const ok = allowed(e.target);
+      if (e.type === 'pointerdown') held.current = ok;
+      if (!ok && e.type === 'click' && held.current && cur.done) return;
+      if (ok) {
+        if (e.type === 'click' && cur.act === 'press' && !cur.done && findTarget(cur)?.contains(e.target as Node)) {
           dismissToast();
           window.setTimeout(() => advance(step), 0);
         }
