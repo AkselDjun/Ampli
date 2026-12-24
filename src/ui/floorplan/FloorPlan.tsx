@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Calc, Project } from '../../core/types';
+import type { Calc, Line, Project } from '../../core/types';
 import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import { CEIL_DEF, ROOM_CORNERS, planDrawn } from '../../core/planpoints';
 import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, targetAt, turnLevel } from '../../core/planedit';
-import { GAP_NAME, nameIn, reshapeRoom, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
+import { GAP_NAME, nameIn, reshapeRoom, resizeRoom, roomAt, roomGaps, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
+import { gearFor, groupsFor } from '../../core/plangroups';
+import { hasDrawings, isBare, roomViews } from '../../core/wallview';
+import { MAX_LINES } from '../../core/limits';
 import { boardName, boardOf, numbered } from '../../core/boards';
 import { nid } from '../../core/ids';
 import { fmt, plural } from '../../core/format';
@@ -32,10 +35,12 @@ import { useWalls } from './useWalls';
 import { useRoomLabels } from './useRoomLabels';
 import type { FillNote } from './FillBox';
 import { FillBox } from './FillBox';
+import { WallBar, WallBox, WallDraw } from './WallDraw';
+import { wallTitle } from './WallArt';
 import { DEMO_AIM, demoLevel } from './demoPlan';
 import '../../styles/floorplan.css';
 
-type Mode = 'walls' | 'points';
+type Mode = 'walls' | 'points' | 'draw';
 
 const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', path: 'По углам', door: GAP_NAME.door, win: GAP_NAME.win };
 const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'path', 'door', 'win', 'scale'];
@@ -63,6 +68,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const [all, setAll] = useState(true);
   const [adding, setAdding] = useState<'level' | 'image' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [look, setLook] = useState<{ room: string; no: number }>({ room: '', no: 0 });
   const [note, setNote] = useState<(FillNote & { lv: string }) | null>(null);
   const i = plan ? Math.min(at, plan.levels.length - 1) : 0;
   const lv = plan?.levels[i] ?? NO_LEVEL;
@@ -75,17 +81,22 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const step = plan ? planStep(plan, i, board) : 'points';
   const feedDone = !!line?.feed && isRoute(routes.get(line.id));
   const walls = mode === 'walls';
+  const draw = mode === 'draw';
+  const views = draw && plan ? roomViews(plan, i, p.lines) : null;
+  const face = views?.rooms.find(r => r.id === look.room) ?? views?.rooms.find(r => r.walls.some(w => !isBare(w))) ?? views?.rooms[0];
+  const wall = face?.walls.find(w => w.no === look.no) ?? face?.walls.find(w => !isBare(w)) ?? face?.walls[0];
+  const faceRoom = face && lv.rooms?.find(r => r.id === face.id);
   const auto: Tool = walls ? (step === 'scale' ? 'scale' : 'room') : step !== 'points' ? step : !line || feedDone ? 'sel' : line.feed ? 'panel' : MARK_FOR[line.type];
   const cur: Tool = tool ?? auto;
 
   const offer = useRef(0);
-  const commit = useStable((next: SitePlan | undefined, more?: Record<string, LineLen>) => {
+  const commit = useStable((next: SitePlan | undefined, more?: Record<string, LineLen>, add: Line[] = []) => {
     if (offer.current) dismissToast(offer.current);
     offer.current = 0;
-    dispatch({ t: 'sitePlan', plan: next, lens: { ...planLens(p.plan, next, p.lines), ...more } });
+    dispatch({ t: 'sitePlan', plan: next, lens: { ...planLens(p.plan, next, [...p.lines, ...add]), ...more }, ...(add.length ? { add } : {}) });
   });
-  const tell = useStable((text: string, then?: () => void) => {
-    const was = { project: p.id, plan: p.plan, lines: p.lines };
+  const tell = useStable((text: string, then?: () => void, drop?: Line[]) => {
+    const was = { project: p.id, plan: p.plan, lines: p.lines, ...(drop ? { drop } : {}) };
     toast(text, { label: 'Вернуть', run: () => { dispatch({ t: 'planBack', ...was }); then?.(); } });
     offer.current = currentToast()?.id ?? 0;
   });
@@ -103,9 +114,11 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const labels = useRoomLabels({ open, plan, lv, image: !!pic.url, commit, tell, put: next => dispatch({ t: 'sitePlan', plan: next, lens: planLens(plan, next, p.lines) }) });
   const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, tell, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale'), onRead: labels.read });
   const switchMode = (m: Mode) => {
+    const spot = m === 'draw' && plan && sel?.k === 'pt' ? roomViews(plan, i, p.lines).rooms.flatMap(r => r.walls.map(w => ({ r, w }))).find(x => x.w.marks.some(k => k.id === sel.id)) : undefined;
+    if (spot) setLook({ room: spot.r.id, no: spot.w.no });
     setMode(m);
     setTool(null);
-    setSel(null);
+    setSel(spot ? sel : null);
     setDraft([]);
     setPath([]);
     wl.setJoining(false);
@@ -259,6 +272,31 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setAll(true);
     tell('Поставлено ' + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']) + ', помещений: ' + f.rooms, () => setNote(null));
   };
+  const here: SitePlan | null = plan ? { ...plan, levels: [lv] } : null;
+  const none = !p.lines.some(l => !l.feed);
+  const canPut = canFill(lv);
+  const lacks = none || !!(note?.lv === lv.id && note.miss.some(m => m.what === 'light' || m.what === 'socket'));
+  const gear = here && !walls && !draw && canPut && lacks ? gearFor(here, p.lines) : [];
+  const make = (picked: string[]) => {
+    if (!plan || !here) return;
+    const add = groupsFor(here, p.lines, fillPlan(here, 0, p.lines).miss, picked, house);
+    if (!add.length) {
+      fill();
+      return;
+    }
+    if (p.lines.length + add.length > MAX_LINES) {
+      toastBad('В проекте может быть до ' + MAX_LINES + ' групп. Нужно ещё ' + add.length + ', места не хватает');
+      return;
+    }
+    const f = fillPlan(plan, i, [...p.lines, ...add]);
+    const was = note;
+    commit(f.plan, undefined, add);
+    setNote({ lv: lv.id, miss: f.miss, wet: f.wet, full: f.full });
+    setSel(null);
+    setTool(null);
+    setAll(true);
+    tell(plural(add.length, ['Добавлена ', 'Добавлено ', 'Добавлено ']) + add.length + ' ' + plural(add.length, ['группа', 'группы', 'групп']) + plural(f.n, [', поставлена ', ', поставлено ', ', поставлено ']) + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']), () => setNote(was), add);
+  };
   const takeAll = () => {
     if (!plan) return;
     const own = p.lines.flatMap((l): [string, LineLen][] => {
@@ -351,10 +389,12 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const starting = !plan || adding !== null;
   const footer = starting ? undefined : (
     <>
-      {walls
+      {walls || draw
         ? <span className="foot-st" role="status">Помещений: <b>{lv.rooms?.length ?? 0}</b>{lv.rooms && unitMm(lv) > 0 ? ', площадь ' + areaText(roomsArea(lv)) : ''}</span>
         : <span className="foot-st" role="status">Длины по плану: <b>{byPlan}</b> из {p.lines.length} {plural(p.lines.length, ['группы', 'групп', 'групп'])}</span>}
-      <Button disabled={!planDrawn(plan)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>
+      {draw
+        ? <Button disabled={!hasDrawings(plan, p.lines)} onClick={() => onPrint('walls')}><IconPrint />Печать чертежей</Button>
+        : <Button disabled={!planDrawn(plan)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>}
       <Button variant="primary" onClick={onClose}>Готово</Button>
     </>
   );
@@ -383,9 +423,9 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
         <div className="fp">
           <div className="fp-main" ref={main} tabIndex={-1}>
             <div className="fp-bar">
-              <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки и кабель']]} onChange={switchMode} /></div>
-              <p className="fp-hint" role="status">{wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '', path.length / 2) : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
-              <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
+              <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки и кабель'], ['draw', 'Чертежи']]} onChange={switchMode} /></div>
+              <p className="fp-hint" role="status">{draw ? (wall ? 'Нажмите на точку, чтобы изменить высоту' : 'Чертежи строятся по комнатам и точкам на плане') : wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '', path.length / 2) : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
+              {draw ? <WallBar rooms={views?.rooms ?? []} room={face} wall={wall} onRoom={id => { setLook({ room: id, no: 0 }); setSel(null); toTop(); }} onWall={no => { if (face) setLook({ room: face.id, no }); setSel(null); toTop(); }} /> : <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
               {(walls ? WALL_TOOLS : tools).map(t => (
                 <label key={t} className="fp-tool" data-tip={TOOL_NAME[t]}>
                   <input type="radio" name="fp-tool" checked={cur === t} onChange={() => choose(t)} />
@@ -393,7 +433,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                   <span>{TOOL_NAME[t]}</span>
                 </label>
               ))}
-              </div>
+              </div>}
             </div>
             {pic.lost && (
               <div className="fp-lost">
@@ -407,7 +447,13 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 <Button size="sm" variant="tonal" disabled={wl.busy} onClick={wl.straighten}>Выровнять снимок</Button>
               </div>
             )}
-            <PlanCanvas
+            {draw && (wall && face ? <WallDraw v={wall} title={(face.name || 'Без названия') + '. ' + wallTitle(wall)} lines={p.lines} nos={nos} sel={sel} onSel={t => { setSel(t); toTop(); }} /> : (
+              <div className="pl-stage wd-empty">
+                <p>{!unitMm(lv) ? 'Задайте масштаб плана, чтобы на чертежах были размеры.' : 'Обведите комнаты, и здесь появится чертёж каждой стены: высоты точек, расстояния от углов и штробы.'}</p>
+                <Button variant="tonal" onClick={() => switchMode('walls')}>Открыть «Стены»</Button>
+              </div>
+            ))}
+            {!draw && <PlanCanvas
               plan={plan}
               i={i}
               lines={p.lines}
@@ -428,8 +474,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               onSel={t => { const mid = t?.k === 'mid' ? targetAt(lv, t) : null; if (t && mid) { move(t, ...mid); return; } setSel(t); if (t) toTop(); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
               onMove={move}
               onDrop={drop}
-            />
-            {!walls && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
+            />}
+            {mode === 'points' && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
           </div>
           <aside className="fp-side" ref={side} aria-label="Настройки плана и группы">
             {draft.length === 4 && <ScaleBox onScale={scale} onCancel={() => setDraft([])} />}
@@ -469,14 +515,23 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 onDone={() => setSel(null)}
               />
             )}
+            {draw && face && wall && <WallBox r={face} v={wall} gaps={faceRoom ? roomGaps(lv, faceRoom) : []} nos={nos} sel={sel} open={p.cfg.method === 'open'} />}
+            {draw && !!views?.away.length && (
+              <section className="fp-sec" aria-label="Точки не у стены">
+                <h3>Не у стены <span className="sec-n">{views.away.length}</span></h3>
+                <p className="fp-note">Этих точек нет на чертежах. Если они должны быть на стене, пододвиньте их к ней на плане.</p>
+                <ul className="fp-lack">{views.away.map(q => <li key={q.id}>{nos.get(q.line)} {q.t?.trim() || (MARK_NAME[q.k])}</li>)}</ul>
+              </section>
+            )}
+            {draw && wall && <p className="fp-note wd-foot">Расстояния сняты с плана, высоты стандартные или вписанные вами. Сверьте их по месту до штробления. Высота дверей и окон на рисунке условная.</p>}
             {walls && <RoomList lv={lv} on={roomId} labels={labels} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
-            {!walls && !sel && draft.length < 4 && <FillBox note={note?.lv === lv.id ? note : null} rooms={!!lv.rooms?.length} ready={canFill(lv)} onFill={fill} onWalls={() => switchMode('walls')} />}
-            {!walls && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {
+            {mode === 'points' && !sel && draft.length < 4 && <FillBox note={note?.lv === lv.id ? note : null} rooms={!!lv.rooms?.length} ready={canPut} none={none} gear={gear} onFill={fill} onMake={make} onWalls={() => switchMode('walls')} />}
+            {mode === 'points' && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {
               const r = routes.get(line.id);
               if (isRoute(r)) commit(plan, { [line.id]: { len: r.len, run: r.run } });
               toastOk('Длина взята с плана');
             }} />}
-            {!walls && <LineList rows={rows} routes={routes} plan={plan} active={active} onPick={pickLine} onTake={takeAll} onAdd={t => { dispatch({ t: 'addLine', type: t }); setTool(null); setSel(null); }} />}
+            {mode === 'points' && <LineList rows={rows} routes={routes} plan={plan} active={active} onPick={pickLine} onTake={takeAll} onAdd={t => { dispatch({ t: 'addLine', type: t }); setTool(null); setSel(null); }} />}
             <PlanSettings
               plan={plan}
               lv={lv}

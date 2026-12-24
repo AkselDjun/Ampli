@@ -11,7 +11,7 @@ const steps = TASKS.flatMap(t => t.steps.map((s, i) => [t.id + ' ' + (i + 1), s]
 
 describe('tour tasks', () => {
   it('follows the work of an electrician from a group to own data', () => {
-    expect(TASKS.map(t => [t.id, t.steps.length])).toEqual([['group', 6], ['plan', 8], ['panel', 4], ['estimate', 4], ['work', 6], ['me', 3]]);
+    expect(TASKS.map(t => [t.id, t.steps.length])).toEqual([['group', 6], ['plan', 9], ['panel', 4], ['estimate', 4], ['work', 6], ['me', 3]]);
   });
 
   it.each(steps)('says what to press in step %s', (_, s) => {

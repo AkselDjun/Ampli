@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { allRows } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import { planDrawn } from '../core/planpoints';
+import { hasDrawings } from '../core/wallview';
 import { plural } from '../core/format';
 import { progress } from '../core/checklist';
 import { protocolRows } from '../core/protocol';
@@ -42,7 +43,7 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 import '../styles/kpis.css';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'door';
+export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'walls' | 'door';
 
 
 export function WorkSheet({
@@ -119,6 +120,7 @@ export function WorkSheet({
     { m: 'hidden', name: 'Акт скрытых работ', hint: 'подписывают до заделки штроб', one: 'Акт скрытых работ' },
     { m: 'wiring', name: 'Карта скрытой проводки', hint: walls ? 'фото стен: ' + walls + ', трасс: ' + traced : 'в карточке группы добавьте фото «Стена» и разметьте трассы', one: 'Печать карты проводки' },
     ...(planDrawn(p.plan) ? [{ m: 'plan' as PrintMode, name: p.cfg.obj === 'house' ? 'План дома' : 'План квартиры', hint: 'точки для заказчика и трассы с длинами для монтажника', one: 'Печать плана' }] : []),
+    ...(hasDrawings(p.plan, p.lines) ? [{ m: 'walls' as PrintMode, name: 'Чертежи стен', hint: 'высоты точек, расстояния от углов и ' + (p.cfg.method === 'open' ? 'кабель по стенам' : 'штробы'), one: 'Печать чертежей стен' }] : []),
     { m: 'accept', name: 'Акт сдачи-приёмки', hint: failed ? 'в протоколе ' + failed + ' ' + plural(failed, ['группа не соответствует', 'группы не соответствуют', 'групп не соответствуют']) + ', сначала устраните' : 'работы из сметы, сроки и гарантия', one: 'Акт приёмки' },
     { m: 'passport', name: 'Паспорт для владельца', hint: 'оставить у щитка', one: 'Печать паспорта' },
     ...(p.pass ? [{ m: 'door' as PrintMode, name: 'Наклейка паспорта на дверцу', hint: 'QR-код с постоянным адресом', one: 'Наклейка паспорта на дверцу' }] : []),

@@ -2,6 +2,7 @@
 @page a3{size:A3 landscape;margin:0}
 
 @layer components{
+  :root{color-scheme:light!important}
   html,body{background:var(--print-paper)!important;overflow:visible!important}
   body::before{display:none!important}
   #app{display:none!important}

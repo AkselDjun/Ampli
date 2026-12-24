@@ -29,7 +29,7 @@ interface Mark {
   text?: string;
 }
 
-function Sym({ m: { k, x, y, t, text }, spot, s }: { m: Mark; spot: LabelSpot; s: number }) {
+export function Sym({ m: { k, x, y, t, text }, spot, s }: { m: Mark; spot: LabelSpot; s: number }) {
   const r = MARK * s;
   return (
     <g className="pd-mk" data-t={t}>

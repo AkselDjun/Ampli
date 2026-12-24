@@ -473,6 +473,41 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(marks).toHaveCount(0);
     });
 
+    test('чертёж стены показывает размеры точек, высота меняется на нём, недостающие группы создаются с плана', async ({ page }) => {
+      await page.goto('/');
+      const d = await example(page);
+      await d.getByRole('radio', { name: 'Чертежи' }).check({ force: true });
+      await expect(d.getByRole('button', { name: 'Печать чертежей' })).toBeDisabled();
+      await d.getByRole('button', { name: 'Открыть «Стены»' }).click();
+      await room(d, 215, 300);
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+      await picked(d).getByLabel('Название').fill('Гостиная');
+      await room(d, 580, 200);
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
+      await picked(d).getByLabel('Название').fill('Мастерская');
+      await d.getByRole('radio', { name: 'Точки и кабель' }).check({ force: true });
+      const box = d.getByRole('region', { name: 'Точки по комнатам' });
+      await box.getByRole('button', { name: 'Расставить точки' }).click();
+      await quiet(page);
+      await box.getByRole('button', { name: 'Создать недостающие группы' }).click();
+      await expect(page.getByText(/^Добавлен\S* \d+ групп/)).toBeVisible();
+      await expect(box.getByRole('button', { name: 'Создать недостающие группы' })).toHaveCount(0);
+      await quiet(page);
+
+      await sheet(d).getByRole('button', { name: /^Розетка, группа .*Розетки: гостиная/ }).first().click();
+      await d.getByRole('radio', { name: 'Чертежи' }).check({ force: true });
+      const wall = d.getByRole('region', { name: 'Стена на чертеже' });
+      await expect(wall.getByRole('heading', { name: /^Гостиная, стена \d/ })).toBeVisible();
+      const spot = d.getByRole('button', { name: /^Розетка.*см от левого угла, 30 см от пола/ }).first();
+      await spot.click();
+      await d.getByLabel('Высота от пола, см').fill('90');
+      await expect(wall.getByRole('cell', { name: '90', exact: true }).first()).toBeVisible();
+      await quiet(page);
+      expect(await scan(page), 'чертёж').toEqual([]);
+      expect(await wide(page)).toBe(0);
+      await expect(d.getByRole('button', { name: 'Печать чертежей' })).toBeEnabled();
+    });
+
     test('кабель вдоль стен обходит обведённую комнату, способ остаётся у группы после перезагрузки', async ({ page }) => {
       await page.goto('/');
       const d = await example(page);

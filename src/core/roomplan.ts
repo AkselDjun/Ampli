@@ -38,7 +38,7 @@ export const boxOf = (at: number[]): Rect => {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 };
 
-const signed = (at: number[]): number => {
+export const signed = (at: number[]): number => {
   let s = 0;
   for (let i = 0; i < at.length; i += 2) {
     const j = (i + 2) % at.length;

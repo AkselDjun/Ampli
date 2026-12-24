@@ -84,8 +84,8 @@ export type Action =
   | { t: 'delLine'; id: string }
   | { t: 'restoreLine'; was: Removed }
   | { t: 'lineLenOk'; id: string }
-  | { t: 'sitePlan'; plan?: SitePlan; lens: Record<string, { len: number; run: PlanRun } | null> }
-  | { t: 'planBack'; project: string; plan?: SitePlan; lines: Line[] }
+  | { t: 'sitePlan'; plan?: SitePlan; lens: Record<string, { len: number; run: PlanRun } | null>; add?: Line[] }
+  | { t: 'planBack'; project: string; plan?: SitePlan; lines: Line[]; drop?: Line[] }
   | { t: 'moveLine'; id: string; to: string }
   | { t: 'sortByZone' }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
@@ -263,6 +263,13 @@ const handLen = (l: Line): Line => {
 };
 
 const offPlan = (l: Line): Line => (l.byPlan ? { ...handLen(l), lenTyp: true } : l);
+
+const planFree = (l: Line): string => {
+  const { len: _l, phase: _p, ...rest } = handLen(l);
+  void _l;
+  void _p;
+  return JSON.stringify(rest);
+};
 
 const firstId = (p: Project): string | null => (p.lines.length ? p.lines[0].id : null);
 
@@ -446,26 +453,33 @@ function reduce(s: State, a: Action): State {
     }
     case 'lineLenOk':
       return patchLine(s, a.id, measuredLen);
-    case 'sitePlan':
-      return patch(s, ({ plan: _p, ...q }) => {
+    case 'sitePlan': {
+      const add = a.add ?? [];
+      const next = patch(s, ({ plan: _p, ...q }) => {
         void _p;
-        const plan = normPlan(a.plan, id => q.lines.find(l => l.id === id)?.id);
-        const lines = q.lines.map(l => {
+        const had = [...q.lines, ...add];
+        const plan = normPlan(a.plan, id => had.find(l => l.id === id)?.id);
+        const sized = had.map(l => {
           const x = a.lens[l.id];
           if (x === undefined) return l;
           const run = x && normRun(x.run);
           return x && run ? { ...handLen(l), len: numIn(x.len, LINE_MAX.len), byPlan: run } : offPlan(l);
         });
+        const lines = add.length && pn(q.cfg.supply, 1) === 3 ? balanceLines(sized, q.cfg) : sized;
         return { ...q, lines, ...(plan ? { plan } : {}) };
       });
-    case 'planBack':
-      return patchOf(s, a.project, ({ plan: _p, ...q }) => {
+      return add.length && !p.lines.some(l => l.id === s.sel) ? { ...next, sel: add[0].id } : next;
+    }
+    case 'planBack': {
+      const drop = a.drop ?? [];
+      const next = patchOf(s, a.project, ({ plan: _p, ...q }) => {
         void _p;
-        const lines = q.lines.map(l => {
+        const lines = q.lines.filter(l => !drop.some(d => d.id === l.id && planFree(d) === planFree(l))).map(l => {
           const was = a.lines.find(w => w.id === l.id);
           if (!was) return offPlan(l);
-          if (!l.byPlan && !l.lenTyp) return l;
-          const { byPlan: _b, lenTyp: _t, ...rest } = l;
+          const own = drop.length ? { ...l, phase: was.phase } : l;
+          if (!l.byPlan && !l.lenTyp) return own;
+          const { byPlan: _b, lenTyp: _t, ...rest } = own;
           void _b;
           void _t;
           return { ...rest, len: was.len, ...(was.lenTyp ? { lenTyp: true as const } : {}), ...(was.byPlan ? { byPlan: was.byPlan } : {}) };
@@ -473,6 +487,9 @@ function reduce(s: State, a: Action): State {
         const plan = normPlan(a.plan, id => q.lines.find(l => l.id === id)?.id);
         return { ...q, lines, ...(plan ? { plan } : {}) };
       });
+      const now = cur(next);
+      return now.lines.some(l => l.id === next.sel) ? next : { ...next, sel: firstId(now) };
+    }
     case 'lineType':
       return patchLine(s, a.id, l => {
         if (l.feed) return l;
