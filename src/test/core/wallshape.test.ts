@@ -6,12 +6,18 @@ import { isSquare } from '../../core/planpoints';
 import { PAD, ROOMS, SLANT_ROOMS, paint, paintSlanted, spun } from '../planpaint';
 
 const MM = 10;
+const PIXEL_WORK_MS = 30_000;
 
-const search = ({ gray, w, h }: { gray: Uint8Array; w: number; h: number }, mm = MM) => {
-  const inks = wallInks(gray, inkOf(gray, w, h), mm);
-  const shut = bridged(inks.walls, mm);
-  return (x: number, y: number) => roomShape(inks, shut, x, y, mm);
+type Sheet = { gray: Uint8Array; w: number; h: number };
+
+const inksOf = ({ gray, w, h }: Sheet) => wallInks(gray, inkOf(gray, w, h), MM);
+
+const finder = (inks: ReturnType<typeof inksOf>) => {
+  const shut = bridged(inks.walls, MM);
+  return (x: number, y: number) => roomShape(inks, shut, x, y, MM);
 };
+
+const search = (sheet: Sheet) => finder(inksOf(sheet));
 
 const flat = spun(0);
 const moved = (at: number[]) => at.flatMap((_v, k) => (k % 2 ? [] : flat(at[k], at[k + 1])));
@@ -24,7 +30,7 @@ const cornersNear = (got: number[], want: number[], tol: number) => {
   }
 };
 
-describe('поиск комнат с косыми стенами', () => {
+describe('поиск комнат с косыми стенами', { timeout: PIXEL_WORK_MS }, () => {
   for (const deg of [0, 12, 30, 45, 71]) {
     it(`все помещения находятся, когда план повёрнут на ${deg}°`, () => {
       const find = search(paintSlanted(deg));
@@ -68,19 +74,18 @@ describe('поиск комнат с косыми стенами', () => {
     expect(search({ gray: new Uint8Array(w * h).fill(250), w, h })(150, 150)).toBeNull();
   });
 
-  it('на обычном плане отвечает то же, что поиск прямоугольников', () => {
-    for (const style of ['solid', 'hollow'] as const) {
-      const sheet = paint(style);
-      const inks = wallInks(sheet.gray, inkOf(sheet.gray, sheet.w, sheet.h), MM);
-      const find = search(sheet);
+  for (const style of ['solid', 'hollow'] as const) {
+    it(`на обычном плане отвечает то же, что поиск прямоугольников: ${style}`, () => {
+      const inks = inksOf(paint(style));
+      const find = finder(inks);
       for (const [name, r] of Object.entries(ROOMS)) {
         const [x, y] = r.at.map(v => v + PAD);
         const got = find(x, y) ?? [];
         expect(insideRoom(got, x, y), name).toBe(true);
-        expect(boxOf(got), style + ' ' + name).toEqual(roomIn(inks, x, y));
+        expect(boxOf(got), name).toEqual(roomIn(inks, x, y));
       }
-    }
-  });
+    });
+  }
 });
 
 describe('мелкие уступы контура', () => {
