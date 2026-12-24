@@ -25,7 +25,7 @@ export const TASKS: readonly TourTask[] = [
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Откройте пример плана', text: 'На своём объекте здесь нажимают «Добавить фото или PDF плана».', target: '.fp-demo' },
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Стены»', text: 'Здесь обводят комнаты, двери и окна.', target: '.fp-mode label', label: /^Стены$/ },
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите внутрь кухни', text: 'Стены найдутся сами. Если не нашлись, протяните прямоугольник от угла до угла.', target: '.pl-aim', done: '.pl-stage .pl-room' },
-      { at: TASK_PLACE.PLAN, act: 'fill', title: 'Впишите «Кухня»', text: 'По названию подбираются точки. Рядом размеры, их тоже можно исправить. Потом нажмите «Дальше».', target: '.fp-side .fp-sel .f:has(input[list])', zone: '.fp-side .fp-sel .fp-two', value: 'Кухня' },
+      { at: TASK_PLACE.PLAN, act: 'fill', title: 'Проверьте название и размеры', text: 'Название прочитано со снимка, по нему подбираются точки. Неверное впишите сами. Потом нажмите «Дальше».', target: '.fp-side .fp-sel .f:has(input[list])', zone: '.fp-side .fp-sel .fp-two', value: 'Кухня' },
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Точки и кабель»', text: 'Здесь ставят щиток, розетки и свет. Длины кабеля попадут в расчёт и смету.', target: '.fp-mode label', label: /^Точки и кабель$/ },
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Расставить точки»', text: 'Места подбираются по виду комнаты. Любую точку можно передвинуть или удалить.', target: '.fp-fill-go' }
     ]

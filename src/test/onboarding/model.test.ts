@@ -17,7 +17,8 @@ describe('tour tasks', () => {
   it.each(steps)('says what to press in step %s', (_, s) => {
     expect(s.title.length).toBeLessThanOrEqual(44);
     expect(s.title).not.toMatch(/[.!]$/);
-    if (s.act !== 'look') expect(s.title).toMatch(/^(Нажмите|Откройте|Выберите|Впишите|Возьмите|Отправьте|Напечатайте) /);
+    if (s.act !== 'look') expect(s.title).toMatch(/^(Нажмите|Откройте|Выберите|Впишите|Возьмите|Отправьте|Напечатайте|Проверьте) /);
+    if (s.act === 'press') expect(s.title).not.toMatch(/^Проверьте /);
     expect(words(s.text)).toBeLessThanOrEqual(18);
     expect(s.text).toMatch(/\.$/);
   });

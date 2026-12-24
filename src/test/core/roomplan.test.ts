@@ -3,7 +3,7 @@ import type { PlanLevel } from '../../core/planpoints';
 import { normPlan } from '../../core/planpoints';
 import { blankLevel } from '../../core/floorplan';
 import { dropTarget, moveTarget, snapTo, tiltLevel, turnLevel } from '../../core/planedit';
-import { addGap, addRoom, dropRoom, edgesOf, freeName, gapFrom, insideRoom, joinRect, mainRect, moveCorner, nearWall, rectAt, reshapeRoom, resizeRoom, roomArea, roomAt, roomGaps, roomsArea, setGap, setRoom, wallReach } from '../../core/roomplan';
+import { addGap, addRoom, dropRoom, edgesOf, freeName, gapFrom, insideRoom, isFreeName, joinRect, mainRect, moveCorner, nameIn, nearWall, rectAt, reshapeRoom, resizeRoom, roomArea, roomAt, roomGaps, roomsArea, setGap, setRoom, wallReach } from '../../core/roomplan';
 
 const kitchen = { id: 'k', name: 'Кухня', at: rectAt([100, 100, 400, 500]) };
 const hall = { id: 'h', name: 'Коридор', at: rectAt([100, 512, 700, 620]) };
@@ -154,6 +154,20 @@ describe('план с помещениями', () => {
     expect(p.levels[0].rooms).toEqual([hall]);
     const named = setRoom(addRoom(level(), { id: 'q', name: 'Помещение 3', at: rectAt([800, 100, 900, 200]) }), 'q', { name: 'Помещение 4' });
     expect(freeName(named)).toBe('Помещение 5');
+  });
+
+  it('название по умолчанию отличается от вписанного', () => {
+    expect(isFreeName(freeName(level()))).toBe(true);
+    expect(isFreeName('')).toBe(true);
+    for (const own of ['Кухня', 'Помещение', 'Помещение для кота 2', 'Помещение 2а']) expect(isFreeName(own), own).toBe(false);
+  });
+
+  it('повторное название получает номер, на других этажах тоже', () => {
+    const plan = { levels: [level(), { ...level(), id: 'b', rooms: [{ id: 'z', name: 'кухня 2', at: hall.at }] }] };
+    expect(nameIn(plan, 'Спальня', 'x')).toBe('Спальня');
+    expect(nameIn(plan, 'Кухня', 'x')).toBe('Кухня 3');
+    expect(nameIn(plan, 'Кухня', 'k')).toBe('Кухня');
+    expect(nameIn({ levels: [level()] }, 'Коридор', 'x')).toBe('Коридор 2');
   });
 
   it('выравнивание снимка переносит масштаб и точки', () => {

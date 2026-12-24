@@ -106,6 +106,31 @@ const spawn = async (logger?: (m: { status: string; progress: number }) => void)
   });
 };
 
+type Mode = Parameters<Awaited<ReturnType<typeof spawn>>['setParameters']>[0]['tessedit_pageseg_mode'];
+
+async function passOf(worker: Awaited<ReturnType<typeof spawn>>, img: HTMLCanvasElement, mode: Mode, turn: PlanPass['turn'], encode: (cv: HTMLCanvasElement) => HTMLCanvasElement | string = cv => cv): Promise<PlanPass> {
+  const cv = turned(img, turn);
+  await worker.setParameters({ tessedit_pageseg_mode: mode });
+  const { data } = await worker.recognize(encode(cv), {}, { blocks: true, text: false });
+  const lines = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.map(l => l.words.map(
+    (w): PlanWord => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 })
+  ))));
+  return { turn, w: cv.width, h: cv.height, lines };
+}
+
+export interface RoomReader {
+  read: (img: HTMLCanvasElement, block: boolean, turn: PlanPass['turn']) => Promise<PlanPass>;
+  close: () => void;
+}
+
+export async function openReader(): Promise<RoomReader> {
+  const [{ PSM }, worker] = await Promise.all([import('tesseract.js'), spawn()]);
+  return {
+    read: (img, block, turn) => passOf(worker, img, block ? PSM.SINGLE_BLOCK : PSM.SPARSE_TEXT, turn, cv => cv.toDataURL('image/png')),
+    close: () => { void worker.terminate(); }
+  };
+}
+
 export async function warmReader(): Promise<void> {
   await (await spawn()).terminate();
 }
@@ -130,13 +155,7 @@ export function readPlanPhoto(file: Blob, onProgress: (share: number) => void, e
       const out: PlanPass[] = [];
       const read = async (mode: typeof PSM[keyof typeof PSM], turn: PlanPass['turn']) => {
         if (stopped) return;
-        const cv = turned(img, turn);
-        await worker.setParameters({ tessedit_pageseg_mode: mode });
-        const { data } = await worker.recognize(cv, {}, { blocks: true, text: false });
-        const lines = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.map(l => l.words.map(
-          (w): PlanWord => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 })
-        ))));
-        out.push({ turn, w: cv.width, h: cv.height, lines });
+        out.push(await passOf(worker, img, mode, turn));
         pass++;
       };
       await read(PSM.SPARSE_TEXT, 0);

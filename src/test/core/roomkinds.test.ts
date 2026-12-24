@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM_CHOICES, kindOf, kindTitle, numberNames } from '../../core/roomkinds';
+import { ROOM_CHOICES, kindOf, kindTitle, numberNames, saidTitle } from '../../core/roomkinds';
 
 describe('room kinds', () => {
   it('recognises every room offered in the list by its own name', () => {
@@ -14,6 +14,13 @@ describe('room kinds', () => {
       ['Серверная', 'other'], ['Банкетная', 'other'], ['', 'other']
     ];
     cases.forEach(([name, kind]) => expect([name, kindOf(name)]).toEqual([name, kind]));
+  });
+
+  it('названия с плана остаются своего вида', () => {
+    for (const [said, title] of [['прихожая', 'Прихожая'], ['прих.', 'Прихожая'], ['холл', 'Холл'], ['тамбур', 'Тамбур'], ['лоджия', 'Лоджия'], ['веранда', 'Веранда'], ['душевая', 'Душевая'], ['душ', 'Душевая'], ['зал', 'Зал'], ['коридор', 'Коридор'], ['с/у', 'Санузел']]) {
+      expect(saidTitle(said, kindOf(said))).toBe(title);
+      expect(kindOf(title)).toBe(kindOf(said));
+    }
   });
 
   it('numbers repeated names', () => {

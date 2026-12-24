@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHOTO_ROOMS_MAX, dropTotals, guessRooms, mainTurn, readPlanPage } from '../../core/planlabels';
+import { PHOTO_ROOMS_MAX, dropTotals, guessRooms, mainTurn, readPlanPage, roomNames } from '../../core/planlabels';
 import type { PhotoRoom } from '../../core/planlabels';
 import { column, page } from '../planpage';
 import type { Label } from '../planpage';
@@ -112,5 +112,46 @@ describe('turned labels and photos', () => {
   it('does not count a label again when another turn reads it at the same place', () => {
     const twice = page([['Коридор', 452, 428]], 90);
     expect(readPlanPage([page(FLAT), twice]).filter(r => r.name === 'Коридор')).toHaveLength(1);
+  });
+});
+
+describe('подпись внутри обведённой комнаты', () => {
+  const names = (...passes: string[][]): string[] => roomNames(passes.map(column));
+
+  it('берёт слово, напечатанное на плане, а не общее название вида', () => {
+    expect(names(['Прихожая'])).toEqual(['Прихожая']);
+    expect(names(['Лоджия 3,2'])).toEqual(['Лоджия']);
+    expect(names(['ХОЛЛ'])).toEqual(['Холл']);
+    expect(names(['Совмещенный санузел'])).toEqual(['Санузел']);
+    expect(names(['спальня', '12,4 м²'])).toEqual(['Спальня']);
+  });
+
+  it('исправляет ошибку чтения в букве', () => {
+    expect(names(['Гостинав'])).toEqual(['Гостиная']);
+    expect(names(['Прихожаа'])).toEqual(['Прихожая']);
+  });
+
+  it('кухня и гостиная без стены между ними это кухня-гостиная', () => {
+    expect(names(['Кухня', 'Гостиная'])).toEqual(['Кухня-гостиная']);
+    expect(names(['Кухня-', 'гостиная'])).toEqual(['Кухня-гостиная']);
+    expect(names(['Кухня'], ['Столовая'])).toEqual(['Кухня-гостиная']);
+  });
+
+  it('две разные подписи отдаёт обе, одну и ту же из двух чтений считает один раз', () => {
+    expect(names(['Спальня', 'Гардеробная'])).toEqual(['Спальня', 'Гардеробная']);
+    expect(names(['Спальня'], ['Спальня'])).toEqual(['Спальня']);
+    expect(names(['Жилая комната', 'Спальня'])).toEqual(['Спальня']);
+  });
+
+  it('обрывок из двух-трёх букв принимает, только если его видят два чтения', () => {
+    expect(names(['с у'])).toEqual([]);
+    expect(names(['с/у'], ['С/У'])).toEqual(['Санузел']);
+    expect(names(['зал'], ['Зал'])).toEqual(['Зал']);
+  });
+
+  it('мебель, размеры и числа за подпись не принимает', () => {
+    expect(names(['|| «> 10,73 ы°', '3000', 'М |='], ['ВЕЛИ ИТ Ыб'])).toEqual([]);
+    expect(names(['Общая площадь 51,10'])).toEqual([]);
+    expect(roomNames([])).toEqual([]);
   });
 });

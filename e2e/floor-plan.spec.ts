@@ -183,6 +183,7 @@ const picked = (d: Locator) => d.getByRole('region', { name: 'Выбранное
 const example = async (page: Page): Promise<Locator> => {
   const d = await openPlan(page);
   await d.getByRole('button', { name: 'Открыть пример плана' }).click();
+  await expect(d.getByRole('img', { name: 'Снимок плана: Квартира' })).toBeVisible();
   await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
   await expect(d.getByText('Нажмите внутрь помещения', { exact: false })).toBeVisible();
   return d;
@@ -197,10 +198,12 @@ for (const scheme of ['light', 'dark'] as const) {
       const d = await example(page);
       await room(d, 580, 270);
       await expect(picked(d)).toContainText(/10,[89]\sм²/);
-      await picked(d).getByLabel('Название').fill('Кухня');
+      await expect(picked(d).getByLabel('Название')).toHaveValue('Кухня');
+      await expect(picked(d)).toContainText('Название прочитано со снимка');
       await room(d, 215, 300);
       await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
       await expect(picked(d)).toContainText(/15,[3-6]\sм²/);
+      await picked(d).getByLabel('Название').fill('Зал');
       await d.getByRole('radio', { name: 'Дверь' }).check({ force: true });
       await room(d, 580, 396);
       const gap = d.getByRole('region', { name: 'Выбранный проём' });
@@ -215,11 +218,63 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.reload();
       await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
       await expect(rooms(d).getByRole('button', { name: /^Кухня/ })).toBeVisible();
+      await expect(rooms(d).getByRole('button', { name: /^Зал/ })).toBeVisible();
       await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
       await expect(d.getByRole('button', { name: /^(Дверь|Окно), / })).toHaveCount(2);
     });
   });
 }
+
+test('подпись читается со снимка, вписанное название остаётся, остальные комнаты подписываются одной кнопкой', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  const d = await openPlan(page);
+  const shot = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 900;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 1200, 900);
+    g.lineWidth = 14;
+    g.strokeRect(100, 100, 1000, 700);
+    g.strokeRect(100, 100, 500, 700);
+    g.fillStyle = '#000';
+    g.font = '30px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('Спальня', 350, 440);
+    g.fillText('17,5', 350, 480);
+    g.fillText('Детская', 850, 440);
+    g.fillText('17,5', 850, 480);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(shot, 'base64') });
+  await expect(d.getByRole('img', { name: 'Снимок плана: Квартира' })).toBeVisible();
+  await put(d, 100 / 1200, 100 / 900);
+  await expect(d.getByText('Теперь нажмите на конец отрезка')).toBeVisible();
+  await put(d, 1100 / 1200, 100 / 900);
+  await d.getByLabel('Длина отрезка, м').fill('10');
+  await d.getByRole('button', { name: 'Сохранить масштаб' }).click();
+  await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
+  const name = picked(d).getByLabel('Название');
+  await put(d, 250 / 1200, 250 / 900);
+  await expect(name).toHaveValue('Спальня', { timeout: 40_000 });
+  await put(d, 950 / 1200, 250 / 900);
+  await expect(name).toHaveValue('Детская', { timeout: 20_000 });
+  await name.fill('Кабинет');
+  await picked(d).getByRole('button', { name: 'Взять со снимка: Детская' }).click();
+  await expect(name).toHaveValue('Детская');
+  await name.fill('');
+  await rooms(d).getByRole('button', { name: 'Подписать по снимку' }).waitFor({ state: 'detached' });
+  await page.waitForTimeout(600);
+  await page.reload();
+  await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
+  await rooms(d).getByRole('button', { name: 'Подписать по снимку' }).click();
+  await expect(rooms(d).getByRole('button', { name: /^Детская/ })).toBeVisible({ timeout: 40_000 });
+  await expect(rooms(d).getByRole('button', { name: /^Спальня/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await expect(rooms(d).getByRole('button', { name: /^Детская/ })).toHaveCount(0);
+});
 
 test('коридор буквой Г собирается из двух частей, комната меняется размером, удаляется и возвращается', async ({ page }) => {
   await page.goto('/');
