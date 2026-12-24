@@ -11,9 +11,11 @@ import { NB, fmt } from '../../core/format';
 import { IconButton } from '../kit';
 import { IconPlus } from '../Icons';
 import type { GlyphKind } from './PlanArt';
-import { Glyph, MARK_NAME, MetreGrid, RouteLines } from './PlanArt';
+import type { Rect } from '../../core/roomplan';
+import { GAP_NAME, isPlainName, mainRect, roomArea } from '../../core/roomplan';
+import { GapShapes, Glyph, MARK_NAME, MetreGrid, RoomShapes, RouteLines } from './PlanArt';
 
-export type Tool = 'sel' | 'scale' | 'panel' | 'riser' | 's' | 'w' | 'l' | 'o';
+export type Tool = 'sel' | 'scale' | 'panel' | 'riser' | 's' | 'w' | 'l' | 'o' | 'room' | 'door' | 'win';
 
 interface View {
   z: number;
@@ -26,7 +28,7 @@ interface Drag extends Snap {
 }
 
 interface Hold {
-  mode: 'tap' | 'pan' | 'drag' | 'pinch';
+  mode: 'tap' | 'pan' | 'drag' | 'pinch' | 'rect';
   id: number;
   x: number;
   y: number;
@@ -55,7 +57,7 @@ const readTarget = (el: EventTarget | null): Target | null => {
   return raw ? (JSON.parse(raw) as Target) : null;
 };
 
-export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, place, onTap, onSel, onMove, onDrop }: {
+export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, place, walls, aim, onTap, onRect, onSel, onMove, onDrop }: {
   plan: SitePlan;
   i: number;
   lines: Line[];
@@ -67,7 +69,10 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   sel: Target | null;
   draft: number[];
   place: string;
+  walls: boolean;
+  aim?: Rect;
   onTap: (x: number, y: number) => void;
+  onRect: (r: Rect) => void;
   onSel: (t: Target | null) => void;
   onMove: (t: Target, x: number, y: number) => void;
   onDrop: (t: Target) => void;
@@ -80,6 +85,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const [view, setView] = useState<View>(HOME);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [finger, setFinger] = useState(false);
+  const [rect, setRect] = useState<Rect | null>(null);
   const lv = plan.levels[i];
   const [seen, setSeen] = useState(lv.id);
   if (seen !== lv.id) {
@@ -145,6 +151,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()];
       setDrag(null);
+      setRect(null);
       hold.current = { mode: 'pinch', id: -1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, target: null, touch: true, view, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
       return;
     }
@@ -168,10 +175,17 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     }
     if (g.id !== e.pointerId) return;
     if (g.mode === 'tap' && Math.hypot(at.x - g.x, at.y - g.y) > (g.touch ? TOUCH_SLOP : MOUSE_SLOP)) {
-      g.mode = g.target && (!g.touch || sameTarget(g.target, sel)) ? 'drag' : 'pan';
+      g.mode = g.target && (!g.touch || g.target.k === 'corner' || sameTarget(g.target, sel)) ? 'drag' : tool === 'room' && !g.target ? 'rect' : 'pan';
       setFinger(g.mode === 'drag' && g.touch);
     }
     if (g.mode === 'pan') setView(clamp({ z: g.view.z, x: g.view.x + at.x - g.x, y: g.view.y + at.y - g.y }));
+    if (g.mode === 'rect') {
+      const a = snapTo(lv, ...unitAt(g.x, g.y), reach);
+      const b = snapTo(lv, ...unitAt(at.x, at.y), reach);
+      const max = PLAN_GRID * lv.ratio;
+      const cut = (v: number, top: number): number => Math.min(top, Math.max(0, v));
+      setRect([cut(Math.min(a.x, b.x), PLAN_GRID), cut(Math.min(a.y, b.y), max), cut(Math.max(a.x, b.x), PLAN_GRID), cut(Math.max(a.y, b.y), max)]);
+    }
     if (g.mode === 'drag' && g.target) {
       const [x, y] = unitAt(at.x, at.y);
       setDrag({ t: g.target, ...snapTo(lv, x, y, reach, g.target) });
@@ -187,6 +201,11 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     if (!g || g.id !== e.pointerId) return;
     hold.current = null;
     setFinger(false);
+    if (rect) {
+      setRect(null);
+      if (!off) onRect(rect);
+      return;
+    }
     if (drag) {
       setDrag(null);
       if (!off) {
@@ -196,7 +215,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       return;
     }
     if (off || g.mode !== 'tap') return;
-    if (g.target) {
+    if (g.target && g.target.k !== 'corner') {
       onSel(g.target);
       return;
     }
@@ -244,6 +263,8 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       {no && <span className="pl-mk-no">{no}</span>}
     </button>
   );
+  const roomId = sel?.k === 'room' || sel?.k === 'corner' ? sel.id : '';
+  const room = walls ? now.rooms?.find(r => r.id === roomId) : undefined;
   const cal = tool === 'scale' || sel?.k === 'cal' ? (draft.length === 4 ? draft : draft.length ? null : now.cal) : null;
   const calLen = cal && draft.length === 0 && now.cal && now.cal[4] ? fmt(now.cal[4] / 1000, 2) + NB + 'м' : '';
   const style = { width: w, height: h, transform: 'translate(' + (left + view.x) + 'px,' + (top + view.y) + 'px) scale(' + view.z + ')', '--u': 1 / view.z } as CSSProperties;
@@ -260,11 +281,14 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
         {url && <img src={url} alt={'Снимок плана: ' + now.name} draggable={false} />}
         <svg className="pl-svg" viewBox={'0 0 ' + PLAN_GRID + ' ' + PLAN_GRID * now.ratio} preserveAspectRatio="none" aria-hidden="true">
           {!now.img && <MetreGrid lv={now} mm={mm} />}
-          {all && lines.map(l => {
+          {now.rooms && <RoomShapes rooms={now.rooms} on={walls ? roomId : undefined} />}
+          {now.gaps && <GapShapes gaps={now.gaps} />}
+          {rect && <path className="pl-rect" d={'M' + rect[0] + ' ' + rect[1] + 'H' + rect[2] + 'V' + rect[3] + 'H' + rect[0] + 'Z'} />}
+          {!walls && all && lines.map(l => {
             const r = routes.get(l.id);
             return l.id !== active && isRoute(r) ? <RouteLines key={l.id} legs={r.legs} lv={i} t={l.type} dim /> : null;
           })}
-          {active && isRoute(mine) && <RouteLines legs={mine.legs} lv={i} t={typeOf.get(active)?.type ?? 'power'} />}
+          {!walls && active && isRoute(mine) && <RouteLines legs={mine.legs} lv={i} t={typeOf.get(active)?.type ?? 'power'} />}
           {drag?.gx !== undefined && <path className="pl-guide" d={'M' + drag.gx + ' 0V' + PLAN_GRID * now.ratio} />}
           {drag?.gy !== undefined && <path className="pl-guide" d={'M0 ' + drag.gy + 'H' + PLAN_GRID} />}
           {cal && <path className="pl-cal" d={'M' + cal[0] + ' ' + cal[1] + 'L' + cal[2] + ' ' + cal[3]} />}
@@ -272,14 +296,28 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
         {draft.length > 0 && Array.from({ length: draft.length / 2 }, (_x, k) => <span key={k} className="pl-end" style={place100(draft[k * 2], draft[k * 2 + 1])} aria-hidden="true" />)}
         {cal && draft.length === 0 && ([0, 1] as const).map(k => marker({ k: 'cal', end: k }, cal[k * 2], cal[k * 2 + 1], 'scale', k ? 'Конец отрезка масштаба' : 'Начало отрезка масштаба', 'end'))}
         {cal && calLen && <span className="pl-cal-t" style={place100((cal[0] + cal[2]) / 2, (cal[1] + cal[3]) / 2)}>{calLen}</span>}
-        {now.pts.filter(p => typeOf.has(p.line)).map(p => {
+        {walls && (now.rooms ?? []).map(r => {
+          const [l, t, right] = mainRect(r.at);
+          const plain = isPlainName(r.name);
+          if (plain && !mm) return null;
+          return (
+            <span key={r.id} className={'pl-tag' + (r.id === roomId ? ' on' : '')} style={{ ...place100((l + right) / 2, t), maxWidth: plain ? undefined : 'calc(' + (right - l) / (PLAN_GRID / 100) + '% / var(--u))' }} aria-hidden="true">
+              {!plain && <b>{r.name}</b>}
+              {mm > 0 && <small>{fmt(roomArea(r.at, mm), 1)}{NB}м²</small>}
+            </span>
+          );
+        })}
+        {walls && (now.gaps ?? []).map(g => marker({ k: 'gap', id: g.id }, g.x, g.y, g.k, GAP_NAME[g.k] + (mm ? ', ' + fmt((g.w * mm) / 1000, 2) + NB + 'м' : ''), 'gap'))}
+        {room && Array.from({ length: room.at.length / 2 }, (_x, k) => marker({ k: 'corner', id: room.id, i: k }, room.at[k * 2], room.at[k * 2 + 1], 'corner', 'Угол ' + (k + 1) + ', ' + room.name, 'corner'))}
+        {aim && <span className="pl-aim" style={{ ...place100(aim[0], aim[1]), width: (aim[2] - aim[0]) / (PLAN_GRID / 100) + '%', height: (aim[3] - aim[1]) / ((PLAN_GRID * now.ratio) / 100) + '%' }} aria-hidden="true" onClick={e => { if (!e.isTrusted) onTap((aim[0] + aim[2]) / 2, (aim[1] + aim[3]) / 2); }} />}
+        {!walls && now.pts.filter(p => typeOf.has(p.line)).map(p => {
           const l = typeOf.get(p.line) as Line;
           const no = nos.get(p.line) ?? '';
           return marker({ k: 'pt', id: p.id }, p.x, p.y, p.k, [MARK_NAME[p.k] + ', группа ' + no, p.t || l.name].filter(Boolean).join(', '), p.line === active ? 'mine' : 'other', no, p.n, l.type);
         })}
-        {boxAt && active && marker({ k: 'box', line: active }, boxAt.x, boxAt.y, 'box', (boxAt.own ? 'Коробка' : 'Коробка, место подобрано') + ', группа ' + (nos.get(active) ?? ''), boxAt.own ? 'box own' : 'box')}
-        {now.riser && marker({ k: 'riser' }, now.riser[0], now.riser[1], 'riser', 'Стояк между этажами', 'riser')}
-        {now.panels.map(q => {
+        {!walls && boxAt && active && marker({ k: 'box', line: active }, boxAt.x, boxAt.y, 'box', (boxAt.own ? 'Коробка' : 'Коробка, место подобрано') + ', группа ' + (nos.get(active) ?? ''), boxAt.own ? 'box own' : 'box')}
+        {!walls && now.riser && marker({ k: 'riser' }, now.riser[0], now.riser[1], 'riser', 'Стояк между этажами', 'riser')}
+        {!walls && now.panels.map(q => {
           const name = q.board ? boardName(typeOf.get(q.board) ?? { name: '' }) : 'Щиток';
           return q.board && !typeOf.has(q.board) ? null : marker({ k: 'panel', board: q.board }, q.x, q.y, 'panel', q.board ? 'Щиток «' + name + '»' : 'Главный щиток', 'panel', name);
         })}
@@ -288,7 +326,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
         const [x, y] = unitAt((size.w || 800) / 2, (size.h || 600) / 2);
         onTap(Math.min(PLAN_GRID, Math.max(0, x)), Math.min(PLAN_GRID * lv.ratio, Math.max(0, y)));
       }}>{place}</button>}
-      {drag && active && isRoute(mine) && <span className="pl-live mono">{nos.get(active)}: {fmt(mine.len + mine.run.br.reduce((s, m) => s + m, 0), 1)}{NB}м кабеля</span>}
+      {drag && !walls && active && isRoute(mine) && <span className="pl-live mono">{nos.get(active)}: {fmt(mine.len + mine.run.br.reduce((s, m) => s + m, 0), 1)}{NB}м кабеля</span>}
       {drag && finger && url && (() => {
         const px = view.x + (drag.x / PLAN_GRID) * w * view.z;
         const py = view.y + (drag.y / PLAN_GRID) * w * view.z;

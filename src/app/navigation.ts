@@ -41,7 +41,8 @@ const TASK_SHEET: Partial<Record<TaskPlace, readonly [AppSheet, string?]>> = {
   [TASK_PLACE.ESTIMATE]: [APP_SHEET.ESTIMATE],
   [TASK_PLACE.CHECK]: [APP_SHEET.WORK, 'check'],
   [TASK_PLACE.DOCS]: [APP_SHEET.WORK, 'docs'],
-  [TASK_PLACE.LIBRARY]: [APP_SHEET.LIBRARY]
+  [TASK_PLACE.LIBRARY]: [APP_SHEET.LIBRARY],
+  [TASK_PLACE.PLAN]: [APP_SHEET.FLOOR_PLAN]
 };
 
 export const sheetForTask = (at: TaskPlace): readonly [AppSheet, string?] | null => TASK_SHEET[at] ?? null;

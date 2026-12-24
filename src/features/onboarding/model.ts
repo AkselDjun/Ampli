@@ -16,7 +16,8 @@ export const TASK_PLACE = {
   ESTIMATE: 'estimate',
   CHECK: 'check',
   DOCS: 'docs',
-  LIBRARY: 'library'
+  LIBRARY: 'library',
+  PLAN: 'plan'
 } as const;
 
 export type TaskPlace = typeof TASK_PLACE[keyof typeof TASK_PLACE];

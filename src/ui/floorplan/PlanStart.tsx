@@ -19,11 +19,12 @@ interface Page {
   url: string;
 }
 
-export function PlanStart({ house, more, onImage, onBlank, onCancel }: {
+export function PlanStart({ house, more, onImage, onBlank, onDemo, onCancel }: {
   house: boolean;
   more: boolean;
   onImage: (x: PlanImage) => void;
   onBlank: (w: number, h: number) => void;
+  onDemo?: () => void;
   onCancel?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -122,6 +123,7 @@ export function PlanStart({ house, more, onImage, onBlank, onCancel }: {
             </ul>
           </div>
         )}
+        {onDemo && <Button variant="ghost" className="fp-demo" disabled={busy} onClick={onDemo}>Открыть пример плана</Button>}
         <p className="fp-note">Снимок хранится на этом устройстве. В ссылки и файл проекта он не попадает, в резервную копию попадает.</p>
       </section>
       <section className="fp-start-b" aria-labelledby="fp-s2">

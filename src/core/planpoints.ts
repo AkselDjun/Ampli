@@ -27,6 +27,23 @@ export interface PlanBox {
   y: number;
 }
 
+export interface PlanRoom {
+  id: string;
+  name: string;
+  at: number[];
+}
+
+export type GapKind = 'door' | 'win';
+
+export interface PlanGap {
+  id: string;
+  k: GapKind;
+  x: number;
+  y: number;
+  w: number;
+  v?: true;
+}
+
 export interface PlanLevel {
   id: string;
   name: string;
@@ -38,6 +55,8 @@ export interface PlanLevel {
   riser?: [number, number];
   pts: PlanPoint[];
   boxes: PlanBox[];
+  rooms?: PlanRoom[];
+  gaps?: PlanGap[];
 }
 
 export interface SitePlan {
@@ -63,6 +82,9 @@ export const PLAN_LINE_POINTS = 60;
 export const PLAN_GANG = 5;
 export const PLAN_LAMPS = 50;
 export const PLAN_T_MAX = 40;
+export const PLAN_ROOMS = 40;
+export const PLAN_GAPS = 80;
+export const ROOM_CORNERS = 24;
 export const CEIL_DEF = 2700;
 export const CEIL_MIN = 2000;
 export const CEIL_MAX = 6000;
@@ -95,6 +117,10 @@ export function normRun(v: unknown): PlanRun | undefined {
   };
 }
 
+const square = (at: number[]): boolean =>
+  at.length >= 8 && at.length <= ROOM_CORNERS * 2 && at.length % 4 === 0 &&
+  at.every((v, i) => i % 2 === 1 || (v === at[(i + 2) % at.length]) !== (at[i + 1] === at[(i + 3) % at.length]));
+
 function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   const ratio = between(o.ratio, 0.2, 5, 0.75);
   const at = (p: Raw): { x: number; y: number } => ({ x: tenth(between(p.x, 0, PLAN_GRID, 0)), y: tenth(between(p.y, 0, PLAN_GRID * ratio, 0)) });
@@ -104,6 +130,20 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   const seen = new Set<string>();
   const once = (id: string): boolean => !seen.has(id) && !!seen.add(id);
   const ids = new Set<string>();
+  const own = (v: unknown): string => {
+    let id = keepId(typeof v === 'string' ? v.slice(0, 64) : undefined);
+    if (ids.has(id)) id = nid();
+    ids.add(id);
+    return id;
+  };
+  const rooms = rows(o.rooms, PLAN_ROOMS).flatMap((r): PlanRoom[] => {
+    const all = (Array.isArray(r.at) ? r.at : []).map((v, k) => tenth(between(v, 0, k % 2 ? PLAN_GRID * ratio : PLAN_GRID, 0)));
+    return square(all) ? [{ id: own(r.id), name: typeof r.name === 'string' ? r.name.slice(0, PLAN_T_MAX) : '', at: all }] : [];
+  });
+  const gaps = rows(o.gaps, PLAN_GAPS).flatMap((g): PlanGap[] => {
+    const w = tenth(between(g.w, 0, PLAN_GRID * Math.max(1, ratio), 0));
+    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : {}) }] : [];
+  });
   return {
     id: keepId(typeof o.id === 'string' ? o.id.slice(0, 64) : undefined),
     name: typeof o.name === 'string' && o.name.trim() ? o.name.slice(0, PLAN_T_MAX) : 'План ' + (i + 1),
@@ -119,9 +159,7 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
     pts: rows(o.pts, PLAN_POINTS).flatMap(p => {
       const l = line(p.line);
       if (!l || !MARKS.includes(p.k as PlanMark)) return [];
-      let id = keepId(typeof p.id === 'string' ? p.id.slice(0, 64) : undefined);
-      if (ids.has(id)) id = nid();
-      ids.add(id);
+      const id = own(p.id);
       const n = Math.round(between(p.n, 1, gangMax(p.k as PlanMark), 1));
       const t = typeof p.t === 'string' ? p.t.slice(0, PLAN_T_MAX) : '';
       return [{ id, k: p.k as PlanMark, line: l, ...at(p), ...h(p), ...(n > 1 ? { n } : {}), ...(t.trim() ? { t } : {}) }];
@@ -129,7 +167,9 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
     boxes: rows(o.boxes, PLAN_POINTS).flatMap(b => {
       const l = line(b.line);
       return l && once('b' + l) ? [{ line: l, ...at(b) }] : [];
-    })
+    }),
+    ...(rooms.length ? { rooms } : {}),
+    ...(gaps.length ? { gaps } : {})
   };
 }
 

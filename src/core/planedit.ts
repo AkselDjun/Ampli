@@ -1,13 +1,17 @@
 import type { PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
 import { unitMm } from './floorplan';
+import { dropGap, dropRoom, moveCorner, moveGap, setRoom } from './roomplan';
 
 export type Target =
   | { k: 'pt'; id: string }
   | { k: 'panel'; board: string }
   | { k: 'box'; line: string }
   | { k: 'riser' }
-  | { k: 'cal'; end: 0 | 1 };
+  | { k: 'cal'; end: 0 | 1 }
+  | { k: 'room'; id: string }
+  | { k: 'corner'; id: string; i: number }
+  | { k: 'gap'; id: string };
 
 export type PlanStep = 'scale' | 'panel' | 'riser' | 'points';
 
@@ -100,6 +104,12 @@ export function moveTarget(plan: SitePlan, i: number, t: Target, x: number, y: n
   return at(plan, i, lv => {
     const [px, py] = inside(lv, x, y);
     if (t.k === 'pt') return { ...lv, pts: lv.pts.map(p => (p.id === t.id ? { ...p, x: px, y: py } : p)) };
+    if (t.k === 'gap') return moveGap(lv, t.id, px, py);
+    if (t.k === 'corner') {
+      const r = lv.rooms?.find(q => q.id === t.id);
+      return r ? setRoom(lv, t.id, { at: moveCorner(r.at, t.i, px, py) }) : lv;
+    }
+    if (t.k === 'room') return lv;
     if (!lv.cal) return lv;
     const [x1, y1, x2, y2, mm] = lv.cal;
     return { ...lv, cal: t.end ? [x1, y1, px, py, mm] : [px, py, x2, y2, mm] };
@@ -108,6 +118,9 @@ export function moveTarget(plan: SitePlan, i: number, t: Target, x: number, y: n
 
 export const dropTarget = (plan: SitePlan, i: number, t: Target): SitePlan =>
   at(plan, i, lv => {
+    if (t.k === 'room') return dropRoom(lv, t.id);
+    if (t.k === 'gap') return dropGap(lv, t.id);
+    if (t.k === 'corner') return lv;
     const { cal, riser, ...rest } = lv;
     if (t.k === 'riser') return { ...rest, ...(cal ? { cal } : {}) };
     if (t.k === 'cal') return { ...rest, ...(riser ? { riser } : {}) };
@@ -130,6 +143,30 @@ export function turnLevel(lv: PlanLevel): PlanLevel {
     ...(lv.riser ? { riser: turn(...lv.riser) } : {}),
     panels: lv.panels.map(move),
     pts: lv.pts.map(move),
+    boxes: lv.boxes.map(move),
+    ...(lv.rooms ? { rooms: lv.rooms.map(r => ({ ...r, at: r.at.flatMap((v, k) => (k % 2 ? [] : turn(v, r.at[k + 1]))) })) } : {}),
+    ...(lv.gaps ? { gaps: lv.gaps.map(({ v, ...g }) => ({ ...move(g), w: g.w * s, ...(v ? {} : { v: true as const }) })) } : {})
+  };
+}
+
+export function tiltLevel(lv: PlanLevel, deg: number, ratio: number, scale: number): PlanLevel {
+  const a = (deg * Math.PI) / 180;
+  const [cx, cy] = [PLAN_GRID / 2, (PLAN_GRID * lv.ratio) / 2];
+  const turn = (x: number, y: number): [number, number] => [
+    ((x - cx) * Math.cos(a) - (y - cy) * Math.sin(a)) * scale + PLAN_GRID / 2,
+    ((x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)) * scale + (PLAN_GRID * ratio) / 2
+  ];
+  const move = <T extends { x: number; y: number }>(p: T): T => {
+    const [x, y] = turn(p.x, p.y);
+    return { ...p, x: fit(x, PLAN_GRID), y: fit(y, PLAN_GRID * ratio) };
+  };
+  return {
+    ...lv,
+    ratio,
+    ...(lv.cal ? { cal: [...turn(lv.cal[0], lv.cal[1]), ...turn(lv.cal[2], lv.cal[3]), lv.cal[4]] as PlanLevel['cal'] } : {}),
+    ...(lv.riser ? { riser: turn(...lv.riser) } : {}),
+    panels: lv.panels.map(move),
+    pts: lv.pts.map(move),
     boxes: lv.boxes.map(move)
   };
 }
@@ -138,7 +175,8 @@ export function snapTo(lv: PlanLevel, x: number, y: number, r: number, skip?: Ta
   const spots: [number, number][] = [
     ...lv.pts.filter(p => !(skip?.k === 'pt' && skip.id === p.id)).map((p): [number, number] => [p.x, p.y]),
     ...lv.panels.filter(p => !(skip?.k === 'panel' && skip.board === p.board)).map((p): [number, number] => [p.x, p.y]),
-    ...(lv.riser && skip?.k !== 'riser' ? [lv.riser] : [])
+    ...(lv.riser && skip?.k !== 'riser' ? [lv.riser] : []),
+    ...(lv.rooms ?? []).filter(r => !(skip?.k === 'corner' && skip.id === r.id)).flatMap(r => r.at.flatMap((v, k): [number, number][] => (k % 2 ? [] : [[v, r.at[k + 1]]])))
   ];
   const near = (v: number, k: 0 | 1): number | undefined => {
     const best = spots.map(s => s[k]).reduce<number | undefined>((a, b) => (a === undefined || Math.abs(b - v) < Math.abs(a - v) ? b : a), undefined);

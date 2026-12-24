@@ -171,3 +171,111 @@ test('кнопки поверх плана не перекрываются, це
   await d.getByRole('button', { name: 'Весь план' }).click();
   await expect.poll(async () => Math.round((await sheet(d).boundingBox())?.width ?? 0)).toBe(Math.round(w));
 });
+
+const DEMO = { w: 1180, h: 900, pad: 90 };
+const room = (d: Locator, x: number, y: number) => put(d, (x + DEMO.pad) / DEMO.w, (y + DEMO.pad) / DEMO.h);
+const rooms = (d: Locator) => d.getByRole('region', { name: 'Помещения на плане' });
+const picked = (d: Locator) => d.getByRole('region', { name: 'Выбранное помещение' });
+
+const example = async (page: Page): Promise<Locator> => {
+  const d = await openPlan(page);
+  await d.getByRole('button', { name: 'Открыть пример плана' }).click();
+  await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
+  await expect(d.getByText('Нажмите внутрь помещения', { exact: false })).toBeVisible();
+  return d;
+};
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`стены, тема ${scheme}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
+
+    test('нажатие внутрь комнаты находит стены, проёмы встают на стену, всё остаётся после перезагрузки', async ({ page }) => {
+      await page.goto('/');
+      const d = await example(page);
+      await room(d, 580, 270);
+      await expect(picked(d)).toContainText(/10,[89]\sм²/);
+      await picked(d).getByLabel('Название').fill('Кухня');
+      await room(d, 215, 300);
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
+      await expect(picked(d)).toContainText(/15,[3-6]\sм²/);
+      await d.getByRole('radio', { name: 'Дверь' }).check({ force: true });
+      await room(d, 580, 396);
+      const gap = d.getByRole('region', { name: 'Выбранный проём' });
+      await expect(gap.getByLabel('Ширина, м')).toHaveValue(/^0,[78]\d?$/);
+      await d.getByRole('radio', { name: 'Окно', exact: true }).first().check({ force: true });
+      await room(d, 215, 14);
+      await expect(gap.getByRole('heading')).toHaveText('Окно');
+      await quiet(page);
+      expect(await scan(page), 'стены').toEqual([]);
+      expect(await wide(page)).toBe(0);
+      await page.waitForTimeout(600);
+      await page.reload();
+      await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
+      await expect(rooms(d).getByRole('button', { name: /^Кухня/ })).toBeVisible();
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
+      await expect(d.getByRole('button', { name: /^(Дверь|Окно), / })).toHaveCount(2);
+    });
+  });
+}
+
+test('коридор буквой Г собирается из двух частей, комната меняется размером, удаляется и возвращается', async ({ page }) => {
+  await page.goto('/');
+  const d = await example(page);
+  await room(d, 820, 480);
+  await expect(picked(d)).toContainText(/10,[01]\sм²/);
+  await picked(d).getByRole('button', { name: 'Добавить часть' }).click();
+  await expect(d.getByText('он присоединится к', { exact: false })).toBeVisible();
+  const b = await sheet(d).boundingBox();
+  if (!b) throw new Error('no plan');
+  const at = (x: number, y: number) => [b.x + (b.width * (x + DEMO.pad)) / DEMO.w, b.y + (b.height * (y + DEMO.pad)) / DEMO.h] as const;
+  await page.mouse.move(...at(308, 408));
+  await page.mouse.down();
+  await page.mouse.move(...at(640, 512), { steps: 8 });
+  await page.mouse.up();
+  await expect(picked(d)).toContainText(/13,\d\sм²/);
+  await expect(d.getByRole('button', { name: /^Угол / })).toHaveCount(6);
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+  await room(d, 580, 270);
+  await picked(d).getByLabel('Ширина, м').fill('3');
+  await expect(picked(d)).toContainText(/11,[0-4]\sм²|10,\d\sм²/);
+  const corner = d.getByRole('button', { name: /^Угол 1/ });
+  await corner.focus();
+  const was = await picked(d).getByLabel('Ширина, м').inputValue();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(picked(d).getByLabel('Ширина, м')).not.toHaveValue(was);
+  await picked(d).getByRole('button', { name: 'Удалить помещение' }).click();
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
+});
+
+test('наклонённый снимок выравнивается, после этого стены находятся', async ({ page }) => {
+  await page.goto('/');
+  const data = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 900;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 1200, 900);
+    g.translate(600, 450);
+    g.rotate((2 * Math.PI) / 180);
+    g.translate(-600, -450);
+    g.lineWidth = 14;
+    g.strokeRect(150, 130, 900, 640);
+    g.strokeRect(150, 130, 540, 360);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  const d = await openPlan(page);
+  await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') });
+  await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
+  await expect(d.getByText(/Снимок наклонён на \d(,\d)?°/)).toBeVisible();
+  await d.getByRole('button', { name: 'Выровнять снимок' }).click();
+  await expect(d.getByText(/Снимок наклонён/)).toBeHidden();
+  await put(d, 0.15, 0.17);
+  await put(d, 0.85, 0.17);
+  await d.getByLabel('Длина отрезка, м').fill('9');
+  await d.getByRole('button', { name: 'Сохранить масштаб' }).click();
+  await put(d, 0.35, 0.35);
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+});

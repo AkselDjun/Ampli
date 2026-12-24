@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import { CEIL_DEF } from '../../core/planpoints';
-import { isRoute, blankLevel, planLens, planRoutes } from '../../core/floorplan';
+import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLoop, setPoint, setRiser, turnLevel } from '../../core/planedit';
+import { GAP_NAME, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { boardName, boardOf, numbered } from '../../core/boards';
 import { nid } from '../../core/ids';
-import { plural } from '../../core/format';
+import { fmt, plural } from '../../core/format';
 import type { Action } from '../../store/reducer';
 import type { PrintMode } from '../WorkSheet';
-import { Sheet } from '../common';
+import { Seg, Sheet } from '../common';
 import { Button } from '../kit';
 import { IconPrint } from '../Icons';
 import { useStable } from '../hold';
@@ -24,10 +25,16 @@ import { PlanStart } from './PlanStart';
 import type { PlanImage } from './planImage';
 import { imageFail, turnPlanImage } from './planImage';
 import { usePlanImage } from './usePlanImage';
-import { hintText, isMark } from './planText';
+import { hintText, isMark, wallHint, wallPlace } from './planText';
+import { GapBox, RoomBox, RoomList, areaText } from './WallSide';
+import { useWalls } from './useWalls';
+import { DEMO_AIM, demoLevel } from './demoPlan';
 import '../../styles/floorplan.css';
 
-const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб' };
+type Mode = 'walls' | 'points';
+
+const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', door: GAP_NAME.door, win: GAP_NAME.win };
+const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'door', 'win', 'scale'];
 const NO_LEVEL: PlanLevel = { id: '', name: '', ratio: 1, ceil: 0, panels: [], pts: [], boxes: [] };
 
 export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint }: {
@@ -42,6 +49,9 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const plan = p.plan;
   const house = p.cfg.obj === 'house';
   const [at, setAt] = useState(0);
+  const [mode, setMode] = useState<Mode>('points');
+  const [demo, setDemo] = useState('');
+  const [rev, setRev] = useState(0);
   const [tool, setTool] = useState<Tool | null>(null);
   const [sel, setSel] = useState<Target | null>(null);
   const [draft, setDraft] = useState<number[]>([]);
@@ -58,7 +68,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const board = line?.feed ? line.id : line ? boardOf(p.lines, line.id) : '';
   const step = plan ? planStep(plan, i, board) : 'points';
   const feedDone = !!line?.feed && isRoute(routes.get(line.id));
-  const auto: Tool = step !== 'points' ? step : !line || feedDone ? 'sel' : line.feed ? 'panel' : MARK_FOR[line.type];
+  const walls = mode === 'walls';
+  const auto: Tool = walls ? (step === 'scale' ? 'scale' : 'room') : step !== 'points' ? step : !line || feedDone ? 'sel' : line.feed ? 'panel' : MARK_FOR[line.type];
   const cur: Tool = tool ?? auto;
 
   const commit = useStable((next: SitePlan | undefined, more?: Record<string, LineLen>) => dispatch({ t: 'sitePlan', plan: next, lens: { ...planLens(p.plan, next, p.lines), ...more } }));
@@ -70,6 +81,18 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const key = p.lines.map(l => l.id + l.type + (l.board ?? '') + (l.lenTyp ? 't' : '')).join('|');
   useEffect(() => { if (open) resync(); }, [open, key, resync]);
 
+  const roomId = sel?.k === 'room' || sel?.k === 'corner' ? sel.id : '';
+  const room = lv.rooms?.find(r => r.id === roomId);
+  const gap = sel?.k === 'gap' ? lv.gaps?.find(g => g.id === sel.id) : undefined;
+  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, onSel: t => { setSel(t); toTop(); } });
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setTool(null);
+    setSel(null);
+    setDraft([]);
+    wl.setJoining(false);
+  };
+
   const side = useRef<HTMLElement>(null);
   const main = useRef<HTMLDivElement>(null);
   const toTop = () => { if (side.current) side.current.scrollTop = 0; };
@@ -78,12 +101,12 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     if (!plan) return;
     const was = plan;
     const own = t.k !== 'box' || lv.boxes.some(b => b.line === t.line);
-    if (!own) return;
+    if (!own || t.k === 'corner') return;
     commit(dropTarget(plan, i, t));
     setSel(null);
     main.current?.focus({ preventScroll: true });
     if (t.k === 'box') return;
-    toast(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : 'Масштаб убран', { label: 'Вернуть', run: () => commit(was) });
+    toast(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : t.k === 'room' ? 'Помещение удалено' : t.k === 'gap' ? 'Проём удалён' : 'Масштаб убран', { label: 'Вернуть', run: () => commit(was) });
   };
   const choose = (t: Tool) => {
     setTool(t);
@@ -93,13 +116,22 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const tap = (x: number, y: number) => {
     if (!plan) return;
     if (cur === 'sel') {
-      setSel(null);
+      const r = walls ? roomAt(lv, x, y) : undefined;
+      setSel(r ? { k: 'room', id: r.id } : null);
       return;
     }
     if (cur === 'scale') {
       setSel(null);
       setDraft(draft.length === 2 ? [...draft, x, y] : [x, y]);
       toTop();
+      return;
+    }
+    if (cur === 'room') {
+      wl.onRoom(x, y);
+      return;
+    }
+    if (cur === 'door' || cur === 'win') {
+      wl.onGap(cur, x, y);
       return;
     }
     if (cur === 'panel') {
@@ -171,6 +203,17 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     }
     addSheet({ id: nid(), name: levelName(plan, house), ...x, ceil: plan?.levels[0].ceil ?? CEIL_DEF, panels: [], pts: [], boxes: [] });
   };
+  const openDemo = async () => {
+    const id = nid();
+    setBusy(true);
+    try {
+      addSheet(await demoLevel(id, levelName(plan, house)));
+      setDemo(id);
+    } catch (e) {
+      toastBad(imageFail(e));
+    }
+    setBusy(false);
+  };
   const turn = async () => {
     if (!plan) return;
     let img: PlanImage | null = null;
@@ -208,12 +251,15 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
 
   const panelName = board ? 'щиток «' + boardName(p.lines.find(l => l.id === board) ?? { name: '' }) + '»' : 'главный щиток';
   const tools: Tool[] = ['sel', 's', 'w', 'l', 'o', 'panel', ...(plan && (plan.levels.length > 1 || lv.riser) ? ['riser' as Tool] : []), 'scale'];
+  const zones = [...new Set(p.lines.map(l => l.zone?.trim() ?? '').filter(Boolean))];
   const byPlan = p.lines.filter(l => l.byPlan).length;
   const starting = !plan || adding !== null;
   const footer = starting ? undefined : (
     <>
-      <span className="foot-st" role="status">Длины по плану: <b>{byPlan}</b> из {p.lines.length} {plural(p.lines.length, ['группы', 'групп', 'групп'])}</span>
-      <Button disabled={!plan.levels.some(q => q.pts.length || q.panels.length)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>
+      {walls
+        ? <span className="foot-st" role="status">Помещений: <b>{lv.rooms?.length ?? 0}</b>{lv.rooms && unitMm(lv) > 0 ? ', площадь ' + areaText(roomsArea(lv)) : ''}</span>
+        : <span className="foot-st" role="status">Длины по плану: <b>{byPlan}</b> из {p.lines.length} {plural(p.lines.length, ['группы', 'групп', 'групп'])}</span>}
+      <Button disabled={!plan.levels.some(q => q.pts.length || q.panels.length || q.rooms)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>
       <Button variant="primary" onClick={onClose}>Готово</Button>
     </>
   );
@@ -223,7 +269,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     </div>
   ) : undefined;
   return (
-    <Sheet open={open} onClose={onClose} title={house ? 'План дома' : 'План квартиры'} name="floor-plan" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip="Поставьте на план щиток, розетки, выключатели и светильники. Трассы пройдут параллельно стенам, длины линий, отводы и коробки посчитаются по масштабу и сразу попадут в расчёт и смету.">
+    <Sheet open={open} onClose={onClose} title={house ? 'План дома' : 'План квартиры'} name="floor-plan" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip="Обведите комнаты в «Стенах», затем поставьте на план щиток, розетки, выключатели и светильники. Трассы пройдут параллельно стенам, длины линий, отводы и коробки посчитаются по масштабу и сразу попадут в расчёт и смету.">
       {!plan || adding ? (
         <PlanStart key={adding ?? 'new'} house={house} more={adding === 'level'} onImage={onImage} onBlank={(w, h) => {
           if (adding === 'image' && plan) {
@@ -233,24 +279,33 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
             commit({ ...plan, levels: plan.levels.map((q, k) => (k === i ? { ...rest, ratio: fresh.ratio, cal: fresh.cal } : q)) });
             setAdding(null);
           } else addSheet(blankLevel(nid(), levelName(plan, house), w, h));
-        }} onCancel={adding ? () => setAdding(null) : undefined} />
+        }} onDemo={adding ? undefined : () => void openDemo()} onCancel={adding ? () => setAdding(null) : undefined} />
       ) : (
         <div className="fp">
           <div className="fp-main" ref={main} tabIndex={-1}>
-            <div className="fp-tools" role="radiogroup" aria-label="Что поставить на план">
-              {tools.map(t => (
+            <div className="fp-bar">
+              <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки и кабель']]} onChange={switchMode} /></div>
+              <p className="fp-hint" role="status">{wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '') : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
+              <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
+              {(walls ? WALL_TOOLS : tools).map(t => (
                 <label key={t} className="fp-tool" data-tip={TOOL_NAME[t]}>
                   <input type="radio" name="fp-tool" checked={cur === t} onChange={() => choose(t)} />
                   <Glyph k={t} />
                   <span>{TOOL_NAME[t]}</span>
                 </label>
               ))}
+              </div>
             </div>
-            <p className="fp-hint" role="status">{hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
             {pic.lost && (
               <div className="fp-lost">
                 <span>Снимок плана остался на другом устройстве. Точки и длины на месте.</span>
                 <Button size="sm" variant="tonal" onClick={() => setAdding('image')}>Приложить снимок</Button>
+              </div>
+            )}
+            {!pic.lost && wl.tilt !== 0 && (
+              <div className="fp-lost">
+                <span>Снимок наклонён на {fmt(Math.abs(wl.tilt), 1)}°. На ровном стены находятся точнее.</span>
+                <Button size="sm" variant="tonal" disabled={wl.busy} onClick={wl.straighten}>Выровнять снимок</Button>
               </div>
             )}
             <PlanCanvas
@@ -264,17 +319,36 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               active={active}
               sel={sel}
               draft={draft}
-              place={cur === 'sel' ? '' : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
+              walls={walls}
+              aim={walls && cur === 'room' && demo === lv.id && !lv.rooms ? DEMO_AIM : undefined}
+              onRect={wl.onRect}
+              place={cur === 'sel' ? '' : cur === 'room' || cur === 'door' || cur === 'win' ? wallPlace(cur, !!pic.url) : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
               onTap={tap}
               onSel={t => { setSel(t); if (t) toTop(); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
-              onMove={(t, x, y) => commit(moveTarget(plan, i, t, x, y))}
+              onMove={(t, x, y) => { commit(moveTarget(plan, i, t, x, y)); if (t.k === 'corner') setRev(n => n + 1); }}
               onDrop={drop}
             />
-            <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>
+            {!walls && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
           </div>
           <aside className="fp-side" ref={side} aria-label="Настройки плана и группы">
             {draft.length === 4 && <ScaleBox onScale={scale} onCancel={() => setDraft([])} />}
-            {sel && draft.length < 4 && (
+            {walls && room && (
+              <RoomBox
+                key={room.id}
+                r={room}
+                lv={lv}
+                zones={zones}
+                joining={wl.joining}
+                rev={rev}
+                onName={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name })))}
+                onSize={(w, h) => commit(setLevel(plan, i, setRoom(lv, room.id, { at: resizeRoom(room.at, w, h) })))}
+                onJoin={() => { wl.setJoining(!wl.joining); setTool('room'); }}
+                onDrop={() => drop({ k: 'room', id: room.id })}
+                onDone={() => { wl.setJoining(false); setSel(null); }}
+              />
+            )}
+            {walls && gap && <GapBox key={gap.id} g={gap} mm={unitMm(lv)} onSet={v => commit(setLevel(plan, i, setGap(lv, gap.id, v)))} onDrop={() => drop({ k: 'gap', id: gap.id })} onDone={() => setSel(null)} />}
+            {sel && draft.length < 4 && (!walls || sel.k === 'cal') && (
               <SelBox
                 key={sel.k === 'pt' ? sel.id : sel.k + ('board' in sel ? sel.board : '')}
                 sel={sel}
@@ -288,12 +362,13 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 onDone={() => setSel(null)}
               />
             )}
-            {line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onTake={() => {
+            {walls && <RoomList lv={lv} on={roomId} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
+            {!walls && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onTake={() => {
               const r = routes.get(line.id);
               if (isRoute(r)) commit(plan, { [line.id]: { len: r.len, run: r.run } });
               toastOk('Длина взята с плана');
             }} />}
-            <LineList rows={rows} routes={routes} plan={plan} active={active} onPick={pickLine} onAdd={t => { dispatch({ t: 'addLine', type: t }); setTool(null); setSel(null); }} />
+            {!walls && <LineList rows={rows} routes={routes} plan={plan} active={active} onPick={pickLine} onAdd={t => { dispatch({ t: 'addLine', type: t }); setTool(null); setSel(null); }} />}
             <PlanSettings
               plan={plan}
               lv={lv}

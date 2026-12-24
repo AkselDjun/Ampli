@@ -7,7 +7,7 @@ const sideways = (page: Page) => page.evaluate(() => document.documentElement.sc
 
 const known = (page: Page, large = false) => page.addInitScript(on => {
   localStorage.setItem('ampli-onboarding-v1', 'done');
-  localStorage.setItem('ampli-onboarding-fresh', '8');
+  localStorage.setItem('ampli-onboarding-fresh', '9');
   if (on) localStorage.setItem('ampli-size', 'l');
 }, large);
 
