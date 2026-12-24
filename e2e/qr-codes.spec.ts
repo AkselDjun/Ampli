@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { printOne, unfold } from './nav';
 import { sendAs } from './send';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -49,9 +50,10 @@ for (const scheme of ['light', 'dark'] as const) {
 test('печатает паспорт владельца с QR-кодом для дверцы щитка', async ({ page }) => {
   await done(page);
   await page.goto('/#work/docs');
+  await unfold(page, 'Паспорт для владельца');
   await expect(sheet(page).getByRole('heading', { name: 'Паспорт для владельца' })).toBeVisible();
   await page.evaluate(() => { window.print = () => undefined; });
-  await sheet(page).getByRole('button', { name: 'Печать паспорта' }).click();
+  await printOne(page, 'Паспорт для владельца');
   await page.emulateMedia({ media: 'print' });
   const doc = page.locator('.printdoc');
   await expect(doc.getByText('Паспорт электрощита', { exact: true })).toBeVisible();

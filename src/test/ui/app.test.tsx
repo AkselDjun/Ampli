@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { stored } from '../stored';
 import { LIB_KEY } from '../../store/lib';
-import { click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen } from './util';
+import { click, dlg, isOpen, wide, toastText, openProjects, openNetwork, netCard, netOpen, printOne } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -161,11 +161,11 @@ describe('App', () => {
     expect(document.title).toBe('orig');
     fireEvent.click(within(nav).getByRole('button', { name: /Приёмка/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Документы' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Печать протокола' }));
+    printOne('Протокол замеров');
     expect(document.querySelector('.printdoc h1')?.textContent).toBe('Протокол замеров');
-    fireEvent.click(screen.getByRole('button', { name: 'Наклейки щитка' }));
+    printOne('Наклейки щитка');
     expect(document.querySelector('.printdoc h1')?.textContent).toBe('Наклейки для щитка');
-    fireEvent.click(screen.getByRole('button', { name: 'Бирки кабелей' }));
+    printOne('Бирки кабелей');
     expect(document.querySelector('.printdoc h1')?.textContent).toBe('Бирки кабелей');
     act(() => { vi.advanceTimersByTime(60); });
     expect(window.print).toHaveBeenCalledTimes(4);

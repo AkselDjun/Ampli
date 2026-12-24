@@ -73,8 +73,13 @@ export const go = async (page: Page, to: string): Promise<void> => {
   else throw new Error('Unknown destination: ' + to);
 };
 
+export const printOne = async (page: Page, name: string): Promise<void> => {
+  await page.getByRole('button', { name: 'Напечатать один документ' }).click();
+  await page.getByRole('menuitem', { name }).click();
+};
+
 export const unfold = async (page: Page, title: string): Promise<void> => {
-  await page.locator('[data-tour-view="estimate"] .ks-page').waitFor();
+  await page.locator('.sheet:not([hidden]) :is([data-tour-view="estimate"] .ks-page, .wk-folds)').locator('visible=true').first().waitFor();
   const row = page.locator('details.est-f:not([open]) > summary').filter({ hasText: title });
   if (await row.count()) await row.click();
 };

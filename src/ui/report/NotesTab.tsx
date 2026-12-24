@@ -1,12 +1,9 @@
-import { useState } from 'react';
 import type { Project } from '../../core/types';
 import { BASIS_LABEL } from '../../core/assumptions';
 import type { Basis } from '../../core/assumptions';
 import { Assumptions, assumptionsOf } from '../Assumptions';
-import { RepLayout } from './RepLayout';
-import { SumCard } from '../kit';
+import { Fold } from './Fold';
 import { Tip } from '../common';
-import { Stack } from './charts';
 
 const BASES: Basis[] = ['norm', 'calc', 'practice', 'user'];
 
@@ -20,35 +17,24 @@ const WHY: [string, string][] = [
 ];
 
 export function NotesTab({ p }: { p: Project }) {
-  const [basis, setBasis] = useState<Basis | null>(null);
   const list = assumptionsOf(p);
-  const count = (k: Basis) => list.filter(x => x.basis === k).length;
-  const used = BASES.filter(k => count(k) > 0);
-  const pick = (k: Basis) => setBasis(basis === k ? null : k);
   return (
-    <RepLayout className="rep-bases" side={(
-      <SumCard title="Основания расчёта" className="rep-card">
-        <Stack data={used.map(k => ({ key: k, label: BASIS_LABEL[k], w: count(k), part: count(k) / list.length }))} label="Основания расчёта" cls={s => 'st-' + s.key} hot={basis} onPick={k => pick(k as Basis)} />
-        <div className="rep-filter" role="group" aria-label="Показать основания">
-          <button type="button" className="chip" aria-pressed={!basis} onClick={() => setBasis(null)}>Все <b>{list.length}</b></button>
-          {used.map(k => (
-            <button key={k} type="button" className="chip" aria-pressed={basis === k} onClick={() => pick(k)}><i className={'st-k st-' + k} aria-hidden="true" />{BASIS_LABEL[k]} <b>{count(k)}</b></button>
-          ))}
-        </div>
-      </SumCard>
-    )}>
-      <h3 className="sec-t">Допущения и источники<Tip label="Об основаниях">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</Tip></h3>
-      <Assumptions list={list} only={basis} />
+    <div className="rep-bases">
+      <h3 className="sec-t">Допущения и источники <span className="sec-n">{list.length}</span><Tip label="Об основаниях">«Норма» взята из норм РБ, «Расчётное основание» из документов, не обязательных в РБ, «Практика» принята по опыту электриков, «Задано вами» берётся из параметров сети.</Tip></h3>
+      {BASES.map(k => {
+        const own = list.filter(x => x.basis === k);
+        return own.length > 0 && <Fold key={k} on title={BASIS_LABEL[k]} n={own.length}><Assumptions list={own} name={BASIS_LABEL[k]} /></Fold>;
+      })}
       <h3 className="sec-t">Как считает Ampli</h3>
       <div className="rep-why">
-        {WHY.map(([t, s], i) => (
-          <details key={t} className="rep-why-s" open={i === 0}>
+        {WHY.map(([t, s]) => (
+          <details key={t} className="rep-why-s">
             <summary>{t}</summary>
             <p>{s}</p>
           </details>
         ))}
       </div>
       <p className="muted">Результат предварительный. Проект щитка и монтаж согласуйте с аттестованным электриком.</p>
-    </RepLayout>
+    </div>
   );
 }
