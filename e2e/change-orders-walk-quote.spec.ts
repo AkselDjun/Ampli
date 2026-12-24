@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setStage } from './drawer';
-import { go } from './nav';
+import { go, unfold } from './nav';
 import { editorTab } from './editor';
 
 const scan = async (page: Page) => {
@@ -72,6 +72,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(/В изменения к смете добавлено: 2 работы/)).toBeVisible();
       await page.goto('/#estimate');
       const r = page.getByRole('dialog', { name: 'Смета' });
+      await unfold(page, 'Изменения после сметы');
       await expect(r.getByRole('textbox', { name: 'Работа 2', exact: true })).toHaveValue(/^Дополнительная точка: Розетка у дивана/);
     });
 
@@ -80,6 +81,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await setStage(page, 'Расчёт', /^Смета отправлена/);
       await page.goto('/#estimate');
       const r = page.getByRole('dialog', { name: 'Смета' });
+      await unfold(page, 'Изменения после сметы');
       const card = r.getByRole('region', { name: 'Изменения после сметы' });
       await card.getByRole('button', { name: '+ Работа' }).click();
       await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');

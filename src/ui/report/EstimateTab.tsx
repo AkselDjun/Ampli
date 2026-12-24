@@ -30,12 +30,17 @@ import { RepLayout } from './RepLayout';
 import { DealClear } from './DealClear';
 import { ClientNotes } from './ClientNotes';
 import { ChangesCard } from './ChangesCard';
+import { changesDiff, hasChanges } from './changes';
+import { Fold } from './Fold';
+import { Empty } from '../fields';
+import { BP, useMedia } from '../media';
 import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 import '../../styles/kpis.css';
 
-export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply }: { p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string, signed: boolean) => void }) {
+export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply, onAdd, still }: { onAdd: () => void; still?: boolean; p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string, signed: boolean) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
+  const phone = useMedia(BP.tablet);
   const signed = useAccount() !== null && ACCOUNT_ON && !p.sample;
   const setCode = (code: string) => dispatch({ t: 'signCode', id: p.id, code });
   const [pick, setPick] = useState(false);
@@ -67,6 +72,9 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
     else download(exportName(p.name, 'csv'), toCsv(...tables), 'text/csv;charset=utf-8');
     toastOk(kind === 'xlsx' ? 'Файл Excel сохранён' : 'Файл CSV сохранён');
   };
+  if (!allRows(a).some(x => x.r.In) && !hasChanges(p)) return (
+    <Empty className="rep-empty" action={<Button variant="primary" onClick={onAdd}>Добавить группу</Button>}>Смета посчитается, когда в проекте появится группа с приборами.</Empty>
+  );
   return (
     <div className="ks-page">
       {est.rows.length > 0 && (
@@ -95,7 +103,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
           </SumCard>
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">
-          <TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} />
+          <Fold on={phone} title="Варианты для клиента" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
           {signed && onReply ? (
             <>
               <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} /></Suspense>
@@ -123,6 +131,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
         </p>
       )}
       {est.rows.length > 0 && (book.on || refM + refW > 0) && (
+        <Fold on={phone} title="Ориентировочные цены" value={book.on ? REGIONS.find(x => x.id === book.region)?.name : 'выключены'}>
         <section className="box est-ref" aria-label="Ориентировочные цены">
           <span className="est-ref-h">
             <label className="est-ref-on">
@@ -137,17 +146,18 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
               {REGIONS.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </label>
-          {book.on && <small className="muted est-ref-n">Без ваших цен: материалов {refM}, расценок работ {refW}</small>}
         </section>
+        </Fold>
       )}
       {typ > 0 && <p className="have-note">Длина типовая: {typ} {plural(typ, ['группа', 'группы', 'групп'])}. Метры кабеля в смете приблизительные, уточните длину в карточках групп.</p>}
       {have.length > 0 && <p className="have-note">Уже стоит у заказчика и в смету не входит: {have.join(', ')}.</p>}
       <div className={'est-opt' + (pick ? ' pick' : '')}>
+      <Fold on={phone} title="Материалы" n={est.rows.length} open={still} value={est.total > 0 ? fmt(est.total, 2) : 'нет цен'}>
       <div className="sec-row">
         <h3 className="sec-t">Спецификация <span className="sec-n">{est.rows.length}</span></h3>
         <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору клиента: ' + marked : 'Отметить позиции по выбору клиента'}</Button>
       </div>
-      <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>} foot={(
+      <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена, BYN</th><th className="num">Сумма, BYN</th></>} foot={(
         <tr>
           <td className="c-t" colSpan={3}>Материалы{book.markup > 0 && <small className="dt-note">Суммы с наценкой {fmt(book.markup, 0)} %, цены в полях закупочные</small>}</td>
           <td className={'num c-v' + (est.total > 0 ? '' : ' muted')}>{est.total > 0 ? fmt(est.total, 2) + ' BYN' : 'цены не заданы'}</td>
@@ -165,9 +175,10 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
         ))}
       </DataTable>
       {noPrice > 0 && priced > 0 && <p className="muted">Без цены {noPrice} поз., в итог материалов они не вошли.</p>}
-      <LaborTable p={p} a={a} dispatch={dispatch} book={book} />
+      </Fold>
+      <Fold on={phone} title="Работы" value={sum.works > 0 ? fmt(sum.works, 2) : 'нет расценок'}><LaborTable p={p} a={a} dispatch={dispatch} book={book} /></Fold>
       </div>
-      <ChangesCard p={p} a={a} dispatch={dispatch} book={book} onPrint={onPrint} />
+      {hasChanges(p) && <Fold on={phone} title="Изменения после сметы" value={changesDiff(p, sum.total)}><ChangesCard p={p} a={a} dispatch={dispatch} book={book} onPrint={onPrint} /></Fold>}
     </RepLayout>
     </div>
   );

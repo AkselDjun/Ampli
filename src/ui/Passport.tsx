@@ -52,9 +52,10 @@ export function PassportBody({ p, a, qr, find, top, tail }: { p: Project; a: Cal
               <b>{r.name}</b>
               <span className="pp-prot">{r.prot}</span>
             </header>
-            {r.room && <p className="pp-where">{r.room}</p>}
-            <p>Предельная нагрузка группы около {watts(r.capW)}.</p>
-            {r.heavy.length > 0 && <p>Самые мощные приборы: {r.heavy.map(h => h.name + ' ' + watts(h.watts)).join(', ')}.</p>}
+            {find ? <p className="pp-where">{r.room ? r.room + ', до' : 'До'} {watts(r.capW)}</p> : r.room && <p className="pp-where">{r.room}</p>}
+            {!find && <p>Предельная нагрузка группы около {watts(r.capW)}.</p>}
+            {find && r.heavy.length > 0 && <p>{r.heavy.map(h => h.name + ' ' + watts(h.watts)).join(', ')}</p>}
+            {!find && r.heavy.length > 0 && <p>Самые мощные приборы: {r.heavy.map(h => h.name + ' ' + watts(h.watts)).join(', ')}.</p>}
             {r.together && <p className="pp-warn">Сумма мощностей приборов группы ({watts(r.totalW)}) больше предела. Не включайте одновременно: {r.together}.</p>}
           </section>
         ))}

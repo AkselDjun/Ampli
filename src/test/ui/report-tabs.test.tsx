@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { WorkSheet } from '../../ui/WorkSheet';
@@ -79,9 +79,13 @@ describe('calculation, scheme and estimate sections', () => {
   });
 
   it('blocks printing of an empty estimate', () => {
+    const onAdd = vi.fn();
     const { p, a } = blank();
-    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} onCompare={() => undefined} />);
-    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать смету')).toBeTruthy();
+    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} onCompare={() => undefined} onAdd={onAdd} />);
+    expect(r.getByText('Смета посчитается, когда в проекте появится группа с приборами.')).toBeTruthy();
+    expect(r.queryByRole('region', { name: 'Итог сметы' })).toBeNull();
+    fireEvent.click(r.getByRole('button', { name: 'Добавить группу' }));
+    expect(onAdd).toHaveBeenCalledOnce();
     expect((r.getByRole('button', { name: 'Печать / PDF' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

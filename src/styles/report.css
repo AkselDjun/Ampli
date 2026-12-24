@@ -165,7 +165,26 @@
 .est-ref-on{display:flex;align-items:center;gap:var(--s-2);min-height:var(--field-h);font-weight:600;cursor:pointer}
 .est-ref-where{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;font-size:var(--t-sm);color:var(--ink-2)}
 .est-ref-where select{width:auto}
-.est-ref-n{flex-basis:100%}
+@media (--mouse){:is(.calm>.price-in,.price-in.calm):not(:hover,:focus){border-color:transparent;background:transparent;box-shadow:none}.calm:not(:hover,:focus-within)>.money-u{display:none}}
+@media (--touch){:is(.calm>.price-in,.price-in.calm):not(:focus){border-color:transparent;background:transparent;box-shadow:none}}
+@media (--above-tablet){.calm>.price-in:not(:focus){text-decoration:underline dashed var(--line-strong) 1px;text-underline-offset:4px}}
+.est-f{padding:0}
+.est-f>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:52px;padding:var(--s-2) var(--s-4);cursor:pointer;list-style:none}
+.est-f>summary::-webkit-details-marker{display:none}
+.est-f>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 var(--s-1);border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.est-f[open]>summary::after{transform:rotate(-135deg)}
+.est-f>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:inherit}
+.est-f h3{flex:1;margin:0;font-size:var(--t-base);font-weight:600}
+.est-f-v{font-family:var(--font-num);font-size:var(--t-sm);text-align:right}
+.est-f-b{display:grid;gap:var(--s-3);padding:0 var(--s-4) var(--s-4)}
+.est-f-b>p{margin:0}
+.est-f-b>.box{padding:0;border:0;box-shadow:none}
+.est-f .est-f-b>.sec-row .sec-t,.est-f .chg>.sec-row .sec-t,.est-f .tier-set>.lbl-row{display:none}
+.rep-client>.est-f{border:0;box-shadow:none;background:none}
+.rep-client>.est-f>summary{min-height:var(--tap);padding:0}
+.rep-client>.est-f>.est-f-b{padding:var(--s-2) 0 0}
+@media (--tablet){.est-ks>.ks-c:nth-child(-n+2){display:none}}
+@media (--upto-380){.ks.est-ks{grid-template-columns:minmax(0,1fr)}.est-ks>.ks-c{border-left:0}}
 @media (--touch){
   .ch-tab,.rep-why-s>summary{min-height:var(--tap)}
 }
