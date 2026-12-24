@@ -1,11 +1,13 @@
 import type { PlanLevel } from './planpoints';
 import type { Edge } from './roomplan';
-import { edgesOf, insideRoom } from './roomplan';
+import { alongOf, edgesOf, facing, insideRoom, offOf, spotOn } from './roomplan';
 import { unitMm } from './planscale';
 
 const WALL_MM = 600;
 const DRILL_MM = 500;
 const OVERLAP_MM = 200;
+const OPPOSITE = -Math.cos((8 * Math.PI) / 180);
+const TOUCH = 0.02;
 
 export interface WallPath {
   d: number;
@@ -25,9 +27,11 @@ interface Tree {
 const keyOf = (x: number, y: number): string => Math.round(x * 10) + ':' + Math.round(y * 10);
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
+const thou = (v: number): number => Math.round(v * 1000) / 1000;
+
 const off = (e: Edge, x: number, y: number): number => {
-  const [c, t] = e.v ? [x, y] : [y, x];
-  return Math.hypot(c - e.c, t - clamp(t, e.a, e.b));
+  const t = alongOf(e, x, y);
+  return Math.hypot(offOf(e, x, y), t - clamp(t, 0, e.len));
 };
 
 function build(lv: PlanLevel): WallNet {
@@ -37,10 +41,10 @@ function build(lv: PlanLevel): WallNet {
   const rooms = (lv.rooms ?? []).map(r => ({ at: r.at, edges: edgesOf(r.at) }));
   const edges = rooms.flatMap(r => r.edges);
   const owner = rooms.flatMap((r, i) => r.edges.map(() => i));
-  const stops = edges.map(e => new Set([e.a, e.b]));
+  const stops = edges.map(e => new Set([0, e.len]));
   const xs: number[] = [];
   const ys: number[] = [];
-  const links: [number, number][][] = [];
+  const links: [to: number, cost: number, d: number][][] = [];
   const ids = new Map<string, number>();
   const node = (x: number, y: number): number => {
     const k = keyOf(x, y);
@@ -48,18 +52,17 @@ function build(lv: PlanLevel): WallNet {
     if (was !== undefined) return was;
     const id = xs.length;
     ids.set(k, id);
-    xs.push(x);
-    ys.push(y);
+    xs.push(thou(x));
+    ys.push(thou(y));
     links.push([]);
     return id;
   };
-  const link = (a: number, b: number, extra = 0): void => {
+  const link = (a: number, b: number, extra = 0, d = Math.hypot(xs[a] - xs[b], ys[a] - ys[b])): void => {
     if (a === b) return;
-    const w = Math.abs(xs[a] - xs[b]) + Math.abs(ys[a] - ys[b]) + extra;
-    links[a].push([b, w]);
-    links[b].push([a, w]);
+    links[a].push([b, d + extra, d]);
+    links[b].push([a, d + extra, d]);
   };
-  const on = (e: Edge, t: number): number => (e.v ? node(e.c, t) : node(t, e.c));
+  const on = (e: Edge, t: number): number => node(...spotOn(e, t));
 
   const spots: [number, number][] = [...lv.pts, ...lv.panels, ...lv.boxes].map(p => [p.x, p.y]);
   if (lv.riser) spots.push(lv.riser);
@@ -69,32 +72,50 @@ function build(lv: PlanLevel): WallNet {
     const near = (home ? home.edges : edges).map(e => ({ i: edges.indexOf(e), d: off(e, x, y) })).sort((a, b) => a.d - b.d);
     (home ? near.slice(0, 1) : near.filter(q => q.d <= reach).slice(0, 4)).forEach(({ i }) => {
       const e = edges[i];
-      const t = clamp(e.v ? y : x, e.a, e.b);
+      const t = clamp(alongOf(e, x, y), 0, e.len);
       stops[i].add(t);
       hooks.push({ x, y, e: i, t });
     });
   });
 
+  const across = (from: number, to: number, t: number): number => {
+    const p = spotOn(edges[from], t);
+    return clamp(alongOf(edges[to], ...p), 0, edges[to].len);
+  };
   const doors: { a: number; b: number; lo: number; hi: number }[] = [];
   edges.forEach((e, i) => edges.forEach((f, k) => {
-    const gap = (f.c - e.c) * e.out;
-    if (k === i || e.v !== f.v || e.out === f.out || gap > reach || gap < (owner[i] === owner[k] ? 0 : -over) || (gap <= 0 && k < i)) return;
-    const lo = Math.max(e.a, f.a);
-    const hi = Math.min(e.b, f.b);
+    if (k === i || facing(e, f) > OPPOSITE) return;
+    const ends = [0, f.len].map(t => alongOf(e, ...spotOn(f, t)));
+    const lo = Math.max(0, Math.min(...ends));
+    const hi = Math.min(e.len, Math.max(...ends));
     if (hi - lo < 1) return;
+    const gap = offOf(e, ...spotOn(f, across(i, k, (lo + hi) / 2)));
+    if (gap > reach || gap < (owner[i] === owner[k] ? 0 : -over) || (gap <= 0 && k < i)) return;
     doors.push({ a: i, b: k, lo, hi });
   }));
+  const within = (q: { lo: number; hi: number }, t: number): boolean => t >= q.lo - TOUCH && t <= q.hi + TOUCH;
   doors.forEach(q => {
-    const both = [...stops[q.a], ...stops[q.b], q.lo, q.hi].filter(t => t >= q.lo && t <= q.hi);
-    both.forEach(t => { stops[q.a].add(t); stops[q.b].add(t); });
+    const both = [...stops[q.a], ...[...stops[q.b]].map(t => across(q.b, q.a, t)), q.lo, q.hi].filter(t => within(q, t));
+    both.forEach(t => { stops[q.a].add(t); stops[q.b].add(across(q.a, q.b, t)); });
   });
   edges.forEach((e, i) => [...stops[i]].sort((a, b) => a - b).forEach((t, k, all) => { if (k) link(on(e, all[k - 1]), on(e, t)); }));
-  doors.forEach(q => stops[q.a].forEach(t => {
-    if (t >= q.lo && t <= q.hi && stops[q.b].has(t)) link(on(edges[q.a], t), on(edges[q.b], t), DRILL_MM / mm);
-  }));
+  doors.forEach(q => {
+    const far = [...stops[q.b]];
+    stops[q.a].forEach(t => {
+      const to = across(q.a, q.b, t);
+      if (within(q, t) && far.some(v => Math.abs(v - to) < TOUCH)) link(on(edges[q.a], t), on(edges[q.b], to), DRILL_MM / mm);
+    });
+  });
   const walls = xs.length;
-  hooks.forEach(h => link(node(h.x, h.y), on(edges[h.e], h.t)));
+  hooks.forEach(h => {
+    const e = edges[h.e];
+    link(node(h.x, h.y), on(e, h.t), 0, Math.abs(offOf(e, h.x, h.y)) + Math.abs(alongOf(e, h.x, h.y) - h.t));
+  });
 
+  const straight = (a: number, b: number, c: number): boolean => {
+    const [dx, dy] = [xs[c] - xs[a], ys[c] - ys[a]];
+    return Math.abs(dx * (ys[b] - ys[a]) - dy * (xs[b] - xs[a])) <= 0.1 * Math.hypot(dx, dy) && (xs[b] - xs[a]) * (xs[c] - xs[b]) + (ys[b] - ys[a]) * (ys[c] - ys[b]) >= 0;
+  };
   const trees = new Map<number, Tree>();
   const tree = (from: number): Tree => {
     const was = trees.get(from);
@@ -147,10 +168,12 @@ function build(lv: PlanLevel): WallNet {
       for (let i = to; i >= 0; i = t.prev[i]) way.unshift(i);
       let d = 0;
       const pts: number[] = [];
+      let kept = way[0];
       way.forEach((i, k) => {
-        if (k) d += Math.abs(xs[i] - xs[way[k - 1]]) + Math.abs(ys[i] - ys[way[k - 1]]);
-        const bend = k === 0 || k === way.length - 1 || !((xs[way[k - 1]] === xs[i] && xs[i] === xs[way[k + 1]]) || (ys[way[k - 1]] === ys[i] && ys[i] === ys[way[k + 1]]));
-        if (bend) pts.push(xs[i], ys[i]);
+        if (k) d += Math.min(...links[way[k - 1]].filter(l => l[0] === i).map(l => l[2]));
+        if (k && k < way.length - 1 && straight(kept, i, way[k + 1])) return;
+        pts.push(xs[i], ys[i]);
+        kept = i;
       });
       return { d, pts: pts.length === 2 ? [...pts, ...pts] : pts };
     },

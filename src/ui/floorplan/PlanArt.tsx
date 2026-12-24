@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import type { LineType } from '../../core/types';
 import type { PlanGap, PlanLevel, PlanMark, PlanRoom } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
+import { gapWay } from '../../core/roomplan';
 import type { Leg } from '../../core/floorplan';
 
-export type GlyphKind = PlanMark | 'panel' | 'riser' | 'box' | 'sel' | 'scale' | 'room' | 'door' | 'win' | 'corner';
+export type GlyphKind = PlanMark | 'panel' | 'riser' | 'box' | 'sel' | 'scale' | 'room' | 'path' | 'door' | 'win' | 'corner' | 'mid';
 
 export const MARK_NAME: Record<PlanMark, string> = { s: 'Розетка', w: 'Выключатель', l: 'Светильник', o: 'Вывод кабеля' };
 export const MARKS: readonly PlanMark[] = ['s', 'w', 'l', 'o'];
@@ -18,9 +19,11 @@ const SHAPE: Record<GlyphKind, ReactNode> = {
   riser: <><circle cx="8" cy="16" r="4" /><path d="m11 13 8-8M13 5h6v6" /></>,
   box: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /></>,
   room: <path d="M4 4h16v9h-7v7H4z" />,
+  path: <><path d="M5 19V9l7-5 7 6v9z" /><path d="M5 19h.01M5 9h.01M12 4h.01M19 10h.01M19 19h.01" strokeWidth={5} /></>,
   door: <path d="M5 20V6a14 14 0 0 1 14 14zM3 20h18" />,
   win: <path d="M3 9h18v6H3zM3 12h18" />,
   corner: <circle cx="12" cy="12" r="4" fill="currentColor" />,
+  mid: <path d="M12 6v12M6 12h12" />,
   sel: <path d="m6 3 13 9-6 1.4L10 20z" />,
   scale: <path d="M3 12h18M3 8v8M21 8v8M9 10v4M15 10v4" />
 };
@@ -57,11 +60,11 @@ export function GapShapes({ gaps }: { gaps: PlanGap[] }) {
   return (
     <g>
       {gaps.map(g => {
+        const [ux, uy] = gapWay(g);
+        const at = (t: number, off: number): string => (g.x + ux * t - uy * off).toFixed(1) + ' ' + (g.y + uy * t + ux * off).toFixed(1);
         const h = g.w / 2;
-        const line = g.v ? `M${g.x} ${g.y - h}V${g.y + h}` : `M${g.x - h} ${g.y}H${g.x + h}`;
-        const ends = g.v
-          ? `M${g.x - TICK} ${g.y - h}H${g.x + TICK}M${g.x - TICK} ${g.y + h}H${g.x + TICK}`
-          : `M${g.x - h} ${g.y - TICK}V${g.y + TICK}M${g.x + h} ${g.y - TICK}V${g.y + TICK}`;
+        const line = `M${at(-h, 0)}L${at(h, 0)}`;
+        const ends = [-h, h].map(t => `M${at(t, -TICK)}L${at(t, TICK)}`).join('');
         return (
           <g key={g.id}>
             <path className="pl-gap" d={line} />

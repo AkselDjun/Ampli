@@ -32,3 +32,44 @@ export function paint(style: Style, s = 1): { gray: Uint8Array; w: number; h: nu
   }
   return { gray, w, h };
 }
+
+type Bar = [number, number, number, number, number];
+
+const SLANT_WALLS: Bar[] = [[0, 0, 700, 0, 12], [700, 0, 1000, 300, 12], [1000, 300, 1000, 700, 12], [1000, 700, 0, 700, 12], [0, 700, 0, 0, 12], [400, 0, 400, 700, 6], [400, 350, 1000, 350, 6]];
+const SLANT_HOLES: Bar[] = [[400, 150, 400, 230, 9], [400, 450, 400, 530, 9], [0, 200, 0, 380, 15]];
+const SLANT_PANES: Bar[] = [[800, 100, 920, 220, 12], [600, 700, 800, 700, 12]];
+
+export const SLANT_ROOMS: Record<string, { at: [number, number]; shape: number[] }> = {
+  left: { at: [150, 300], shape: [12, 12, 394, 12, 394, 688, 12, 688] },
+  corner: { at: [600, 200], shape: [406, 12, 695, 12, 988, 305, 988, 344, 406, 344] },
+  below: { at: [700, 520], shape: [406, 356, 988, 356, 988, 688, 406, 688] }
+};
+
+export const spun = (deg: number) => (x: number, y: number): [number, number] => {
+  const a = (deg * Math.PI) / 180;
+  return [(x - 500) * Math.cos(a) - (y - 350) * Math.sin(a) + 700, (x - 500) * Math.sin(a) + (y - 350) * Math.cos(a) + 700];
+};
+
+export function paintSlanted(deg = 0, extra: Bar[] = []): { gray: Uint8Array; w: number; h: number } {
+  const [w, h] = [1400, 1400];
+  const gray = new Uint8Array(w * h).fill(250);
+  const at = spun(deg);
+  const bar = ([x1, y1, x2, y2, t]: Bar, v: number, cap: number) => {
+    const [[ax, ay], [bx, by]] = [at(x1, y1), at(x2, y2)];
+    const len = Math.hypot(bx - ax, by - ay);
+    const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
+    const r = t + cap + 2;
+    for (let y = Math.floor(Math.min(ay, by) - r); y <= Math.max(ay, by) + r; y++) for (let x = Math.floor(Math.min(ax, bx) - r); x <= Math.max(ax, bx) + r; x++) {
+      const [dx, dy] = [x + 0.5 - ax, y + 0.5 - ay];
+      const along = dx * ux + dy * uy;
+      if (along >= -cap && along <= len + cap && Math.abs(dy * ux - dx * uy) <= t) gray[y * w + x] = v;
+    }
+  };
+  for (const q of [...SLANT_WALLS, ...extra]) bar(q, 30, q[4]);
+  for (const q of SLANT_HOLES) bar(q, 250, 0);
+  for (const q of SLANT_PANES) {
+    bar(q, 30, 0);
+    bar([q[0], q[1], q[2], q[3], q[4] - 2], 250, -2);
+  }
+  return { gray, w, h };
+}

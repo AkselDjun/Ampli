@@ -231,3 +231,17 @@ describe('schema 21: the way of the cable on the plan', () => {
     expect(p?.schema).toBe(SCHEMA);
   });
 });
+
+describe('schema 22: slanted walls on the plan', () => {
+  it('keeps the slanted outline and the angle of a door and drops a crossed outline', () => {
+    const base = JSON.parse(JSON.stringify(sampleProject())) as object;
+    const at = [100, 100, 500, 100, 300, 500, 100, 500];
+    const rooms = [{ id: 'k', name: 'Кухня', at }, { id: 'x', name: 'Крест', at: [100, 100, 500, 500, 500, 100, 100, 500] }];
+    const gaps = [{ id: 'd', k: 'door', x: 400, y: 300, w: 80, a: -63.4 }];
+    const level = { id: 'lv', name: 'Квартира', ratio: 0.8, cal: [0, 0, 1000, 0, 10000], ceil: 2700, panels: [], pts: [], boxes: [], rooms, gaps };
+    const p = normProject({ ...base, schema: 21, plan: { levels: [level] } }, true);
+    expect(p?.plan?.levels[0].rooms?.map(r => r.at)).toEqual([at]);
+    expect(p?.plan?.levels[0].gaps?.[0].a).toBe(-63.4);
+    expect(p?.schema).toBe(SCHEMA);
+  });
+});

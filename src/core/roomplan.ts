@@ -1,15 +1,17 @@
 import type { GapKind, PlanGap, PlanLevel, PlanRoom, SitePlan } from './planpoints';
-import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS, ROOM_CORNERS } from './planpoints';
+import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS, ROOM_CORNERS, isSimple, isSquare } from './planpoints';
 import { unitMm } from './planscale';
 
 export type Rect = [number, number, number, number];
 
 export interface Edge {
-  v: boolean;
-  c: number;
-  a: number;
-  b: number;
-  out: 1 | -1;
+  x: number;
+  y: number;
+  ux: number;
+  uy: number;
+  len: number;
+  nx: number;
+  ny: number;
 }
 
 export const GAP_MM: Record<GapKind, number> = { door: 800, win: 1400 };
@@ -20,13 +22,15 @@ export const ROOM_MIN = 500;
 const WALL_MAX = 600;
 const ON_LINE = 0.5;
 const JOIN_MM = 250;
+const SAME_WAY = Math.sin((8 * Math.PI) / 180);
+const EDGE_MIN = 2;
 
 const tenth = (v: number): number => Math.round(v * 10) / 10;
 const uniq = (v: number[]): number[] => [...new Set(v)].sort((a, b) => a - b);
 
 export const rectAt = ([l, t, r, b]: Rect): number[] => [l, t, r, t, r, b, l, b].map(tenth);
 
-export const isRect = (at: number[]): boolean => at.length === 8;
+export const isRect = (at: number[]): boolean => at.length === 8 && isSquare(at);
 
 export const boxOf = (at: number[]): Rect => {
   const xs = at.filter((_v, i) => i % 2 === 0);
@@ -59,19 +63,57 @@ export const roomAt = (lv: PlanLevel, x: number, y: number): PlanRoom | undefine
 export function edgesOf(at: number[]): Edge[] {
   const cw = signed(at) > 0 ? 1 : -1;
   return Array.from({ length: at.length / 2 }, (_x, k) => {
-    const [x1, y1] = [at[k * 2], at[k * 2 + 1]];
     const j = ((k + 1) * 2) % at.length;
-    const [x2, y2] = [at[j], at[j + 1]];
-    const v = x1 === x2;
-    const way = v ? Math.sign(y2 - y1) : -Math.sign(x2 - x1);
-    return { v, c: v ? x1 : y1, a: v ? Math.min(y1, y2) : Math.min(x1, x2), b: v ? Math.max(y1, y2) : Math.max(x1, x2), out: way * cw > 0 ? 1 : -1 };
+    const [dx, dy] = [at[j] - at[k * 2], at[j + 1] - at[k * 2 + 1]];
+    const len = Math.hypot(dx, dy) || 1;
+    const back = dx < 0 || (dx === 0 && dy < 0);
+    const way = back ? -1 : 1;
+    return {
+      x: at[back ? j : k * 2],
+      y: at[back ? j + 1 : k * 2 + 1],
+      ux: (dx * way) / len || 0,
+      uy: (dy * way) / len || 0,
+      len,
+      nx: (dy * cw) / len || 0,
+      ny: (-dx * cw) / len || 0
+    };
   });
 }
 
-export const offWallOf = (at: number[], x: number, y: number): number => Math.min(...edgesOf(at).map(e => {
-  const [along, off] = e.v ? [y, x] : [x, y];
-  return Math.hypot(off - e.c, along - Math.min(e.b, Math.max(e.a, along)));
-}));
+export const alongOf = (e: Edge, x: number, y: number): number => (x - e.x) * e.ux + (y - e.y) * e.uy;
+export const offOf = (e: Edge, x: number, y: number): number => (x - e.x) * e.nx + (y - e.y) * e.ny;
+export const spotOn = (e: Edge, t: number, off = 0): [number, number] => [e.x + e.ux * t + e.nx * off, e.y + e.uy * t + e.ny * off];
+export const facing = (a: Edge, b: Edge): number => a.nx * b.nx + a.ny * b.ny;
+
+export function gapWay(g: PlanGap): [number, number] {
+  if (g.v) return [0, 1];
+  const a = ((g.a ?? 0) * Math.PI) / 180;
+  return [Math.cos(a), Math.sin(a)];
+}
+
+const slopeOf = (e: Edge): { v?: true; a?: number } => {
+  const a = tenth((Math.atan2(e.uy, e.ux) * 180) / Math.PI);
+  return Math.abs(a) === 90 ? { v: true } : a ? { a } : {};
+};
+
+const sameWay = (e: Edge, g: PlanGap): boolean => {
+  const [x, y] = gapWay(g);
+  return Math.abs(e.ux * y - e.uy * x) < SAME_WAY;
+};
+
+export const holdsGap = (e: Edge, g: PlanGap, lo: number, hi: number): boolean => {
+  const along = alongOf(e, g.x, g.y);
+  const off = offOf(e, g.x, g.y);
+  return sameWay(e, g) && along > 0 && along < e.len && off >= lo && off <= hi;
+};
+
+const awayOf = (e: Edge, x: number, y: number): { t: number; d: number } => {
+  const along = alongOf(e, x, y);
+  const t = Math.min(e.len, Math.max(0, along));
+  return { t, d: Math.hypot(offOf(e, x, y), along - t) };
+};
+
+export const offWallOf = (at: number[], x: number, y: number): number => Math.min(...edgesOf(at).map(e => awayOf(e, x, y).d));
 
 function outline(cells: (x: number, y: number) => boolean, xs: number[], ys: number[]): number[] | null {
   const next = new Map<string, [number, number]>();
@@ -113,6 +155,7 @@ function outline(cells: (x: number, y: number) => boolean, xs: number[], ys: num
 }
 
 export function joinRect(at: number[], rect: Rect, near: number): number[] | null {
+  if (!isSquare(at)) return null;
   const xs = uniq(at.filter((_v, i) => i % 2 === 0));
   const ys = uniq(at.filter((_v, i) => i % 2 === 1));
   const pull = (v: number, to: number[]): number => {
@@ -137,13 +180,25 @@ export function moveCorner(at: number[], i: number, x: number, y: number): numbe
   const out = [...at];
   out[i * 2] = out[mate * 2] = tenth(x);
   out[i * 2 + 1] = out[other * 2 + 1] = tenth(y);
-  const same = (a: number[], b: number[]): boolean => {
-    const ea = edgesOf(a);
-    const eb = edgesOf(b);
-    return signed(a) * signed(b) > 0 && ea.every((e, k) => eb[k].b - eb[k].a > 0.5 && e.v === eb[k].v && e.out === eb[k].out);
-  };
-  return same(at, out) ? out : at;
+  const eb = edgesOf(out);
+  const same = signed(at) * signed(out) > 0 && edgesOf(at).every((e, k) => eb[k].len > 0.5 && e.ux === eb[k].ux && facing(e, eb[k]) > 0);
+  return same ? out : at;
 }
+
+const sound = (at: number[], was: number[]): number[] =>
+  (isSimple(at) && signed(at) * signed(was) > 0 && edgesOf(at).every(e => e.len >= EDGE_MIN) ? at : was);
+
+export function moveFree(at: number[], i: number, x: number, y: number): number[] {
+  const out = [...at];
+  out[i * 2] = tenth(x);
+  out[i * 2 + 1] = tenth(y);
+  return sound(out, at);
+}
+
+export const addCorner = (at: number[], i: number, x: number, y: number): number[] =>
+  sound([...at.slice(0, (i + 1) * 2), tenth(x), tenth(y), ...at.slice((i + 1) * 2)], at);
+
+export const dropCorner = (at: number[], i: number): number[] => sound(at.filter((_v, k) => k >> 1 !== i), at);
 
 export function resizeRoom(at: number[], w: number | null, h: number | null): number[] {
   if (!isRect(at)) return at;
@@ -168,21 +223,21 @@ export const setRoom = (lv: PlanLevel, id: string, v: Partial<Pick<PlanRoom, 'na
 export interface WallSpot {
   x: number;
   y: number;
-  v: boolean;
+  t: number;
   edge: Edge;
 }
 
 export function nearWall(lv: PlanLevel, x: number, y: number, reach: number): WallSpot | null {
-  let best: (WallSpot & { d: number }) | null = null;
+  let best: { t: number; d: number; edge: Edge } | null = null;
   for (const r of lv.rooms ?? []) {
-    for (const e of edgesOf(r.at)) {
-      const [along, off] = e.v ? [y, x] : [x, y];
-      const s = Math.min(e.b, Math.max(e.a, along));
-      const d = Math.hypot(off - e.c, along - s);
-      if (d <= reach && (!best || d < best.d)) best = { x: tenth(e.v ? e.c : s), y: tenth(e.v ? s : e.c), v: e.v, edge: e, d };
+    for (const edge of edgesOf(r.at)) {
+      const { t, d } = awayOf(edge, x, y);
+      if (d <= reach && (!best || d < best.d)) best = { t, d, edge };
     }
   }
-  return best && { x: best.x, y: best.y, v: best.v, edge: best.edge };
+  if (!best) return null;
+  const [sx, sy] = spotOn(best.edge, best.t);
+  return { x: tenth(sx), y: tenth(sy), t: best.t, edge: best.edge };
 }
 
 export const wallReach = (lv: PlanLevel): number => {
@@ -190,15 +245,16 @@ export const wallReach = (lv: PlanLevel): number => {
   return mm ? WALL_MAX / mm : 0;
 };
 
-export function fitGap(e: Edge, along: number, w: number): { at: number; w: number } {
-  const size = Math.min(w, e.b - e.a);
-  return { at: tenth(Math.min(e.b - size / 2, Math.max(e.a + size / 2, along))), w: tenth(size) };
+export function fitGap(e: Edge, along: number, w: number): { t: number; w: number } {
+  const size = Math.min(w, e.len);
+  return { t: Math.min(e.len - size / 2, Math.max(size / 2, along)), w: tenth(size) };
 }
 
-export const gapFrom = (id: string, k: GapKind, s: WallSpot, along: number, w: number): PlanGap => {
-  const g = fitGap(s.edge, along, w);
-  return { id, k, x: s.v ? s.x : g.at, y: s.v ? g.at : s.y, w: g.w, ...(s.v ? { v: true as const } : {}) };
-};
+export function gapFrom(id: string, k: GapKind, { edge }: Pick<WallSpot, 'edge'>, along: number, w: number): PlanGap {
+  const g = fitGap(edge, along, w);
+  const [x, y] = spotOn(edge, g.t);
+  return { id, k, x: tenth(x), y: tenth(y), w: g.w, ...slopeOf(edge) };
+}
 
 export const addGap = (lv: PlanLevel, g: PlanGap): PlanLevel => ((lv.gaps?.length ?? 0) < PLAN_GAPS ? putGaps(lv, [...(lv.gaps ?? []), g]) : lv);
 
@@ -206,14 +262,14 @@ export function setGap(lv: PlanLevel, id: string, v: { k?: GapKind; w?: number }
   return putGaps(lv, (lv.gaps ?? []).map(g => {
     if (g.id !== id) return g;
     const s = v.w === undefined ? null : nearWall(lv, g.x, g.y, wallReach(lv));
-    const next = s && v.w !== undefined ? gapFrom(id, g.k, s, g.v ? g.y : g.x, v.w) : g;
+    const next = s && v.w !== undefined ? gapFrom(id, g.k, s, s.t, v.w) : g;
     return { ...next, ...(v.k ? { k: v.k } : {}) };
   }));
 }
 
 export function moveGap(lv: PlanLevel, id: string, x: number, y: number): PlanLevel {
   const s = nearWall(lv, x, y, PLAN_GRID * 10);
-  return s ? putGaps(lv, (lv.gaps ?? []).map(g => (g.id === id ? gapFrom(id, g.k, s, s.v ? s.y : s.x, g.w) : g))) : lv;
+  return s ? putGaps(lv, (lv.gaps ?? []).map(g => (g.id === id ? gapFrom(id, g.k, s, s.t, g.w) : g))) : lv;
 }
 
 export const dropGap = (lv: PlanLevel, id: string): PlanLevel => putGaps(lv, (lv.gaps ?? []).filter(g => g.id !== id));
@@ -221,14 +277,8 @@ export const dropGap = (lv: PlanLevel, id: string): PlanLevel => putGaps(lv, (lv
 export function roomGaps(lv: PlanLevel, r: PlanRoom): PlanGap[] {
   const reach = wallReach(lv);
   const edges = edgesOf(r.at);
-  return (lv.gaps ?? []).filter(g => edges.some(e => {
-    const [along, off] = alongOff(g);
-    const out = (off - e.c) * e.out;
-    return e.v === !!g.v && along > e.a && along < e.b && out >= -0.5 && out <= reach;
-  }));
+  return (lv.gaps ?? []).filter(g => edges.some(e => holdsGap(e, g, -ON_LINE, reach)));
 }
-
-const alongOff = (g: PlanGap): [number, number] => (g.v ? [g.y, g.x] : [g.x, g.y]);
 
 export function reshapeRoom(lv: PlanLevel, id: string, shape: number[], { from = lv, join = false }: { from?: PlanLevel; join?: boolean } = {}): PlanLevel {
   const was = from.rooms?.find(r => r.id === id);
@@ -240,17 +290,17 @@ export function reshapeRoom(lv: PlanLevel, id: string, shape: number[], { from =
   const now = edgesOf(at);
   const reach = wallReach(lv);
   const others = (next.rooms ?? []).filter(r => r.id !== id);
+  const lone = at.length === was.at.length && at.filter((v, i) => i % 2 === 0 && (v !== was.at[i] || at[i + 1] !== was.at[i + 1])).length < 2;
   return putGaps(next, from.gaps.flatMap((g): PlanGap[] => {
-    const [along, off] = alongOff(g);
-    const k = old.findIndex(e => e.v === !!g.v && Math.abs(off - e.c) <= ON_LINE && along >= e.a && along <= e.b);
+    const k = old.findIndex(e => holdsGap(e, g, -ON_LINE, ON_LINE));
     if (k < 0) return [g];
     const e = old[k];
-    const like = now.filter(q => q.v === e.v && q.out === e.out);
-    const same = !join && now.length === old.length ? like.find(q => q === now[k]) ?? like[0]
-      : like.filter(q => along >= q.a && along <= q.b && Math.abs(q.c - e.c) <= reach).sort((a, b) => Math.abs(a.c - e.c) - Math.abs(b.c - e.c))[0];
+    const like = now.filter(q => facing(q, e) > 0.5);
+    const away = (q: Edge): number => Math.abs(offOf(q, g.x, g.y));
+    const same = !join && now.length === old.length ? (lone ? now[k] : like.find(q => q === now[k]) ?? like[0])
+      : like.filter(q => { const t = alongOf(q, g.x, g.y); return t >= 0 && t <= q.len && away(q) <= reach; }).sort((a, b) => away(a) - away(b))[0];
     if (!same) return others.some(r => roomGaps({ ...next, gaps: [g] }, r).length) ? [g] : [];
-    const f = fitGap(same, along, g.w);
-    return [{ ...g, w: f.w, x: g.v ? same.c : f.at, y: g.v ? f.at : same.c }];
+    return [gapFrom(g.id, g.k, { edge: same }, alongOf(same, g.x, g.y), g.w)];
   }));
 }
 
@@ -280,19 +330,73 @@ export function nameIn(plan: SitePlan, name: string, id: string): string {
   return out;
 }
 
-export function mainRect(at: number[]): Rect {
-  const xs = [...new Set(at.filter((_v, i) => i % 2 === 0))].sort((a, b) => a - b);
-  const ys = [...new Set(at.filter((_v, i) => i % 2 === 1))].sort((a, b) => a - b);
-  const inside = xs.slice(1).map((x, i) => ys.slice(1).map((y, k) => insideRoom(at, (x + xs[i]) / 2, (y + ys[k]) / 2)));
+export interface MainBox {
+  x: number;
+  y: number;
+  ux: number;
+  uy: number;
+  w: number;
+  h: number;
+}
+
+const STEPS = 20;
+
+const linesOf = (v: number[], fine: boolean): number[] => {
+  const [lo, hi] = [Math.min(...v), Math.max(...v)];
+  return uniq(fine ? [...v, ...Array.from({ length: STEPS - 1 }, (_x, k) => lo + ((hi - lo) * (k + 1)) / STEPS)] : v);
+};
+
+function roomyRect(at: number[], fine: boolean): Rect {
+  const xs = linesOf(at.filter((_v, i) => i % 2 === 0), fine);
+  const ys = linesOf(at.filter((_v, i) => i % 2 === 1), fine);
+  const free = ys.slice(1).map((b, k) => xs.slice(1).map((r, i) => {
+    const [l, t] = [xs[i], ys[k]];
+    const [px, py] = [(r - l) / 50, (b - t) / 50];
+    const spots: [number, number][] = [[(l + r) / 2, (t + b) / 2], ...(fine ? [[l + px, t + py], [r - px, t + py], [r - px, b - py], [l + px, b - py]] as [number, number][] : [])];
+    return spots.every(([x, y]) => insideRoom(at, x, y));
+  }));
   let best = 0;
   let out: Rect = [at[0], at[1], at[0], at[1]];
-  for (let l = 0; l < inside.length; l++) for (let r = l; r < inside.length; r++) for (let t = 0; t < ys.length - 1; t++) for (let b = t; b < ys.length - 1; b++) {
-    if (!inside.slice(l, r + 1).every(col => col.slice(t, b + 1).every(Boolean))) break;
-    const size = (xs[r + 1] - xs[l]) * (ys[b + 1] - ys[t]);
-    if (size > best) {
-      best = size;
-      out = [xs[l], ys[t], xs[r + 1], ys[b + 1]];
+  for (let t = 0; t < free.length; t++) {
+    const open = xs.slice(1).map(() => true);
+    for (let b = t; b < free.length; b++) {
+      for (let i = 0, from = 0; i <= open.length; i++) {
+        if (i < open.length && (open[i] &&= free[b][i])) continue;
+        const size = (xs[i] - xs[from]) * (ys[b + 1] - ys[t]);
+        if (size > best) {
+          best = size;
+          out = [xs[from], ys[t], xs[i], ys[b + 1]];
+        }
+        from = i + 1;
+      }
     }
   }
+  return out;
+}
+
+const boxes = new WeakMap<number[], { flat?: Rect; main?: MainBox }>();
+const boxesOf = (at: number[]): { flat?: Rect; main?: MainBox } => {
+  const was = boxes.get(at) ?? {};
+  boxes.set(at, was);
+  return was;
+};
+
+export const mainRect = (at: number[]): Rect => (boxesOf(at).flat ??= roomyRect(at, !isSquare(at)));
+
+export function mainBox(at: number[]): MainBox {
+  const was = boxesOf(at);
+  if (was.main) return was.main;
+  const fine = !isSquare(at);
+  const edges = edgesOf(at);
+  const long = Math.max(...edges.map(e => e.len));
+  const ways = [[1, 0], ...(fine ? edges.filter(e => e.len > long / 3).map(e => [e.ux, e.uy]) : [])];
+  let out: MainBox = { x: 0, y: 0, ux: 1, uy: 0, w: 0, h: 0 };
+  for (const [ux, uy] of ways) {
+    const flat = at.flatMap((v, k) => (k % 2 ? [] : [v * ux + at[k + 1] * uy, at[k + 1] * ux - v * uy]));
+    const [l, t, r, b] = roomyRect(flat, fine);
+    const [cx, cy] = [(l + r) / 2, (t + b) / 2];
+    if ((r - l) * (b - t) > out.w * out.h * 1.02) out = { x: cx * ux - cy * uy, y: cx * uy + cy * ux, ux, uy, w: r - l, h: b - t };
+  }
+  was.main = out;
   return out;
 }

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
-import { CEIL_DEF, planDrawn } from '../../core/planpoints';
+import { CEIL_DEF, ROOM_CORNERS, planDrawn } from '../../core/planpoints';
 import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
-import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, turnLevel } from '../../core/planedit';
+import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, targetAt, turnLevel } from '../../core/planedit';
 import { GAP_NAME, nameIn, reshapeRoom, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
 import { boardName, boardOf, numbered } from '../../core/boards';
@@ -27,7 +27,7 @@ import type { PlanImage } from './planImage';
 import { imageFail, turnPlanImage } from './planImage';
 import { usePlanImage } from './usePlanImage';
 import { hintText, isManual, isMark, wallHint, wallPlace } from './planText';
-import { GapBox, RoomBox, RoomList, areaText } from './WallSide';
+import { GapBox, PathBox, RoomBox, RoomList, areaText } from './WallSide';
 import { useWalls } from './useWalls';
 import { useRoomLabels } from './useRoomLabels';
 import type { FillNote } from './FillBox';
@@ -37,8 +37,8 @@ import '../../styles/floorplan.css';
 
 type Mode = 'walls' | 'points';
 
-const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', door: GAP_NAME.door, win: GAP_NAME.win };
-const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'door', 'win', 'scale'];
+const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', path: 'По углам', door: GAP_NAME.door, win: GAP_NAME.win };
+const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'path', 'door', 'win', 'scale'];
 const NO_LEVEL: PlanLevel = { id: '', name: '', ratio: 1, ceil: 0, panels: [], pts: [], boxes: [] };
 
 export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint }: {
@@ -58,6 +58,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const [tool, setTool] = useState<Tool | null>(null);
   const [sel, setSel] = useState<Target | null>(null);
   const [draft, setDraft] = useState<number[]>([]);
+  const [path, setPath] = useState<number[]>([]);
+  const [bent, setBent] = useState('');
   const [all, setAll] = useState(true);
   const [adding, setAdding] = useState<'level' | 'image' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -105,6 +107,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setTool(null);
     setSel(null);
     setDraft([]);
+    setPath([]);
     wl.setJoining(false);
   };
 
@@ -112,10 +115,27 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const main = useRef<HTMLDivElement>(null);
   const toTop = () => { if (side.current) side.current.scrollTop = 0; };
 
+  const dropCorner = (t: Extract<Target, { k: 'corner' }>) => {
+    if (!plan) return;
+    const next = dropTarget(plan, i, t);
+    const less = next.levels[i].rooms?.find(r => r.id === t.id)?.at.length;
+    if (less === room?.at.length) {
+      toastBad('Этот угол нельзя убрать: стены пересекутся или помещение исчезнет');
+      return;
+    }
+    commit(next);
+    setSel({ k: 'room', id: t.id });
+    main.current?.focus({ preventScroll: true });
+    tell('Угол удалён');
+  };
   const drop = (t: Target) => {
     if (!plan) return;
     const own = t.k !== 'box' || lv.boxes.some(b => b.line === t.line);
-    if (!own || t.k === 'corner') return;
+    if (!own || t.k === 'mid' || (t.k === 'corner' && !t.free)) return;
+    if (t.k === 'corner') {
+      dropCorner(t);
+      return;
+    }
     commit(dropTarget(plan, i, t));
     setSel(null);
     main.current?.focus({ preventScroll: true });
@@ -125,7 +145,34 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const choose = (t: Tool) => {
     setTool(t);
     setDraft([]);
+    setPath([]);
     setSel(t === 'scale' && lv.cal?.[4] ? { k: 'cal', end: 1 } : null);
+  };
+  const closePath = () => {
+    if (wl.onPath(path)) setPath([]);
+  };
+  const addPath = (x: number, y: number) => {
+    if (path.length >= 6 && x === path[0] && y === path[1]) {
+      closePath();
+      return;
+    }
+    if (!unitMm(lv)) {
+      wl.onPath([]);
+      return;
+    }
+    if (path.length >= ROOM_CORNERS * 2) {
+      toastBad('У помещения может быть до ' + ROOM_CORNERS + ' углов. Замкните контур');
+      return;
+    }
+    if (path.length && Math.hypot(x - path[path.length - 2], y - path[path.length - 1]) < 1) return;
+    setSel(null);
+    setPath([...path, x, y]);
+    if (!path.length) toTop();
+  };
+  const move = (t: Target, x: number, y: number) => {
+    if (!plan) return;
+    commit(moveTarget(plan, i, t, x, y));
+    if (t.k === 'mid') setSel({ k: 'corner', id: t.id, i: t.i + 1, free: true });
   };
   const tap = (x: number, y: number) => {
     if (!plan) return;
@@ -142,6 +189,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     }
     if (cur === 'room') {
       wl.onRoom(x, y);
+      return;
+    }
+    if (cur === 'path') {
+      addPath(x, y);
       return;
     }
     if (cur === 'door' || cur === 'win') {
@@ -221,6 +272,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setAt(n);
     setSel(null);
     setDraft([]);
+    setPath([]);
     setTool(null);
   };
   const addSheet = (next: PlanLevel) => {
@@ -229,6 +281,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setAdding(null);
     setSel(null);
     setDraft([]);
+    setPath([]);
     setTool(null);
   };
   const onImage = (x: PlanImage) => {
@@ -259,6 +312,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     commit(setLevel(plan, i, img ? { ...next, img: img.img } : next));
     setSel(null);
     setDraft([]);
+    setPath([]);
   });
   const turn = async () => {
     if (!plan) return;
@@ -330,7 +384,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
           <div className="fp-main" ref={main} tabIndex={-1}>
             <div className="fp-bar">
               <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки и кабель']]} onChange={switchMode} /></div>
-              <p className="fp-hint" role="status">{wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '') : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
+              <p className="fp-hint" role="status">{wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '', path.length / 2) : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
               <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
               {(walls ? WALL_TOOLS : tools).map(t => (
                 <label key={t} className="fp-tool" data-tip={TOOL_NAME[t]}>
@@ -364,19 +418,22 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               active={active}
               sel={sel}
               draft={draft}
+              path={path}
+              bent={!!room && bent === room.id}
               walls={walls}
               aim={walls && cur === 'room' && demo === lv.id && !lv.rooms ? DEMO_AIM : undefined}
               onRect={wl.onRect}
-              place={cur === 'sel' ? '' : cur === 'room' || cur === 'door' || cur === 'win' ? wallPlace(cur, !!pic.url) : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
+              place={cur === 'sel' ? '' : cur === 'room' || cur === 'path' || cur === 'door' || cur === 'win' ? wallPlace(cur, !!pic.url) : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
               onTap={tap}
-              onSel={t => { setSel(t); if (t) toTop(); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
-              onMove={(t, x, y) => commit(moveTarget(plan, i, t, x, y))}
+              onSel={t => { const mid = t?.k === 'mid' ? targetAt(lv, t) : null; if (t && mid) { move(t, ...mid); return; } setSel(t); if (t) toTop(); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
+              onMove={move}
               onDrop={drop}
             />
             {!walls && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
           </div>
           <aside className="fp-side" ref={side} aria-label="Настройки плана и группы">
             {draft.length === 4 && <ScaleBox onScale={scale} onCancel={() => setDraft([])} />}
+            {path.length > 0 && <PathBox n={path.length / 2} onClose={closePath} onBack={() => setPath(path.slice(0, -2))} onCancel={() => setPath([])} />}
             {walls && room && (
               <RoomBox
                 key={room.id}
@@ -389,6 +446,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 onTake={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name: nameIn(plan, name, room.id) })))}
                 onSize={(w, h, from) => commit(setLevel(plan, i, reshapeRoom(lv, room.id, resizeRoom(from.rooms?.find(r => r.id === room.id)?.at ?? room.at, w, h), { from })))}
                 onJoin={() => { wl.setJoining(!wl.joining); setTool('room'); }}
+                bent={bent === room.id}
+                corner={sel?.k === 'corner' && !!sel.free}
+                onBent={() => { setBent(bent === room.id ? '' : room.id); setSel({ k: 'room', id: room.id }); wl.setJoining(false); }}
+                onCorner={() => { if (sel?.k === 'corner') drop(sel); }}
                 onDrop={() => drop({ k: 'room', id: room.id })}
                 onDone={() => { wl.setJoining(false); setSel(null); }}
               />

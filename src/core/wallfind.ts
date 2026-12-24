@@ -1,4 +1,4 @@
-import type { Rect } from './roomplan';
+import type { Edge, Rect } from './roomplan';
 
 export interface Ink {
   px: Uint8Array;
@@ -249,18 +249,17 @@ export function findRect(ink: Ink, x: number, y: number, min: number, closed = i
   return best;
 }
 
-export function findGap({ px, w, h }: Ink, tall: boolean, at: number, along: number, a: number, b: number, depth: number): [number, number] | null {
-  const len = tall ? h : w;
-  const max = tall ? w : h;
-  const solid = (q: number): boolean => {
-    for (let d = 1; d <= Math.abs(depth); d++) {
-      const c = Math.round(at) + Math.sign(depth) * d;
-      if (c >= 0 && c < max && px[tall ? q * w + c : c * w + q]) return true;
+export function findGap({ px, w, h }: Ink, wall: Pick<Edge, 'x' | 'y' | 'ux' | 'uy' | 'nx' | 'ny' | 'len'>, along: number, reach: number, depth: number): [number, number] | null {
+  const solid = (t: number): boolean => {
+    for (let d = 1; d <= depth; d++) {
+      const x = Math.round(wall.x + wall.ux * t + wall.nx * d);
+      const y = Math.round(wall.y + wall.uy * t + wall.ny * d);
+      if (x >= 0 && y >= 0 && x < w && y < h && px[y * w + x]) return true;
     }
     return false;
   };
-  const lo = Math.max(0, Math.round(a));
-  const hi = Math.min(len - 1, Math.round(b));
+  const lo = Math.round(-reach);
+  const hi = Math.round(wall.len + reach);
   const p = Math.round(along);
   if (p < lo || p > hi || solid(p)) return null;
   let from = p;

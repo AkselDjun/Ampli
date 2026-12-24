@@ -43,7 +43,7 @@ const start = (...levels: PlanLevel[]) => {
 };
 const stage = (): HTMLElement => document.querySelector('.pl-stage') as HTMLElement;
 const outline = async (r: Rect) => {
-  io.room.mockResolvedValueOnce(r);
+  io.room.mockResolvedValueOnce(rectAt(r));
   const [x, y] = [120 + ((r[0] + r[2]) / 2000) * 560, 20 + ((r[1] + r[3]) / 2000) * 560];
   await act(async () => {
     fireEvent.pointerDown(stage(), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
@@ -160,6 +160,21 @@ describe('название комнаты со снимка', () => {
     io.read.mockResolvedValueOnce(['Гардеробная']);
     await act(async () => { fireEvent.click(list().getByRole('button', { name: 'Подписать по снимку' })); });
     expect(names()).toEqual(['Гардеробная']);
+  });
+
+  it('контур по углам с дробными координатами тоже считается прочитанным', async () => {
+    start(level());
+    fireEvent.click(screen.getByRole('radio', { name: 'По углам' }));
+    for (const [x, y] of [[201, 101], [401, 133], [373, 401], [201, 377], [201, 101]]) {
+      await act(async () => {
+        fireEvent.pointerDown(stage(), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+        fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+      });
+    }
+    expect(names()).toEqual(['Помещение 1']);
+    expect(io.read).toHaveBeenCalledTimes(1);
+    expect(box().getByText(/Подписи внутри нет/)).toBeInTheDocument();
+    expect(list().queryByRole('button', { name: 'Подписать по снимку' })).toBeNull();
   });
 
   it('без связи ждёт и дочитывает сама, при сбое даёт повторить', async () => {

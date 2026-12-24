@@ -124,10 +124,11 @@ describe('поиск стен на снимке', () => {
 
   it('ширина двери берётся по разрыву стены, сплошная стена разрыва не даёт', () => {
     const { thick } = look('solid', 1);
-    const got = findGap(thick, false, 394 + PAD, 580 + PAD, 436 + PAD, 724 + PAD, 5);
-    expect(got?.map(v => v - PAD)).toEqual([540, 620]);
-    expect(findGap(thick, false, 394 + PAD, 480 + PAD, 436 + PAD, 724 + PAD, 5)).toBeNull();
-    const win = findGap(thick, false, 15 + PAD, 580 + PAD, 436 + PAD, 724 + PAD, -8);
+    const low = { x: 436 + PAD, y: 394 + PAD, ux: 1, uy: 0, len: 288, nx: 0, ny: 1 };
+    const got = findGap(thick, low, 580 - 436, 0, 5);
+    expect(got?.map(v => v + 436)).toEqual([540, 620]);
+    expect(findGap(thick, low, 480 - 436, 0, 5)).toBeNull();
+    const win = findGap(thick, { ...low, y: 15 + PAD, ny: -1 }, 580 - 436, 0, 8);
     expect(win && win[1] - win[0]).toBeGreaterThan(125);
   });
 });

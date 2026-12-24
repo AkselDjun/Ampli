@@ -1,8 +1,8 @@
 import type { Line } from './types';
-import type { PlanLevel, PlanMark, PlanPoint, PlanRoom, SitePlan } from './planpoints';
+import type { PlanGap, PlanLevel, PlanMark, PlanPoint, PlanRoom, SitePlan } from './planpoints';
 import { PLAN_GRID, PLAN_LAMPS, PLAN_LINE_POINTS, PLAN_POINTS, PLAN_T_MAX } from './planpoints';
 import type { Edge } from './roomplan';
-import { edgesOf, insideRoom, isPlainName, mainRect, offWallOf, roomArea, roomGaps, wallReach } from './roomplan';
+import { alongOf, edgesOf, facing, holdsGap, insideRoom, isPlainName, mainBox, offOf, offWallOf, roomArea, roomGaps, spotOn, wallReach } from './roomplan';
 import type { RoomKind } from './roomkinds';
 import { KIND_RULES, isLivingKind, kindOf, plainText } from './roomkinds';
 import { unitMm } from './planscale';
@@ -126,20 +126,18 @@ export function fitScore(l: Line, room: string, kind: RoomKind): number {
 
 type Free = { e: Edge; a: number; b: number };
 
-const spot = (e: Edge, along: number, off: number): [number, number] => (e.v ? [e.c - e.out * off, along] : [along, e.c - e.out * off]);
-
 function freeWalls(lv: PlanLevel, r: PlanRoom, mm: number, taken: [number, number][]): Free[] {
   const gaps = roomGaps(lv, r);
   const reach = wallReach(lv);
   const pad = DOOR_SIDE / mm;
   return edgesOf(r.at).flatMap(e => {
     const cuts = [
-      ...gaps.filter(g => !!g.v === e.v && ((g.v ? g.x : g.y) - e.c) * e.out >= -0.5 && ((g.v ? g.x : g.y) - e.c) * e.out <= reach).map(g => ({ at: g.v ? g.y : g.x, half: g.w / 2 + pad })),
-      ...taken.filter(([x, y]) => Math.abs((e.v ? x : y) - e.c) <= NEAR / mm).map(([x, y]) => ({ at: e.v ? y : x, half: NEAR / mm }))
+      ...gaps.filter(g => holdsGap(e, g, -0.5, reach)).map(g => ({ at: alongOf(e, g.x, g.y), half: g.w / 2 + pad })),
+      ...taken.filter(([x, y]) => Math.abs(offOf(e, x, y)) <= NEAR / mm).map(([x, y]) => ({ at: alongOf(e, x, y), half: NEAR / mm }))
     ].sort((p, q) => p.at - q.at);
     const out: Free[] = [];
-    let from = e.a + CORNER / mm;
-    for (const c of [...cuts, { at: e.b - CORNER / mm, half: 0 }]) {
+    let from = CORNER / mm;
+    for (const c of [...cuts, { at: e.len - CORNER / mm, half: 0 }]) {
       if (c.at - c.half > from) out.push({ e, a: from, b: c.at - c.half });
       from = Math.max(from, c.at + c.half);
     }
@@ -155,12 +153,13 @@ function spread(walls: Free[], n: number, mm: number): [number, number][] {
     if (best < 0 || (share[best] * mm < NEAR && got[best])) break;
     got[best]++;
   }
-  return walls.flatMap((w, i) => Array.from({ length: got[i] }, (_x, k) => spot(w.e, w.a + ((w.b - w.a) * (k + 0.5)) / got[i], INSET / mm)));
+  return walls.flatMap((w, i) => Array.from({ length: got[i] }, (_x, k) => spotOn(w.e, w.a + ((w.b - w.a) * (k + 0.5)) / got[i], -INSET / mm)));
 }
 
 interface Door {
   e: Edge;
-  at: number;
+  x: number;
+  y: number;
   w: number;
   to?: PlanRoom;
   back?: Edge;
@@ -168,15 +167,15 @@ interface Door {
 
 function doorsOf(lv: PlanLevel, r: PlanRoom): Door[] {
   const reach = wallReach(lv);
-  const on = (q: PlanRoom, v: boolean, x: number, y: number): Edge | undefined => edgesOf(q.at).find(e => {
-    const [along, off] = v ? [y, x] : [x, y];
-    return e.v === v && along > e.a && along < e.b && Math.abs(off - e.c) <= reach;
-  });
+  const on = (q: PlanRoom, g: PlanGap): Edge | undefined => edgesOf(q.at).find(e => holdsGap(e, g, -reach, reach));
   return roomGaps(lv, r).filter(g => g.k === 'door').flatMap(g => {
-    const e = on(r, !!g.v, g.x, g.y);
+    const e = on(r, g);
     if (!e) return [];
-    const to = (lv.rooms ?? []).find(q => q.id !== r.id && on(q, !!g.v, g.x, g.y)?.out === -e.out);
-    return [{ e, at: g.v ? g.y : g.x, w: g.w, ...(to ? { to, back: on(to, !!g.v, g.x, g.y) } : {}) }];
+    const to = (lv.rooms ?? []).find(q => {
+      const back = q.id === r.id ? undefined : on(q, g);
+      return !!back && facing(back, e) < -0.9;
+    });
+    return [{ e, x: g.x, y: g.y, w: g.w, ...(to ? { to, back: on(to, g) } : {}) }];
   });
 }
 
@@ -190,12 +189,13 @@ function switchAt(lv: PlanLevel, r: PlanRoom, kind: RoomKind, out: boolean, mm: 
   if (!d) return null;
   const side = out && d.back ? d.back : d.e;
   const step = d.w / 2 + DOOR_SIDE / mm;
-  const room = [side.b - d.at - step, d.at - step - side.a];
+  const at = alongOf(side, d.x, d.y);
+  const room = [side.len - at - step, at - step];
   const away = step + (nth * FRAME) / mm;
-  const along = room[0] < CORNER / mm / 2 && room[1] > room[0] ? d.at - away : d.at + away;
-  const beyond = spot(side, along, -(WALL + INSET) / mm);
+  const along = room[0] < CORNER / mm / 2 && room[1] > room[0] ? at - away : at + away;
+  const beyond = spotOn(side, along, (WALL + INSET) / mm);
   const fits = beyond[0] >= 0 && beyond[1] >= 0 && beyond[0] <= PLAN_GRID && beyond[1] <= PLAN_GRID * lv.ratio;
-  return out && !d.back && fits ? beyond : spot(side, along, INSET / mm);
+  return out && !d.back && fits ? beyond : spotOn(side, along, -INSET / mm);
 }
 
 interface Site {
@@ -335,15 +335,14 @@ export function fillPlan(plan: SitePlan, i: number, lines: Line[]): Filled {
       continue;
     }
     if (!inside(s, ['l']).length) {
-      const [x1, y1, x2, y2] = mainRect(s.r.at);
-      const [w, h] = [x2 - x1, y2 - y1];
+      const { x, y, ux, uy, w, h } = mainBox(s.r.at);
       const long = Math.max(w, h) > Math.min(w, h) * LONG;
       const each = light.map(line => ({ line, n: lamps.get(line.id + s.r.id) ?? (long && light.length < 2 ? 2 : 1) }));
       const [one] = each;
       const lit = long && !each[1] && one.n > 1 ? [{ ...one, n: Math.ceil(one.n / 2) }, { ...one, n: Math.floor(one.n / 2) }] : each;
       lit.forEach(({ line, n }, k) => {
-        const part = lit.length < 2 ? 0.5 : k ? 0.75 : 0.25;
-        put(s, 'l', line, w >= h ? [x1 + w * part, y1 + h / 2] : [x1 + w / 2, y1 + h * part], { n });
+        const part = lit.length < 2 ? 0 : k ? 0.25 : -0.25;
+        put(s, 'l', line, w >= h ? [x + ux * w * part, y + uy * w * part] : [x - uy * h * part, y + ux * h * part], { n });
       });
     }
     if (switched(s)) continue;

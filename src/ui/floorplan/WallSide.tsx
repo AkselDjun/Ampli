@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
 import type { GapKind, PlanGap, PlanLevel, PlanRoom } from '../../core/planpoints';
-import { PLAN_GRID, PLAN_T_MAX } from '../../core/planpoints';
+import { PLAN_GRID, PLAN_T_MAX, isSquare } from '../../core/planpoints';
 import type { Bound } from '../../core/limits';
 import { unitMm } from '../../core/floorplan';
-import { GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, boxOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
+import { GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, boxOf, edgesOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
 import { ROOM_CHOICES } from '../../core/roomkinds';
-import { NB, fmt } from '../../core/format';
+import { NB, fmt, plural } from '../../core/format';
 import { ChoiceField } from '../fields';
 import { Button, Field } from '../kit';
 import { NeedNet } from '../NeedNet';
@@ -40,12 +40,29 @@ function LabelNote({ name, at, label, onTake }: { name: string; at: string; labe
   );
 }
 
-export function RoomBox({ r, lv, zones, label, joining, onName, onTake, onSize, onJoin, onDrop, onDone }: {
+export function PathBox({ n, onClose, onBack, onCancel }: { n: number; onClose: () => void; onBack: () => void; onCancel: () => void }) {
+  return (
+    <section className="fp-sec fp-sel" aria-label="Контур помещения">
+      <h3>Контур помещения <span className="sec-n" aria-live="polite">{n} {plural(n, ['угол', 'угла', 'углов'])}</span></h3>
+      <div className="fp-acts">
+        <Button size="sm" variant="primary" disabled={n < 3} onClick={onClose}>Замкнуть контур</Button>
+        <Button size="sm" onClick={onBack}>Убрать последний угол</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>Отмена</Button>
+      </div>
+    </section>
+  );
+}
+
+export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, onCorner, onName, onTake, onSize, onJoin, onDrop, onDone }: {
   r: PlanRoom;
   lv: PlanLevel;
   zones: string[];
   label?: RoomLabel;
   joining: boolean;
+  bent: boolean;
+  corner: boolean;
+  onBent: () => void;
+  onCorner: () => void;
   onName: (v: string) => void;
   onTake: (v: string) => void;
   onSize: (w: number | null, h: number | null, from: PlanLevel) => void;
@@ -59,6 +76,7 @@ export function RoomBox({ r, lv, zones, label, joining, onName, onTake, onSize, 
   const gaps = roomGaps(lv, r);
   const [was, setWas] = useState<PlanLevel | null>(null);
   const from = was ?? lv;
+  const square = isSquare(r.at);
   return (
     <section className="fp-sec fp-sel" aria-label="Выбранное помещение">
       <h3><span className="fp-ln">{r.name || 'Без названия'}</span>{mm > 0 && <span className="sec-n" aria-live="polite">{areaText(roomArea(r.at, mm))}</span>}</h3>
@@ -73,9 +91,13 @@ export function RoomBox({ r, lv, zones, label, joining, onName, onTake, onSize, 
           <NumField label="Длина, м" start={inM((b - t) * mm)} bound={sideBound((PLAN_GRID * lv.ratio - t) * mm)} need onValue={v => { if (v) onSize(null, (v * M) / mm, from); }} />
         </div>
       )}
+      {mm > 0 && !isRect(r.at) && <p className="fp-note">Стены по порядку углов: {edgesOf(r.at).map(e => inM(e.len * mm)).join(', ')}{NB}м.</p>}
+      {(bent || !square) && <p className="fp-note">Угол можно тянуть в любую сторону. Чтобы добавить угол, нажмите «+» в середине стены.</p>}
       <p className="fp-note">{gaps.length ? 'Проёмы: ' + gapsText(gaps, mm) + '.' : 'Дверей и окон пока нет: выберите «Дверь» или «Окно» и нажмите на стену.'}</p>
       <div className="fp-acts">
-        <Button size="sm" aria-pressed={joining} onClick={onJoin}>{joining ? 'Не добавлять часть' : 'Добавить часть'}</Button>
+        {corner && <Button size="sm" disabled={r.at.length <= 6} onClick={onCorner}>Удалить угол</Button>}
+        {square && !bent && <Button size="sm" aria-pressed={joining} onClick={onJoin}>{joining ? 'Не добавлять часть' : 'Добавить часть'}</Button>}
+        {square && <Button size="sm" aria-pressed={bent} onClick={onBent}>Косые стены</Button>}
         <Button size="sm" variant="danger" onClick={onDrop}>Удалить помещение</Button>
         <Button size="sm" variant="ghost" onClick={onDone}>Готово</Button>
       </div>
