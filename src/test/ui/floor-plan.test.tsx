@@ -300,6 +300,33 @@ describe('план квартиры', () => {
     press('Вернуться к плану');
     expect(last.lines[0].byPlan?.s).toBe(1);
   });
+
+  it('расставляет точки по комнатам, называет нехватку и возвращает как было', () => {
+    const rooms = [
+      { id: 'a', name: 'Гостиная', at: [10, 10, 400, 10, 400, 400, 10, 400] },
+      { id: 'b', name: 'Помещение 2', at: [420, 10, 800, 10, 800, 400, 420, 400] }
+    ];
+    const gaps = [{ id: 'g', k: 'door' as const, x: 200, y: 405, w: 80 }];
+    render(<Host p={withPlan([light(), sockets()], { levels: [sheet({ rooms, gaps })] })} />);
+    press('Расставить точки');
+    expect(last.plan?.levels[0].pts.map(q => q.k)).toEqual(['l', 'w']);
+    expect(toastText()).toContain('Поставлено 2 точки, помещений: 1');
+    const box = within(side().getByRole('region', { name: 'Точки по комнатам' }));
+    expect(box.getAllByRole('listitem').map(x => x.textContent)).toEqual(['Назовите помещение, чтобы Ampli понял, что в нём ставить: Помещение 2', 'Нет группы розеток: Гостиная']);
+    act(() => currentToast()?.run?.());
+    expect(last.plan?.levels[0].pts).toEqual([]);
+    expect(box.queryAllByRole('listitem')).toHaveLength(0);
+    press('Расставить точки');
+    press('Расставить точки');
+    expect(toastText()).toContain('Новых точек нет');
+  });
+
+  it('без комнат вместо расстановки ведёт в «Стены»', () => {
+    render(<Host p={withPlan([light()], { levels: [sheet()] })} />);
+    expect(screen.queryByRole('button', { name: 'Расставить точки' })).toBeNull();
+    press('Открыть «Стены»');
+    expect((screen.getByRole('radio', { name: 'Стены' }) as HTMLInputElement).checked).toBe(true);
+  });
 });
 
 describe('план в остальных разделах', () => {

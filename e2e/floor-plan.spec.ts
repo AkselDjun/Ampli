@@ -284,6 +284,27 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`прокладка кабеля, тема ${scheme}`, () => {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
 
+    test('точки расставляются по обведённым комнатам одной кнопкой и возвращаются', async ({ page }) => {
+      await page.goto('/');
+      const d = await example(page);
+      await room(d, 215, 300);
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+      await picked(d).getByLabel('Название').fill('Гостиная');
+      await room(d, 580, 200);
+      await expect(rooms(d).getByRole('listitem')).toHaveCount(2);
+      await picked(d).getByLabel('Название').fill('Кухня');
+      await d.getByRole('radio', { name: 'Точки и кабель' }).check({ force: true });
+      const box = d.getByRole('region', { name: 'Точки по комнатам' });
+      await box.getByRole('button', { name: 'Расставить точки' }).click();
+      await expect(page.getByText(/^Поставлено \d+ точ/)).toBeVisible();
+      const marks = sheet(d).getByRole('button', { name: /розетка|вывод|светильник|выключатель/i });
+      expect(await marks.count()).toBeGreaterThan(8);
+      expect(await scan(page), 'расстановка').toEqual([]);
+      expect(await wide(page)).toBe(0);
+      await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
+      await expect(marks).toHaveCount(0);
+    });
+
     test('кабель вдоль стен обходит обведённую комнату, способ остаётся у группы после перезагрузки', async ({ page }) => {
       await page.goto('/');
       const d = await example(page);

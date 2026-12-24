@@ -47,6 +47,8 @@ const MOUSE_SLOP = 3;
 const KEEP_PX = 80;
 const LOUPE = 120;
 const LOUPE_ZOOM = 2;
+const DENSE_PTS = 12;
+const DENSE_PX = 90;
 const NUDGE_MM = 50;
 const HOME: View = { z: 1, x: 0, y: 0 };
 
@@ -244,6 +246,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const typeOf = new Map(lines.map(l => [l.id, l]));
   const mine = active ? routes.get(active) : undefined;
   const boxAt = isRoute(mine) && mine.box?.lv === i ? mine.box : null;
+  const dense = !walls && mm > 0 && now.pts.length > DENSE_PTS && (w * view.z) / ((PLAN_GRID * mm) / 1000) < DENSE_PX;
   const place100 = (x: number, y: number): CSSProperties => ({ left: x / (PLAN_GRID / 100) + '%', top: y / ((PLAN_GRID * now.ratio) / 100) + '%' });
   const marker = (t: Target, x: number, y: number, k: GlyphKind, label: string, cls: string, no?: string, n?: number, type?: string) => (
     <button
@@ -259,7 +262,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       onClick={() => onSel(t)}
       onKeyDown={e => keys(e, t, x, y)}
     >
-      <span className="pl-mk-b"><Glyph k={k} />{n && n > 1 ? <span className="pl-mk-n">{n}</span> : null}</span>
+      <span className="pl-mk-b"><Glyph k={k} />{n && n > 1 ? <span className="pl-mk-n" data-n={n} aria-hidden="true" /> : null}</span>
       {no && <span className="pl-mk-no">{no}</span>}
     </button>
   );
@@ -277,7 +280,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       onPointerUp={e => end(e)}
       onPointerCancel={e => end(e, true)}
     >
-      <div className="pl-sheet" style={style} role="group" aria-label={'План: ' + now.name}>
+      <div className={'pl-sheet' + (dense ? ' dense' : '')} style={style} role="group" aria-label={'План: ' + now.name}>
         {url && <img src={url} alt={'Снимок плана: ' + now.name} draggable={false} />}
         <svg className="pl-svg" viewBox={'0 0 ' + PLAN_GRID + ' ' + PLAN_GRID * now.ratio} preserveAspectRatio="none" aria-hidden="true">
           {!now.img && <MetreGrid lv={now} mm={mm} />}
@@ -313,7 +316,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
         {!walls && now.pts.filter(p => typeOf.has(p.line)).map(p => {
           const l = typeOf.get(p.line) as Line;
           const no = nos.get(p.line) ?? '';
-          return marker({ k: 'pt', id: p.id }, p.x, p.y, p.k, [MARK_NAME[p.k] + ', группа ' + no, p.t || l.name].filter(Boolean).join(', '), p.line === active ? 'mine' : 'other', no, p.n, l.type);
+          return marker({ k: 'pt', id: p.id }, p.x, p.y, p.k, [MARK_NAME[p.k] + ', группа ' + no, p.n && p.n > 1 ? p.n + NB + 'шт' : '', p.t || l.name].filter(Boolean).join(', '), p.line === active ? 'mine' : 'other', no, p.n, l.type);
         })}
         {!walls && boxAt && active && marker({ k: 'box', line: active }, boxAt.x, boxAt.y, 'box', (boxAt.own ? 'Коробка' : 'Коробка, место подобрано') + ', группа ' + (nos.get(active) ?? ''), boxAt.own ? 'box own' : 'box')}
         {!walls && now.riser && marker({ k: 'riser' }, now.riser[0], now.riser[1], 'riser', 'Стояк между этажами', 'riser')}
