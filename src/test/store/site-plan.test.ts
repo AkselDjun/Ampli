@@ -129,4 +129,53 @@ describe('план в проекте', () => {
     expect(back?.plan?.levels[0].pts).toHaveLength(2);
     expect(back?.lines[0].byPlan).toBeDefined();
   });
+
+  describe('группы, созданные с плана', () => {
+    const added = () => [{ ...mkLine('Розетки: Спальня', 'socket', 15, [['Телевизор', 150, 1]]), id: 'c', lenTyp: true as const }];
+    const withNew = (s: State): { s: State; back: Action } => {
+      const plan = drawn();
+      plan.levels[0].pts.push({ id: 'p3', k: 's', line: 'c', x: 300, y: 300 });
+      const add = added();
+      const p = cur(s);
+      return {
+        s: run(s, { t: 'sitePlan', plan, add, lens: planLens(p.plan, plan, [...p.lines, ...add]) }),
+        back: { t: 'planBack', project: p.id, plan: p.plan, lines: p.lines, drop: add }
+      };
+    };
+
+    it('появляются вместе с точками и сразу получают длину с плана', () => {
+      const { s } = withNew(start());
+      expect(cur(s).lines.map(l => l.id)).toEqual(['a', 'b', 'c']);
+      expect(cur(s).plan?.levels[0].pts.map(p => p.line)).toContain('c');
+      expect(line(s, 'c').byPlan?.s).toBe(1);
+    });
+
+    it('в пустом проекте первая новая группа становится выбранной', () => {
+      const p = newProject(blank(), 'Пусто');
+      const s = init({ list: [{ ...p, lines: [] }], cur: p.id, sel: null } as State);
+      expect(withNew(s).s.sel).toBe('c');
+    });
+
+    it('на трёх фазах нагрузка раскладывается по фазам, «Вернуть» возвращает прежние', () => {
+      const base = start();
+      const three: State = { ...base, list: base.list.map(q => ({ ...q, cfg: { ...q.cfg, supply: 3 }, lines: q.lines.map(l => ({ ...l, phase: 'L1' as const })) })) };
+      const { s, back } = withNew(three);
+      expect(new Set(cur(s).lines.map(l => l.phase)).size).toBe(3);
+      expect(cur(run(s, back)).lines.map(l => l.phase)).toEqual(['L1', 'L1']);
+    });
+
+    it('«Вернуть» убирает новые группы вместе с точками', () => {
+      const { s, back } = withNew(start());
+      const n = run(s, { t: 'select', id: 'c' }, back);
+      expect(cur(n).lines.map(l => l.id)).toEqual(['a', 'b']);
+      expect(cur(n).plan).toBeUndefined();
+      expect(n.sel).toBe('a');
+    });
+
+    it('«Вернуть» не удаляет новую группу, которую уже изменили', () => {
+      const { s, back } = withNew(start());
+      const n = run(s, { t: 'lineField', id: 'c', field: 'name', value: 'Розетки у кровати' }, back);
+      expect(line(n, 'c')).toMatchObject({ name: 'Розетки у кровати', lenTyp: true });
+    });
+  });
 });

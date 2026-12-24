@@ -81,7 +81,7 @@ interface Extra {
   home: Home;
 }
 
-const EXTRAS: Extra[] = [
+export const EXTRAS: Extra[] = [
   { id: 'induction', name: 'Индукционная варочная панель', w: 7200, tag: 'p', rx: /индукц/, home: 'kitchen' },
   { id: 'hob', name: 'Варочная панель', w: 4500, tag: 'p', rx: /варочн|электроплит/, home: 'kitchen' },
   { id: 'oven', name: 'Духовой шкаф', w: 3500, tag: 'p', rx: /духов/, home: 'kitchen' },
@@ -228,7 +228,7 @@ export function planRooms(house: boolean, t: PlanText, photo: PhotoRoom[] = []):
   return numberNames(out.map(r => r.name)).map((name, i) => ({ ...out[i], name })).slice(0, PLAN_ROOMS_MAX);
 }
 
-type AppDef = [string, number, Tag];
+export type AppDef = [string, number, Tag];
 
 const KITCHEN: AppDef[] = [['Светильники', 90, 'l'], ['Чайник', 2200, 's'], ['Микроволновая печь', 1200, 's'], ['Холодильник', 150, 's'], ['Вытяжка', 200, 's']];
 const LIVING: AppDef[] = [['Люстра', 180, 'l'], ['Телевизор', 150, 's'], ['Компьютер', 400, 's'], ['Пылесос', 1600, 's']];
@@ -248,7 +248,7 @@ const GARAGE: AppDef[] = [['Светильники', 120, 'l'], ['Электро
 const TERRACE: AppDef[] = [['Светильники', 60, 'l'], ['Розетка на террасе', 1000, 's']];
 const OTHER: AppDef[] = [['Светильники', 100, 'l'], ['Розетки', 500, 's']];
 
-const DEFS: Record<RoomKind, AppDef[]> = {
+export const DEFS: Record<RoomKind, AppDef[]> = {
   kl: [...KITCHEN, ...LIVING.slice(1)], kitchen: KITCHEN, dining: DINING, living: LIVING, bedroom: BEDROOM, child: DESK, study: DESK, room: LIVING,
   bath: BATH, toilet: WC, wc: WC, laundry: LAUNDRY, hall: HALL, stairs: CLOSET, wardrobe: CLOSET, storage: CLOSET,
   balcony: BALCONY, terrace: TERRACE, boiler: BOILER, garage: GARAGE, workshop: GARAGE, gym: DESK, sauna: SAUNA, pool: SAUNA, other: OTHER
@@ -256,7 +256,7 @@ const DEFS: Record<RoomKind, AppDef[]> = {
 const BIG_TOILET_M2 = 3;
 const APART: readonly RoomKind[] = ['boiler', 'garage', 'workshop'];
 
-const mk = (name: string, defs: AppDef[], kitchen = false): Room => ({
+export const mk = (name: string, defs: AppDef[], kitchen = false): Room => ({
   id: nid(),
   name,
   ...(kitchen ? { kitchen: true } : {}),
@@ -294,6 +294,29 @@ function splitHeavy(l: Line): Line[] {
 const pushApp = (r: Room, name: string, w: number, n: number, tag: Tag): void => {
   r.apps.push({ id: nid(), name, w, n, tag });
 };
+
+export function zoneLines(all: Room[], house: boolean): Line[] {
+  const wet = (r: Room): boolean => isWetRoom(r.name);
+  const isOut = (r: Room): boolean => r.name === OUTDOOR || (house && kindOf(r.name) === 'terrace');
+  const apart = (r: Room): boolean => !isOut(r) && !wet(r) && APART.includes(kindOf(r.name));
+  const dry = all.filter(r => !isOut(r) && !apart(r)).map(r => (wet(r) ? { ...r, apps: r.apps.filter(a => a.tag === 'l') } : r));
+  const keep = new Set(all.filter(r => r.kitchen || wet(r) || isOut(r) || apart(r)).map(r => r.name));
+  const zoned = (l: Line): Line => {
+    const z = l.zone ?? '';
+    if (isWetRoom(z)) return { ...l, wet: true };
+    if (keep.has(z) || z === ROOMS_ZONE) return l;
+    return { ...l, zone: ROOMS_ZONE, ...(l.type === 'power' && z ? { name: (l.name + ': ' + z).slice(0, 60) } : {}) };
+  };
+  const lines: Line[] = assemble(dry).flatMap(splitHeavy).map(zoned);
+  all.filter(r => wet(r) && !isOut(r)).forEach(r => {
+    assemble([{ ...r, apps: r.apps.filter(a => a.tag !== 'l') }]).forEach(l => lines.push({ ...l, wet: true }));
+  });
+  all.filter(apart).forEach(r => lines.push(...assemble([r])));
+  assemble(all.filter(isOut)).forEach(l => lines.push({ ...l, zone: OUTDOOR, out: true }));
+  const order = [...new Set(lines.map(l => l.zone ?? ''))];
+  lines.sort((a, b) => order.indexOf(a.zone ?? '') - order.indexOf(b.zone ?? ''));
+  return lines;
+}
 
 export function planDraft(input: PlanInput): PlanDraft {
   const t = readPlanText(input.text);
@@ -380,25 +403,7 @@ export function planDraft(input: PlanInput): PlanDraft {
       all.splice(all.length - street.length, 0, r);
     }
   });
-  const wet = (r: Room): boolean => isWetRoom(r.name);
-  const isOut = (r: Room): boolean => r.name === OUTDOOR || (input.house && kindOf(r.name) === 'terrace');
-  const apart = (r: Room): boolean => !isOut(r) && !wet(r) && APART.includes(kindOf(r.name));
-  const dry = all.filter(r => !isOut(r) && !apart(r)).map(r => (wet(r) ? { ...r, apps: r.apps.filter(a => a.tag === 'l') } : r));
-  const keep = new Set(all.filter(r => r.kitchen || wet(r) || isOut(r) || apart(r)).map(r => r.name));
-  const zoned = (l: Line): Line => {
-    const z = l.zone ?? '';
-    if (isWetRoom(z)) return { ...l, wet: true };
-    if (keep.has(z) || z === ROOMS_ZONE) return l;
-    return { ...l, zone: ROOMS_ZONE, ...(l.type === 'power' && z ? { name: (l.name + ': ' + z).slice(0, 60) } : {}) };
-  };
-  const lines: Line[] = assemble(dry).flatMap(splitHeavy).map(zoned);
-  all.filter(r => wet(r) && !isOut(r)).forEach(r => {
-    assemble([{ ...r, apps: r.apps.filter(a => a.tag !== 'l') }]).forEach(l => lines.push({ ...l, wet: true }));
-  });
-  all.filter(apart).forEach(r => lines.push(...assemble([r])));
-  assemble(all.filter(isOut)).forEach(l => lines.push({ ...l, zone: OUTDOOR, out: true }));
-  const order = [...new Set(lines.map(l => l.zone ?? ''))];
-  lines.sort((a, b) => order.indexOf(a.zone ?? '') - order.indexOf(b.zone ?? ''));
+  const lines = zoneLines(all, input.house);
   const house = input.house;
   const supply = input.supply === 3 ? 3 : 1;
   const alloc = pn(input.alloc, 15) > 0 ? pn(input.alloc, 15) : 15;

@@ -10,7 +10,7 @@ import { BP, mediaMatches } from '../ui/media';
 import { APP_SHEET, APP_VIEW } from './types';
 import type { AppSheet, AppView, SheetId, SheetNav } from './types';
 
-export const FRESH_HINT = 'Стены на плане квартиры, подщитки, КЗ в группе, раскрой кабеля и работа без интернета';
+export const FRESH_HINT = 'Чертежи стен по плану квартиры, подщитки, КЗ в группе, раскрой кабеля и работа без интернета';
 
 export const sectionOf = (sheet: SheetId, tab: string | undefined): SectionHint | null => {
   if (sheet === APP_SHEET.LIBRARY) return 'library';

@@ -18,7 +18,7 @@ export const TASKS: readonly TourTask[] = [
   {
     id: 'plan',
     title: 'Обвести комнаты на плане',
-    about: 'Размеры, двери и окна по снимку',
+    about: 'Комнаты по снимку, точки и чертежи стен',
     steps: [
       { at: TASK_PLACE.HOME, act: 'press', title: 'Нажмите «Инструменты»', compactTitle: 'Нажмите «Ещё»', text: 'План квартиры лежит в этом меню.', target: '.tabs .tab-tools' },
       { at: TASK_PLACE.HOME, act: 'press', title: 'Выберите «План квартиры»', text: 'Сюда добавляют фото, скриншот или PDF планировки.', target: '.tl-menu [role="menuitem"]', label: /^План (квартиры|дома)/, menu: true },
@@ -27,7 +27,8 @@ export const TASKS: readonly TourTask[] = [
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите внутрь кухни', text: 'Стены найдутся сами. Если не нашлись, протяните прямоугольник от угла до угла.', target: '.pl-aim', done: '.pl-stage .pl-room' },
       { at: TASK_PLACE.PLAN, act: 'fill', title: 'Проверьте название и размеры', text: 'Название прочитано со снимка, по нему подбираются точки. Неверное впишите сами. Потом нажмите «Дальше».', target: '.fp-side .fp-sel .f:has(input[list])', zone: '.fp-side .fp-sel .fp-two', value: 'Кухня' },
       { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Точки и кабель»', text: 'Здесь ставят щиток, розетки и свет. Длины кабеля попадут в расчёт и смету.', target: '.fp-mode label', label: /^Точки и кабель$/ },
-      { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Расставить точки»', text: 'Места подбираются по виду комнаты. Любую точку можно передвинуть или удалить.', target: '.fp-fill-go' }
+      { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Расставить точки»', text: 'Места подбираются по виду комнаты. Любую точку можно передвинуть или удалить.', target: '.fp-fill-go' },
+      { at: TASK_PLACE.PLAN, act: 'press', title: 'Нажмите «Чертежи»', text: 'Здесь каждая стена с высотами точек, расстояниями от углов и штробами. Их можно напечатать монтажнику.', target: '.fp-mode label', label: /^Чертежи$/ }
     ]
   },
   {
