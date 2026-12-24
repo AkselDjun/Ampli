@@ -41,6 +41,12 @@ const TITLE = new Map(KIND_RULES.map(([k, t]) => [k, t]));
 
 export const kindTitle = (k: RoomKind): string => TITLE.get(k) ?? 'Помещение';
 
+const SAID: readonly [RegExp, string][] = [
+  [/^прих/, 'Прихожая'], [/^холл/, 'Холл'], [/^тамбур/, 'Тамбур'], [/^лодж/, 'Лоджия'], [/^веранд/, 'Веранда'], [/^душ/, 'Душевая'], [/^зал(?![а-я])/, 'Зал']
+];
+
+export const saidTitle = (said: string, k: RoomKind): string => SAID.find(([rx]) => rx.test(said))?.[1] ?? kindTitle(k);
+
 export const plainText = (s: string): string => s.toLowerCase().replace(/ё/g, 'е');
 
 const TESTS = KIND_RULES.map(([k, , rx]): [RoomKind, RegExp] => [k, new RegExp(rx)]);

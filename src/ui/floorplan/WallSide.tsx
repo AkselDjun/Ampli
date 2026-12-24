@@ -3,12 +3,14 @@ import type { GapKind, PlanGap, PlanLevel, PlanRoom } from '../../core/planpoint
 import { PLAN_GRID, PLAN_T_MAX } from '../../core/planpoints';
 import type { Bound } from '../../core/limits';
 import { unitMm } from '../../core/floorplan';
-import { GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, boxOf, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
+import { GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, boxOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
 import { ROOM_CHOICES } from '../../core/roomkinds';
 import { NB, fmt } from '../../core/format';
 import { ChoiceField } from '../fields';
 import { Button, Field } from '../kit';
+import { NeedNet } from '../NeedNet';
 import { NumField } from './PlanSide';
+import type { RoomLabel, RoomLabels } from './useRoomLabels';
 
 const M = 1000;
 const sideBound = (mm: number): Bound => ({ min: ROOM_MIN / M, max: Math.ceil(mm / 10 - 1e-6) / 100, u: 'м', low: 'размер нужен в метрах', why: 'дальше край плана' });
@@ -19,12 +21,33 @@ export const areaText = (m2: number): string => fmt(m2, 1) + NB + 'м²';
 
 const gapsText = (gaps: PlanGap[], mm: number): string => gaps.map(g => GAP_NAME[g.k].toLowerCase() + ' ' + inM(g.w * mm) + NB + 'м').join(', ');
 
-export function RoomBox({ r, lv, zones, joining, onName, onSize, onJoin, onDrop, onDone }: {
+const fits = (name: string, said: string): boolean => name === said || (name.startsWith(said + ' ') && /^\d+$/.test(name.slice(said.length + 1)));
+
+function LabelNote({ name, at, label, onTake }: { name: string; at: string; label: RoomLabel; onTake: (v: string) => void }) {
+  const free = isFreeName(name);
+  if (label.st === 'net') return free ? <NeedNet>Подпись прочитаем, когда связь появится. Название можно вписать вручную.</NeedNet> : null;
+  const others = label.names.filter(n => !fits(name, n));
+  const text = label.st === 'reading' ? 'Читаем подпись на снимке…'
+    : label.st === 'fail' ? (free ? 'Подпись не прочиталась. Впишите название вручную.' : '')
+    : !label.names.length ? (free && label.at === at ? 'Подписи внутри нет. Впишите название вручную.' : '')
+    : others.length < label.names.length ? 'Название прочитано со снимка.'
+    : label.names.length > 1 ? 'На снимке несколько подписей. Выберите название:' : '';
+  return (
+    <>
+      <p className="fp-note" role="status" hidden={!text}>{text}</p>
+      {others.length > 0 && <div className="fp-acts">{others.map(n => <Button key={n} size="sm" variant="tonal" onClick={() => onTake(n)}>Взять со снимка: {n}</Button>)}</div>}
+    </>
+  );
+}
+
+export function RoomBox({ r, lv, zones, label, joining, onName, onTake, onSize, onJoin, onDrop, onDone }: {
   r: PlanRoom;
   lv: PlanLevel;
   zones: string[];
+  label?: RoomLabel;
   joining: boolean;
   onName: (v: string) => void;
+  onTake: (v: string) => void;
   onSize: (w: number | null, h: number | null, from: PlanLevel) => void;
   onJoin: () => void;
   onDrop: () => void;
@@ -40,9 +63,10 @@ export function RoomBox({ r, lv, zones, joining, onName, onSize, onJoin, onDrop,
     <section className="fp-sec fp-sel" aria-label="Выбранное помещение">
       <h3><span className="fp-ln">{r.name || 'Без названия'}</span>{mm > 0 && <span className="sec-n" aria-live="polite">{areaText(roomArea(r.at, mm))}</span>}</h3>
       <Field id={id + 'n'} label="Название">
-        <input id={id + 'n'} list={id + 'l'} maxLength={PLAN_T_MAX} value={r.name} onFocus={e => e.target.select()} onChange={e => onName(e.target.value)} />
+        <input id={id + 'n'} data-room={r.id} list={id + 'l'} maxLength={PLAN_T_MAX} value={r.name} onFocus={e => e.target.select()} onChange={e => onName(e.target.value)} />
       </Field>
       <datalist id={id + 'l'}>{[...new Set([...zones, ...ROOM_CHOICES])].map(n => <option key={n} value={n} />)}</datalist>
+      {label && <LabelNote name={r.name} at={r.at.join()} label={label} onTake={onTake} />}
       {mm > 0 && isRect(r.at) && (
         <div className="fp-two" onFocus={() => setWas(lv)} onBlur={() => setWas(null)}>
           <NumField label="Ширина, м" start={inM((right - l) * mm)} bound={sideBound((PLAN_GRID - l) * mm)} need onValue={v => { if (v) onSize((v * M) / mm, null, from); }} />
@@ -73,7 +97,7 @@ export function GapBox({ g, mm, onSet, onDrop, onDone }: { g: PlanGap; mm: numbe
   );
 }
 
-export function RoomList({ lv, on, onPick }: { lv: PlanLevel; on: string; onPick: (id: string) => void }) {
+export function RoomList({ lv, on, labels, onPick }: { lv: PlanLevel; on: string; labels?: Pick<RoomLabels, 'busy' | 'unread' | 'readAll'>; onPick: (id: string) => void }) {
   const mm = unitMm(lv);
   const rooms = lv.rooms ?? [];
   return (
@@ -83,6 +107,8 @@ export function RoomList({ lv, on, onPick }: { lv: PlanLevel; on: string; onPick
         {rooms.length > 0 && mm > 0 && <span className="fp-note">{areaText(roomsArea(lv))}</span>}
       </div>
       {!rooms.length && <p className="fp-note">{lv.img ? 'Нажмите на плане внутрь комнаты, она появится здесь с размерами и площадью.' : 'Протяните на листе прямоугольник, комната появится здесь с размерами и площадью.'}</p>}
+      {labels?.busy ? <p className="fp-note" role="status">Читаем подписи на снимке…</p>
+        : !!labels?.unread.length && <div className="fp-acts"><Button size="sm" variant="tonal" onClick={labels.readAll}>Подписать по снимку</Button></div>}
       <ul>
         {rooms.map(r => (
           <li key={r.id}>

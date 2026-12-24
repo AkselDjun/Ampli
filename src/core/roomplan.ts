@@ -1,4 +1,4 @@
-import type { GapKind, PlanGap, PlanLevel, PlanRoom } from './planpoints';
+import type { GapKind, PlanGap, PlanLevel, PlanRoom, SitePlan } from './planpoints';
 import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS, ROOM_CORNERS } from './planpoints';
 import { unitMm } from './planscale';
 
@@ -269,6 +269,15 @@ export function freeName(lv: PlanLevel): string {
   let n = (lv.rooms?.length ?? 0) + 1;
   while (used.has('Помещение ' + n)) n++;
   return 'Помещение ' + n;
+}
+
+export const isFreeName = (name: string): boolean => !name || /^Помещение \d+$/.test(name);
+
+export function nameIn(plan: SitePlan, name: string, id: string): string {
+  const used = new Set(plan.levels.flatMap(lv => (lv.rooms ?? []).filter(r => r.id !== id).map(r => r.name.trim().toLowerCase())));
+  let out = name;
+  for (let n = 2; used.has(out.toLowerCase()); n++) out = name + ' ' + n;
+  return out;
 }
 
 export function mainRect(at: number[]): Rect {

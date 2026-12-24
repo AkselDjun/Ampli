@@ -2,6 +2,7 @@ import type { PlanLevel } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
 import { blankLevel } from '../../core/floorplan';
 import { storePlanImage } from './planImage';
+import { seedLabels } from './roomLabels';
 
 const PAD = 90;
 const K = 1.4;
@@ -75,5 +76,6 @@ export async function demoLevel(id: string, name: string): Promise<PlanLevel> {
   const blob = await new Promise<Blob | null>(resolve => cv.toBlob(resolve, 'image/png'));
   if (!blob) return base;
   const img = await storePlanImage(new File([blob], 'plan.png', { type: 'image/png' }));
+  seedLabels(img.img, NAMES.map(([said, , x, y]) => [said, unit(x), unit(y)]));
   return { ...base, ...img, cal: [unit(0), unit(-45), unit(1000), unit(-45), 10000] };
 }

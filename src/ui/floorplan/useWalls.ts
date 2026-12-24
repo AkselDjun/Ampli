@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GapKind, PlanLevel, SitePlan } from '../../core/planpoints';
+import type { GapKind, PlanLevel, PlanRoom, SitePlan } from '../../core/planpoints';
 import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
 import { GAP_MAX, GAP_MIN, GAP_MM, ROOM_MIN, addGap, addRoom, boxOf, freeName, gapFrom, insideRoom, joinReach, joinRect, nearWall, rectAt, reshapeRoom, roomAt, wallReach } from '../../core/roomplan';
@@ -36,7 +36,7 @@ export interface Walls {
   onGap: (k: GapKind, x: number, y: number) => void;
 }
 
-export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScale }: {
+export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScale, onRead }: {
   on: boolean;
   plan: SitePlan | undefined;
   i: number;
@@ -46,6 +46,7 @@ export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScal
   tell: (text: string) => void;
   onSel: (t: Target) => void;
   onScale: () => void;
+  onRead: (img: string, r: PlanRoom) => void;
 }): Walls {
   const [busy, setBusy] = useState(false);
   const [join, setJoin] = useState('');
@@ -65,6 +66,10 @@ export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScal
     };
   }, [fresh, img]);
 
+  const label = (next: PlanLevel, id: string) => {
+    const r = next.rooms?.find(q => q.id === id);
+    if (img && r) onRead(img, r);
+  };
   const place = useStable((level: string, r: Rect, own: boolean) => {
     if (!plan || !lv || lv.id !== level) return;
     if (joining) {
@@ -74,9 +79,11 @@ export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScal
         toastBad('Эта часть не касается помещения. Протяните прямоугольник вплотную к нему');
         return;
       }
-      commit(setLevel(plan, i, reshapeRoom(lv, room, at, { join: true })));
+      const next = reshapeRoom(lv, room, at, { join: true });
+      commit(setLevel(plan, i, next));
       setJoin('');
       onSel({ k: 'room', id: room });
+      label(next, room);
       return;
     }
     if (!own && covers(r, lv)) {
@@ -88,8 +95,10 @@ export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScal
       return;
     }
     const id = nid();
-    commit(setLevel(plan, i, addRoom(lv, { id, name: freeName(lv), at: rectAt(r) })));
+    const next = addRoom(lv, { id, name: freeName(lv), at: rectAt(r) });
+    commit(setLevel(plan, i, next));
     onSel({ k: 'room', id });
+    label(next, id);
   });
 
   const scaled = (): boolean => {

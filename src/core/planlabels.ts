@@ -1,4 +1,4 @@
-import { KIND_RULES, isLivingKind, kindTitle, plainText } from './roomkinds';
+import { KIND_RULES, KITCHEN_LIVING, isLivingKind, kindTitle, plainText, saidTitle } from './roomkinds';
 import type { RoomKind } from './roomkinds';
 
 export const PLAN_WORDS_MAX = 4000;
@@ -47,6 +47,7 @@ interface Hit extends Box {
   area?: number;
   row: boolean;
   len: number;
+  said: string;
 }
 
 interface Area extends Box {
@@ -90,9 +91,9 @@ function within(a: string, b: string, max: number): boolean {
   return prev[b.length] <= max;
 }
 
-const likely = (word: string): RoomKind | undefined => {
+const likely = (word: string): readonly [string, RoomKind] | undefined => {
   if (word.length < 6) return undefined;
-  return FUZZY.find(([w]) => within(word, w, w.length >= 8 ? 2 : 1))?.[1];
+  return FUZZY.find(([w]) => within(word, w, w.length >= 8 ? 2 : 1));
 };
 
 const cx = (b: Box): number => b.x + b.w / 2;
@@ -179,17 +180,17 @@ function readPass(p: PlanPass): Found {
     STOP.forEach(rx => { t = t.replace(rx, m => ' '.repeat(m.length)); });
     const own: (Hit & { at: number })[] = [];
     const k = s.w / Math.max(1, s.text.length);
-    const put = (kind: RoomKind, at: number, len: number) => own.push({ kind, at, len, row: false, x: s.x + k * at, y: s.y, w: k * len, h: s.h });
+    const put = (kind: RoomKind, at: number, len: number, said: string) => own.push({ kind, at, len, said, row: false, x: s.x + k * at, y: s.y, w: k * len, h: s.h });
     for (const [kind, rx] of RULES) {
       t = t.replace(rx, (m: string, ...rest: unknown[]) => {
-        put(kind, rest.find(x => typeof x === 'number') as number, m.length);
+        put(kind, rest.find(x => typeof x === 'number') as number, m.length, m.trim());
         return m.replace(/[^\n]/g, ' ');
       });
     }
     if (!own.length && s.words.length <= 4) {
       for (const m of t.matchAll(/[а-я]{6,}/g)) {
-        const kind = likely(m[0]);
-        if (kind) put(kind, m.index, m[0].length);
+        const hit = likely(m[0]);
+        if (hit) put(hit[1], m.index, m[0].length, hit[0]);
       }
     }
     own.sort((a, b) => a.at - b.at);
@@ -395,6 +396,21 @@ export function readPlanPage(passes: PlanPass[], house = false): PhotoRoom[] {
     ? guessRooms(loose.slice(0, PHOTO_ROOMS_MAX - named.length), named.map(r => r.kind))
     : [];
   return [...named, ...guessed].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+}
+
+export function roomNames(passes: PlanPass[]): string[] {
+  const seen = passes.map(p => readPass(p).hits);
+  const got = new Map<RoomKind, string>();
+  for (const h of seen.flat()) {
+    if (h.len < SIDE_LETTERS && seen.filter(list => list.some(o => o.kind === h.kind)).length < 2) continue;
+    if (!got.has(h.kind)) got.set(h.kind, saidTitle(h.said, h.kind));
+  }
+  if (got.size > 1) got.delete('room');
+  if (got.has('kl') || (got.has('kitchen') && (got.has('living') || got.has('dining')))) {
+    (['kl', 'kitchen', 'living', 'dining'] as const).forEach(k => got.delete(k));
+    return [KITCHEN_LIVING, ...got.values()];
+  }
+  return [...got.values()];
 }
 
 export const enoughRooms = (list: PhotoRoom[]): boolean => list.length >= TABLE_ROWS;

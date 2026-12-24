@@ -6,7 +6,7 @@ import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/fl
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, turnLevel } from '../../core/planedit';
-import { GAP_NAME, reshapeRoom, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
+import { GAP_NAME, nameIn, reshapeRoom, resizeRoom, roomAt, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
 import { boardName, boardOf, numbered } from '../../core/boards';
 import { nid } from '../../core/ids';
@@ -29,6 +29,7 @@ import { usePlanImage } from './usePlanImage';
 import { hintText, isManual, isMark, wallHint, wallPlace } from './planText';
 import { GapBox, RoomBox, RoomList, areaText } from './WallSide';
 import { useWalls } from './useWalls';
+import { useRoomLabels } from './useRoomLabels';
 import type { FillNote } from './FillBox';
 import { FillBox } from './FillBox';
 import { DEMO_AIM, demoLevel } from './demoPlan';
@@ -97,7 +98,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const roomId = sel?.k === 'room' || sel?.k === 'corner' ? sel.id : '';
   const room = lv.rooms?.find(r => r.id === roomId);
   const gap = sel?.k === 'gap' ? lv.gaps?.find(g => g.id === sel.id) : undefined;
-  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, tell, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale') });
+  const labels = useRoomLabels({ open, plan, lv, image: !!pic.url, commit, tell, put: next => dispatch({ t: 'sitePlan', plan: next, lens: planLens(plan, next, p.lines) }) });
+  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, tell, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale'), onRead: labels.read });
   const switchMode = (m: Mode) => {
     setMode(m);
     setTool(null);
@@ -381,8 +383,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 r={room}
                 lv={lv}
                 zones={zones}
+                label={pic.url ? labels.of(room.id) : undefined}
                 joining={wl.joining}
                 onName={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name })))}
+                onTake={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name: nameIn(plan, name, room.id) })))}
                 onSize={(w, h, from) => commit(setLevel(plan, i, reshapeRoom(lv, room.id, resizeRoom(from.rooms?.find(r => r.id === room.id)?.at ?? room.at, w, h), { from })))}
                 onJoin={() => { wl.setJoining(!wl.joining); setTool('room'); }}
                 onDrop={() => drop({ k: 'room', id: room.id })}
@@ -404,7 +408,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 onDone={() => setSel(null)}
               />
             )}
-            {walls && <RoomList lv={lv} on={roomId} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
+            {walls && <RoomList lv={lv} on={roomId} labels={labels} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
             {!walls && !sel && draft.length < 4 && <FillBox note={note?.lv === lv.id ? note : null} rooms={!!lv.rooms?.length} ready={canFill(lv)} onFill={fill} onWalls={() => switchMode('walls')} />}
             {!walls && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {
               const r = routes.get(line.id);

@@ -11,7 +11,7 @@ import type { Walls } from '../../ui/floorplan/useWalls';
 import { useWalls } from '../../ui/floorplan/useWalls';
 import { wallHint, wallPlace } from '../../ui/floorplan/planText';
 
-const found = vi.hoisted(() => ({ room: vi.fn(), gap: vi.fn(), skew: vi.fn(), tilt: vi.fn(), bad: vi.fn(), ok: vi.fn(), scale: vi.fn() }));
+const found = vi.hoisted(() => ({ room: vi.fn(), gap: vi.fn(), skew: vi.fn(), tilt: vi.fn(), bad: vi.fn(), ok: vi.fn(), scale: vi.fn(), read: vi.fn() }));
 vi.mock('../../ui/floorplan/wallSearch', () => ({ searchRoom: found.room, searchGap: found.gap, searchSkew: found.skew }));
 vi.mock('../../ui/floorplan/planImage', () => ({ tiltPlanImage: found.tilt, imageFail: () => 'Снимок не открылся' }));
 vi.mock('../../ui/toast', () => ({ toastBad: found.bad }));
@@ -22,7 +22,7 @@ const live: { w: Walls; plan: SitePlan; sel: Target | null } = { w: null as neve
 function Host({ start, image }: { start: PlanLevel; image: boolean }) {
   const [plan, setPlan] = useState<SitePlan>({ levels: [start] });
   const [sel, setSel] = useState<Target | null>(null);
-  const w = useWalls({ on: true, plan, i: 0, image, room: sel?.k === 'room' ? sel.id : '', commit: setPlan, tell: text => found.ok(text, { run: () => setPlan(plan) }), onSel: setSel, onScale: found.scale });
+  const w = useWalls({ on: true, plan, i: 0, image, room: sel?.k === 'room' ? sel.id : '', commit: setPlan, tell: text => found.ok(text, { run: () => setPlan(plan) }), onSel: setSel, onScale: found.scale, onRead: found.read });
   Object.assign(live, { w, plan, sel });
   return null;
 }
@@ -181,7 +181,7 @@ describe('карточки режима «Стены»', () => {
 
   it('размер в метрах меняет комнату, список показывает сумму площадей', () => {
     const size = vi.fn();
-    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} onName={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
+    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} onName={vi.fn()} onTake={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
     fireEvent.change(screen.getByLabelText('Ширина, м'), { target: { value: '3,5' } });
     expect(size).toHaveBeenLastCalledWith(350, null, base);
     fireEvent.change(screen.getByLabelText('Длина, м'), { target: { value: '5' } });
