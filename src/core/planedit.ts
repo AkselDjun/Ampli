@@ -177,6 +177,15 @@ const spotsOf = (lv: PlanLevel): [number, number][] => [
   ...(lv.rooms ?? []).flatMap(r => cornersOf(r.at))
 ];
 
+export function targetAt(lv: PlanLevel, t: Target): [number, number] | null {
+  const own = t.k === 'pt' ? lv.pts.find(p => p.id === t.id)
+    : t.k === 'panel' ? lv.panels.find(p => p.board === t.board)
+      : t.k === 'gap' ? lv.gaps?.find(g => g.id === t.id) : undefined;
+  if (own) return [own.x, own.y];
+  if (t.k === 'riser') return lv.riser ?? null;
+  return t.k === 'corner' ? cornersOf(lv.rooms?.find(r => r.id === t.id)?.at ?? [])[t.i] ?? null : null;
+}
+
 const cornersOf = (at: number[]): [number, number][] => at.flatMap((v, k): [number, number][] => (k % 2 ? [] : [[v, at[k + 1]]]));
 
 function resize(lv: PlanLevel, ratio: number, k: number, dx = 0, dy = 0): PlanLevel {

@@ -17,7 +17,7 @@ import { Seg, Sheet } from '../common';
 import { Button } from '../kit';
 import { IconPrint } from '../Icons';
 import { useStable } from '../hold';
-import { toast, toastBad, toastOk } from '../toast';
+import { currentToast, dismissToast, toast, toastBad, toastOk } from '../toast';
 import type { Tool } from './PlanCanvas';
 import { PlanCanvas } from './PlanCanvas';
 import { Glyph, MARK_NAME } from './PlanArt';
@@ -75,11 +75,17 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const auto: Tool = walls ? (step === 'scale' ? 'scale' : 'room') : step !== 'points' ? step : !line || feedDone ? 'sel' : line.feed ? 'panel' : MARK_FOR[line.type];
   const cur: Tool = tool ?? auto;
 
-  const commit = useStable((next: SitePlan | undefined, more?: Record<string, LineLen>) => dispatch({ t: 'sitePlan', plan: next, lens: { ...planLens(p.plan, next, p.lines), ...more } }));
-  const back = () => {
+  const offer = useRef(0);
+  const commit = useStable((next: SitePlan | undefined, more?: Record<string, LineLen>) => {
+    if (offer.current) dismissToast(offer.current);
+    offer.current = 0;
+    dispatch({ t: 'sitePlan', plan: next, lens: { ...planLens(p.plan, next, p.lines), ...more } });
+  });
+  const tell = useStable((text: string, then?: () => void) => {
     const was = { project: p.id, plan: p.plan, lines: p.lines };
-    return () => dispatch({ t: 'planBack', ...was });
-  };
+    toast(text, { label: 'Вернуть', run: () => { dispatch({ t: 'planBack', ...was }); then?.(); } });
+    offer.current = currentToast()?.id ?? 0;
+  });
   const resync = useStable(() => {
     if (!p.plan) return;
     const lens = planLens(p.plan, p.plan, p.lines);
@@ -91,7 +97,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const roomId = sel?.k === 'room' || sel?.k === 'corner' ? sel.id : '';
   const room = lv.rooms?.find(r => r.id === roomId);
   const gap = sel?.k === 'gap' ? lv.gaps?.find(g => g.id === sel.id) : undefined;
-  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, back, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale') });
+  const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, tell, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale') });
   const switchMode = (m: Mode) => {
     setMode(m);
     setTool(null);
@@ -106,14 +112,13 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
 
   const drop = (t: Target) => {
     if (!plan) return;
-    const undo = back();
     const own = t.k !== 'box' || lv.boxes.some(b => b.line === t.line);
     if (!own || t.k === 'corner') return;
     commit(dropTarget(plan, i, t));
     setSel(null);
     main.current?.focus({ preventScroll: true });
     if (t.k === 'box') return;
-    toast(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : t.k === 'room' ? 'Помещение удалено' : t.k === 'gap' ? 'Проём удалён' : 'Масштаб убран', { label: 'Вернуть', run: undo });
+    tell(t.k === 'pt' ? 'Точка удалена' : t.k === 'panel' ? 'Щиток убран с плана' : t.k === 'riser' ? 'Стояк убран' : t.k === 'room' ? 'Помещение удалено' : t.k === 'gap' ? 'Проём удалён' : 'Масштаб убран');
   };
   const choose = (t: Tool) => {
     setTool(t);
@@ -189,7 +194,6 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   };
   const fill = () => {
     if (!plan) return;
-    const undo = back();
     const f = fillPlan(plan, i, p.lines);
     setNote({ lv: lv.id, miss: f.miss, wet: f.wet, full: f.full });
     if (!f.n) {
@@ -200,17 +204,16 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setSel(null);
     setTool(null);
     setAll(true);
-    toast('Поставлено ' + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']) + ', помещений: ' + f.rooms, { label: 'Вернуть', run: () => { undo(); setNote(null); } });
+    tell('Поставлено ' + f.n + ' ' + plural(f.n, ['точка', 'точки', 'точек']) + ', помещений: ' + f.rooms, () => setNote(null));
   };
   const takeAll = () => {
     if (!plan) return;
-    const undo = back();
     const own = p.lines.flatMap((l): [string, LineLen][] => {
       const r = routes.get(l.id);
       return isManual(l, r) && isRoute(r) ? [[l.id, { len: r.len, run: r.run }]] : [];
     });
     commit(plan, Object.fromEntries(own));
-    toast('Длины взяты с плана: ' + own.length + ' ' + plural(own.length, ['группа', 'группы', 'групп']), { label: 'Вернуть', run: undo });
+    tell('Длины взяты с плана: ' + own.length + ' ' + plural(own.length, ['группа', 'группы', 'групп']));
   };
   const go = (n: number) => {
     setAt(n);
@@ -228,12 +231,11 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   };
   const onImage = (x: PlanImage) => {
     if (adding === 'image' && plan) {
-      const undo = back();
       const same = Math.abs(x.ratio / lv.ratio - 1) < 0.002;
       commit(setLevel(plan, i, { ...ontoImage(lv, x.ratio), img: x.img }));
       setAdding(null);
       if (pic.lost && same) toastOk('Снимок вернулся на место');
-      else toast('Снимок заменён. Проверьте масштаб, стены и точки', { label: 'Вернуть', run: undo });
+      else tell('Снимок заменён. Проверьте масштаб, стены и точки');
       return;
     }
     addSheet({ id: nid(), name: levelName(plan, house), ...x, ceil: plan?.levels[0].ceil ?? CEIL_DEF, panels: [], pts: [], boxes: [] });
@@ -273,19 +275,17 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     applyTurn(lv.id, img);
   };
   const dropPlan = () => {
-    const undo = back();
     commit(undefined);
     setSel(null);
     setTool(null);
     setAt(0);
-    toast('План удалён. Длины остались типовыми', { label: 'Вернуть', run: undo });
+    tell('План удалён. Длины остались типовыми');
   };
   const dropSheet = () => {
     if (!plan) return;
-    const undo = back();
     commit(dropLevel(plan, i));
     go(Math.max(0, i - 1));
-    toast('Удалено: ' + lv.name, { label: 'Вернуть', run: () => { undo(); go(i); } });
+    tell('Удалено: ' + lv.name, () => go(i));
   };
 
   const panelName = board ? 'щиток «' + boardName(p.lines.find(l => l.id === board) ?? { name: '' }) + '»' : 'главный щиток';
@@ -318,10 +318,9 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               return;
             }
             const sheet = next.lv;
-            const undo = back();
             commit({ ...plan, levels: plan.levels.map((q, k) => (k === i ? sheet : q)) });
             setAdding(null);
-            if (lv.img) toast('Снимок убран, план перенесён на чистый лист', { label: 'Вернуть', run: undo });
+            if (lv.img) tell('Снимок убран, план перенесён на чистый лист');
           } else addSheet(blankLevel(nid(), levelName(plan, house), w, h));
         }} onDemo={adding ? undefined : () => void openDemo()} onCancel={adding ? () => setAdding(null) : undefined} />
       ) : (

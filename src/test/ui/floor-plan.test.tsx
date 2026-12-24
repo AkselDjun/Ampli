@@ -335,6 +335,17 @@ describe('план квартиры', () => {
     expect(last.lines[0].byPlan).toBeUndefined();
   });
 
+  it('следующая правка плана убирает «Вернуть», чтобы он не отменил её вместе с прежней', () => {
+    const l = sockets();
+    render(<Host p={withPlan([l], { levels: [sheet({ panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's', line: l.id, x: 500, y: 400 }] })] })} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Розетка, группа 01/ }), { key: 'Delete' });
+    expect(toastText()).toBe('Точка удалена');
+    tool('Розетка');
+    tap(...at(8, 8));
+    expect(currentToast()).toBeNull();
+    expect(last.plan?.levels[0].pts).toHaveLength(1);
+  });
+
   it('берёт с плана длины всех групп сразу и возвращает вписанные', () => {
     const lines = [{ ...oven(), len: 7 }, { ...oven(), len: 9 }, sockets()];
     const pts = lines.map((l, k) => ({ id: 'q' + k, k: 'o' as const, line: l.id, x: 300 + k * 100, y: 400 }));
@@ -384,6 +395,30 @@ describe('план квартиры', () => {
       expect(last.plan?.levels[0].rooms).toHaveLength(1);
       expect(side().getByRole('region', { name: 'Выбранное помещение' })).toBeTruthy();
     }
+  });
+
+  it('палец рядом с углом или розеткой ставит новое, а не выбирает соседнее', () => {
+    const l = sockets();
+    const rooms = [{ id: 'a', name: 'Ванная', at: [100, 100, 300, 100, 300, 300, 100, 300] }, { id: 'b', name: 'Туалет', at: [310, 100, 380, 100, 380, 300, 310, 300] }];
+    const lv = sheet({ rooms, panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's' as const, line: l.id, x: 500, y: 500 }] });
+    render(<Host p={withPlan([l], { levels: [lv] })} />);
+    const touch = (el: HTMLElement, x: number, y: number) => {
+      fireEvent.pointerDown(el, { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y });
+      fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y });
+    };
+    const [x, y] = at(5, 5);
+    const mk = screen.getByRole('button', { name: /^Розетка, группа 01/ });
+    tool('Розетка');
+    touch(mk, x + 10, y);
+    expect(last.plan?.levels[0].pts).toHaveLength(1);
+    touch(mk, x + 20, y);
+    expect(last.plan?.levels[0].pts).toHaveLength(2);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    tool('Выбор');
+    press(/^Ванная/);
+    const [cx, cy] = at(3, 3);
+    touch(screen.getByRole('button', { name: 'Угол 3, Ванная' }), cx + 17, cy - 10);
+    expect(side().getByRole('region', { name: 'Выбранное помещение' }).textContent).toContain('Туалет');
   });
 
   it('снимок меняется на чистый лист без потери размеров, а тесный лист не принимается', () => {

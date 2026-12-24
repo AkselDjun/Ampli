@@ -8,7 +8,7 @@ import type { Target } from '../../core/planedit';
 import { setLevel, tiltLevel } from '../../core/planedit';
 import { nid } from '../../core/ids';
 import { useStable } from '../hold';
-import { toast, toastBad } from '../toast';
+import { toastBad } from '../toast';
 import type { PlanImage } from './planImage';
 import { imageFail, tiltPlanImage } from './planImage';
 import { searchGap, searchRoom, searchSkew } from './wallSearch';
@@ -36,14 +36,14 @@ export interface Walls {
   onGap: (k: GapKind, x: number, y: number) => void;
 }
 
-export function useWalls({ on, plan, i, image, room, commit, back, onSel, onScale }: {
+export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScale }: {
   on: boolean;
   plan: SitePlan | undefined;
   i: number;
   image: boolean;
   room: string;
   commit: (next: SitePlan) => void;
-  back: () => () => void;
+  tell: (text: string) => void;
   onSel: (t: Target) => void;
   onScale: () => void;
 }): Walls {
@@ -171,9 +171,8 @@ export function useWalls({ on, plan, i, image, room, commit, back, onSel, onScal
       toastBad('Снимок не выровнен: на плане уже есть помещения');
       return;
     }
-    const undo = back();
     commit(setLevel(plan, i, { ...tiltLevel(lv, deg, x.ratio, x.scale), img: x.img }));
-    toast('Снимок выровнен', { label: 'Вернуть', run: undo });
+    tell('Снимок выровнен');
   });
   const straighten = () => {
     if (!lv || !img || !tilt || busy) return;

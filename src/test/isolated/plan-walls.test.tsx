@@ -14,7 +14,7 @@ import { wallHint, wallPlace } from '../../ui/floorplan/planText';
 const found = vi.hoisted(() => ({ room: vi.fn(), gap: vi.fn(), skew: vi.fn(), tilt: vi.fn(), bad: vi.fn(), ok: vi.fn(), scale: vi.fn() }));
 vi.mock('../../ui/floorplan/wallSearch', () => ({ searchRoom: found.room, searchGap: found.gap, searchSkew: found.skew }));
 vi.mock('../../ui/floorplan/planImage', () => ({ tiltPlanImage: found.tilt, imageFail: () => 'Снимок не открылся' }));
-vi.mock('../../ui/toast', () => ({ toastBad: found.bad, toast: found.ok }));
+vi.mock('../../ui/toast', () => ({ toastBad: found.bad }));
 
 const LIVING: Rect = [100, 100, 500, 500];
 const live: { w: Walls; plan: SitePlan; sel: Target | null } = { w: null as never, plan: { levels: [] }, sel: null };
@@ -22,7 +22,7 @@ const live: { w: Walls; plan: SitePlan; sel: Target | null } = { w: null as neve
 function Host({ start, image }: { start: PlanLevel; image: boolean }) {
   const [plan, setPlan] = useState<SitePlan>({ levels: [start] });
   const [sel, setSel] = useState<Target | null>(null);
-  const w = useWalls({ on: true, plan, i: 0, image, room: sel?.k === 'room' ? sel.id : '', commit: setPlan, back: () => () => setPlan(plan), onSel: setSel, onScale: found.scale });
+  const w = useWalls({ on: true, plan, i: 0, image, room: sel?.k === 'room' ? sel.id : '', commit: setPlan, tell: text => found.ok(text, { run: () => setPlan(plan) }), onSel: setSel, onScale: found.scale });
   Object.assign(live, { w, plan, sel });
   return null;
 }

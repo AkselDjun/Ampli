@@ -4,7 +4,7 @@ import type { Line } from '../../core/types';
 import type { PlanLevel, SitePlan } from '../../core/planpoints';
 import { PLAN_GRID } from '../../core/planpoints';
 import type { Snap, Target } from '../../core/planedit';
-import { moveTarget, snapTo } from '../../core/planedit';
+import { moveTarget, snapTo, targetAt } from '../../core/planedit';
 import { isRoute, planRoutes, routeOf, unitMm } from '../../core/floorplan';
 import { boardName } from '../../core/boards';
 import { NB, fmt } from '../../core/format';
@@ -42,6 +42,8 @@ const PAD = 20;
 const ZOOM_MAX = 10;
 const ZOOM_STEP = 1.5;
 const SNAP_PX = 8;
+const HIT_PX = 16;
+const CORNER_PX = 12;
 const TOUCH_SLOP = 8;
 const MOUSE_SLOP = 3;
 const KEEP_PX = 80;
@@ -220,12 +222,14 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       return;
     }
     if (off || g.mode !== 'tap') return;
+    const [x, y] = unitAt(g.x, g.y);
     const corner = g.target?.k === 'corner' ? g.target : null;
-    if (g.target && (!corner || tool === 'room' || tool === 'sel')) {
+    const spot = g.target && (corner || (tool !== 'sel' && tool !== 'scale')) ? targetAt(lv, g.target) : null;
+    const wide = !!spot && (Math.hypot(x - spot[0], y - spot[1]) / PLAN_GRID) * w * view.z > (corner ? CORNER_PX : HIT_PX);
+    if (g.target && !wide && (!corner || tool === 'room' || tool === 'sel')) {
       onSel(corner ? { k: 'room', id: corner.id } : g.target);
       return;
     }
-    const [x, y] = unitAt(g.x, g.y);
     const s = snapTo(lv, x, y, reach, undefined, bare);
     if (x >= 0 && y >= 0 && x <= PLAN_GRID && y <= PLAN_GRID * lv.ratio) onTap(s.x, s.y);
     else onSel(null);
