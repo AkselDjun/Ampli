@@ -1,7 +1,7 @@
 import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
 import { unitMm } from './floorplan';
-import { dropGap, dropRoom, moveCorner, moveGap, setRoom } from './roomplan';
+import { dropGap, dropRoom, moveCorner, moveGap, reshapeRoom } from './roomplan';
 
 export type Target =
   | { k: 'pt'; id: string }
@@ -107,7 +107,7 @@ export function moveTarget(plan: SitePlan, i: number, t: Target, x: number, y: n
     if (t.k === 'gap') return moveGap(lv, t.id, px, py);
     if (t.k === 'corner') {
       const r = lv.rooms?.find(q => q.id === t.id);
-      return r ? setRoom(lv, t.id, { at: moveCorner(r.at, t.i, px, py) }) : lv;
+      return r ? reshapeRoom(lv, t.id, moveCorner(r.at, t.i, px, py)) : lv;
     }
     if (t.k === 'room') return lv;
     if (!lv.cal) return lv;

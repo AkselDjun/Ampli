@@ -63,11 +63,14 @@ export function cableMetres(a: Calc): Map<string, number> {
   return out;
 }
 
+const ROUND_UP = 0.1;
+
 function offWall({ l, r }: Row): number {
   const ch = l.byPlan?.ch;
   if (ch === undefined || r.empty || !r.In || has(l, 'cab')) return 0;
-  const all = pn(l.len, 0) + (l.byPlan?.br ?? []).reduce((s, m) => s + m, 0);
-  return all > ch ? r.cable * (1 - ch / all) : 0;
+  const br = l.byPlan?.br ?? [];
+  const all = pn(l.len, 0) + br.reduce((s, m) => s + m, 0);
+  return all - ch > ROUND_UP * (br.length + 1) ? r.cable * (1 - ch / all) : 0;
 }
 
 export const offWalls = (a: Calc): number => allCalcs(a).flatMap(q => q.rows).reduce((s, x) => s + offWall(x), 0);

@@ -79,6 +79,13 @@ describe('route of a group', () => {
     expect(r.run.br).toEqual([4.4, 6.4]);
   });
 
+  it('ignores a moved box that was left on a floor without a way to it', () => {
+    const ground = level({ pts: [pt('a', 's', 300, 100), pt('b', 's', 300, 300)] });
+    const top = level({ id: 'l2', panels: [], riser: [200, 100], boxes: [{ line: 'g', x: 500, y: 100 }] });
+    expect(ok(plan(ground, top)).box).toMatchObject({ lv: 0, x: 300, y: 100 });
+    expect(ok(plan({ ...ground, riser: [200, 100] }, top)).box).toMatchObject({ lv: 1, x: 500, own: true });
+  });
+
   it('counts the cable to the switch but takes the far point by the lamps', () => {
     const l = line({ type: 'light' });
     const r = ok(plan(level({ pts: [pt('a', 'l', 300, 100), pt('b', 'w', 500, 100)] })), l);
@@ -172,13 +179,23 @@ describe('which lengths follow the plan', () => {
   const at = (x: number) => plan(level({ pts: [pt('a', 's', x, 100)] }));
 
   it('takes the length when the group gets its first points', () => {
-    const out = planLens(undefined, at(300), [line()]);
+    const out = planLens(undefined, at(300), [line({ lenTyp: true })]);
     expect(out.g?.len).toBeCloseTo(5.6);
     expect(out.g?.run.s).toBe(1);
   });
 
+  it('keeps the length the electrician entered before the first points appeared', () => {
+    expect(planLens(undefined, at(300), [line({ len: 22 })])).toEqual({});
+  });
+
+  it('sees no change after the plan was saved and loaded again', () => {
+    const p = plan(level({ pts: [pt('a', 's', 300, 100), pt('b', 's', 500, 300)] }));
+    const x = planLens(undefined, p, [line({ lenTyp: true })]).g!;
+    expect(planLens(p, p, [line({ len: x.len, byPlan: normRun(JSON.parse(JSON.stringify(x.run))) })])).toEqual({});
+  });
+
   it('keeps following a group that already follows the plan and says nothing when nothing changed', () => {
-    const first = planLens(undefined, at(300), [line()]).g!;
+    const first = planLens(undefined, at(300), [line({ lenTyp: true })]).g!;
     const l = line({ len: first.len, byPlan: first.run });
     expect(planLens(at(300), at(400), [l]).g?.len).toBeCloseTo(6.6);
     expect(planLens(at(300), at(300), [l])).toEqual({});
@@ -193,7 +210,7 @@ describe('which lengths follow the plan', () => {
   });
 
   it('lets the length go when the points are gone', () => {
-    const first = planLens(undefined, at(300), [line()]).g!;
+    const first = planLens(undefined, at(300), [line({ lenTyp: true })]).g!;
     expect(planLens(at(300), plan(level()), [line({ len: first.len, byPlan: first.run })])).toEqual({ g: null });
   });
 });

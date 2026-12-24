@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { Line } from '../../core/types';
 import type { CableWay, PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
-import { routeOf, wayOf } from '../../core/floorplan';
+import { planLens, routeOf, wayOf } from '../../core/floorplan';
+import { wallNet } from '../../core/wallnet';
 import { setLineWay, setWay } from '../../core/planedit';
 import { insideRoom, rectAt } from '../../core/roomplan';
 import { calcAll } from '../../core/calc';
 import { autoQty } from '../../core/labor';
+import { hiddenWorks } from '../../core/acts';
 import { defaultCfg, mkLine } from '../../core/templates';
 
 const pt = (id: string, k: PlanPoint['k'], x: number, y: number, more: Partial<PlanPoint> = {}): PlanPoint => ({ id, k, line: 'g', x, y, h: 2700, ...more });
@@ -64,6 +66,22 @@ describe('кабель вдоль стен', () => {
     expect(go(apart, 'wall').part).toBe(true);
   });
 
+  it('одна точка вне обведённых комнат не сбивает путь остальных', () => {
+    const near = [pt('a', 's', 500, 200), pt('b', 's', 500, 400)];
+    const r = go(level({ pts: [...near, pt('c', 's', 300, 760)] }), 'wall');
+    const net = wallNet(level({ pts: near, boxes: [{ line: 'g', x: r.box!.x, y: r.box!.y }] }));
+    expect(r.part).toBe(true);
+    expect(net?.path([100, 200], [r.box!.x, r.box!.y])).not.toBeNull();
+    expect(r.box!.x === 100 || r.box!.x === 500 || r.box!.y === 100 || r.box!.y === 500).toBe(true);
+  });
+
+  it('комнаты, нарисованные с небольшим нахлёстом, остаются соседними', () => {
+    const lv = level({ pts: [pt('a', 's', 880, 200)], rooms: [room('A', 100, 100, 500, 500), room('B', 495, 100, 900, 500)] });
+    expect(go(lv, 'wall').part).toBeUndefined();
+    const far = level({ pts: [pt('a', 's', 880, 200)], rooms: [room('A', 100, 100, 500, 500), room('B', 440, 100, 900, 500)] });
+    expect(go(far, 'wall').part).toBe(true);
+  });
+
   it('никогда не короче прямого пути и не идёт через середину комнаты', () => {
     const at = fc.record({ x: fc.integer({ min: 101, max: 899 }), y: fc.integer({ min: 101, max: 499 }) });
     fc.assert(fc.property(fc.array(at, { minLength: 1, maxLength: 5 }), spots => {
@@ -105,6 +123,19 @@ describe('способ прокладки', () => {
     expect(go(lv).run.ch).toBeCloseTo(1 + 2.4);
     expect(go(lv, 'floor').run.ch).toBeCloseTo(1.7 + 0.3);
     expect(go(lv, 'wall').run.ch).toBeCloseTo(go(lv, 'wall').len);
+  });
+
+  it('кабель целиком вдоль стен не уходит на перекрытия из-за округления кусков', () => {
+    const lv = level({ panels: [{ board: '', x: 105, y: 203, h: 1500 }], pts: [pt('a', 's', 495, 213, { h: 300 }), pt('b', 's', 495, 407, { h: 300 }), pt('c', 's', 304, 495, { h: 300 })] });
+    const act = (way?: 'wall') => {
+      const x = planLens(undefined, { levels: [lv], ...(way ? { way } : {}) }, [line({ lenTyp: true })]).g!;
+      const a = calcAll([line({ len: x.len, byPlan: x.run })], defaultCfg());
+      return { text: hiddenWorks(a)[0], ...autoQty(a) };
+    };
+    const wall = act('wall');
+    expect(wall.text).not.toContain('по перекрытиям');
+    expect(wall.chase).toBe(wall.cable);
+    expect(act().text).toContain('в штробах и по перекрытиям');
   });
 
   it('смета берёт штробу с плана, без плана по длине кабеля', () => {

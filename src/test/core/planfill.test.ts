@@ -142,6 +142,145 @@ describe('точки по виду комнаты', () => {
   });
 });
 
+describe('количество точек сходится с группами', () => {
+  const lamps = (lines: Line[], more: Partial<PlanLevel> = {}) => {
+    const { pts } = run(lines, more);
+    return lines.map(l => pts.filter(p => p.line === l.id && p.k === 'l').reduce((n, p) => n + (p.n ?? 1), 0));
+  };
+  const posts = (pts: PlanPoint[], l: Line) => pts.filter(p => p.line === l.id && p.k === 's').reduce((n, p) => n + (p.n ?? 1), 0);
+
+  it('светильников столько, сколько в группе, а не по одному на комнату', () => {
+    const light = roomLine('Освещение', 'light', 9, '', [['Точечные светильники', 7, 12], ['Светильник на кухне', 36, 1], ['Люстры в спальнях', 60, 2]]);
+    expect(lamps([light])).toEqual([15]);
+    const { at } = run([light]);
+    expect(at('k', 'l').reduce((n, p) => n + (p.n ?? 1), 0)).toBeGreaterThanOrEqual(1);
+    expect(at('b', 'l').reduce((n, p) => n + (p.n ?? 1), 0)).toBeGreaterThanOrEqual(2);
+    const boxes: Rect[] = [[10, 10, 360, 340], [10, 352, 560, 480], [572, 352, 760, 560], [372, 10, 760, 340], [10, 490, 560, 690], [772, 10, 990, 340]];
+    for (const [key, more] of [['k1', ['Комната']], ['k2', ['Спальня', 'Гостиная', 'Лоджия']], ['k3', ['Спальня', 'Гостиная', 'Детская']]] as const) {
+      const lines = tplLines(key, true).filter(l => l.type === 'light');
+      const want = lines.map(l => l.apps.reduce((n, a) => n + Number(a.n), 0));
+      const rooms = ['Кухня', 'Прихожая', 'Ванная', ...more].map((name, k) => room('r' + k, name, boxes[k]));
+      expect(lamps(lines, { rooms })).toEqual(want);
+    }
+  });
+
+  it('в вытянутой комнате один светильник остаётся одним, нечётное число не растёт', () => {
+    const one = roomLine('Свет', 'light', 9, 'Прихожая', [['Плафон', 60, 1]]);
+    const { at } = run([one], { rooms: [room('h', 'Прихожая', [10, 352, 560, 480])] });
+    expect(at('h', 'l')).toMatchObject([{ x: 285, y: 416 }]);
+    const five = roomLine('Свет', 'light', 9, 'Прихожая', [['Споты', 7, 5]]);
+    expect(run([five], { rooms: [room('h', 'Прихожая', [10, 352, 560, 480])] }).at('h', 'l').map(p => p.n ?? 1)).toEqual([3, 2]);
+  });
+
+  it('розетки группы делятся между её комнатами, сумма та же', () => {
+    const light = roomLine('Свет', 'light', 9, '', [['Люстра', 60, 3]]);
+    const sock = roomLine('Розетки', 'socket', 9, '', [['Пылесос', 1600, 1]], { sockets: 9 });
+    const { pts } = run([light, sock], { rooms: [room('b', 'Спальня', [372, 10, 760, 340]), room('g', 'Гостиная', [10, 352, 560, 690]), room('d', 'Детская', [10, 10, 360, 340])] });
+    expect(posts(pts, sock)).toBe(9);
+    expect(new Set(pts.filter(p => p.line === sock.id).map(p => (p.y > 345 ? 'g' : p.x > 366 ? 'b' : 'd'))).size).toBe(3);
+  });
+
+  it('две общие группы розеток делят комнаты, а не чередуются внутри одной', () => {
+    const a = roomLine('Розетки 1', 'socket', 9, '', [['Пылесос', 1600, 1]]);
+    const b = roomLine('Розетки 2', 'socket', 9, '', [['Утюг', 2200, 1]]);
+    const { at } = run([a, b], { rooms: [room('b', 'Спальня', [372, 10, 760, 340]), room('g', 'Гостиная', [10, 352, 560, 690])] });
+    const of = (id: string) => [...new Set(at(id, 's').map(p => p.line))];
+    expect(of('b')).toHaveLength(1);
+    expect(of('g')).toHaveLength(1);
+    expect(of('b')).not.toEqual(of('g'));
+  });
+
+  it('несколько одинаковых приборов получают по выводу', () => {
+    const heat = roomLine('Конвекторы', 'power', 9, 'Гостиная', [['Конвектор', 1000, 3]]);
+    const { pts } = run([heat], { rooms: [room('g', 'Гостиная', [10, 352, 560, 690])] });
+    expect(pts.map(p => [p.k, p.t])).toEqual([['o', 'Конвектор'], ['o', 'Конвектор'], ['o', 'Конвектор']]);
+    const cool = roomLine('Кондиционеры', 'power', 9, '', [['Кондиционер', 900, 2]]);
+    const two = run([cool], { rooms: [room('b', 'Спальня', [372, 10, 760, 340]), room('g', 'Гостиная', [10, 352, 560, 690])] });
+    expect(two.at('b', 'o')).toHaveLength(1);
+    expect(two.at('g', 'o')).toHaveLength(1);
+  });
+
+  it('пятый прибор кухни не теряется, а чего не хватило места, названо', () => {
+    const apps: [string, number, number][] = ['Духовой шкаф', 'Вытяжка', 'Посудомоечная машина', 'Измельчитель', 'Винный шкаф', 'Подогрев посуды'].map(n => [n, 500, 1]);
+    const line = roomLine('Приборы кухни', 'power', 9, 'Кухня', apps);
+    const big = run([line], { rooms: [room('k', 'Кухня', [10, 10, 360, 340])], gaps: [] });
+    expect(big.at('k', 'o').map(p => p.t).sort()).toEqual(apps.map(a => a[0]).sort());
+    const tiny = run([line], { rooms: [room('k', 'Кухня', [10, 10, 70, 70])], gaps: [] });
+    const lost = tiny.f.miss.filter(m => m.what === 'wall');
+    expect(lost).toHaveLength(1);
+    expect(lost[0].room).toContain('Кухня');
+    expect(tiny.at('k', 'o').length + (lost[0].n ?? 0)).toBe(6);
+  });
+
+  it('холодильник отдельной группой без помещения попадает на кухню, а не в спальню', () => {
+    const cold = roomLine('Холодильник', 'socket', 9, '', [['Холодильник', 150, 1]]);
+    const { at } = run([cold]);
+    expect(at('b', 's')).toHaveLength(0);
+    expect(at('k', 's').map(p => p.t)).toEqual(['Холодильник']);
+  });
+
+  it('в кухне-гостиной есть рабочий ряд на 110 см и обычные розетки, каждая своей группы', () => {
+    const lines = [...tplLines('studio', true)];
+    const by = (name: string) => lines.find(l => l.name === name)!;
+    const { at, pts } = run(lines, { rooms: [room('g', 'Кухня-гостиная', [10, 10, 560, 480]), room('w', 'Санузел', [572, 10, 760, 240])], gaps: [door('1', 566, 200, true), door('2', 100, 480)] });
+    const work = at('g', 's').filter(p => p.line === by('Розетки: кухня').id);
+    expect(work.map(p => p.h)).toEqual([1100, 1100]);
+    expect(at('g', 's').filter(p => p.line === by('Холодильник и СВЧ').id).map(p => p.t).sort()).toEqual(['Микроволновая печь', 'Холодильник']);
+    const rest = at('g', 's').filter(p => p.line === by('Розетки: комната').id);
+    expect(rest.every(p => p.h === undefined)).toBe(true);
+    expect(posts(pts, by('Розетки: комната'))).toBe(8);
+    const one = run([roomLine('Розетки', 'socket', 9, 'Кухня-гостиная', [['Чайник', 2000, 1]], { sockets: 10 })], { rooms: [room('g', 'Кухня-гостиная', [10, 10, 560, 480])], gaps: [] });
+    expect(one.at('g', 's').filter(p => p.h === 1100).reduce((n, p) => n + (p.n ?? 1), 0)).toBe(4);
+    expect(one.at('g', 's').reduce((n, p) => n + (p.n ?? 1), 0)).toBe(10);
+  });
+
+  it('в кухне-гостиной горит и свет кухни, и свет комнат, у каждой группы свой выключатель', () => {
+    const lines = [roomLine('Свет: комнаты', 'light', 9, 'Комнаты', [['Люстра в гостиной', 60, 1]]), roomLine('Свет: кухня', 'light', 7, 'Кухня', [['Светильник на кухне', 36, 2]])];
+    const { at, f } = run(lines, { rooms: [room('k', 'Кухня-гостиная', [10, 10, 360, 340])], gaps: [door('1', 300, 340)] });
+    expect(at('k', 'l').map(p => [p.line, p.n ?? 1])).toEqual([[lines[0].id, 1], [lines[1].id, 2]]);
+    const [a, b] = at('k', 'w');
+    expect([a.line, b.line]).toEqual(lines.map(l => l.id));
+    expect(Math.abs(a.x - b.x)).toBeCloseTo(8, 0);
+    expect(a.y).toBe(b.y);
+    expect(fillPlan(f.plan, 0, lines).n).toBe(0);
+  });
+
+  it('светильник, для которого нет комнаты на плане, назван', () => {
+    const light = roomLine('Свет', 'light', 9, '', [['Люстра в спальне', 60, 1], ['Светильник на лоджии', 15, 2]]);
+    const { f, pts, plan } = run([light]);
+    expect(f.miss.filter(m => m.what === 'place')).toEqual([{ room: 'Светильник на лоджии', what: 'place', n: 2 }]);
+    const own: PlanPoint = { id: 'l', k: 'l', line: light.id, x: 900, y: 600, n: 2 };
+    const again = fillPlan({ ...plan, levels: [{ ...plan.levels[0], pts: [...pts, own] }] }, 0, [light]);
+    expect(again.miss.filter(m => m.what === 'place')).toEqual([]);
+  });
+
+  it('розетка, поставленная прямо на линию стены, считается стоящей в комнате', () => {
+    const lines = sample().lines;
+    const own: PlanPoint = { id: 'own', k: 's', line: lines[3].id, x: 369, y: 100 };
+    const { pts } = run(lines, { pts: [own] });
+    expect(pts.filter(p => p.k === 's' && p.x >= 366 && p.y < 341)).toEqual([own]);
+  });
+
+  it('выключатель не выходит за край плана', () => {
+    const lines = [roomLine('Свет', 'light', 9, '', [['Лампа', 60, 1]])];
+    const { pts } = run(lines, { rooms: [room('w', 'Ванная', [5, 5, 200, 200])], gaps: [door('1', 100, 5)] });
+    const w = pts.find(p => p.k === 'w')!;
+    expect(insideRoom(rectAt([5, 5, 200, 200]), w.x, w.y)).toBe(true);
+  });
+
+  it('приборы второго этажа ставятся, даже если часть группы уже на первом', () => {
+    const cool = roomLine('Кондиционеры', 'power', 9, '', [['Кондиционер в гостиной', 900, 1], ['Кондиционер в спальне', 900, 1]]);
+    const light = roomLine('Освещение', 'light', 9, '', [['Люстры', 60, 6]]);
+    const down = flat({ rooms: [room('g', 'Гостиная', [10, 10, 500, 400])], gaps: [] });
+    const up = { ...flat({ rooms: [room('b', 'Спальня', [10, 10, 500, 400])], gaps: [] }), id: 'up' };
+    const first = fillPlan({ levels: [down, up] }, 0, [cool, light]);
+    const second = fillPlan(first.plan, 1, [cool, light]);
+    expect(second.plan.levels.map(l => l.pts.filter(p => p.k === 'o').map(p => p.t))).toEqual([['Кондиционер в гостиной'], ['Кондиционер в спальне']]);
+    expect(second.plan.levels.map(l => l.pts.filter(p => p.k === 'l').reduce((n, p) => n + (p.n ?? 1), 0))).toEqual([3, 3]);
+    expect(fillPlan(second.plan, 1, [cool, light]).n).toBe(0);
+  });
+});
+
 describe('какой группе принадлежит комната', () => {
   const l = (name: string, type: Line['type'], zone: string, more: Partial<Line> = {}) => roomLine(name, type, 9, zone, [], more);
 
