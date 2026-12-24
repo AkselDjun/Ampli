@@ -8,7 +8,7 @@ import { go } from './nav';
 const done = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '9');
+    localStorage.setItem('ampli-onboarding-fresh', '10');
   });
 };
 const sheet = (page: Page) => page.locator('.sheet:not([hidden])');

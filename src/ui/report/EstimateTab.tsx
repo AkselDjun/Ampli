@@ -18,6 +18,7 @@ import { Tip } from '../common';
 import { Button, ButtonGroup, DataTable, Kpi, KpiStrip, Meter, Pill, SumCard } from '../kit';
 import { PriceInput } from '../PriceInput';
 import { LaborTable, OptMark, totals } from '../Labor';
+import { Show3d } from '../flat3d/Show3d';
 import '../../styles/client.css';
 import { TierSettings } from '../Tiers';
 import { ShareBlock } from '../ShareBlock';
@@ -104,6 +105,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
         )}
         <section className="box rep-more rep-client" aria-label="Для клиента">
           <Fold on={phone} title="Варианты для клиента" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
+          <Show3d p={p} dispatch={dispatch} />
           {signed && onReply ? (
             <>
               <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} /></Suspense>

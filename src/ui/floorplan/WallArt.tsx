@@ -15,9 +15,6 @@ const ROWS = 3;
 const FOOT = ROW * ROWS + 12;
 const DIGITS = 32;
 const MIN_SCALE = 0.07;
-const DOOR_H = 2100;
-const WIN_LOW = 900;
-const WIN_H = 1400;
 
 export const cm = (mm: number): string => fmt(mm / 10, 0);
 
@@ -59,16 +56,12 @@ export function WallArt({ v, f, on, typeOf, children }: { v: WallView; f: WallFr
   return (
     <svg className="wd-svg" viewBox={'0 0 ' + f.w + ' ' + f.h} aria-hidden="true">
       <rect className="wd-wall" x={x(0)} y={y(v.ceil)} width={v.len * f.s} height={v.ceil * f.s} />
-      {v.gaps.map(g => {
-        const low = g.k === 'door' ? 0 : Math.min(WIN_LOW, v.ceil / 2);
-        const top = Math.min(v.ceil, g.k === 'door' ? DOOR_H : WIN_LOW + WIN_H);
-        return (
-          <g key={g.id}>
-            <rect className="wd-hole" x={x(g.x)} y={y(top)} width={g.w * f.s} height={(top - low) * f.s} />
-            {g.w * f.s > 64 && <text className="wd-t" x={x(g.x + g.w / 2)} y={(y(top) + y(low)) / 2 + 4} textAnchor="middle">{GAP_NAME[g.k] + ' ' + cm(g.w)}</text>}
-          </g>
-        );
-      })}
+      {v.gaps.map(g => (
+        <g key={g.id}>
+          <rect className="wd-hole" x={x(g.x)} y={y(g.top)} width={g.w * f.s} height={(g.top - g.low) * f.s} />
+          {g.w * f.s > 64 && <text className="wd-t" x={x(g.x + g.w / 2)} y={(y(g.top) + y(g.low)) / 2 + 4} textAnchor="middle">{GAP_NAME[g.k] + ' ' + cm(g.w)}</text>}
+        </g>
+      ))}
       {v.marks.map(m => <path key={m.id} className="wd-lead" d={`M${x(m.x)} ${y(m.h)}V${y(0)}`} />)}
       {v.cuts.map((c, i) => (
         <g key={i} className="wd-cut" data-t={c.lines.length === 1 ? typeOf(c.lines[0]) : undefined}>

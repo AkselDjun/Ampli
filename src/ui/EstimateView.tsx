@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { allRows } from '../core/boards';
 import type { EstimateShare } from '../core/links';
 import { packApproval, packOrderReply, replyUrl } from '../core/links';
@@ -21,6 +21,8 @@ import type { CabOrder } from '../core/cabinet';
 import { signReply } from '../core/signcode';
 import type { Signing } from './SignSheet';
 import { SignSheet } from './SignSheet';
+import { flatLevels } from '../core/roomplan';
+import { CabFlat } from './parts';
 import '../styles/client.css';
 import '../styles/cabinet.css';
 
@@ -119,8 +121,10 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
   });
   const [tab, setTab] = useState('est');
   const waiting = cab ? cab.orders.filter(o => !o.ok && !live?.orders.has(o.n)) : [];
+  const solid = flatLevels(p.plan).length > 0;
   const items = cab ? [
     { id: 'est', label: 'Смета' },
+    ...(solid ? [{ id: 'flat', label: '3D' }] : []),
     { id: 'steps', label: 'Этапы' },
     ...(cab.orders.length ? [{ id: 'chg', label: 'Изменения', n: cab.orders.length }] : []),
     { id: 'pay', label: 'Оплата' }
@@ -214,6 +218,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
             {waiting.length > 0 && tab !== 'chg' && <CabWaiting list={waiting} onOpen={() => setTab('chg')} />}
             <div className="cab-tabs"><Tabs scope="cab" items={items} cur={tab} onChange={setTab} label="Разделы кабинета" /></div>
             <TabPanel scope="cab" id="est" cur={tab}>{estimateBody}</TabPanel>
+            {solid && <TabPanel scope="cab" id="flat" cur={tab} lazy><Suspense fallback={null}><CabFlat p={p} a={base} /></Suspense></TabPanel>}
             <TabPanel scope="cab" id="steps" cur={tab} lazy><CabSteps cab={cab} acts={p.acts} live={!!live} /></TabPanel>
             {cab.orders.length > 0 && <TabPanel scope="cab" id="chg" cur={tab} lazy><CabChanges data={data} live={live} onAgree={agree} /></TabPanel>}
             <TabPanel scope="cab" id="pay" cur={tab} lazy><CabPay cab={cab} total={grandTotal(est.total, workSum)} company={data.company} contacts={data.contacts} /></TabPanel>

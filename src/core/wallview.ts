@@ -1,7 +1,7 @@
 import type { Line } from './types';
 import type { GapKind, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import type { Edge } from './roomplan';
-import { alongOf, edgesOf, holdsGap, insideRoom, offOf, roomGaps, signed, wallReach } from './roomplan';
+import { alongOf, edgesOf, holdsGap, insideRoom, offOf, gapSpan, isTall, roomGaps, signed, wallReach } from './roomplan';
 import type { Route } from './floorplan';
 import { PANEL_H, isRoute, planRoutes, pointH, wayOf } from './floorplan';
 import { unitMm } from './planscale';
@@ -38,6 +38,9 @@ export interface WallHole {
   k: GapKind;
   x: number;
   w: number;
+  low: number;
+  top: number;
+  own?: true;
 }
 
 export interface WallView {
@@ -150,7 +153,8 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
       const mid = placeOn(f, g.x, g.y);
       const half = (g.w * mm) / 2;
       const x = Math.max(0, mid - half);
-      return { id: g.id, k: g.k, x, w: Math.min(f.view.len, mid + half) - x };
+      const [low, top] = gapSpan(g, lv.ceil);
+      return { id: g.id, k: g.k, x, w: Math.min(f.view.len, mid + half) - x, low, top, ...(isTall(g) ? { own: true as const } : {}) };
     }).sort((a, b) => a.x - b.x);
   });
   const faceOf = (x: number, y: number, inner = NEAR_IN, outer = NEAR_OUT): Face | undefined => {
@@ -214,7 +218,7 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
 
   faces.forEach(f => {
     const down = joinDrops(drops.get(f) ?? []).map(c => {
-      const hole = c.h1 ? f.view.gaps.find(g => c.x1 > g.x && c.x1 < g.x + g.w) : undefined;
+      const hole = c.h1 ? f.view.gaps.find(g => c.x1 > g.x && c.x1 < g.x + g.w && c.h2 < g.top) : undefined;
       return hole ? { ...c, over: hole.k } : c;
     });
     f.view.cuts = [...joinRuns(runs.get(f) ?? [], lv.ceil), ...down];
@@ -236,6 +240,8 @@ export function stagger(xs: number[], gap: number, rows: number): number[] {
 export function spread(ys: number[], gap: number): number[] {
   return ys.reduce<number[]>((out, y) => [...out, out.length ? Math.max(y, out[out.length - 1] + gap) : y], []);
 }
+
+export const guessedHoles = (w: WallView[]): boolean => w.some(v => v.gaps.some(g => !g.own));
 
 export const drawnRooms = (v: RoomViews): RoomView[] => v.rooms.filter(r => r.walls.some(w => !isBare(w)));
 

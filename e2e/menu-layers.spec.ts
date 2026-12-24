@@ -9,7 +9,7 @@ const MENUS: [RegExp, RegExp][] = [
 const start = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '9');
+    localStorage.setItem('ampli-onboarding-fresh', '10');
   });
   await page.goto('/');
   await expect(page.getByRole('toolbar', { name: 'Отбор и порядок групп' }).first()).toBeVisible();

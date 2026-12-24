@@ -1,0 +1,229 @@
+import type { Flat3, Mark3, V2, V3, Wall3 } from './flat3d';
+import { awayFrom, wallSpot } from './flat3d';
+import { insideRoom } from './roomplan';
+
+export interface Cam {
+  eye: V3;
+  yaw: number;
+  pitch: number;
+  fov: number;
+}
+
+export interface Orbit {
+  to: V3;
+  yaw: number;
+  pitch: number;
+  dist: number;
+}
+
+export interface Axes {
+  r: V3;
+  u: V3;
+  f: V3;
+}
+
+export interface Hit {
+  t: number;
+  wall: number;
+  x: number;
+  y: number;
+}
+
+export const EYE = 1.6;
+export const FOV_OVER = 0.7;
+export const FOV_WALK = 1.15;
+export const PITCH_MAX = 1.3;
+const BODY = 0.28;
+const DOOR_BODY = 0.12;
+const STEP = 0.05;
+const PICK_PX = 24;
+const TOP: readonly [number, number] = [-1.5, -0.35];
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+export function axesOf(yaw: number, pitch: number): Axes {
+  const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+  return { r: [cy, 0, sy], u: [-sy * sp, cp, cy * sp], f: [sy * cp, sp, -cy * cp] };
+}
+
+export function orbitCam(o: Orbit, fov = FOV_OVER): Cam {
+  const { f } = axesOf(o.yaw, o.pitch);
+  return { eye: [o.to[0] - f[0] * o.dist, o.to[1] - f[1] * o.dist, o.to[2] - f[2] * o.dist], yaw: o.yaw, pitch: o.pitch, fov };
+}
+
+export const tanOf = (fov: number, aspect: number): V2 => {
+  const t = Math.tan(fov / 2);
+  return aspect >= 1 ? [t * aspect, t] : [t, t / aspect];
+};
+
+export const lowered = (pitch: number, fov: number, aspect: number, drop: number): number => clamp(pitch + Math.atan(drop * tanOf(fov, aspect)[1]), -PITCH_MAX, PITCH_MAX);
+
+export function project(c: Cam, aspect: number, p: V3): V3 {
+  const a = axesOf(c.yaw, c.pitch);
+  const d = minus(p, c.eye);
+  const z = dot(d, a.f);
+  const [tx, ty] = tanOf(c.fov, aspect);
+  const k = Math.max(1e-6, Math.abs(z));
+  return [dot(d, a.r) / k / tx, dot(d, a.u) / k / ty, z];
+}
+
+export function rayOf(c: Cam, aspect: number, nx: number, ny: number): V3 {
+  const a = axesOf(c.yaw, c.pitch);
+  const [tx, ty] = tanOf(c.fov, aspect);
+  const d = [0, 1, 2].map(i => a.f[i] + a.r[i] * nx * tx + a.u[i] * ny * ty) as V3;
+  const len = Math.hypot(...d);
+  return [d[0] / len, d[1] / len, d[2] / len];
+}
+
+export function fitOrbit(flat: Flat3, aspect: number, yaw = 0.5, pitch = -0.95): Orbit {
+  const o: Orbit = { to: [0, flat.h / 3, 0], yaw, pitch, dist: 1 };
+  const [w, d] = [flat.size[0] / 2 + 0.3, flat.size[1] / 2 + 0.3];
+  const box = [-w, w].flatMap(x => [0, flat.h].flatMap(y => [-d, d].map((z): V3 => [x, y, z])));
+  const fits = (dist: number): boolean => box.every(p => {
+    const [x, y, z] = project(orbitCam({ ...o, dist }), aspect, p);
+    return z > 0.1 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92;
+  });
+  let dist = 2;
+  while (!fits(dist) && dist < 400) dist *= 1.04;
+  return { ...o, dist };
+}
+
+export const turnOrbit = (o: Orbit, dYaw: number, dPitch: number): Orbit => ({ ...o, yaw: o.yaw + dYaw, pitch: clamp(o.pitch + dPitch, ...TOP) });
+export const zoomOrbit = (o: Orbit, k: number, far: number): Orbit => ({ ...o, dist: clamp(o.dist * k, 2.5, far * 1.6) });
+
+export function panOrbit(o: Orbit, dx: number, dy: number, flat: Flat3): Orbit {
+  const { r, f } = axesOf(o.yaw, 0);
+  const [w, d] = [flat.size[0] / 2, flat.size[1] / 2];
+  return { ...o, to: [clamp(o.to[0] + r[0] * dx + f[0] * dy, -w, w), o.to[1], clamp(o.to[2] + r[2] * dx + f[2] * dy, -d, d)] };
+}
+
+export const facesEye = (w: Pick<Wall3, 'a' | 'n'>, eye: V3): boolean => (eye[0] - w.a[0]) * w.n[0] + (eye[2] - w.a[1]) * w.n[1] > 0;
+
+export function hitWall(flat: Flat3, eye: V3, d: V3, max = Infinity): Hit | null {
+  let best: Hit | null = null;
+  flat.walls.forEach((w, wall) => {
+    const down = d[0] * w.n[0] + d[2] * w.n[1];
+    if (down >= -1e-9) return;
+    const t = ((w.a[0] - eye[0]) * w.n[0] + (w.a[1] - eye[2]) * w.n[1]) / down;
+    if (t <= 1e-6 || t >= (best?.t ?? max)) return;
+    const y = eye[1] + d[1] * t;
+    const x = (eye[0] + d[0] * t - w.a[0]) * w.dir[0] + (eye[2] + d[2] * t - w.a[1]) * w.dir[1];
+    if (x < 0 || x > w.len || y < 0 || y > flat.h) return;
+    if (w.holes.some(q => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1)) return;
+    best = { t, wall, x, y };
+  });
+  return best;
+}
+
+export const roomIn = (flat: Flat3, x: number, z: number): number => flat.rooms.findIndex(r => insideRoom(r.at.flat(), x, z));
+
+export function hitFloor(eye: V3, d: V3): { t: number; at: V2 } | null {
+  if (d[1] >= -1e-6) return null;
+  const t = -eye[1] / d[1];
+  return { t, at: [eye[0] + d[0] * t, eye[2] + d[2] * t] };
+}
+
+export function seen(flat: Flat3, eye: V3, m: Pick<Mark3, 'at' | 'wall'>, through: boolean): boolean {
+  if (through) return true;
+  if (m.wall >= 0 && !facesEye(flat.walls[m.wall], eye)) return false;
+  const d = minus(m.at, eye);
+  const len = Math.hypot(...d) || 1;
+  return !hitWall(flat, eye, [d[0] / len, d[1] / len, d[2] / len], len - 0.06);
+}
+
+export function pickMark(flat: Flat3, c: Cam, w: number, h: number, x: number, y: number, through: boolean, on: (m: Mark3) => boolean = () => true): Mark3 | null {
+  const near = flat.marks.flatMap(m => {
+    if (!on(m)) return [];
+    const [nx, ny, z] = project(c, w / h, m.at);
+    const off = Math.hypot(((nx + 1) / 2) * w - x, ((1 - ny) / 2) * h - y);
+    return z > 0.05 && off <= PICK_PX ? [{ m, off }] : [];
+  }).sort((a, b) => a.off - b.off);
+  return near.find(q => seen(flat, c.eye, q.m, through))?.m ?? null;
+}
+
+export function pickRoom(flat: Flat3, c: Cam, aspect: number, nx: number, ny: number): number {
+  const d = rayOf(c, aspect, nx, ny);
+  const wall = hitWall(flat, c.eye, d);
+  const floor = hitFloor(c.eye, d);
+  if (wall && (!floor || wall.t < floor.t)) return flat.walls[wall.wall].room;
+  return floor ? roomIn(flat, ...floor.at) : -1;
+}
+
+const inPass = (flat: Flat3, x: number, z: number): boolean => flat.passes.some(p => {
+  const [dx, dz] = [x - p.at[0], z - p.at[1]];
+  return Math.abs(dx * p.dir[0] + dz * p.dir[1]) <= Math.max(0.05, p.half - DOOR_BODY) && Math.abs(dz * p.dir[0] - dx * p.dir[1]) <= p.deep;
+});
+
+export function canStand(flat: Flat3, x: number, z: number, body = BODY): boolean {
+  const i = roomIn(flat, x, z);
+  return (i >= 0 && awayFrom(flat.rooms[i].at, x, z) >= Math.min(body, awayFrom(flat.rooms[i].at, ...flat.rooms[i].mid) * 0.8)) || inPass(flat, x, z);
+}
+
+export function walkTo(flat: Flat3, from: V2, to: V2): V2 {
+  const n = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / STEP));
+  const [sx, sz] = [(to[0] - from[0]) / n, (to[1] - from[1]) / n];
+  let at = from;
+  for (let k = 0; k < n; k++) {
+    const next = ([[at[0] + sx, at[1] + sz], [at[0] + sx, at[1]], [at[0], at[1] + sz]] as V2[]).find(p => (p[0] !== at[0] || p[1] !== at[1]) && canStand(flat, ...p));
+    if (!next) break;
+    at = next;
+  }
+  return at;
+}
+
+export function clearWay(flat: Flat3, from: V2, to: V2): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / STEP));
+  return Array.from({ length: n }, (_x, k) => (k + 1) / n).every(t => canStand(flat, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, 0.1));
+}
+
+export function nearStand(flat: Flat3, at: V2): V2 | null {
+  if (canStand(flat, ...at)) return at;
+  const i = roomIn(flat, ...at);
+  if (i < 0) return null;
+  const { mid } = flat.rooms[i];
+  for (let k = 1; k <= 20; k++) {
+    const p: V2 = [at[0] + ((mid[0] - at[0]) * k) / 20, at[1] + ((mid[1] - at[1]) * k) / 20];
+    if (canStand(flat, ...p)) return p;
+  }
+  return mid;
+}
+
+export interface Stand {
+  at: V2;
+  yaw: number;
+  pitch: number;
+}
+
+const yawTo = (dx: number, dz: number): number => Math.atan2(dx, -dz);
+
+export function standIn(flat: Flat3, room: number): Stand {
+  const { mid } = flat.rooms[room];
+  const own = flat.walls.map((w, i) => ({ w, n: flat.marks.filter(m => m.wall === i).length + w.cuts.length * 0.1 })).filter(q => q.w.room === room);
+  const best = own.reduce((a, b) => (b.n > a.n || (b.n === a.n && b.w.len > a.w.len) ? b : a));
+  const at = walkTo(flat, mid, [mid[0] + best.w.n[0] * 6, mid[1] + best.w.n[1] * 6]);
+  const to = wallSpot(best.w, best.w.len / 2, 0);
+  return { at, yaw: yawTo(to[0] - at[0], to[2] - at[1]), pitch: -0.08 };
+}
+
+function asideFrom(flat: Flat3, mid: V2, spot: V2, room: number): V2 {
+  const off = (p: V2): number => Math.min(1.6, Math.hypot(p[0] - spot[0], p[1] - spot[1]));
+  return Array.from({ length: 8 }, (_x, k) => (k * Math.PI) / 4)
+    .map(a => walkTo(flat, mid, [mid[0] + Math.sin(a) * 1.8, mid[1] + Math.cos(a) * 1.8]))
+    .filter(p => roomIn(flat, ...p) === room)
+    .reduce((a, b) => (off(b) > off(a) + 0.01 ? b : a), mid);
+}
+
+export function standAt(flat: Flat3, m: Mark3): Stand | null {
+  if (m.room < 0) return null;
+  const { mid } = flat.rooms[m.room];
+  const w = m.wall >= 0 ? flat.walls[m.wall] : null;
+  const spot: V2 = [m.at[0], m.at[2]];
+  const want: V2 = w ? [spot[0] + w.n[0] * 1.8, spot[1] + w.n[1] * 1.8] : mid;
+  const close = w ? nearStand(flat, [spot[0] + w.n[0] * 0.4, spot[1] + w.n[1] * 0.4]) : null;
+  const at = close && roomIn(flat, ...close) === m.room ? walkTo(flat, close, want) : asideFrom(flat, mid, spot, m.room);
+  const [dx, dz] = [spot[0] - at[0], spot[1] - at[1]];
+  const far = Math.hypot(dx, dz);
+  return { at, yaw: far > 0.05 ? yawTo(dx, dz) : 0, pitch: clamp(Math.atan2(m.at[1] - EYE, Math.max(far, 0.3)), -PITCH_MAX, PITCH_MAX) };
+}

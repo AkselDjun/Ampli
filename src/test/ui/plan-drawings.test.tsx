@@ -141,7 +141,7 @@ describe('чертежи стен', () => {
     expect(long.w).toBeGreaterThan(600);
     expect(wallFrame({ ...v, len: 9000 }, 360, 300).w).toBe(360);
     const cut = { x1: 500, h1: 2700, x2: 2500, h2: 2700, n: 3, lines: ['a', 'b'] };
-    const { container } = render(<WallArt v={{ ...v, cuts: [cut], gaps: [{ id: 'w', k: 'win', x: 1000, w: 1400 }] }} f={wallFrame(v, 900, 500)} typeOf={() => 'socket'} />);
+    const { container } = render(<WallArt v={{ ...v, cuts: [cut], gaps: [{ id: 'w', k: 'win', x: 1000, w: 1400, low: 900, top: 2300 }] }} f={wallFrame(v, 900, 500)} typeOf={() => 'socket'} />);
     expect(container.textContent).toContain('×3');
     expect(container.textContent).toContain('Окно 140');
   });

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Calc, Project } from '../../core/types';
 import type { WallView } from '../../core/wallview';
 import type { WallFrame } from './WallArt';
-import { drawnRooms, hasDrawings, isBare, roomViews } from '../../core/wallview';
+import { drawnRooms, guessedHoles, hasDrawings, isBare, roomViews } from '../../core/wallview';
 import { roomGaps } from '../../core/roomplan';
 import { docNo, numbered } from '../../core/boards';
 import { Sym } from './PlanDocs';
@@ -61,7 +61,7 @@ export function WallDrawingsDoc({ p, a }: { p: Project; a: Calc }) {
                 <div>
                   <h1>Чертежи стен: {r.name || 'Без названия'}</h1>
                   <p className="pd-sub">{head}{plan.levels.length > 1 ? ', ' + lv.name : ''}</p>
-                  <p className="pd-note">Размеры в сантиметрах: от левого и правого угла, если смотреть на стену из комнаты, и от пола до середины точки. Они сняты с плана: сверьте их по месту и проверьте стену прибором на скрытые коммуникации перед штроблением. Высота дверей и окон на рисунке условная.</p>
+                  <p className="pd-note">Размеры в сантиметрах: от левого и правого угла, если смотреть на стену из комнаты, и от пола до середины точки. Они сняты с плана: сверьте их по месту и проверьте стену прибором на скрытые коммуникации перед штроблением.{guessedHoles(r.walls) ? ' Высота дверей и окон на рисунке типовая.' : ''}</p>
                 </div>
                 <RoomMini r={r} gaps={room ? roomGaps(lv, room) : []} />
               </div>

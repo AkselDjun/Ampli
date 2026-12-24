@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, plan: 1, team: 1, asks: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, show3d: 1, plan: 1, team: 1, asks: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -115,12 +115,13 @@ function raw(): Project {
     signs: { client: SIGN, master: SIGN, at: T + 7200_000 },
     plan: {
       levels: [
-        { id: 'lv1', name: '1 этаж', img: 'ph-plan', ratio: 0.8, cal: [0, 0, 1000, 0, 11000], ceil: 2700, panels: [{ board: '', x: 100, y: 100, h: 1600 }, { board: ids[lines.findIndex(l => l.feed)], x: 900, y: 700 }], riser: [150, 120], pts: [{ id: 'pp1', k: 's', line: ids[lines.length - 1], x: 700, y: 300, h: 1100, n: 2, t: 'Чайник' }, { id: 'pp2', k: 'w', line: ids[lines.length - 2], x: 600, y: 200 }], boxes: [{ line: ids[lines.length - 1], x: 650, y: 280 }], rooms: [{ id: 'rm1', name: 'Кухня', at: [100, 100, 400, 100, 400, 500, 100, 500] }, { id: 'rm2', name: 'Эркер', at: [420, 100, 700, 100, 800, 300, 700, 500, 420, 500] }], gaps: [{ id: 'gp1', k: 'door', x: 400, y: 300, w: 73, v: true }, { id: 'gp2', k: 'win', x: 250, y: 100, w: 127 }, { id: 'gp3', k: 'win', x: 750, y: 200, w: 100, a: 63.4 }] },
+        { id: 'lv1', name: '1 этаж', img: 'ph-plan', ratio: 0.8, cal: [0, 0, 1000, 0, 11000], ceil: 2700, panels: [{ board: '', x: 100, y: 100, h: 1600 }, { board: ids[lines.findIndex(l => l.feed)], x: 900, y: 700 }], riser: [150, 120], pts: [{ id: 'pp1', k: 's', line: ids[lines.length - 1], x: 700, y: 300, h: 1100, n: 2, t: 'Чайник' }, { id: 'pp2', k: 'w', line: ids[lines.length - 2], x: 600, y: 200 }], boxes: [{ line: ids[lines.length - 1], x: 650, y: 280 }], rooms: [{ id: 'rm1', name: 'Кухня', at: [100, 100, 400, 100, 400, 500, 100, 500] }, { id: 'rm2', name: 'Эркер', at: [420, 100, 700, 100, 800, 300, 700, 500, 420, 500] }], gaps: [{ id: 'gp1', k: 'door', x: 400, y: 300, w: 73, v: true, h: 2000 }, { id: 'gp2', k: 'win', x: 250, y: 100, w: 127 }, { id: 'gp3', k: 'win', x: 750, y: 200, w: 100, a: 63.4, h: 1500, b: 800 }] },
         { id: 'lv2', name: 'Мансарда', ratio: 0.7, ceil: 2400, panels: [], riser: [150, 120], pts: [], boxes: [] }
       ],
       way: 'floor',
       ways: { [ids[lines.length - 1]]: 'wall' }
     },
+    show3d: true,
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [
       { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150 },

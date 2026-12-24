@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import type { GapKind, PlanGap, PlanLevel, PlanRoom } from '../../core/planpoints';
-import { PLAN_GRID, PLAN_T_MAX, isSquare } from '../../core/planpoints';
+import { CEIL_MAX, HOLE_MIN, PLAN_GRID, PLAN_T_MAX, isSquare } from '../../core/planpoints';
 import type { Bound } from '../../core/limits';
 import { unitMm } from '../../core/floorplan';
-import { GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, boxOf, edgesOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
+import type { GapEdit } from '../../core/roomplan';
+import { DOOR_H, GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, WIN_H, WIN_LOW, boxOf, edgesOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
 import { ROOM_CHOICES } from '../../core/roomkinds';
 import { NB, fmt, plural } from '../../core/format';
 import { ChoiceField } from '../fields';
@@ -15,6 +16,8 @@ import type { RoomLabel, RoomLabels } from './useRoomLabels';
 const M = 1000;
 const sideBound = (mm: number): Bound => ({ min: ROOM_MIN / M, max: Math.ceil(mm / 10 - 1e-6) / 100, u: 'м', low: 'размер нужен в метрах', why: 'дальше край плана' });
 const GAP: Bound = { min: GAP_MIN / M, max: GAP_MAX / M, u: 'м', low: 'ширина нужна в метрах', why: 'ширина нужна в метрах' };
+const TALL: Bound = { min: HOLE_MIN / M, max: CEIL_MAX / M, u: 'м', low: 'высота нужна в метрах', why: 'высота нужна в метрах' };
+const SILL: Bound = { min: 0, max: CEIL_MAX / M, u: 'м', low: 'высота нужна в метрах', why: 'высота нужна в метрах' };
 
 const inM = (mm: number): string => fmt(mm / M, 2);
 export const areaText = (m2: number): string => fmt(m2, 1) + NB + 'м²';
@@ -105,12 +108,16 @@ export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, on
   );
 }
 
-export function GapBox({ g, mm, onSet, onDrop, onDone }: { g: PlanGap; mm: number; onSet: (v: { k?: GapKind; w?: number }) => void; onDrop: () => void; onDone: () => void }) {
+export function GapBox({ g, mm, onSet, onDrop, onDone }: { g: PlanGap; mm: number; onSet: (v: GapEdit) => void; onDrop: () => void; onDone: () => void }) {
   return (
     <section className="fp-sec fp-sel" aria-label="Выбранный проём">
       <h3>{GAP_NAME[g.k]}</h3>
       <ChoiceField<GapKind> name={'gap-' + g.id} label="Что здесь" value={g.k} items={[['door', GAP_NAME.door], ['win', GAP_NAME.win]]} onChange={k => onSet({ k })} />
       <NumField key={g.id} label="Ширина, м" start={inM(g.w * mm)} bound={GAP} need onValue={v => { if (v) onSet({ w: (v * M) / mm }); }} />
+      <div className={g.k === 'win' ? 'fp-two' : undefined}>
+        <NumField key={g.id + g.k + 'h'} label="Высота, м" start={g.h === undefined ? '' : inM(g.h)} bound={TALL} hint={'обычно ' + inM(g.k === 'door' ? DOOR_H : WIN_H)} onValue={v => onSet({ h: v === undefined ? null : Math.round(v * M) })} />
+        {g.k === 'win' && <NumField key={g.id + 'b'} label="От пола, м" start={g.b === undefined ? '' : inM(g.b)} bound={SILL} hint={'обычно ' + inM(WIN_LOW)} onValue={v => onSet({ b: v === undefined ? null : Math.round(v * M) })} />}
+      </div>
       <div className="fp-acts">
         <Button size="sm" variant="danger" onClick={onDrop}>{g.k === 'door' ? 'Удалить дверь' : 'Удалить окно'}</Button>
         <Button size="sm" variant="ghost" onClick={onDone}>Готово</Button>

@@ -10,7 +10,7 @@ const SAMPLE = 'Пример: двухкомнатная квартира';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '9');
+    localStorage.setItem('ampli-onboarding-fresh', '10');
   });
 });
 

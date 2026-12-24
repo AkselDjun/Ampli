@@ -224,6 +224,7 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(keep && normAsks(x.asks) ? { asks: normAsks(x.asks) } : {}),
     ...(normLog(x.log) ? { log: normLog(x.log) } : {}),
     ...(plan ? { plan } : {}),
+    ...(x.show3d === true ? { show3d: true as const } : {}),
     ...(keep && normTeam(x.team) ? { team: normTeam(x.team) } : {})
   };
 }
