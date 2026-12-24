@@ -177,6 +177,14 @@ describe('название комнаты со снимка', () => {
     expect(names()).toEqual(['Кухня']);
   });
 
+  it('открывает комнату из чужого файла с любым номером', () => {
+    start(level({ rooms: [{ id: 'constructor', name: 'Кухня', at: rectAt(A) }, { id: '__proto__', name: 'Зал', at: rectAt(B) }] }));
+    for (const name of ['Кухня', 'Зал']) {
+      fireEvent.click(list().getByRole('button', { name: new RegExp('^' + name) }));
+      expect(box().getByLabelText('Название')).toHaveValue(name);
+    }
+  });
+
   it('закрытый план прекращает чтение', async () => {
     const { close } = start(level());
     const done = later();

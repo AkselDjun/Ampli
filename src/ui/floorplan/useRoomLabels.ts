@@ -47,7 +47,7 @@ export function useRoomLabels({ open, plan, lv, image, put, commit, tell }: {
   commit: (next: SitePlan) => void;
   tell: (text: string) => void;
 }): RoomLabels {
-  const [labels, setLabels] = useState<Record<string, RoomLabel>>({});
+  const [labels, setLabels] = useState<ReadonlyMap<string, RoomLabel>>(() => new Map());
   const [busy, setBusy] = useState(false);
   const run = useRef(0);
 
@@ -59,7 +59,7 @@ export function useRoomLabels({ open, plan, lv, image, put, commit, tell }: {
 
   const one = async (img: string, r: PlanRoom): Promise<string[] | null> => {
     const mine = run.current;
-    const mark = (st: RoomLabel['st'], names: string[] = []) => setLabels(was => ({ ...was, [r.id]: { st, names, at: r.at.join() } }));
+    const mark = (st: RoomLabel['st'], names: string[] = []) => setLabels(was => new Map(was).set(r.id, { st, names, at: r.at.join() }));
     mark('reading');
     try {
       const names = await readRoomNames(img, r.at);
@@ -67,7 +67,7 @@ export function useRoomLabels({ open, plan, lv, image, put, commit, tell }: {
       return names;
     } catch {
       if (mine === run.current) mark(isOnline() ? 'fail' : 'net');
-      else setLabels(({ [r.id]: _was, ...rest }) => { void _was; return rest; });
+      else setLabels(was => new Map([...was].filter(([id]) => id !== r.id)));
       return null;
     }
   };
@@ -97,7 +97,7 @@ export function useRoomLabels({ open, plan, lv, image, put, commit, tell }: {
     toast(all.some(([, names]) => names?.length) ? 'В комнате несколько подписей. Нажмите на неё и выберите название' : 'Подписей внутри комнат не нашлось. Впишите названия вручную');
   });
   const unread = image && lv.img ? (lv.rooms ?? []).filter(r => {
-    const x = labels[r.id];
+    const x = labels.get(r.id);
     return isFreeName(r.name) && x?.st !== 'reading' && !(x?.st === 'done' && (x.names.length > 0 || x.at === r.at.join()));
   }) : [];
   const readAll = () => {
@@ -112,9 +112,9 @@ export function useRoomLabels({ open, plan, lv, image, put, commit, tell }: {
 
   useBackOnline(() => {
     for (const q of plan?.levels ?? []) {
-      for (const r of q.rooms ?? []) if (q.img && labels[r.id]?.st === 'net') read(q.img, r);
+      for (const r of q.rooms ?? []) if (q.img && labels.get(r.id)?.st === 'net') read(q.img, r);
     }
   });
 
-  return { of: id => labels[id], busy, unread, read, readAll };
+  return { of: id => labels.get(id), busy, unread, read, readAll };
 }
