@@ -6,7 +6,7 @@ import { LIB_KEY } from '../../store/lib';
 import { sampleProject } from '../../core/project';
 import { packEstimate, packProject } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
-import { byLabel, change, click, dlg, toastText, wide } from '../ui/util';
+import { byLabel, change, click, dlg, toastText, wide, sendGo, sendOpen } from '../ui/util';
 import { stored } from '../stored';
 
 vi.mock('../../ui/download', () => ({ download: vi.fn() }));
@@ -63,7 +63,8 @@ describe('Labour estimate in the report', () => {
     const write = setClip(() => Promise.resolve());
     render(<App />);
     const d = openEstimate();
-    await act(async () => { click(d, /ссылку для клиента/); });
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
     const url = write.mock.calls[0][0] as string;
     expect(url).toContain('#e=v1.');
     window.location.hash = url.slice(url.indexOf('#'));

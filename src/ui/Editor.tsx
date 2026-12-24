@@ -370,7 +370,7 @@ export function Editor({
                 const errs = appErrs(ap);
                 const at = (f: string) => errAttrs(errs.find(x => x.f === f)?.e, 'e-' + f + '-' + ap.id);
                 return (
-                  <div className="app" key={ap.id}>
+                  <div className="app" key={ap.id} tabIndex={-1}>
                     <input className="a-name" aria-label="Название прибора" placeholder="Название прибора" maxLength={TEXT_MAX.app} value={ap.name} ref={el => { if (el && focusNew.current && i === l.apps.length - 1) { focusNew.current = false; el.focus(); } }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); powRefs.current[ap.id]?.focus(); } }} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'name', value: e.target.value })} />
                     <label className="a-w">
                       <span className="lbl a-lbl">Мощность</span>

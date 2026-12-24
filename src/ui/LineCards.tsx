@@ -20,7 +20,7 @@ import { toastOk } from './toast';
 import '../styles/linecards.css';
 
 export function MsgLine({ list, tone, empty, children }: { list: string[]; tone: Status; empty: boolean; children: (close: () => void) => ReactNode }) {
-  if (!list.length) return empty ? null : <p className="lmsg">Замечаний нет</p>;
+  if (!list.length) return empty ? null : <div className="lmsg none" aria-hidden="true" />;
   return (
     <Pop label="Замечания и советы" plain className={'lmsg ' + tone} face={<><b><span className="vh">Замечания и советы: </span>{list.length}</b><span className="lmsg-t">{list[0]}</span><IconDown /></>}>
       {children}

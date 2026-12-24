@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { unfold } from './nav';
+import { sendAs } from './send';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setStage } from './drawer';
@@ -45,7 +46,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
       const r = await ownProjectWithOrder(page);
-      await r.getByRole('button', { name: 'Скопировать ссылку для клиента' }).click();
+      await sendAs(page, r, 'Скопировать ссылку');
       await expect.poll(() => clip(page)).toContain('#e=');
       const link = await clip(page);
       const code = (await r.getByRole('group', { name: 'Код для согласования' }).locator('.code-n').innerText()).replace(/\D/g, '');

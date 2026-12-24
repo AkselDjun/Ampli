@@ -7,7 +7,7 @@ import { assembly } from '../core/assembly';
 import { plural } from '../core/format';
 import { MountSvg, WireKey } from './MountView';
 import { AsmBuses, AsmLines, AsmNotes, AsmRails, AsmWires } from './AssemblyView';
-import { Button, Facts, cx } from './kit';
+import { Button, cx } from './kit';
 import { BP, useMedia } from './media';
 import '../styles/assembly.css';
 import '../styles/buildsteps.css';
@@ -109,7 +109,6 @@ export function BuildStepsView({ a, start = -1 }: { a: Calc; start?: number }) {
       </button>
     </li>
   );
-  const nDev = asm.rails.reduce((n, r) => n + r.devs.length, 0);
   const nComb = asm.rails.reduce((n, r) => n + r.combs.length, 0);
   const nBus = asm.buses.reduce((n, b) => n + b.count, 0);
   const nCombs = s?.kind === 'comb' ? nComb : 0;
@@ -117,14 +116,6 @@ export function BuildStepsView({ a, start = -1 }: { a: Calc; start?: number }) {
     if (!s) {
       return (
         <>
-          <Facts items={[
-            ['Рядов', asm.rails.length],
-            ['Аппаратов', nDev],
-            ['Гребёнок', nComb || 'нет'],
-            ['Шин N и PE', nBus],
-            ['Перемычек', asm.wires.length || 'нет'],
-            ['Кабелей групп', asm.lines.length]
-          ]} />
           <div className="bv-secs">
             <Sec title="Ряды щитка" n={asm.rails.length + ' ' + plural(asm.rails.length, ['ряд', 'ряда', 'рядов'])}><AsmRails a={a} asm={asm} /></Sec>
             <Sec title="Шины N и PE" n={nBus}><AsmBuses asm={asm} /></Sec>

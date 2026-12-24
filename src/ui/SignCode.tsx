@@ -23,7 +23,7 @@ export function SignCode({ p, busy = false, onNew }: { p: Project; busy?: boolea
         <b className="code-n">{showCode(code)}</b>
       </div>
       <p className="muted">Сообщите код заказчику лично или по телефону, а не вместе со ссылкой.</p>
-      <div className="data-row share-row">
+      <div className="data-row">
         <Button size="sm" variant="tonal" onClick={() => void copy()}>Скопировать код</Button>
         {onNew && <Button size="sm" variant="quiet" disabled={busy} onClick={() => onNew(newSignCode(code))}>Создать новый код</Button>}
       </div>

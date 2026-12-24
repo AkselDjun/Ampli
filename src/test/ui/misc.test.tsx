@@ -26,7 +26,8 @@ describe('WorkSheet', () => {
     expect(stored().list[0].checks).toBeTruthy();
     expect(d.querySelector('.ks .meter')?.getAttribute('aria-label')).toContain('2 из');
     expect(d.querySelectorAll('.wk-sec').length).toBe(4);
-    expect(d.querySelector('.wk-next')?.textContent).toContain('Распределение по фазам');
+    expect(d.querySelectorAll('.ks .ks-c').length).toBe(2);
+    expect(d.querySelector('.foot-st')).toBeNull();
     fireEvent.click(boxes[1]);
     openMeas();
     const m = dlg('Щиток');
@@ -175,10 +176,10 @@ describe('LibSheet', () => {
     expect((d.querySelector('#mdIban') as HTMLInputElement).value).toBe('BY13 NBRB 3600 9000 0000 2Z00 AB00');
     expect(d.querySelector('.md-paper')?.textContent).toContain('ООО «Ампер» (Сидоров Пётр)');
     expect(d.textContent).toContain('Заполнено 3 из 6');
-    click(d, /\|Заполнить: адрес/);
-    expect(document.activeElement).toBe(d.querySelector('#mdAddr'));
+    expect(d.textContent).toContain('нет адреса');
+    expect(d.textContent).not.toContain('Осталось:');
     click(d, /\|Цены и наценки/);
-    expect(d.textContent).toContain('Своих цен пока нет');
+    expect(d.textContent).toContain('Своих цен пока нет. Впишите цену в разделе «Смета»');
     expect(Array.from(d.querySelectorAll('button')).some(b => b.textContent === 'Очистить все цены')).toBe(false);
     click(d, /\|Шаблоны и магазины/);
     expect(d.textContent).toContain('Шаблонов пока нет');

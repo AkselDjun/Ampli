@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { sendAs } from './send';
 import type { Locator, Page } from '@playwright/test';
 import { toolsGo } from './drawer';
 import { go } from './nav';
@@ -64,13 +65,11 @@ test('отправка любого проекта из его карточки 
   const opened = () => sheet.getByRole('list', { name: 'Проекты' }).getByRole('listitem').filter({ has: page.getByText('Открыт', { exact: true }) });
   const before = await opened().textContent();
   const card = await cardOf(page, sheet, SAMPLE);
-  const send = card.getByRole('region', { name: 'Отправить проект' });
-  await expect(send).toContainText('ampli-пример-двухкомнатная-квартира.json');
   const file = page.waitForEvent('download');
-  await send.getByRole('button', { name: 'Сохранить в файл' }).click();
+  await sendAs(page, card, 'Сохранить в файл');
   expect((await file).suggestedFilename()).toBe('ampli-пример-двухкомнатная-квартира.json');
-  await send.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
-  await expect(send.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
+  await sendAs(page, card, 'Viber или Telegram');
+  await expect(card.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
   if (isMobile) await page.keyboard.press('Escape');
   await expect(opened()).toHaveText(before ?? '');
 });
@@ -100,9 +99,9 @@ test('сводка и карточка без обрезанных подпис�
   }
   const card = await cardOf(page, sheet, SAMPLE);
   if (info.project.name === 'phone') {
-    for (const name of ['Скопировать ссылку на проект', 'QR-код', 'Отправить в Viber или Telegram', 'Сохранить в файл']) {
-      const box = await card.getByRole('button', { name, exact: true }).locator('..').boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(44);
+    for (const name of ['К группам', 'Открыть проект', 'Отправить проект', 'Другие действия']) {
+      const b = card.getByRole('button', { name, exact: true });
+      if (await b.count()) expect(await b.evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(44);
     }
     const box = await summary(sheet).getByRole('button', { name: 'Сохранить копию' }).boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);

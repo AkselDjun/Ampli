@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { printOne, unfold } from './nav';
+import { sendAs } from './send';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { go } from './nav';
@@ -18,7 +19,7 @@ const projectCard = async (page: Page) => {
   if (await side.isVisible()) return side;
   await sheet.getByRole('button', { name: /^Действия: / }).first().click();
   await page.getByRole('menuitem', { name: /^Карточка объекта/ }).click();
-  const card = page.getByRole('dialog').filter({ has: page.getByRole('region', { name: 'Отправить проект' }) }).last();
+  const card = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Отправить проект' }) }).last();
   await expect(card).toBeVisible();
   return card;
 };
@@ -32,9 +33,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.locator('.rows .row').first()).toBeVisible();
     await go(page, 'Проекты');
     const card = await projectCard(page);
-    const btn = card.getByRole('button', { name: 'QR-код' });
-    await btn.click();
-    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await sendAs(page, card, 'QR-код');
     const qr = card.getByRole('img', { name: 'QR-код проекта' });
     await expect(qr).toBeVisible();
     expect((await qr.boundingBox())!.width).toBeGreaterThanOrEqual(160);
@@ -43,7 +42,7 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(colors[1]).not.toBe(colors[0]);
     const res = await new AxeBuilder({ page }).include('.sheet:not([hidden])').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(res.violations.map(v => v.id)).toEqual([]);
-    await btn.click();
+    await card.getByRole('button', { name: 'Скрыть' }).click();
     await expect(qr).toHaveCount(0);
   });
 }

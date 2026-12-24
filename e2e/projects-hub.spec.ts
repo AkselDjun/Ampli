@@ -28,12 +28,14 @@ test('список проектов со сводкой, поиском, арх�
   const list = sheet.getByRole('list', { name: 'Проекты' });
   const sample = 'Пример: двухкомнатная квартира';
   const copy = sample + ' (копия)';
-  await expect(sheet.getByRole('region', { name: 'Сводка по объектам' })).toContainText('В работе');
+  const kpis = sheet.getByRole('region', { name: 'Сводка по объектам' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(kpis).toHaveCount(0);
 
   await rowMenu(page, sample, 'Копировать проект');
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list).toContainText(copy);
+  await expect(kpis).toContainText('В работе');
 
   const find = sheet.getByRole('searchbox', { name: /^Найти проект/ });
   await find.fill('копия');

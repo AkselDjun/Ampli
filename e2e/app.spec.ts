@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { sendAs } from './send';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
 
@@ -36,7 +37,7 @@ const projectCard = async (page: Page) => {
   if (await side.isVisible()) return side;
   await sheet.getByRole('button', { name: /^Действия: / }).first().click();
   await page.getByRole('menuitem', { name: /^Карточка объекта/ }).click();
-  const card = page.getByRole('dialog').filter({ has: page.getByRole('region', { name: 'Отправить проект' }) }).last();
+  const card = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Отправить проект' }) }).last();
   await expect(card).toBeVisible();
   return card;
 };
@@ -99,7 +100,7 @@ test('prepares a Viber and Telegram message for the client estimate link', async
   await page.goto('/');
   await go(page, 'Проекты');
   const card = await projectCard(page);
-  await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
+  await sendAs(page, card, 'Viber или Telegram');
   await expect(card.getByLabel('Текст сообщения')).toHaveValue(/#p=v1\./);
   await expect(card.locator('a.send-viber')).toHaveAttribute('href', /^viber:\/\/forward\?text=/);
   await expect(card.locator('a.send-tg')).toHaveAttribute('href', /^https:\/\/t\.me\/share\/url\?url=/);

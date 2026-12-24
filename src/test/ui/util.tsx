@@ -143,3 +143,17 @@ export const printOne = (name: string): void => {
   fireEvent.click(document.querySelector('[data-tour-view="work"] button[aria-label="Напечатать один документ"]') as HTMLElement);
   click(document.querySelector('[role="menu"]') as HTMLElement, name);
 };
+
+const menuGo = (b: HTMLElement, item: string | RegExp) => {
+  if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
+  const list = Array.from(b.parentElement?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  const hit = list.find(x => { const t = x.querySelector('.dd-l')?.textContent ?? ''; return typeof item === 'string' ? t === item : item.test(t); });
+  if (!hit) throw new Error('no menu item ' + String(item));
+  fireEvent.click(hit);
+};
+
+export const sendOpen = (root: ParentNode) => fireEvent.click(root.querySelector('.send-b') as HTMLElement);
+
+export const sendGo = (root: ParentNode, item: string | RegExp) => menuGo(root.querySelector('.send-b') as HTMLElement, item);
+
+export const cardGo = (root: ParentNode, item: string | RegExp) => menuGo(root.querySelector('.pjh-card-f [aria-label="Другие действия"]') as HTMLElement, item);

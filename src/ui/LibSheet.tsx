@@ -64,11 +64,9 @@ const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
   { id: 'app', title: 'Вид и версия', group: 'Приложение', lead: 'Тема и размер хранятся на этом устройстве.' }
 ];
 
-const STEP_SEC: Record<StepId, [Sec, string]> = { who: ['exec', 'mdName'], unp: ['exec', 'mdUnp'], contacts: ['exec', 'mdPhone'], address: ['exec', 'mdAddr'], sign: ['kit', 'mdSign'], tool: ['meas', 'mdToolAdd'] };
+const STEP_SEC: Record<StepId, Sec> = { who: 'exec', unp: 'exec', contacts: 'exec', address: 'exec', sign: 'kit', tool: 'meas' };
 
-const LOW: Record<StepId, string> = { who: 'ФИО', unp: 'УНП', contacts: 'телефон или почта', address: 'адрес', sign: 'подпись', tool: 'прибор для замеров' };
-
-const SHORT: Record<StepId, string> = { who: 'нет ФИО', unp: 'нет УНП', contacts: 'нет контактов', address: 'нет адреса', sign: 'нет подписи', tool: 'нет прибора' };
+const LACKS: Record<StepId, string> = { who: 'ФИО', unp: 'УНП', contacts: 'контактов', address: 'адреса', sign: 'подписи', tool: 'прибора' };
 
 function Row({ id, label, hint, err, children }: { id: string; label: string; hint?: string; err?: string; children: ReactNode }) {
   return (
@@ -385,7 +383,7 @@ function Prices({ prices, labor, markup, dispatch }: { prices: Record<string, nu
   return (
     <>
       <Card title="Мои цены материалов" sub={names.length ? names.length + ' ' + plural(names.length, ['позиция', 'позиции', 'позиций']) : undefined}>
-        {names.length === 0 && <p className="md-pad muted">Своих цен пока нет. Впишите цену в «Отчёте» на вкладке «Смета», и она запомнится здесь для всех проектов.</p>}
+        {names.length === 0 && <p className="md-pad muted">Своих цен пока нет. Впишите цену в разделе «Смета», и она запомнится здесь для всех проектов.</p>}
         {names.length > 5 && <div className="md-pad"><input type="search" aria-label="Найти позицию" placeholder="Найти позицию" value={q} onChange={e => setQ(e.target.value)} /></div>}
         {names.length > 0 && found.length === 0 && <p className="md-pad muted" role="status">Ничего не нашлось. Проверьте название.</p>}
         <ul className="md-list md-prices">
@@ -543,8 +541,8 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
   const meta = SECS.find(s => s.id === cur) ?? SECS[0];
   const status = (id: Sec): { text: string; warn?: boolean } => {
     if (id === 'exec' || id === 'kit' || id === 'meas') {
-      const miss = left.find(s => STEP_SEC[s.id][0] === id);
-      if (miss) return { text: SHORT[miss.id], warn: true };
+      const miss = left.filter(s => STEP_SEC[s.id] === id).map(s => s.id === 'who' && b.kind === 'org' ? 'названия' : LACKS[s.id]);
+      if (miss.length) return { text: 'нет ' + miss.join(', '), warn: true };
       if (id === 'exec') return { text: [EXEC_KIND_LABEL[b.kind], b.phone].filter(Boolean).join(', ') };
       if (id === 'kit') return { text: b.stamp ? 'подпись и печать' : 'подпись' };
       const bad = b.tools.filter(t => toolState(t, today) === 'expired').length;
@@ -557,16 +555,13 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
     if (id === 'move') return { text: 'файл профиля' };
     return { text: THEME_LABEL[theme] + ', версия ' + APP_VERSION };
   };
-  const go = (id: Sec, field?: string) => {
+  const go = (id: Sec) => {
     setSec(id);
     requestAnimationFrame(() => {
-      const el = field ? document.getElementById(field) : null;
-      if (el) el.focus();
-      else main.current?.focus({ preventScroll: true });
-      (el ?? main.current)?.scrollIntoView({ block: 'nearest' });
+      main.current?.focus({ preventScroll: true });
+      main.current?.scrollIntoView({ block: 'nearest' });
     });
   };
-  const next = left[0];
   const who = execTitle(b);
   const groups = [...new Set(SECS.map(s => s.group))];
   return (
@@ -575,12 +570,11 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
         <nav className="md-nav" aria-label="Разделы">
           <div className="md-who">
             <span className="md-av" aria-hidden="true">{execInitials(b) || account?.email.slice(0, 1).toUpperCase() || 'Я'}</span>
-            <div><b>{who || 'Исполнитель не указан'}</b><span>{execContacts(b) || 'Заполните реквизиты один раз для всех документов'}</span></div>
+            <div><b>{who || 'Исполнитель не указан'}</b>{execContacts(b) && <span>{execContacts(b)}</span>}</div>
           </div>
           {ACCOUNT_ON && <><AccountRow account={account} /><LibConsent /></>}
           <Meter done={done} total={steps.length} label={'Заполнено ' + done + ' из ' + steps.length} />
-          <p className="md-prog">{left.length ? 'Заполнено ' + done + ' из ' + steps.length + '. Осталось: ' + left.map(s => s.id === 'who' && b.kind === 'org' ? 'название' : LOW[s.id]).join(', ') : 'Всё для документов заполнено'}</p>
-          {next && <Button variant="tonal" className="md-next" onClick={() => go(...STEP_SEC[next.id])}>Заполнить: {next.id === 'who' && b.kind === 'org' ? 'название' : LOW[next.id]}</Button>}
+          <p className="md-prog">{left.length ? 'Заполнено ' + done + ' из ' + steps.length : 'Всё для документов заполнено'}</p>
           {groups.map(g => (
             <div className="md-grp" key={g}>
               <p className="md-gt">{g}</p>

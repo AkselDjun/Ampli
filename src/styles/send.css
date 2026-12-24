@@ -1,0 +1,6 @@
+@import './media.css';
+.send-b .dd-c{width:14px;height:14px;opacity:.7}
+.send-p{position:relative;flex:1 0 100%;order:1;display:grid;min-width:0;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface-2)}
+.send-p>.send-x{position:absolute;top:0;right:0;width:var(--tap);height:var(--tap)}
+.send-p .send>.lbl{min-height:var(--s-6);padding-right:var(--tap)}
+.send-p>.qr,.send-p>[role=status],.send-p>textarea{max-width:calc(100% - var(--tap))}
