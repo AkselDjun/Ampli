@@ -202,6 +202,18 @@
 .a-alt{font-size:var(--t-sm);color:var(--ink-2)}
 .a-cos input{width:80px}
 .app:not(.app-h)~.app .a-cos .a-lbl,.app .a-cos .a-lbl{display:block}
+.app:focus{outline:none}
+@media (--mouse){
+  .app:not(.app-h,:focus-within,:hover) :is(.a-name,.fld input,.step,.a-cos input):not([data-err],:has([data-err])){border-color:transparent;background:transparent;box-shadow:none}
+  .app:not(.app-h,:focus-within,:hover) .step input{border-color:transparent}
+  .app:not(.app-h,:focus-within,:hover) :is(.step button,.a-del){opacity:0}
+}
+@media (--touch){
+  .app:not(.app-h,:focus-within) :is(.a-name,.fld input,.step,.a-cos input):not([data-err],:has([data-err])){border-color:transparent;background:transparent;box-shadow:none}
+  .app:not(.app-h,:focus-within) .step input{border-color:transparent}
+  .app:not(.app-h,:focus-within) :is(.step button,.a-del){opacity:0}
+  .app:not(:focus-within) :is(.step button,.a-del){pointer-events:none}
+}
 @media (--tablet){
   .app .step{grid-template-columns:var(--tap) minmax(0,1fr) var(--tap)}
   .tips-fold>summary{min-height:var(--tap)}
@@ -212,11 +224,12 @@
   .a-sum{display:none}
 }
 @container ed (min-width:500px){
-  .app{padding-block:var(--s-1);border-top:0}
+  .app{padding-block:var(--s-1)}
   .app,.apps.no-br .app{grid-template-columns:minmax(0,1fr) 96px 112px 56px 32px;grid-template-areas:"name w n sum del"}
   .apps:not(.no-br) .app{grid-template-columns:minmax(0,1fr) 100px 108px 80px 52px 32px;grid-template-areas:"name w n br sum del"}
   .app-h{display:grid;font-size:var(--t-sm);color:var(--ink-2)}
   .app .a-lbl,.a-sum small{display:none}
   .apps:not(.no-br) .a-sum{display:block}
   .app-h>*{grid-area:auto;white-space:nowrap}
+  .app-h>:first-child{padding-left:var(--field-px)}
 }
