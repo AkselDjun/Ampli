@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
 import type { Line } from '../../core/types';
-import type { PlanLevel, PlanMark, PlanPoint, SitePlan } from '../../core/planpoints';
+import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan } from '../../core/planpoints';
 import { CEIL_MAX, CEIL_MIN, PLAN_LEVELS, PLAN_T_MAX, gangMax } from '../../core/planpoints';
 import type { Bound } from '../../core/limits';
 import { rangeErr } from '../../core/limits';
 import type { RouteResult } from '../../core/floorplan';
-import { MARK_H, PANEL_H, isRoute } from '../../core/floorplan';
+import { MARK_H, PANEL_H, isRoute, wayOf } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import type { Numbered } from '../../core/boards';
 import { boardName } from '../../core/boards';
@@ -19,6 +19,7 @@ import { MARKS, MARK_NAME } from './PlanArt';
 import { cableOf, gapText, isManual, metresText } from './planText';
 
 const CM = 10;
+const WAYS: [CableWay, string][] = [['ceil', 'По потолку'], ['wall', 'Вдоль стен'], ['floor', 'По полу']];
 const heightBound = (ceil: number): Bound => ({ min: 0, max: ceil / CM, u: 'см', why: 'это выше потолка' });
 const CEIL: Bound = { min: CEIL_MIN / CM, max: CEIL_MAX / CM, u: 'см', low: 'высота нужна в сантиметрах', why: 'высота нужна в сантиметрах' };
 const STRETCH: Bound = { min: 0.3, max: 100, u: 'м', low: 'на коротком отрезке масштаб получится неточным', why: 'длина нужна в метрах' };
@@ -152,7 +153,17 @@ export function ScaleBox({ onScale, onCancel }: { onScale: (mm: number) => void;
   );
 }
 
-export function LineBox({ l, no, r, plan, loop, onLoop, onTake }: { l: Line; no: string; r: RouteResult | undefined; plan: SitePlan; loop: boolean; onLoop: (on: boolean) => void; onTake: () => void }) {
+export function LineBox({ l, no, r, plan, loop, onLoop, onWay, onWalls, onTake }: {
+  l: Line;
+  no: string;
+  r: RouteResult | undefined;
+  plan: SitePlan;
+  loop: boolean;
+  onLoop: (on: boolean) => void;
+  onWay: (way: CableWay) => void;
+  onWalls: () => void;
+  onTake: () => void;
+}) {
   const manual = isManual(l, r);
   const many = isRoute(r) && r.run.s + r.run.w + r.run.l + r.run.o > 0 && plan.levels.reduce((n, lv) => n + lv.pts.filter(p => p.line === l.id).length, 0) > 1;
   const br = isRoute(r) ? r.run.br.reduce((s, m) => s + m, 0) : 0;
@@ -170,6 +181,13 @@ export function LineBox({ l, no, r, plan, loop, onLoop, onTake }: { l: Line; no:
         <div className="fp-manual">
           <span>В проекте длина вписана вручную: {fmt(pn(l.len, 0), 1)}{NB}м.</span>
           <Button size="sm" variant="tonal" onClick={onTake}>Взять с плана</Button>
+        </div>
+      )}
+      {l.type !== 'light' && <ChoiceField<CableWay> name={'way-' + l.id} label="Кабель этой группы" value={wayOf(plan, l)} items={WAYS} onChange={onWay} />}
+      {isRoute(r) && r.part && (
+        <div className="fp-manual">
+          <span>Не все комнаты на пути обведены, поэтому часть кабеля посчитана напрямик.</span>
+          <Button size="sm" variant="tonal" onClick={onWalls}>Обвести комнаты</Button>
         </div>
       )}
       {many && (
@@ -231,7 +249,7 @@ export function PlanSettings({ plan, lv, house, busy, onLevel, onWay, onAdd, onR
   house: boolean;
   busy: boolean;
   onLevel: (v: Partial<PlanLevel>) => void;
-  onWay: (floor: boolean) => void;
+  onWay: (way: CableWay) => void;
   onAdd: () => void;
   onReplace: () => void;
   onTurn: () => void;
@@ -251,7 +269,7 @@ export function PlanSettings({ plan, lv, house, busy, onLevel, onWay, onAdd, onR
         <NumField key={lv.id} label="Высота потолка, см" start={inCm(lv.ceil)} bound={CEIL} need onValue={v => { if (v) onLevel({ ceil: Math.round(v * CM) }); }} />
       </div>
       <div className="fp-way">
-        <ChoiceField<string> name="fp-way" label="Розеточные и силовые кабели" tipLabel="Как считаются трассы" tip="Кабель света всегда идёт под потолком. Для остальных выберите, как прокладываете: под потолком со спусками к точкам или по полу с подъёмами." value={plan.way ?? 'ceil'} items={[['ceil', 'Под потолком'], ['floor', 'По полу']]} onChange={v => onWay(v === 'floor')} />
+        <ChoiceField<CableWay> name="fp-way" label="Розеточные и силовые кабели" tipLabel="Как считаются трассы" tip="По потолку: через комнату со спусками к точкам. Вдоль стен: под потолком в обход комнаты. По полу: с подъёмами к точкам. Свет всегда идёт по потолку. У отдельной группы способ меняется в её карточке." value={plan.way ?? 'ceil'} items={WAYS} onChange={onWay} />
       </div>
       <div className="fp-acts">
         <Button size="sm" disabled={busy || plan.levels.length >= PLAN_LEVELS} onClick={onAdd}>Добавить этаж</Button>

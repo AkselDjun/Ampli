@@ -19,7 +19,7 @@ export const WORKS: WorkDef[] = [
   { key: 'demolish', name: 'Демонтаж старой проводки', unit: 'точка', hint: 'старые розетки, выключатели и светильники, укажите вручную' },
   { key: 'panel', name: 'Установка корпуса щитка', unit: 'шт', hint: 'по числу корпусов в спецификации' },
   { key: 'module', name: 'Сборка щитка', unit: 'мод.', hint: 'по числу модулей новых аппаратов' },
-  { key: 'chase', name: 'Штроба', unit: 'м', hint: 'при скрытой прокладке равна длине кабелей' },
+  { key: 'chase', name: 'Штроба', unit: 'м', hint: 'при скрытой прокладке равна длине кабелей, с планом квартиры только участки по стенам' },
   { key: 'cable', name: 'Прокладка кабеля', unit: 'м', hint: 'длины групп без запаса, как в акте скрытых работ' },
   { key: 'box', name: 'Установка распаечной коробки', unit: 'шт', hint: 'по плану, без плана укажите вручную' },
   { key: 'socket', name: 'Установка розетки', unit: 'точка', hint: 'по плану или по приборам розеточных групп' },
@@ -63,11 +63,23 @@ export function cableMetres(a: Calc): Map<string, number> {
   return out;
 }
 
+function offWall({ l, r }: Row): number {
+  const ch = l.byPlan?.ch;
+  if (ch === undefined || r.empty || !r.In || has(l, 'cab')) return 0;
+  const all = pn(l.len, 0) + (l.byPlan?.br ?? []).reduce((s, m) => s + m, 0);
+  return all > ch ? r.cable * (1 - ch / all) : 0;
+}
+
+export const offWalls = (a: Calc): number => allCalcs(a).flatMap(q => q.rows).reduce((s, x) => s + offWall(x), 0);
+
 export function autoQty(a: Calc): Record<WorkKey, number> {
   const [first, ...rest] = allCalcs(a).map(panelQty);
   rest.forEach(q => WORK_KEYS.forEach(k => { first[k] = Math.round((first[k] + q[k]) * 100) / 100; }));
-  const cable = Array.from(cableMetres(a).values()).reduce((s, m) => s + Math.ceil(m), 0);
-  return { ...first, cable, chase: first.chase + (a.c.method === 'wall' ? cable : 0) };
+  const metres = [...cableMetres(a).values()];
+  const cable = metres.reduce((s, m) => s + Math.ceil(m), 0);
+  const off = offWalls(a);
+  const chase = off > 0 ? Math.ceil(Math.round((metres.reduce((s, m) => s + m, 0) - off) * 100) / 100) : cable;
+  return { ...first, cable, chase: first.chase + (a.c.method === 'wall' ? chase : 0) };
 }
 
 function panelQty(a: Calc): Record<WorkKey, number> {

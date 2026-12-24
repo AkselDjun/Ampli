@@ -7,13 +7,14 @@ import { cfgN, lineRcd } from '../core/calc';
 import { deliveredAt } from '../core/stage';
 import { isEvLine } from '../core/ev';
 import { hasSocketLoad } from '../core/gensock';
+import { waysText } from '../core/planlist';
 import { DataTable } from './kit';
 
 export function assumptionsOf(p: Project): Assumption[] {
   const cfg = cfgN(p.cfg, deliveredAt(p));
   const uzo = p.lines.reduce((all, l) => ({ ...all, ...Object.fromEntries(Object.entries(l.feed?.uzoSet ?? {}).map(([z, u]) => [boardName(l) + ', ' + z, u])) }), cfg.uzoSet ?? {});
   const drawn = p.lines.filter(l => l.byPlan).length;
-  return assumptions(cfg, { ...(drawn ? { plan: { n: drawn, floor: p.plan?.way === 'floor' } } : {}), ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, uzo, lineNos(p.lines).map(docNo)), sub: hasBoards(p.lines), typ: p.lines.filter(l => l.lenTyp && l.apps.length > 0).length });
+  return assumptions(cfg, { ...(drawn && p.plan ? { plan: { n: drawn, ways: waysText(p.plan, p.lines) } } : {}), ev: p.lines.some(isEvLine), sock: hasSocketLoad(p.lines), uzo: p.lines.some(l => lineRcd(l, cfg)), dev: devSummary(p.lines, uzo, lineNos(p.lines).map(docNo)), sub: hasBoards(p.lines), typ: p.lines.filter(l => l.lenTyp && l.apps.length > 0).length });
 }
 
 export function Assumptions({ list, name }: { list: Assumption[]; name?: string }) {
