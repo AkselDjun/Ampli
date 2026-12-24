@@ -1,20 +1,84 @@
 import { describe, expect, it } from 'vitest';
-import { findGap, findRect, inkOf, skewOf, thickOf } from '../../core/wallfind';
+import { findGap, findRect, inkOf, roomIn, skewOf, thickOf, wallInks } from '../../core/wallfind';
 import { PAD, ROOMS, paint } from '../planpaint';
 
 const look = (style: 'solid' | 'hollow', s: number) => {
   const { gray, w, h } = paint(style, s);
   const raw = inkOf(gray, w, h);
-  return { raw, thick: thickOf(raw, 6 * s) };
+  return { thick: thickOf(raw, 6 * s) };
 };
+
+const MM = 20;
+
+const flat = (draw: (box: (l: number, t: number, r: number, b: number, v: number) => void) => void) => {
+  const [w, h] = [360, 280];
+  const gray = new Uint8Array(w * h).fill(250);
+  draw((l, t, r, b, v) => {
+    for (let y = t; y < b; y++) gray.fill(v, y * w + l, y * w + r);
+  });
+  return wallInks(gray, inkOf(gray, w, h), MM);
+};
+
+const near = (got: number[] | null, want: number[]) => {
+  expect(got).not.toBeNull();
+  got?.forEach((v, i) => expect(Math.abs(v - want[i]), String(got)).toBeLessThanOrEqual(4));
+};
+
+const shell = (box: (l: number, t: number, r: number, b: number, v: number) => void, v: number) => {
+  box(20, 20, 340, 260, v);
+  box(40, 40, 320, 240, 250);
+};
+
+describe('поиск стен на планах застройщиков', () => {
+  it('толстая наружная стена не мешает найти комнату по обе стороны перегородки', () => {
+    const s = flat(box => {
+      shell(box, 10);
+      box(178, 40, 183, 240, 10);
+    });
+    near(roomIn(s, 100, 140), [40, 40, 178, 240]);
+    near(roomIn(s, 250, 140), [183, 40, 320, 240]);
+  });
+
+  it('серая заливка считается стеной, перегородка из двух линий с серым между ними тоже', () => {
+    const s = flat(box => {
+      shell(box, 180);
+      box(176, 40, 184, 240, 40);
+      box(178, 40, 182, 240, 212);
+    });
+    near(roomIn(s, 100, 140), [40, 40, 176, 240]);
+    near(roomIn(s, 250, 140), [184, 40, 320, 240]);
+  });
+
+  it('окно почти во всю стену не разрывает комнату', () => {
+    const s = flat(box => {
+      shell(box, 10);
+      box(178, 40, 183, 240, 10);
+      box(200, 20, 300, 40, 250);
+      for (const y of [20, 29, 38]) box(200, y, 300, y + 2, 40);
+    });
+    near(roomIn(s, 250, 140), [183, 40, 320, 240]);
+  });
+
+  it('борт ванны и мебель у стены остаются внутри комнаты', () => {
+    const s = flat(box => {
+      shell(box, 10);
+      box(178, 40, 183, 240, 10);
+      box(40, 80, 178, 82, 40);
+      box(40, 86, 178, 88, 40);
+      box(60, 180, 130, 182, 40);
+    });
+    near(roomIn(s, 100, 140), [40, 40, 178, 240]);
+  });
+});
 
 describe('поиск стен на снимке', () => {
   for (const [style, s] of [['solid', 1], ['hollow', 1], ['solid', 0.6]] as const) {
     it(`обычные комнаты находятся по нажатию внутрь: ${style}, масштаб ${s}`, () => {
-      const { raw, thick } = look(style, s);
+      const { gray, w, h } = paint(style, s);
+      const inks = wallInks(gray, inkOf(gray, w, h), 10 / s);
       for (const [name, r] of Object.entries(ROOMS)) {
         const [x, y] = r.at.map(v => (v + PAD) * s);
-        const got = findRect(thick, x, y, 65 * s) ?? findRect(raw, x, y, 65 * s);
+        const got = roomIn(inks, x, y);
         expect(got, name).not.toBeNull();
         got?.forEach((v, i) => expect(Math.abs(v / s - PAD - r.box[i]), name + ' ' + i).toBeLessThanOrEqual(5));
       }

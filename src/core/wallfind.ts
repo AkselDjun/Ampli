@@ -12,6 +12,15 @@ const SKEW_MAX = 6;
 const SKEW_STEP = 0.25;
 const SIDE_SHARE = 0.38;
 const RUN_SHARE = 0.6;
+const OWN_SHARE = 0.18;
+const CLOSED_SHARE = 0.6;
+const CORNER_SHARE = 0.25;
+const FILL = 205;
+const TINT = 225;
+const WALL_MM = 60;
+const ROOM_MM = 600;
+const PAIR_MM = 200;
+const PAIR_RUN_MM = 400;
 const LINES_MAX = 40;
 const SLACK = 2;
 
@@ -36,6 +45,10 @@ export function inkOf(gray: ArrayLike<number>, w: number, h: number): Ink {
     }
   }
   return { px, w, h };
+}
+
+export function fillOf(gray: ArrayLike<number>, { px, w, h }: Ink): Ink {
+  return { px: px.map((v, i) => (v || gray[i] < FILL ? 1 : 0)), w, h };
 }
 
 export function skewOf({ px, w, h }: Ink): number {
@@ -78,10 +91,28 @@ export function thickOf({ px, w, h }: Ink, k: number): Ink {
   return { px: a.map((v, i) => v & b[i]), w, h };
 }
 
-export function findRect({ px, w, h }: Ink, x: number, y: number, min: number): Rect | null {
-  const sx = Math.round(x);
-  const sy = Math.round(y);
-  if (sx < 1 || sy < 1 || sx >= w - 1 || sy >= h - 1) return null;
+function runsOf({ px, w, h }: Ink, tall: boolean): Uint16Array {
+  const out = new Uint16Array(w * h);
+  const [lines, len, step] = tall ? [w, h, w] : [h, w, 1];
+  for (let a = 0; a < lines; a++) {
+    const base = tall ? a : a * w;
+    for (let q = 0; q < len; q++) {
+      if (!px[base + q * step]) continue;
+      let to = q;
+      while (to < len && px[base + to * step]) to++;
+      for (let z = q; z < to; z++) out[base + z * step] = to - q;
+      q = to;
+    }
+  }
+  return out;
+}
+
+interface Sums {
+  down: Uint16Array;
+  across: Uint16Array;
+}
+
+const sumsOf = ({ px, w, h }: Ink): Sums => {
   const down = new Uint16Array((h + 1) * w);
   const across = new Uint16Array(h * (w + 1));
   for (let j = 0; j < h; j++) {
@@ -90,29 +121,79 @@ export function findRect({ px, w, h }: Ink, x: number, y: number, min: number): 
       across[j * (w + 1) + i + 1] = across[j * (w + 1) + i] + px[j * w + i];
     }
   }
-  const share = (count: (c: number) => number, c: number, max: number, len: number): number => {
-    let n = 0;
-    for (let d = -SLACK; d <= SLACK; d++) if (c + d >= 0 && c + d < max) n = Math.max(n, count(c + d));
-    return n / len;
+  return { down, across };
+};
+
+export function bridgeOf(ink: Ink, gap: number, run: number, gray?: ArrayLike<number>): Ink {
+  const { px, w, h } = ink;
+  const out = Uint8Array.from(px);
+  const fill = (tall: boolean): void => {
+    const own = runsOf(ink, tall);
+    const [lines, len, base, step] = tall ? [h, w, w, 1] : [w, h, 1, w];
+    for (let a = 0; a < lines; a++) {
+      let last = -1;
+      let sum = 0;
+      for (let q = 0; q < len; q++) {
+        const i = a * base + q * step;
+        if (!px[i]) {
+          sum += gray?.[i] ?? 0;
+          continue;
+        }
+        const n = q - last - 1;
+        const tinted = sum < TINT * n;
+        sum = 0;
+        if (last >= 0 && n > 0 && n < gap && tinted && own[i] >= run && own[a * base + last * step] >= run) for (let z = last + 1; z < q; z++) out[a * base + z * step] = 1;
+        last = q;
+      }
+    }
   };
-  const wallV = (c: number, a: number, b: number): boolean => share(q => down[(b + 1) * w + q] - down[a * w + q], c, w, b - a + 1) > SIDE_SHARE;
-  const wallH = (c: number, a: number, b: number): boolean => share(q => across[q * (w + 1) + b + 1] - across[q * (w + 1) + a], c, h, b - a + 1) > SIDE_SHARE;
-  const long = (len: number, on: (q: number) => boolean): boolean => {
-    let n = 0;
-    for (let q = 0; q < len; q++) {
-      n = on(q) ? n + 1 : 0;
-      if (n >= min * RUN_SHARE) return true;
+  fill(true);
+  fill(false);
+  return { px: out, w, h };
+}
+
+export function findRect(ink: Ink, x: number, y: number, min: number, closed = ink): Rect | null {
+  const { w, h } = ink;
+  const sx = Math.round(x);
+  const sy = Math.round(y);
+  if (sx < 1 || sy < 1 || sx >= w - 1 || sy >= h - 1) return null;
+  const need = min * RUN_SHARE;
+  const corner = Math.max(2, Math.round(min * CORNER_SHARE));
+  const own = sumsOf(ink);
+  const shut = closed === ink ? own : sumsOf(closed);
+  const tall = runsOf(ink, true);
+  const wide = runsOf(ink, false);
+  const wall = (vert: boolean, c: number, a: number, b: number): boolean => {
+    const count = ({ down, across }: Sums, q: number, m: number, n: number): number => (vert ? down[(n + 1) * w + q] - down[m * w + q] : across[q * (w + 1) + n + 1] - across[q * (w + 1) + m]);
+    const len = b - a + 1;
+    for (let q = Math.max(0, c - SLACK); q <= Math.min((vert ? w : h) - 1, c + SLACK); q++) {
+      const part = count(own, q, a, b) / len;
+      if (part <= SIDE_SHARE && (part <= OWN_SHARE || count(shut, q, a, b) / len <= CLOSED_SHARE)) continue;
+      if (count(own, q, a, a + corner) > corner / 2 || count(own, q, b - corner, b) > corner / 2) return true;
     }
     return false;
   };
-  const cols = Array.from({ length: w }, (_x, c) => long(h, q => px[q * w + c] === 1));
-  const rows = Array.from({ length: h }, (_x, c) => long(w, q => px[c * w + q] === 1));
-  const scan = (on: boolean[], from: number, d: 1 | -1): number[] => {
+  const sides = (vert: boolean, from: number, d: 1 | -1): number[] => {
+    const [max, len] = vert ? [w, h] : [h, w];
+    const at = (c: number, q: number): number => (vert ? q * w + c : c * w + q);
+    const [along, cross] = vert ? [tall, wide] : [wide, tall];
+    const on = (i: number): boolean => along[i] >= need && along[i] > cross[i];
     const out: number[] = [];
-    for (let c = from; c > 0 && c < on.length - 1 && out.length < LINES_MAX; c += d) if (on[c] && !on[c - d]) out.push(c);
+    let was = true;
+    for (let c = from; c > 0 && c < max - 1 && out.length < LINES_MAX; c += d) {
+      let face = 0;
+      let any = false;
+      for (let q = 0; q < len; q++) {
+        if (!on(at(c, q))) continue;
+        any = true;
+        if (!on(at(c - d, q))) face++;
+      }
+      if (any && (!was || face >= need)) out.push(c);
+      was = any;
+    }
     return out;
   };
-  const [ls, rs, ts, bs] = [scan(cols, sx, -1), scan(cols, sx, 1), scan(rows, sy, -1), scan(rows, sy, 1)];
+  const [ls, rs, ts, bs] = [sides(true, sx, -1), sides(true, sx, 1), sides(false, sy, -1), sides(false, sy, 1)];
   let best: Rect | null = null;
   let area = Infinity;
   for (const l of ls) {
@@ -122,7 +203,7 @@ export function findRect({ px, w, h }: Ink, x: number, y: number, min: number): 
         for (const b of bs) {
           const s = (r - l) * (b - t);
           if (b - t < min || s >= area) continue;
-          if (!wallV(l, t, b) || !wallV(r, t, b) || !wallH(t, l, r) || !wallH(b, l, r)) continue;
+          if (!wall(true, l, t, b) || !wall(true, r, t, b) || !wall(false, t, l, r) || !wall(false, b, l, r)) continue;
           area = s;
           best = [l + 1, t + 1, r, b];
         }
@@ -152,3 +233,21 @@ export function findGap({ px, w, h }: Ink, tall: boolean, at: number, along: num
   while (to < hi && !solid(to + 1)) to++;
   return from === lo || to === hi ? null : [from, to + 1];
 }
+
+export interface WallInks {
+  raw: Ink;
+  thick: Ink;
+  solid: Ink;
+  walls: Ink;
+  closed: Ink;
+  min: number;
+}
+
+export function wallInks(gray: ArrayLike<number>, raw: Ink, mm: number): WallInks {
+  const k = Math.max(3, Math.round(WALL_MM / mm));
+  const full = fillOf(gray, raw);
+  const pair = (tint?: ArrayLike<number>): Ink => thickOf(bridgeOf(full, PAIR_MM / mm, PAIR_RUN_MM / mm, tint), k);
+  return { raw, thick: thickOf(raw, k), solid: thickOf(full, k), walls: pair(gray), closed: pair(), min: ROOM_MM / mm };
+}
+
+export const roomIn = (s: WallInks, x: number, y: number): Rect | null => findRect(s.walls, x, y, s.min, s.closed) ?? findRect(s.thick, x, y, s.min) ?? findRect(s.raw, x, y, s.min);
