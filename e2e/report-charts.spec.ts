@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
 
+const chartView = async (page: Page) => {
+  const view = page.getByRole('radio', { name: 'График' });
+  if (await view.count()) await view.check();
+};
+
 const open = async (page: Page, theme = 'light') => {
   await page.addInitScript(t => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
@@ -10,6 +15,7 @@ const open = async (page: Page, theme = 'light') => {
   }, theme);
   await page.goto('/#work/calc');
   await expect(page.locator('.rep-kpi')).toBeVisible();
+  await chartView(page);
 };
 
 test('shows input usage rings and the busiest breakers first', async ({ page }) => {
@@ -105,10 +111,10 @@ for (const width of [1000, 1024, 1199, 1200, 1280, 1440, 1920]) {
       const box = (await table.boundingBox())!;
       expect(Math.round(box.x + box.width), sample).toBe(main.right);
       const chart = await span(page, '.rep-chart');
-      const bases = await span(page, '.rep-card');
+      const bases = await span(page, '.rep-bases');
       expect(chart.right, sample).toBe(bases.right);
+      expect(main.left, sample).toBe(bases.left);
       if (width >= 1200) {
-        expect(chart.left, sample).toBe(bases.left);
         expect(main.right, sample).toBeLessThan(chart.left);
       } else {
         expect(chart.left, sample).toBe(main.left);

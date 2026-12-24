@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { unfold } from './nav';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { closeDrawer, stagePill } from './drawer';
@@ -54,6 +55,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(d.getByRole('heading', { name: 'Проверка комплекта' })).toBeVisible();
       await expect(d.getByText('Не указан заказчик')).toBeVisible();
       expect(await scan(page)).toEqual([]);
+      await unfold(page, 'Подписи на экране');
       await d.getByRole('button', { name: 'Подписать' }).first().click();
       const pad = page.getByRole('dialog', { name: 'Подпись: заказчик' });
       const box = await pad.getByRole('img', { name: 'Поле для подписи' }).boundingBox();
@@ -67,6 +69,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await pad.getByRole('button', { name: 'Сохранить подпись' }).click();
       await expect(d.getByRole('img', { name: 'Подпись: заказчик' })).toBeVisible();
       await expect(d.getByText('Заказчик ещё не расписался на экране')).toHaveCount(0);
+      await unfold(page, 'Для принтера наклеек');
       const dl = page.waitForEvent('download');
       await d.getByRole('button', { name: /^Скачать PNG/ }).click();
       expect((await dl).suggestedFilename()).toMatch(/-nakleiki-12mm\.zip$/);

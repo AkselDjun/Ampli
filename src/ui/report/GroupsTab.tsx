@@ -9,6 +9,8 @@ import type { BarSort, GroupBar, Share } from '../../core/repstats';
 import { DataTable } from '../kit';
 import { BarChart, Donut, Ring } from './charts';
 import type { BarDatum } from './charts';
+import { BP, useMedia } from '../media';
+import { Seg } from '../common';
 import { RepLayout } from './RepLayout';
 
 type View = 'load' | 'drop' | 'rooms' | 'types';
@@ -32,6 +34,8 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const [pick, setPick] = useState<string | null>(null);
   const [room, setRoom] = useState<string | null>(null);
   const [roomHot, setRoomHot] = useState<string | null>(null);
+  const phone = useMedia(BP.tablet);
+  const [chart, setChart] = useState(false);
   const three = a.c.supply === 3;
   const nums = numbered(a);
   const live = nums.map(n => n.x).filter(x => !x.r.empty);
@@ -57,9 +61,13 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const pickRow = (id: string) => {
     setPick(id);
     setRoom(null);
+    setChart(false);
     requestAnimationFrame(() => document.getElementById('gt-' + id)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
-  const pickRoom = (k: string) => setRoom(room === k || k === OTHER ? null : k);
+  const pickRoom = (k: string) => {
+    setRoom(room === k || k === OTHER ? null : k);
+    setChart(false);
+  };
   const typeCls = (s: Share) => 'ty-' + s.key;
   const status = (
     <>
@@ -110,7 +118,8 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
             <div><dt>Групп</dt><dd>{bars.length}</dd></div>
           </dl>
         </section>
-        <section className="box rep-chart" aria-labelledby="rep-ch-h">
+        {phone && <Seg name="rep-view" label="Вид групп" value={chart ? 'chart' : 'table'} items={[['table', 'Таблица'], ['chart', 'График']]} onChange={v => setChart(v === 'chart')} />}
+        {(!phone || chart) && <section className="box rep-chart" aria-labelledby="rep-ch-h">
           <div className="box-h">
             <h3 id="rep-ch-h" className="grow">Нагрузка групп</h3>
           </div>
@@ -153,9 +162,10 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
           {view === 'types' && (
             <Donut data={types.map(s => ({ ...s, label: TYPES[s.key as LineType].short }))} label="Установленная мощность по типам групп" center={fmt(a.sumInst / 1000, 1)} sub="кВт" cls={typeCls} hot={roomHot} onHot={setRoomHot} />
           )}
-        </section>
+        </section>}
       </>
     )}>
+      {(!phone || !chart) && <>
       <div className="gt-head">
         <h3 className="sec-t">Группы линий <span className="sec-n">{rows.length}{room ? ' из ' + nums.length : ''}</span></h3>
         {zones.size > 1 && (
@@ -208,6 +218,7 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
           );
         })}
       </DataTable>
+      </>}
     </RepLayout>
   );
 }

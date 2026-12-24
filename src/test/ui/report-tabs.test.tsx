@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { WorkSheet } from '../../ui/WorkSheet';
@@ -24,20 +24,15 @@ const blank = () => {
 };
 
 describe('calculation, scheme and estimate sections', () => {
-  it('filters assumptions by basis in the calculation tab of acceptance', () => {
+  it('folds assumptions by basis in the calculation tab of acceptance', () => {
     const d = openWork('Расчёт');
-    const table = within(d).getByRole('region', { name: 'Допущения и источники' });
-    const all = table.querySelectorAll('tbody tr').length;
-    const chip = within(d).getByRole('button', { name: /^Норма \d+$/ });
-    const chips = chip.parentElement as HTMLElement;
-    const n = Number(chip.textContent?.replace(/\D/g, ''));
-    fireEvent.click(chip);
-    expect(chip.getAttribute('aria-pressed')).toBe('true');
-    const rows = within(d).getByRole('region', { name: 'Допущения и источники' }).querySelectorAll('tbody tr');
-    expect(rows.length).toBe(n);
-    expect(rows.length).toBeLessThan(all);
-    fireEvent.click(within(chips).getByRole('button', { name: /^Все \d+$/ }));
-    expect(within(d).getByRole('region', { name: 'Допущения и источники' }).querySelectorAll('tbody tr').length).toBe(all);
+    const total = Number(within(d).getByRole('heading', { name: /^Допущения и источники/ }).querySelector('.sec-n')?.textContent);
+    const folds = [...d.querySelectorAll<HTMLDetailsElement>('.rep-bases > details')];
+    expect(folds.length).toBeGreaterThan(2);
+    expect(folds.every(f => !f.open)).toBe(true);
+    const rows = folds.map(f => f.querySelectorAll('tbody tr').length);
+    expect(rows).toEqual(folds.map(f => Number(f.querySelector('.sec-n')?.textContent)));
+    expect(rows.reduce((x, y) => x + y, 0)).toBe(total);
   });
 
   it('summarizes the board and lists sections of the assembly sheet', () => {
@@ -68,20 +63,26 @@ describe('calculation, scheme and estimate sections', () => {
   });
 
   it.each([
-    ['scheme', 'Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.', 'лист А3', 'Печать А3 по ГОСТ'],
-    ['calc', 'В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица групп и основания расчёта.', 'отчёт', 'Печать / PDF']
-  ])('explains the %s tab of an empty project and blocks printing', (tab, text, doc, label) => {
+    ['scheme', 'Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.', 'Печать А3 по ГОСТ'],
+    ['calc', 'В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица групп и основания расчёта.', 'Печать / PDF']
+  ])('explains the %s tab of an empty project and blocks printing', (tab, text, label) => {
+    const onAdd = vi.fn();
     const { p, a } = blank();
-    const r = render(<WorkSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} tab={tab} onPrint={() => undefined} />);
+    const r = render(<WorkSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} tab={tab} onAdd={onAdd} onPrint={() => undefined} />);
     expect(r.getByText(text)).toBeTruthy();
-    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать ' + doc)).toBeTruthy();
+    fireEvent.click(r.getByRole('button', { name: 'Добавить группу' }));
+    expect(onAdd).toHaveBeenCalledOnce();
     expect((r.getByRole('button', { name: label }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('blocks printing of an empty estimate', () => {
+    const onAdd = vi.fn();
     const { p, a } = blank();
-    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} onCompare={() => undefined} />);
-    expect(r.getByText('Добавьте группу с приборами, чтобы напечатать смету')).toBeTruthy();
+    const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} onCompare={() => undefined} onAdd={onAdd} />);
+    expect(r.getByText('Смета посчитается, когда в проекте появится группа с приборами.')).toBeTruthy();
+    expect(r.queryByRole('region', { name: 'Итог сметы' })).toBeNull();
+    fireEvent.click(r.getByRole('button', { name: 'Добавить группу' }));
+    expect(onAdd).toHaveBeenCalledOnce();
     expect((r.getByRole('button', { name: 'Печать / PDF' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

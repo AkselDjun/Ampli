@@ -12,7 +12,7 @@ import type { TapeCut, TapeWidth } from '../core/stickers';
 import { download } from './download';
 import { Button, Field, Pill, SumCard } from './kit';
 import { SignPad } from './SignPad';
-import { Seg, Tip } from './common';
+import { Seg } from './common';
 import { toast, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useLib } from '../store/LibContext';
@@ -61,8 +61,8 @@ export function SignsBox({ p, dispatch }: { p: Project; dispatch: (x: Action) =>
   const mine = lib.brand.sign;
   const s = p.signs;
   return (
-    <section className="box signs-box" id="wk-signs" aria-labelledby="wk-signs-h" tabIndex={-1}>
-      <h3 id="wk-signs-h">Подписи на экране<Tip label="О подписях">Подпись встанет в акты, протокол, заключение и паспорт. Без неё в документах останется строка для подписи от руки.</Tip></h3>
+    <section className="box signs-box" id="wk-signs" aria-label="Подписи на экране" tabIndex={-1}>
+      <p className="muted">Подпись встанет в акты, протокол, заключение и паспорт. Без неё в документах останется строка для подписи от руки.</p>
       <ul className="sign-list">
         {SIGN_ROLES.map(r => (
           <li key={r}>
@@ -104,8 +104,8 @@ export function TapeBox({ p, a }: { p: Project; a: Calc }) {
     }
   };
   return (
-    <section className="box tape-box" aria-labelledby="wk-tape-h">
-      <h3 id="wk-tape-h">Для принтера наклеек<Tip label="О наклейках">PNG в архиве, 8 точек на мм: подходят для ленточных принтеров с печатью картинок. Длина наклейки равна ширине аппаратов, 17,5 мм на модуль.</Tip></h3>
+    <section className="box tape-box" aria-label="Для принтера наклеек">
+      <p className="muted">PNG в архиве, 8 точек на мм: подходят для ленточных принтеров с печатью картинок. Длина наклейки равна ширине аппаратов, 17,5 мм на модуль.</p>
       <div className="tape-opts">
         <div className="tape-opt"><span id="tape-w">Ширина ленты</span><Seg<TapeWidth> name="tape-w" labelledBy="tape-w" value={w} onChange={setW} items={TAPE_WIDTHS.map(x => [x, x + ' мм'] as [TapeWidth, string])} /></div>
         <div className="tape-opt"><span id="tape-c">Нарезка</span><Seg<TapeCut> name="tape-c" labelledBy="tape-c" value={cut} onChange={setCut} items={[['row', 'По рядам'], ['dev', 'По аппаратам']]} /></div>

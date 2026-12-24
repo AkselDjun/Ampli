@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { CSSProperties } from 'react';
 import { Button } from './kit';
 import { useStable } from './hold';
+import { dismissToast } from './toast';
 import { IconClose } from './Icons';
 import { backStep, textFor, titleFor } from '../features/onboarding/model';
 import type { TaskPlace, TaskStep, TourTask } from '../features/onboarding/model';
@@ -11,6 +12,7 @@ import type { Box, Size } from '../features/onboarding/placement';
 import { BP, useMedia } from './media';
 
 const POLL_MS = 120;
+const LIFTS = 2;
 const LOST_AFTER = 6;
 const PICK_TRIES = 12;
 const TOP_EDGE = 72;
@@ -155,7 +157,7 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
     let lost = 0;
     let retried = false;
     let steady = 0;
-    let lifted = false;
+    let lifts = 0;
     let base = -1;
     const look = () => {
       const el = measure();
@@ -185,10 +187,10 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
       const clip = clipOf(el);
       const pinned = !!el.closest(FIXED) && r.top >= 0 && r.bottom <= window.innerHeight;
       if (!shown(el) || (r.top >= clip.top && r.bottom <= clip.bottom) || pinned) {
-        const spot = shown(el) && !lifted && !pinned ? spotBox(boxOf(cur, el), viewOf()) : null;
+        const spot = shown(el) && lifts < LIFTS && !pinned ? spotBox(boxOf(cur, el), viewOf()) : null;
         if (spot && card.current && needsRoom(spot, viewOf(), { width: card.current.offsetWidth, height: card.current.offsetHeight })) {
-          lifted = true;
-          (scrollerOf(el) ?? window).scrollBy({ top: r.top - clip.top });
+          lifts++;
+          (scrollerOf(el) ?? window).scrollBy({ top: lifts === 1 ? r.top - clip.top : r.bottom - clip.bottom });
           measure();
           return;
         }
@@ -226,7 +228,10 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
         return;
       }
       if (allowed(e.target)) {
-        if (e.type === 'click' && cur.act === 'press' && findTarget(cur)?.contains(e.target as Node)) window.setTimeout(() => advance(step), 0);
+        if (e.type === 'click' && cur.act === 'press' && findTarget(cur)?.contains(e.target as Node)) {
+          dismissToast();
+          window.setTimeout(() => advance(step), 0);
+        }
         return;
       }
       e.preventDefault();

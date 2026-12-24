@@ -139,6 +139,11 @@ export const edMsgs = (): HTMLElement => {
   return document.querySelector('#editor [role="dialog"][aria-label="Замечания и советы"]') as HTMLElement;
 };
 
+export const printOne = (name: string): void => {
+  fireEvent.click(document.querySelector('[data-tour-view="work"] button[aria-label="Напечатать один документ"]') as HTMLElement);
+  click(document.querySelector('[role="menu"]') as HTMLElement, name);
+};
+
 const menuGo = (b: HTMLElement, item: string | RegExp) => {
   if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
   const list = Array.from(b.parentElement?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);

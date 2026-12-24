@@ -320,7 +320,7 @@ describe('compact estimate and measurements', () => {
     const ls = lines();
     ls[0].meas = { zs: '0.2', ins: '50', leak: '1' };
     const p = { ...proj(ls), proto: { date: '', by: 'Иванов', device: '' } };
-    render(<PanelSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} onPrint={vi.fn()} sel={null} hot={null} onHot={vi.fn()} onPick={vi.fn()} onOpenGroup={vi.fn()} onMove={vi.fn()} onZone={vi.fn()} onNet={vi.fn()} onBalance={vi.fn()} onAdd={vi.fn()} onRooms={vi.fn()} />);
+    render(<PanelSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} onPrint={vi.fn()} sel={null} hot={null} onHot={vi.fn()} onPick={vi.fn()} onOpenGroup={vi.fn()} onMove={vi.fn()} onZone={vi.fn()} onBalance={vi.fn()} onAdd={vi.fn()} onRooms={vi.fn()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Замеры 1/3' }));
     const rowsEl = document.querySelectorAll('.ms-r');
     expect(rowsEl.length).toBe(3);

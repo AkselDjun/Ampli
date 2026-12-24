@@ -12,6 +12,7 @@ export function PriceInput({ label, value, kind, errId, placeholder, onCommit }:
   return (
     <>
       <MoneyInput
+        className={!e && (shown || placeholder) ? 'calm' : undefined}
         aria-label={label}
         {...errAttrs(e, errId)}
         value={shown}

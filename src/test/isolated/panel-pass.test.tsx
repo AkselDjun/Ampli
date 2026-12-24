@@ -316,6 +316,7 @@ describe('паспорт в «Приёмке» и в печати', () => {
     expect(screen.queryByText('Наклейка паспорта на дверцу')).toBeNull();
     unmount();
     sheet({ ...flat(), pass: { id: 'i'.repeat(22), key: 'k'.repeat(22), at: 5, mark: 'm' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Ещё \d+ документ/ }));
     expect(screen.getByText('Наклейка паспорта на дверцу')).toBeTruthy();
   });
 

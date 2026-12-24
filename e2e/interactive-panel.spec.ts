@@ -112,11 +112,16 @@ for (const theme of ['light', 'dark'] as const) {
   test(`крышка щитка, ${theme === 'dark' ? 'тёмная' : 'светлая'} тема: без крышки видны гребёнки, с крышкой щиток как у заказчика`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     const pane = await openPanel(page);
-    await expect(pane.getByText('Гребёнка', { exact: true })).toBeVisible();
+    const legend = pane.locator('.pp-foot').getByText('Гребёнка', { exact: true });
+    await pane.getByRole('button', { name: 'Обозначения и как пользоваться щитком' }).click();
+    await expect(legend).toBeVisible();
+    await page.keyboard.press('Escape');
     await pane.getByRole('button', { name: 'Поставить крышку' }).click();
-    await expect(pane.getByText('Гребёнка', { exact: true })).toBeHidden();
+    await expect(legend).toHaveCount(0);
     await expect(pane.getByRole('button', { name: /УЗО .*: Кухня\./ })).toBeVisible();
     await pane.getByRole('button', { name: 'Снять крышку' }).click();
-    await expect(pane.getByText('Гребёнка', { exact: true })).toBeVisible();
+    await pane.getByRole('button', { name: 'Обозначения и как пользоваться щитком' }).click();
+    await expect(legend).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 }

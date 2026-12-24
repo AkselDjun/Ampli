@@ -1,8 +1,7 @@
 import { memo } from 'react';
 import type { Calc } from '../core/types';
 import { NB, fmt, fs, groupNo } from '../core/format';
-import { cableName, inOf } from '../core/protection';
-import { allocState } from './Totals';
+import { cableName } from '../core/protection';
 import { Button } from './kit';
 import '../styles/paneldash.css';
 
@@ -29,7 +28,6 @@ function Dial({ pct, tone, mark = 90 }: { pct: number; tone: Tone; mark?: number
 }
 
 const toneOf = (pct: number): Tone => (pct > 100 ? 'bad' : pct > 90 ? 'warn' : 'ok');
-const kw = (v: number): string => fmt(v, 1).replace(/,0$/, '');
 
 function GroupCell({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (id: string) => void }) {
   const i = sel ? a.rows.findIndex(x => x.l.id === sel) : -1;
@@ -75,47 +73,31 @@ function GroupCell({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (i
   );
 }
 
-export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onNet, onBalance }: { a: Calc; sel: string | null; onOpen: (id: string) => void; onNet: () => void; onBalance: () => void }) {
+export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onFeed, onBalance }: { a: Calc; sel: string | null; onOpen: (id: string) => void; onFeed: () => void; onBalance: () => void }) {
   const s = a.c.sub;
   const fed = s?.In ? a.Itot / s.In * 100 : 0;
-  const st = s ? { pct: fed, k: toneOf(fed), text: 'Ток подщитка ' + fmt(a.Itot, 1) + ' А' } : allocState(a);
-  const three = a.c.supply === 3;
-  const inPct = a.inIn ? a.Itot / a.inIn * 100 : 0;
   const ph = a.phases;
   const mx = ph ? Math.max(ph.L1, ph.L2, ph.L3, 0.001) : 1;
   return (
-    <section className={'pd' + (ph ? ' pd-3' : '')} aria-label="Табло щитка">
+    <section className={'pd' + (s && ph ? ' pd-3' : s || ph ? ' pd-2' : '')} aria-label="Табло щитка">
       <GroupCell a={a} sel={sel} onOpen={onOpen} />
-      <button type="button" className="pd-c pd-p" onClick={onNet}>
-        <span className="pd-k">Мощность</span>
-        <span className="pd-row">
-          <span className="pd-gauge">
-            <Dial pct={st.pct} tone={st.k} />
-            <span className="pd-gv mono">{Math.round(st.pct)}<small>%</small></span>
-            <span className="pd-gk">{s ? 'автомата питания' : 'от выделенной'}</span>
+      {s && (
+        <button type="button" className="pd-c pd-p" onClick={onFeed}>
+          <span className="pd-k">Питание подщитка</span>
+          <span className="pd-row">
+            <span className="pd-gauge">
+              <Dial pct={fed} tone={toneOf(fed)} />
+              <span className="pd-gv mono">{Math.round(fed)}<small>%</small></span>
+              <span className="pd-gk">автомата питания</span>
+            </span>
+            <span className="pd-big">
+              <b className="mono">{fmt(a.Itot, 1)}<small>{NB}А</small></b>
+              <span>{s.In ? 'C' + s.In : '—'}{s.S ? ', ' + fs(s.S) + NB + 'мм²' : ''}</span>
+            </span>
           </span>
-          <span className="pd-big">
-            <b className="mono">{fmt(a.P / 1000, 1)}<small>{NB}кВт</small></b>
-            {s ? <span>питание {s.In ? 'C' + s.In : '—'}{s.S ? ', ' + fs(s.S) + NB + 'мм²' : ''}</span> : <span>из {kw(a.c.alloc)}{NB}кВт</span>}
-            <span>установлено {fmt(a.sumInst / 1000, 1)}{NB}кВт</span>
-          </span>
-        </span>
-        <span className="vh">{st.text}. {s ? 'Открыть питание подщитка' : 'Изменить выделенную мощность'}</span>
-      </button>
-      <div className={'pd-c pd-i' + (!a.inIn && a.P > 0 ? ' bad' : '')}>
-        <span className="pd-k">{three ? 'Ток макс. фазы' : 'Ток ввода'}</span>
-        <span className="pd-row">
-          <span className="pd-gauge">
-            <Dial pct={inPct} tone={toneOf(inPct)} />
-            <span className="pd-gv mono">{Math.round(inPct)}<small>%</small></span>
-            <span className="pd-gk">вводного</span>
-          </span>
-          <span className="pd-big">
-            <b className="mono">{fmt(a.Itot, 1)}<small>{NB}А</small></b>
-            <span>вводной <span className="mono">{inOf(a)}</span></span>
-          </span>
-        </span>
-      </div>
+          <span className="vh">Открыть питание подщитка</span>
+        </button>
+      )}
       {ph && (
         <div className="pd-c pd-f">
           <span className="pd-k">Фазы<span className={'pd-imb ' + (a.imb > 25 ? 'warn' : 'ok')}>{a.imb > 25 ? 'перекос ' + fmt(a.imb, 0) + NB + '%' : 'ровно'}</span></span>

@@ -45,6 +45,7 @@ export const go = async (page: Page, to: string): Promise<void> => {
   }
   if (to === 'Сравнить варианты') {
     await section(page, 'Смета');
+    await unfold(page, 'Варианты для клиента');
     await page.getByRole('dialog', { name: 'Смета' }).getByRole('button', { name: 'Сравнить состав щитка' }).click();
     return;
   }
@@ -70,4 +71,15 @@ export const go = async (page: Page, to: string): Promise<void> => {
   else if (to === 'Новый проект') await d.getByRole('button', { name: /^Новый проект/ }).click();
   else if (to === 'Параметры сети') await d.getByRole('button', { name: 'Изменить параметры сети' }).click();
   else throw new Error('Unknown destination: ' + to);
+};
+
+export const printOne = async (page: Page, name: string): Promise<void> => {
+  await page.getByRole('button', { name: 'Напечатать один документ' }).click();
+  await page.getByRole('menuitem', { name }).click();
+};
+
+export const unfold = async (page: Page, title: string): Promise<void> => {
+  await page.locator('.sheet:not([hidden]) :is([data-tour-view="estimate"] .ks-page, .wk-folds)').locator('visible=true').first().waitFor();
+  const row = page.locator('details.est-f:not([open]) > summary').filter({ hasText: title });
+  if (await row.count()) await row.click();
 };

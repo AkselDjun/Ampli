@@ -41,9 +41,11 @@ test('keeps every button inside the screen and at least 44 px high on a 320 px p
 });
 
 test('lets a finger hit the small hint button next to a label', async ({ page }) => {
-  await open(page, 'Параметры сети');
+  await page.keyboard.press('Escape');
+  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
   await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
-  const tip = page.locator('#editor .nc-t .tip-b').first();
+  const tip = page.locator('.pp-foot .tip-b').first();
+  await tip.evaluate(el => el.scrollIntoView({ block: 'center' }));
   const r = (await tip.boundingBox())!;
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.tip-b') !== null, [r.x + r.width + 8, r.y - 8]);
   expect(hit).toBe(true);

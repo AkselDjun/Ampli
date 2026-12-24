@@ -49,7 +49,7 @@ export function Err({ e, id }: { e: FieldErr | null | undefined; id: string }) {
 }
 
 export function Stepper({
-  value, onChange, onStep, label, min, max, step, less = 'Меньше', more = 'Больше', d, err, errId
+  value, onChange, onStep, label, min, max, step, less = 'Меньше', more = 'Больше', d, err, errId, plain
 }: {
   value: string | number;
   onChange: (v: string) => void;
@@ -63,10 +63,11 @@ export function Stepper({
   d: number;
   err?: FieldErr | null;
   errId?: string;
+  plain?: boolean;
 }) {
   return (
-    <div className="step">
-      <button type="button" onClick={() => onStep(-d)} aria-label={less}>−</button>
+    <div className={'step' + (plain ? ' plain' : '')}>
+      {!plain && <button type="button" onClick={() => onStep(-d)} aria-label={less}>−</button>}
       <input type="text" inputMode="decimal" min={min} max={max} step={step} aria-label={label} {...errAttrs(err, errId ?? '')} value={String(value)} onChange={e => onChange(e.target.value)} onBlur={() => {
         const raw = String(value).trim().replace(',', '.');
         const v = Number(raw);
@@ -76,7 +77,7 @@ export function Stepper({
         const cl = Math.min(hi, Math.max(lo, v));
         if (cl !== v) onChange(String(cl));
       }} />
-      <button type="button" onClick={() => onStep(d)} aria-label={more}>+</button>
+      {!plain && <button type="button" onClick={() => onStep(d)} aria-label={more}>+</button>}
     </div>
   );
 }

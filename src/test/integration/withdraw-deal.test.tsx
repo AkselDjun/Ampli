@@ -28,7 +28,7 @@ function Tab({ start }: { start: State }) {
   const [s, dispatch] = useReducer(reducer, start);
   useEffect(() => { seen.push(s); }, [s]);
   const p = cur(s);
-  return <LibContext.Provider value={{ lib: emptyLib(), dispatch: () => undefined }}><EstimateTab p={p} a={calcAll(p.lines, p.cfg, p)} dispatch={dispatch} onShop={() => undefined} onCompare={() => undefined} /></LibContext.Provider>;
+  return <LibContext.Provider value={{ lib: emptyLib(), dispatch: () => undefined }}><EstimateTab p={p} a={calcAll(p.lines, p.cfg, p)} dispatch={dispatch} onShop={() => undefined} onCompare={() => undefined} onAdd={() => undefined} /></LibContext.Provider>;
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 

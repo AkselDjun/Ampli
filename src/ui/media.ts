@@ -4,7 +4,8 @@ export const BP = {
   tablet: '(max-width:760px)',
   aboveTablet: '(min-width:761px)',
   desktop: '(min-width:1000px)',
-  wide: '(min-width:1200px)'
+  wide: '(min-width:1200px)',
+  wide2: '(min-width:1800px)'
 } as const;
 
 export type Breakpoint = typeof BP[keyof typeof BP];
