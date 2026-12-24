@@ -34,7 +34,7 @@ function QtyInput({ id, label, auto, value, onChange }: { id: string; label: str
   const e = fieldErr('qty', shown);
   return (
     <>
-      <input className="price-in" type="text" inputMode="decimal" aria-label={label} placeholder={auto} {...errAttrs(e, id)} value={shown} onChange={ev => { setText(ev.target.value); onChange(ev.target.value); }} onBlur={() => setText(null)} />
+      <input className="price-in calm" type="text" inputMode="decimal" aria-label={label} placeholder={auto} {...errAttrs(e, id)} value={shown} onChange={ev => { setText(ev.target.value); onChange(ev.target.value); }} onBlur={() => setText(null)} />
       <Err e={e} id={id} />
     </>
   );
@@ -55,7 +55,7 @@ export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; disp
           {WALLS.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
       </div>
-      <DataTable label="Работы" className="labor" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена</th><th className="num">Сумма, BYN</th></>}>
+      <DataTable label="Работы" className="labor" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена, BYN</th><th className="num">Сумма, BYN</th></>}>
         {le.rows.filter(r => r.manual || (r.def.key === 'floor' ? !!a.floor : r.def.key === 'weak' || r.def.key === 'weakCable' ? !!a.weak : true)).map(r => (
           <tr key={r.def.key} className={r.qty > 0 ? '' : 'idle'}>
             <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}{r.k !== 1 && r.qty > 0 ? ' · ' + wallOf(a.c.walls).name.toLowerCase() + ' ×' + fs(r.k) : ''}</small>{(r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={p} dispatch={dispatch} />}</td>

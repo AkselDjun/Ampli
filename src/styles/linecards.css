@@ -4,6 +4,7 @@
   .lmsg{display:flex;align-items:center;gap:var(--s-2);box-sizing:border-box;width:calc(100% - 2 * var(--s-4));height:var(--field-h);margin:0 var(--s-4) var(--s-2);padding:0 var(--s-3);border:0;border-radius:var(--r-s);background:var(--subtle);color:var(--ink-2);font:inherit;font-size:var(--t-sm);text-align:left}
   button.lmsg{color:var(--ink);cursor:pointer}
   button.lmsg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .lmsg.none{background:none}
   .lmsg.warn{background:var(--warn-soft)}
   .lmsg.bad{background:var(--bad-soft)}
   .lmsg b{flex:none;font-family:var(--font-num)}

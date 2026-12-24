@@ -30,7 +30,7 @@ function TierList({ title, items, sign }: { title: string; items: TierItem[]; si
   );
 }
 
-export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; cur: TierId; onPick: (id: TierId) => void; name: string }) {
+export function TierCards({ list, cur, onPick, name, brief }: { list: TierEstimate[]; cur: TierId; onPick: (id: TierId) => void; name: string; brief?: boolean }) {
   const base = list[0];
   return (
     <div className="tiers" role="radiogroup" aria-label="Варианты сметы">
@@ -45,8 +45,8 @@ export function TierCards({ list, cur, onPick, name }: { list: TierEstimate[]; c
             </label>
             {t !== base && <span className="tier-delta"><b className="mono">{(t.delta < 0 ? '−' : '+') + fmt(Math.abs(t.delta), 2)} BYN</b> к базовому</span>}
             <small className="tier-about">{t.def.about}</small>
-            <span className="tier-split">материалы <b className="mono">{fmt(t.materials, 2)}</b> · работы <b className="mono">{fmt(t.works, 2)}</b></span>
-            {t.noPrice > 0 && <span className="tier-warn">Без цены {t.noPrice} поз., в итог не вошли</span>}
+            {!brief && <span className="tier-split">материалы <b className="mono">{fmt(t.materials, 2)}</b> · работы <b className="mono">{fmt(t.works, 2)}</b></span>}
+            {t.noPrice > 0 && !(brief && t.noPrice <= base.noPrice) && <span className="tier-warn">Без цены {t.noPrice} поз., в итог не вошли</span>}
             {more && (
               <details className="tier-more">
                 <summary>Состав{t.added.length > 0 ? ': +' + t.added.length + ' поз.' : ''}{t.removed.length > 0 ? ', −' + t.removed.length + ' поз.' : ''}</summary>
@@ -85,10 +85,10 @@ export function TierSettings({ p, dispatch, book, onCompare }: { p: Project; dis
         <Tip label="О вариантах">Клиент по ссылке увидит варианты «Базовый», «Надёжный» и «Максимум» и сам выберет. Базовый это проект как есть. Остальные только добавляют защиту: реле напряжения, УЗИП, УЗДП на розетки. Наценка учитывает аппараты более дорогого бренда.</Tip>
       </div>
       {list.length < 2 && <p className="muted">В проекте уже включена вся дополнительная защита, поэтому вариант один. Задайте наценку, чтобы варианты отличались классом аппаратов.</p>}
-      <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" />
+      <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" brief />
       <div className="tier-act">
         {changes.length > 0 && <Button variant="tonal" size="sm" onClick={apply}>Применить «{cur.def.title}» к проекту</Button>}
-        <Button size="sm" onClick={onCompare}><IconCompare />Сравнить состав щитка</Button>
+        <Button size="sm" variant="quiet" onClick={onCompare}><IconCompare />Сравнить состав щитка</Button>
       </div>
       <label className="tier-on">
         <input type="checkbox" checked={lib.tiers.on} onChange={e => libDispatch({ t: 'tiersOn', on: e.target.checked })} />

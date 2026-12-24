@@ -7,7 +7,7 @@ import { sampleProject } from '../../core/project';
 import { TIERS, tierPriceNames } from '../../core/tiers';
 import { unpackEstimate } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
-import { change, click, dlg, wide } from '../ui/util';
+import { change, click, dlg, wide, sendGo, sendOpen } from '../ui/util';
 import { stored } from '../stored';
 
 vi.mock('../../ui/download', () => ({ download: vi.fn() }));
@@ -40,7 +40,8 @@ describe('Estimate tiers in the report', () => {
     const d = openEstimate();
     expect(d.querySelector('.tiers')).not.toBeNull();
     expect(within(d).queryByLabelText('Наценка «Максимум», %')).toBeNull();
-    await act(async () => { click(d, /ссылку для клиента/); });
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
     const url = write.mock.calls[0][0] as string;
     expect(unpackEstimate(url.slice(url.indexOf('#e=') + 3))?.tiers).toBeUndefined();
   });
@@ -54,7 +55,8 @@ describe('Estimate tiers in the report', () => {
     expect(d.querySelectorAll('.tier')).toHaveLength(3);
     change(within(d).getByLabelText('Наценка «Максимум», %') as HTMLInputElement, '30');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).tiers).toEqual({ on: true, markup: [0, 0, 30] });
-    await act(async () => { click(d, /ссылку для клиента/); });
+    sendOpen(d);
+    await act(async () => { sendGo(d, 'Скопировать ссылку'); });
     const url = write.mock.calls[0][0] as string;
     const e = unpackEstimate(url.slice(url.indexOf('#e=') + 3)) as EstimateShare;
     expect(e.tiers?.[0]).toEqual(e.prices);

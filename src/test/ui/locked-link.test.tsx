@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, SHARE_VERSION } from '../../core/share';
 import { lockProject } from '../sealed';
 import { KEY } from '../../store/storage';
-import { click, dlg, isOpen, toastText, wide, openProjects } from './util';
+import { click, dlg, isOpen, toastText, wide, openProjects, sendGo } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -81,7 +81,7 @@ describe('old project links protected with a password', () => {
     const d = dlg('Проекты');
     expect(d.querySelector('input[type="password"]')).toBeNull();
     expect(d.textContent).not.toContain('Пароль');
-    click(d, 'Скопировать ссылку на проект');
+    sendGo(d, 'Скопировать ссылку');
     await waitFor(() => expect(toastText()).toContain('Ссылка скопирована'), { timeout: 10000 });
     const url = (write.mock.calls[0] as unknown as [string])[0];
     expect(url).toContain(SHARE_PREFIX + SHARE_VERSION);

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { unfold } from './nav';
+import { sendAs } from './send';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setStage } from './drawer';
@@ -22,6 +24,7 @@ const ownProjectWithOrder = async (page: Page) => {
   await setStage(page, 'Расчёт', /^Смета отправлена/);
   await page.goto('/#estimate');
   const r = page.getByRole('dialog', { name: 'Смета' });
+  await unfold(page, 'Изменения после сметы');
   const card = r.getByRole('region', { name: 'Изменения после сметы' });
   await card.getByRole('button', { name: '+ Работа' }).click();
   await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');
@@ -43,7 +46,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
       const r = await ownProjectWithOrder(page);
-      await r.getByRole('button', { name: 'Скопировать ссылку для клиента' }).click();
+      await sendAs(page, r, 'Скопировать ссылку');
       await expect.poll(() => clip(page)).toContain('#e=');
       const link = await clip(page);
       const code = (await r.getByRole('group', { name: 'Код для согласования' }).locator('.code-n').innerText()).replace(/\D/g, '');
@@ -90,6 +93,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await scan(page)).toEqual([]);
       await d.getByRole('button', { name: 'Записать в проект' }).click();
       await expect(page.getByText('Изменения № 1 согласованы заказчиком')).toBeVisible();
+      await unfold(page, 'Изменения после сметы');
       const card = page.getByRole('dialog', { name: 'Смета' }).getByRole('region', { name: 'Изменения после сметы' });
       await expect(card.getByRole('list', { name: 'Записанные изменения' })).toContainText('заказчик согласовал по ссылке');
     });

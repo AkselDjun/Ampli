@@ -17,7 +17,6 @@
 .md-check span{display:grid;gap:var(--s-0-5)}
 .md-check small{color:var(--ink-2);font-size:var(--t-xs)}
 .md-prog{margin:0;color:var(--ink-2);font-size:var(--t-xs);line-height:1.4}
-.md-next{justify-self:stretch;min-height:var(--tap)}
 .md-grp{display:grid;gap:var(--s-1-5);margin-top:var(--s-3)}
 .md-gt{margin:0;padding:0 var(--s-1);color:var(--ink-2);font-size:var(--t-xs)}
 .md-grp ul,.md-list{list-style:none;margin:0;padding:0;display:grid}

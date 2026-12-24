@@ -6,7 +6,7 @@ import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { sealFile } from '../sealed';
 import { storedProjects } from '../stored';
-import { click, dlg, toastText, wide, openProjects } from './util';
+import { click, dlg, toastText, wide, openProjects, sendGo } from './util';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -36,7 +36,7 @@ describe('old files protected with a password', () => {
     expect(document.querySelector('input[type="password"]')).toBeNull();
     click(d, 'Сохранить копию');
     await waitFor(() => expect(toastText()).toContain('Резервная копия подготовлена'), { timeout: 10000 });
-    click(d, 'Сохранить в файл');
+    sendGo(d, 'Сохранить в файл');
     await waitFor(() => expect(toastText()).toContain('Файл сохранён'), { timeout: 10000 });
     for (const call of create.mock.calls) {
       const text = await (call[0] as Blob).text();

@@ -13,7 +13,7 @@ import { pulse, stageCtx, todoList } from '../core/todo';
 import { waitInfo } from '../core/nudge';
 import { allocState } from './Totals';
 import { FIX_LABEL } from './Checks';
-import { IconChev, IconInfo, IconPanel, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
+import { IconChev, IconInfo, IconPlus, IconStBad, IconStOk, IconStWarn } from './Icons';
 import { ArmButton, Sheet } from './common';
 import { Button, KpiCell, KpiStrip } from './kit';
 import { StageBar } from './StageBar';
@@ -132,9 +132,16 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
   const checks = (
     <>
       <span className="cp-k">Проверки по нормам</span>
-      <span className="cp-checks">
-        {CHECKS.map(x => <span key={x.k} className={s[x.of] ? 'n-' + x.k : 'zero'}><b>{s[x.of]}</b> <small>{plural(s[x.of], x.w)}</small></span>)}
-      </span>
+      {s.bad || s.warn ? (
+        <span className="cp-checks">
+          {CHECKS.filter(x => s[x.of]).map(x => <span key={x.k} className={'n-' + x.k}><b>{s[x.of]}</b> <small>{plural(s[x.of], x.w)}</small></span>)}
+        </span>
+      ) : (
+        <>
+          <b className="cp-clean">Нарушений нет</b>
+          {s.tips > 0 && <span className="ks-s">{count(s.tips, CHECKS[2].w)} в списке «Что сделать»</span>}
+        </>
+      )}
     </>
   );
   return (
@@ -194,13 +201,12 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
   );
 });
 
-export const HomeCard = memo(function HomeCard({ p, a, onNet, onStage, onAct, onPanel, onTodo }: {
+export const HomeCard = memo(function HomeCard({ p, a, onNet, onStage, onAct, onTodo }: {
   p: Project;
   a: Calc;
   onNet: () => void;
   onStage: (n: number) => void;
   onAct: (x: StageAct) => void;
-  onPanel: () => void;
   onTodo: () => void;
 }) {
   const now = useNow();
@@ -209,43 +215,28 @@ export const HomeCard = memo(function HomeCard({ p, a, onNet, onStage, onAct, on
   const { next, act } = stageNext(n, ctx);
   const s = pulse(a);
   const st = allocState(a);
-  const list = todoList(a);
-  const three = a.c.supply === 3;
-  const staged = showsStage(p);
+  const top = CHECKS.find(x => s[x.of] > 0);
   return (
-    <>
-      <section className="hc" aria-label="Сводка проекта" data-tour="summary">
-        {staged && (
-          <div className="hc-st">
-            <StageBar n={n} ctx={ctx} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onAct} />
-            <span className="hc-dots" aria-hidden="true">{STAGES.map((_, i) => <i key={i} className={i <= n ? 'on' : undefined} />)}</span>
-            <span className="hc-of">{n + 1} из {STAGES.length}</span>
-          </div>
-        )}
+    <section className="hc" aria-label="Сводка проекта" data-tour="summary">
+      {showsStage(p) && (
+        <div className="hc-st">
+          <StageBar n={n} ctx={ctx} sentAt={p.sent ? whenLabel(p.sent.at, now) : undefined} onStage={onStage} onAct={onAct} />
+          <span className="hc-of">этап {n + 1} из {STAGES.length}</span>
+          <span className="vh">Следующий шаг: {next}</span>
+          {act && <button type="button" className="hc-go" onClick={() => onAct(act)}>{act.label}<IconChev /></button>}
+        </div>
+      )}
+      <div className="hc-st">
         <button type="button" className="hc-nums" onClick={onNet}>
-          <span className="vh">Итоги, открыть параметры сети. </span>
-          <span className="hc-n"><span className="hc-k">Расчётная</span><b className="mono">{fmt(a.P / 1000, 1)}<small>кВт</small></b></span>
-          <span className="hc-n"><span className="hc-k">{three ? 'Макс. фаза' : 'Ток ввода'}</span><b className="mono">{fmt(a.Itot, 1)}<small>А</small></b></span>
-          <span className="hc-n"><span className="hc-k">Вводной</span><b className={'mono' + (!a.inIn && a.P > 0 ? ' bad' : '')}>{a.inIn ? 'C' + a.inIn : '—'}</b></span>
-          <span className="track" aria-hidden="true"><i className={st.k === 'ok' ? '' : st.k} style={{ transform: 'scaleX(' + Math.min(100, st.pct) / 100 + ')' }} /></span>
-          <span className="hc-of2">{Math.round(st.pct)} % от выделенных {kw(a.c.alloc)}{NB}кВт{a.P > 0 ? (s.spare < 0 ? ' · больше на ' + kw(-s.spare) : ' · запас ' + kw(s.spare)) + NB + 'кВт' : ''}</span>
+          <span className={st.k === 'ok' ? undefined : st.k}><span className="vh">Расчётная мощность </span>{fmt(a.P / 1000, 1)} из {kw(a.c.alloc)}{NB}кВт</span>
+          {' '}
+          <span className={!a.inIn && a.P > 0 ? 'bad' : undefined}><span className="vh">{a.c.supply === 3 ? 'Ток самой загруженной фазы ' : 'Ток ввода '}</span>{fmt(a.Itot, 1)}{NB}А, ввод{NB}{a.inIn ? 'C' + a.inIn : '—'}</span>
+          <span className="vh">. Открыть параметры сети</span>
         </button>
-        {staged && (
-          <div className="hc-next">
-            <p><span className="vh">Следующий шаг: </span>{next}</p>
-            {act && <Button variant="tonal" className="hc-go" onClick={() => onAct(act)}>{act.label}</Button>}
-          </div>
-        )}
-      </section>
-      <div className="hc-pair">
-        <button type="button" className="hc-b" onClick={onPanel}><IconPanel /><span className="hc-bt">Щиток</span><span className="hc-bm mono">{a.size}{NB}мод.</span></button>
-        <button type="button" className="hc-b" onClick={onTodo}>
-          <span className={'st ' + (s.bad ? 'bad' : s.warn ? 'warn' : list.length ? 'warn' : 'ok')} aria-hidden="true">{s.bad ? <IconStBad /> : list.length ? <IconInfo /> : <IconStOk />}</span>
-          <span className="hc-bt">Что сделать</span>
-          {list.length > 0 && <span className={'pill ' + toneOf(list)}>{list.length}</span>}
-          <span className="vh">{list.length ? ': ' + count(list.length, ['пункт', 'пункта', 'пунктов']) : ': нарушений и советов нет'}</span>
+        <button type="button" className={'hc-go' + (top ? ' ' + top.k : ' ok')} onClick={onTodo}>
+          <span className="vh">Что сделать: </span>{top ? count(s[top.of], top.w) : 'Нарушений нет'}<IconChev />
         </button>
       </div>
-    </>
+    </section>
   );
 });

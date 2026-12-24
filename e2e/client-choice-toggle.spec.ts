@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { unfold } from './nav';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -6,6 +7,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('ampli-onboarding-fresh', '9');
   });
   await page.goto('/#estimate');
+  await unfold(page, 'Материалы');
 });
 
 test('кнопки «по выбору клиента» появляются в смете только по одной кнопке над спецификацией', async ({ page }) => {

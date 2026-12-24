@@ -19,7 +19,7 @@ import { BP, mediaMatches, useMedia } from './media';
 import { OLD_LABEL } from '../core/oldwire';
 import type { OldVerdict } from '../core/oldwire';
 import { floorSummary } from '../core/floor';
-import { weakSummary } from '../core/weak';
+import { weakCount } from '../core/weak';
 import { roomGroups } from '../core/zonelist';
 import type { ZoneGroup } from '../core/zonelist';
 import { isLoaded, listCounts, listView } from '../core/listview';
@@ -115,7 +115,7 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onPanel = () => undefined, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
+  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
 }: {
   whole?: Calc;
   all?: Project;
@@ -126,7 +126,6 @@ export const GroupList = memo(function GroupList({
   old?: boolean;
   onTodo?: () => void;
   onRenumber?: () => void;
-  onPanel?: () => void;
   onStage?: (n: number) => void;
   onStageAct?: (a: StageAct) => void;
   onDelete: (id: string) => void;
@@ -247,6 +246,19 @@ export const GroupList = memo(function GroupList({
     const x = a.rows[i];
     return <GroupRow key={x.l.id} x={x} i={i} c={c} phase={three ? (x.r.three ? '3Ф' : x.l.phase) : ''} show={sort} sel={x.l.id === sel} hot={x.l.id === hot} tour={i === 0} onHot={onHot} onSelect={onSelect} onDelete={onDelete} onFix={onFix} chg={showChg && chg.has(x.l.id)} notes={openNotes(x.l.notes)} />;
   };
+  const extra = (label: string, text: string, icon: JSX.Element, run: () => void) => !board && text && (
+    <button type="button" className="nrow xrow" onClick={run}>
+      <span className="no nc-no" aria-hidden="true">{icon}</span>
+      <span className="row-main"><span className="row-name">{label}</span></span>
+      <span className="row-i"><span className="vh">, </span>{text}</span>
+    </button>
+  );
+  const extras = (
+    <>
+      {extra('Тёплый пол', floorSummary(p.floor), <IconHeat />, onOpenFloor)}
+      {extra('Слаботочка', weakCount(p.weak), <IconLan />, onOpenWeak)}
+    </>
+  );
   return (
     <section className="col col-list" id="groups" tabIndex={-1} aria-label="Группы линий">
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
@@ -256,13 +268,7 @@ export const GroupList = memo(function GroupList({
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}
-      {all.lines.length > 0 && !desk && <div className="home"><Suspense fallback={<HomeSkeleton tall={showsStage(p)} />}><HomeCard p={all} a={whole} onNet={onOpenNet} onStage={onStage} onAct={onStageAct} onPanel={onPanel} onTodo={onTodo} /></Suspense></div>}
-      {(floorSummary(p.floor) || weakSummary(p.weak)) && (
-        <div className="extras">
-          {floorSummary(p.floor) && <button className="xchip" type="button" onClick={onOpenFloor}><IconHeat /><span className="vh">Тёплый пол: </span>{floorSummary(p.floor)}</button>}
-          {weakSummary(p.weak) && <button className="xchip" type="button" onClick={onOpenWeak}><IconLan /><span className="vh">Слаботочка: </span>{weakSummary(p.weak)}</button>}
-        </div>
-      )}
+      {all.lines.length > 0 && !desk && <div className="home"><Suspense fallback={<HomeSkeleton tall={showsStage(p)} />}><HomeCard p={all} a={whole} onNet={onOpenNet} onStage={onStage} onAct={onStageAct} onTodo={onTodo} /></Suspense></div>}
       <div className={'box lst' + (duo ? ' duo' : '')}>
         <PanelPick lines={all.lines} a={whole} cur={board} onPick={id => { setFilter(null); setRoom(null); onBoard(id); }} />
         {rooms.length > 0 && (
@@ -312,8 +318,8 @@ export const GroupList = memo(function GroupList({
           <span className="row-main"><span className="row-name">Параметры сети</span></span>
           {a.P > 0 && (
             <>
-              <span className="row-i mono"><span className="vh">, ток ввода </span>{fmt(a.Itot, 1)}{NB}А</span>
-              <span className="row-in mono"><span className="vh">, вводной </span>{a.inIn ? 'C' + a.inIn : '—'}</span>
+              <span className="row-i row-net mono"><span className="vh">, ток ввода </span>{fmt(a.Itot, 1)}{NB}А</span>
+              <span className="row-in row-net mono"><span className="vh">, вводной </span>{a.inIn ? 'C' + a.inIn : '—'}</span>
               <Suspense fallback={<span className="st" />}><NetMark a={a} /></Suspense>
             </>
           )}
@@ -332,6 +338,7 @@ export const GroupList = memo(function GroupList({
             <span className="row-in"><span className="vh">, </span>{planned}{NB}из{NB}{all.lines.length}<span className="vh"> длин по плану</span></span>
           </button>
         )}
+        {!phone && extras}
         <div className="rows" onMouseOver={peekOver} onMouseLeave={peekOut} onPointerDown={peekOut} onScroll={peekOut}>
           {count && !shown.length ? (
             <div className="rows-none">
@@ -379,6 +386,7 @@ export const GroupList = memo(function GroupList({
             </div>
           )}
         </div>
+        {phone && extras}
       </div>
       {count > 0 && <p className="note lst-foot">Расчёт предварительный. ТКП 339-2022 с изм. № 1, СН 4.04.01-2019 с изм. № 1 и № 2.</p>}
       {peek && peek.id !== sel && (() => {

@@ -156,7 +156,7 @@ describe('documents', () => {
     const d = dlg('Приёмка');
     fireEvent.click(within(d).getByRole('tab', { name: 'Документы', hidden: true }));
     expect((btn(d, /\|Печать комплекта/) as HTMLButtonElement).disabled).toBe(true);
-    expect(d.textContent).toContain('В проекте нет групп');
+    expect(d.textContent).toContain('Документы появятся, когда в проекте будет группа с приборами');
     unmount();
     const p = sampleProject();
     const bad = { ...p, lines: p.lines.map((l, i) => (i === 0 ? { ...l, meas: { ins: '0' } } : l)) };

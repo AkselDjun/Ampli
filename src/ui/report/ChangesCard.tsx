@@ -7,7 +7,6 @@ import type { PrintMode } from '../WorkSheet';
 import type { SignRole } from '../../core/signs';
 import { SIGN_LABEL } from '../../core/signs';
 import { baseTotal, changeList, extraSum, newExtra, sumMoved } from '../../core/changes';
-import { stageOf, SENT_STAGE } from '../../core/stage';
 import { dfmt, fmt, plural } from '../../core/format';
 import { Err, Tip, errAttrs } from '../common';
 import { fieldErr, isNumText } from '../../core/limits';
@@ -15,10 +14,10 @@ import { Button, DataTable, Facts, IconButton, MoneyInput, Pill } from '../kit';
 import { IconPrint, IconTrash } from '../Icons';
 import { SignPad } from '../SignPad';
 import { totals } from '../Labor';
+import { hasChanges, signed } from './changes';
 import { toastOk } from '../toast';
 
 const money = (v: number): string => fmt(v, 2) + ' BYN';
-const signed = (v: number): string => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 2) + ' BYN';
 const draft = (v: number | null): string => (v === null ? '' : String(v).replace('.', ','));
 
 function DraftInput({ id, value, label, money: isMoney, onCommit }: { id: string; value: string; label: string; money?: boolean; onCommit: (v: string) => void }) {
@@ -44,7 +43,7 @@ function DraftInput({ id, value, label, money: isMoney, onCommit }: { id: string
 
 export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: Pick<SaleBook, 'sale' | 'labor'>; onPrint?: (m: PrintMode) => void }) {
   const [pad, setPad] = useState<{ n: number; role: SignRole } | null>(null);
-  if (!((stageOf(p) >= SENT_STAGE && p.sent) || p.extras?.length || p.orders?.length)) return null;
+  if (!hasChanges(p)) return null;
   const changes = changeList(p.sent, allRows(a), { c: a.c, work: p.work });
   const extras = p.extras ?? [];
   const orders = p.orders ?? [];

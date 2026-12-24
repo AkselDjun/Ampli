@@ -305,8 +305,8 @@ describe('Бригада у монтажника и замерщика', () => {
     await press('Отправить вопрос');
     expect(await screen.findByText('Ответа пока нет')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Обход' }));
-    fireEvent.click((await screen.findAllByRole('button', { name: 'На месте' }))[0]);
-    expect(screen.getAllByRole('button', { name: 'На месте' })[0].getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click((await screen.findAllByRole('checkbox', { name: /^На месте: / }))[0]);
+    expect((screen.getAllByRole('checkbox', { name: /^На месте: / })[0] as HTMLInputElement).checked).toBe(true);
     await waitFor(async () => expect(Object.keys((await openTeam('petr')).objects[0].mine)).toHaveLength(3));
     act(() => setCloudView({ phase: 'offline' }));
     expect(screen.getByText(/Нет связи\. Отметки сохранены на устройстве/)).toBeTruthy();

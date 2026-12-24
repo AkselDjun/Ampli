@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { sendAs } from './send';
 import type { Locator, Page } from '@playwright/test';
 import { go } from './nav';
 import { editorTab } from './editor';
@@ -62,7 +63,7 @@ test('exports a project, imports it as an independent copy and keeps both after 
   await closeCard(page, sheet);
   const card = await sendCard(page, sheet);
   const downloadPromise = page.waitForEvent('download');
-  await card.getByRole('button', { name: 'Сохранить в файл' }).click();
+  await sendAs(page, card, 'Сохранить в файл');
   const download = await downloadPromise;
   await closeCard(page, sheet);
   expect(download.suggestedFilename()).toBe('ampli-проект-для-переноса.json');
@@ -84,7 +85,7 @@ test('accepts a shared project without replacing local data and persists it', as
   await page.goto('/');
   let sheet = await openProjects(page);
   const card = await sendCard(page, sheet);
-  await card.getByRole('button', { name: 'Отправить в Viber или Telegram' }).click();
+  await sendAs(page, card, 'Viber или Telegram');
   const message = await card.getByLabel('Текст сообщения').inputValue();
   const link = (message.match(/https?:\/\/\S+#p=v1\.\S+/) ?? [''])[0];
   expect(link).not.toBe('');

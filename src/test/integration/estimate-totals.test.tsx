@@ -38,7 +38,7 @@ const F = (n: number): string => plain(fmt(n, 2));
 const libOf = (markup: Markup, on = true) => ({ ...emptyLib(), tiers: { on, markup } });
 const inLib = (el: React.ReactElement, markup: Markup, on = true) => render(<LibContext.Provider value={{ lib: libOf(markup, on), dispatch: () => undefined }}>{el}</LibContext.Provider>);
 const print = (p: Project, mode: 'accept' | 'report', mk: Markup = [0, 0, 0]): string => { inLib(<PrintDoc p={p} a={calc(p)} mode={mode} />, mk); return text(); };
-const tab = (p: Project, mk: Markup = [0, 0, 0], on = true) => { inLib(<EstimateTab p={p} a={calc(p)} dispatch={() => undefined} onShop={() => undefined} onCompare={() => undefined} />, mk, on); };
+const tab = (p: Project, mk: Markup = [0, 0, 0], on = true) => { inLib(<EstimateTab p={p} a={calc(p)} dispatch={() => undefined} onShop={() => undefined} onCompare={() => undefined} onAdd={() => undefined} />, mk, on); };
 const pack = (p: Project, mk?: Markup): EstimateShare => {
   const [prices, safe, max] = tierPrices(book(p).prices, mk ?? [0, 0, 0]);
   return unpackEstimate(packEstimate({ p, prices, labor: book(p).labor, company: '', contacts: '', at: 1, ref: 'p', cab: cabinetOf(p, '', []), ...(mk ? { tiers: [safe, max] } : {}) })) as EstimateShare;

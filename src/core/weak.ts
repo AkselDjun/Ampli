@@ -138,6 +138,11 @@ export function weakSpec(c: WeakCalc): SpecItem[] {
   return items;
 }
 
+export const weakCount = (w: Weak | undefined): string => {
+  const n = weakStarted(w) ? WEAK_KEYS.reduce((s, k) => s + weakCalc(w).count[k], 0) : 0;
+  return n ? n + ' ' + plural(n, ['точка', 'точки', 'точек']) : weakSummary(w);
+};
+
 export const weakSummary = (w: Weak | undefined): string => {
   if (!weakStarted(w)) return '';
   const c = weakCalc(w);

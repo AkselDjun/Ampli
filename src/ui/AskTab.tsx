@@ -26,8 +26,8 @@ import { Button, Pill } from './kit';
 import { useNow } from './now';
 import { NeedNet } from './NeedNet';
 import { useOnline } from './online';
-import { SendText } from './SendText';
-import { toast, toastBad, toastOk } from './toast';
+import { SendMenu } from './SendMenu';
+import { toastBad, toastOk } from './toast';
 import { useAskReplies } from './useAskReplies';
 import '../styles/client.css';
 import '../styles/ask.css';
@@ -59,23 +59,11 @@ function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; p
   const links = useLiveLinks();
   const info = links?.find(l => l.id === x.id);
   const gone = links !== null && !info;
-  const [msg, setMsg] = useState<string | null>(null);
-  const [open, setOpen] = useState(fresh);
   const url = askUrl(x, window.location.href);
   const sum = x.quote && quoteState(page.items, x.quote);
   const [tone, label] = stateOf(x, info, links, now, sum, online);
   const over = !gone && !liveOpen({ till: info?.till ?? x.till }, now);
   const changed = askMark(page) !== x.mark;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toastOk('Ссылка скопирована');
-    } catch (e) {
-      void e;
-      toast('Скопируйте ссылку из текста сообщения');
-      setOpen(true);
-    }
-  };
   return (
     <li className="shop-i ask-c">
       <div className="live-h">
@@ -94,12 +82,10 @@ function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; p
       {!gone && changed && <p className="muted">В проекте изменились позиции. Обновите заявку, чтобы магазин увидел новый список по той же ссылке.</p>}
       {!gone && (changed || over) && <Button variant="tonal" disabled={busy} onClick={onSend}>{busy ? 'Обновляем заявку…' : 'Обновить заявку'}</Button>}
       <div className="data-row">
-        {!gone && !over && <Button size="sm" variant={fresh ? 'primary' : 'tonal'} aria-expanded={open} onClick={() => setOpen(!open)}>Отправить магазину</Button>}
-        {!gone && !over && <Button size="sm" onClick={() => void copy()}>Скопировать ссылку</Button>}
+        {!gone && !over && <SendMenu id={'ask-m-' + x.id} label={'Отправить заявку: ' + x.shop} face="Отправить" url={() => url} text={u => askText(page, u)} link="Ссылка на заявку" main={fresh} shown={fresh} />}
         {!gone && <Button size="sm" variant="quiet" onClick={onEdit}>Изменить</Button>}
         <Button size="sm" variant="quiet" onClick={onDrop}>Удалить</Button>
       </div>
-      {open && !gone && !over && <SendText id={'ask-m-' + x.id} text={msg ?? askText(page, url)} url={url} onText={setMsg} />}
     </li>
   );
 }

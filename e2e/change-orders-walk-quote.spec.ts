@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setStage } from './drawer';
-import { go } from './nav';
+import { go, unfold } from './nav';
 import { editorTab } from './editor';
 
 const scan = async (page: Page) => {
@@ -56,11 +56,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/#work/walk');
       const d = page.getByRole('dialog', { name: 'Приёмка' });
       await expect(d.getByRole('radio', { name: /Обход/ })).toBeChecked();
-      const first = d.getByRole('group', { name: /^Решение:/ }).first();
-      await first.getByRole('button', { name: 'На месте' }).click();
-      await expect(first.getByRole('button', { name: 'На месте' })).toHaveAttribute('aria-pressed', 'true');
-      const second = d.getByRole('group', { name: /^Решение:/ }).nth(1);
-      await second.getByRole('button', { name: 'Перенести' }).click();
+      const first = d.getByRole('checkbox', { name: /^На месте: / }).first();
+      await first.check();
+      await expect(first).toBeChecked();
+      await d.getByRole('button', { name: /^Действия: / }).nth(1).click();
+      await page.getByRole('menuitem', { name: /^Перенести точку/ }).click();
       const note = d.getByRole('textbox', { name: /^Куда перенести:/ });
       await note.fill('на 30 см левее');
       await note.blur();
@@ -72,6 +72,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(/В изменения к смете добавлено: 2 работы/)).toBeVisible();
       await page.goto('/#estimate');
       const r = page.getByRole('dialog', { name: 'Смета' });
+      await unfold(page, 'Изменения после сметы');
       await expect(r.getByRole('textbox', { name: 'Работа 2', exact: true })).toHaveValue(/^Дополнительная точка: Розетка у дивана/);
     });
 
@@ -80,6 +81,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await setStage(page, 'Расчёт', /^Смета отправлена/);
       await page.goto('/#estimate');
       const r = page.getByRole('dialog', { name: 'Смета' });
+      await unfold(page, 'Изменения после сметы');
       const card = r.getByRole('region', { name: 'Изменения после сметы' });
       await card.getByRole('button', { name: '+ Работа' }).click();
       await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');

@@ -92,6 +92,8 @@ const quoteOf = (items: AskItem[], d: Draft): Quote | null => normQuote({
 function Row({ n, item, row, disabled, onChange, onEnter, onPaste }: { n: number; item: AskItem; row: DraftRow; disabled: boolean; onChange: (r: DraftRow) => void; onEnter: () => void; onPaste: (e: ClipboardEvent<HTMLInputElement>) => void }) {
   const id = 'ask-' + n;
   const none = row.stock === 'none';
+  const [open, setOpen] = useState(false);
+  const more = open || row.stock !== 'have' || row.note !== '';
   const err = badPrice(row) ? PRICE_ERR : null;
   const per = 'Цена' + (item.unit ? ' за ' + item.unit : '');
   return (
@@ -124,7 +126,7 @@ function Row({ n, item, row, disabled, onChange, onEnter, onPaste }: { n: number
           {STOCKS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
         </select>
       </div>
-      <input className="ask-m" type="text" aria-label={'Аналог или срок: ' + item.name} placeholder="Аналог или срок" maxLength={LINE_NOTE_MAX} disabled={disabled} value={row.note} onChange={e => onChange({ ...row, note: e.target.value })} />
+      {!more ? <Button className="ask-m" size="sm" variant="quiet" disabled={disabled} aria-label={'Примечание: ' + item.name} onClick={() => setOpen(true)}>Примечание</Button> : <input className="ask-m" autoFocus={open} type="text" aria-label={'Аналог или срок: ' + item.name} placeholder="Аналог или срок" maxLength={LINE_NOTE_MAX} disabled={disabled} value={row.note} onChange={e => onChange({ ...row, note: e.target.value })} />}
     </li>
   );
 }

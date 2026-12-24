@@ -17,9 +17,11 @@ import type { ProjFilter, ProjSort } from '../core/projlist';
 import { normImpact } from '../core/normdiff';
 import { waitInfo } from '../core/nudge';
 import type { TeamPlace } from './CloudSync';
-import { ArmButton, Sheet, Tip } from './common';
+import { ArmButton, Sheet } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
-import { ShareBlock } from './ShareBlock';
+import { SendMenu } from './SendMenu';
+import { shareUrl } from '../core/share';
+import { shareText } from '../core/message';
 import { CloudLine } from './CloudLine';
 import { useAccount } from './account';
 import { Button, Field, Kpi, KpiStrip } from './kit';
@@ -142,6 +144,8 @@ function NormsBox({ p, cur, now, go, dispatch }: { p: Project; cur: boolean; now
   ));
 }
 
+const SENDS = ['open', 'link', 'save'];
+
 function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; now: number; go: HubActions; dispatch: (a: Action) => void; onDel: (p: Project) => void }) {
   const [edit, setEdit] = useState(false);
   const n = stageOf(p);
@@ -151,7 +155,9 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
   const orders = p.orders ?? [];
   const extra = orders.length && m ? m.total - (p.deal?.total ?? p.sent?.total ?? m.total) : 0;
   const set = (field: 'name' | 'address' | 'client' | 'author') => (e: { target: { value: string } }) => dispatch({ t: 'meta', id: p.id, field, value: e.target.value });
-  const arch = isArchived(p);
+  const [swap, setSwap] = useState(false);
+  const more = menuOf(p, cur ? p.id : '', now, go, dispatch, onDel).map(g => ({ ...g, items: g.items.filter(x => !SENDS.includes(x.id)) }));
+  if (cur) more.splice(1, 0, { id: 'swap', items: [{ id: 'swap', label: 'Заменить группы…', hint: 'Примером квартиры или пустым списком', icon: <IconGrid />, run: () => setSwap(true) }] });
   const facts: [string, ReactNode][] = [];
   if (m) facts.push([m.agreed ? 'Смета согласована' : 'Смета отправлена', money(m.total - extra) + ' BYN']);
   if (p.deal) facts.push(['Вариант', TIER_TITLE[p.deal.tier] + ' · ' + whenLabel(p.deal.at, now)]);
@@ -195,35 +201,33 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
             </dl>
           )}
         </section>
-        <section className="pjh-send" aria-labelledby={'pjh-send-' + p.id}>
-          <div className="pjh-data-h">
-            <h4 id={'pjh-send-' + p.id}>Отправить проект</h4>
-            <Tip label="Что увидит получатель">Проект целиком лежит в ссылке, без сервера. Получатель добавит себе копию. Фото, заметки, этап и подписи не передаются. Файл подходит для архива и почты. Заказчику отправьте ссылку для заказчика: в ней смета, этапы и оплата.</Tip>
-          </div>
-          <ShareBlock key={p.id} p={p} file={{ name: 'ampli-' + slug(p.name) + '.json', save: () => go.save(p), ...(canShareProject(p) ? { send: () => { void shareProjectFile(p); } } : {}) }} />
-        </section>
-        <div className="pjh-acts">
-          <Button size="sm" variant="tonal" onClick={() => go.link(p.id)}><IconShare />Ссылка для заказчика</Button>
-          {go.team && !p.sample && !arch && <Button size="sm" onClick={() => go.team?.({ id: p.id })}><IconUser />{crewLabel(p)}</Button>}
-          <Button size="sm" onClick={() => dispatch({ t: 'dupProject', id: p.id })}><IconCopy />Копия</Button>
-          <Button size="sm" onClick={() => dispatch({ t: 'archiveProject', id: p.id, on: !arch })}><IconFolder />{arch ? 'Из архива' : 'В архив'}</Button>
-          <Button size="sm" variant="quiet" onClick={() => onDel(p)}><IconTrash />Удалить</Button>
-        </div>
-        {cur && (
-          <details className="bd-help pj-more">
-            <summary>Заменить группы этого проекта<small>Примером квартиры или пустым списком</small></summary>
-            <div className="pj-more-b">
-              <div className="data-row">
-                <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={go.sample} />
-                <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={go.blank} />
-              </div>
+        {swap && cur && (
+          <section className="pjh-swap" aria-labelledby={'pjh-swap-' + p.id}>
+            <h4 id={'pjh-swap-' + p.id}>Заменить группы этого проекта</h4>
+            <div className="data-row">
+              <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={go.sample} />
+              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={go.blank} />
+              <Button size="sm" variant="quiet" onClick={() => setSwap(false)}>Отмена</Button>
             </div>
-          </details>
+          </section>
         )}
       </div>
       <div className="pjh-card-f">
-        <span className="muted">{cur ? 'Открыт сейчас' : 'Изменён ' + whenLabel(p.updated, now)}</span>
-        <Button variant="primary" onClick={() => go.open(p.id)}>{cur ? 'Перейти к группам' : 'Открыть проект'}</Button>
+        <Button variant="primary" onClick={() => go.open(p.id)}>{cur ? 'К группам' : 'Открыть проект'}</Button>
+        <SendMenu
+          key={p.id}
+          id={'msg-' + p.id}
+          label="Отправить проект"
+          face="Отправить"
+          url={() => shareUrl(p, window.location.href)}
+          text={u => shareText('project', p, u)}
+          link="Ссылка на проект"
+          linkHint="Проект целиком, без фото"
+          qr={{ label: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.' }}
+          first={[{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) }]}
+          file={{ name: 'ampli-' + slug(p.name) + '.json', save: () => go.save(p), ...(canShareProject(p) ? { send: () => { void shareProjectFile(p); } } : {}) }}
+        />
+        <MenuButton className="icon-btn" label="Другие действия" trigger={<span aria-hidden="true" className="pjh-dots3">•••</span>} groups={more} end />
       </div>
     </div>
   );
@@ -295,13 +299,13 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
           {go.team && <Button className="pjh-team" onClick={() => go.team?.(null)} aria-label="Бригада"><IconUser /><span className="pjh-sort-l">Бригада</span></Button>}
           <MenuButton className="btn pjh-more-b" label="Файл и примеры" trigger={<><IconFolder /><span className="pjh-sort-l">Файл и примеры</span><IconDown className="dd" /></>} groups={moreMenu} end />
         </div>
-        <KpiStrip label="Сводка по объектам" className="pjh-kpis">
+        {list.some(p => !p.sample) && <KpiStrip label="Сводка по объектам" className="pjh-kpis">
           <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
           <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
           <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'} />
           <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
           <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
-        </KpiStrip>
+        </KpiStrip>}
         <CloudLine offer={list.some(p => !p.sample)} />
         <div className="pjh-chips" role="group" aria-label="Показать проекты">
           {chips.map(x => (

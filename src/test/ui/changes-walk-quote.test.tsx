@@ -13,6 +13,7 @@ import { snapshot } from '../../core/sent';
 import { priceBook } from '../../core/refprices';
 import { walkPoints } from '../../core/walk';
 import { init, reducer } from '../../store/reducer';
+import { currentToast } from '../../ui/toast';
 import { normLib } from '../../store/lib';
 import { LibContext } from '../../store/LibContext';
 import type { PrintMode } from '../../ui/WorkSheet';
@@ -121,19 +122,24 @@ describe('rough-in walk-through', () => {
 
   it('marks points, adds new ones, ticks checks and moves them to extra works', () => {
     render(withLib(<Harness start={proj()} view="walk" />));
-    const groups = screen.getAllByRole('group', { name: /^Решение:/ });
-    expect(groups).toHaveLength(3);
-    fireEvent.click(within(groups[0]).getByRole('button', { name: 'На месте' }));
-    expect(within(groups[0]).getByRole('button', { name: 'На месте' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(within(groups[0]).getByRole('button', { name: 'На месте' }));
-    expect(within(groups[0]).getByRole('button', { name: 'На месте' }).getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(within(groups[1]).getByRole('button', { name: 'Перенести' }));
+    const points = screen.getAllByRole('checkbox', { name: /^На месте: / }) as HTMLInputElement[];
+    const act = (item: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Действия: ТВ' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(item) }));
+    };
+    expect(points).toHaveLength(3);
+    fireEvent.click(points[0]);
+    expect(points[0].checked).toBe(true);
+    fireEvent.click(points[0]);
+    expect(points[0].checked).toBe(false);
+    act('Перенести точку');
     const note = screen.getByRole('textbox', { name: 'Куда перенести: ТВ' });
     fireEvent.change(note, { target: { value: '  к окну  ' } });
     fireEvent.blur(note);
     expect(Object.values(seen.p?.walk?.pts ?? {})).toEqual([{ s: 'move', note: 'к окну' }]);
-    fireEvent.click(within(groups[1]).getByRole('button', { name: 'Перенести' }));
-    fireEvent.click(within(groups[1]).getByRole('button', { name: 'Перенести' }));
+    act('Отменить перенос');
+    expect(seen.p?.walk?.pts).toBeUndefined();
+    act('Перенести точку');
     fireEvent.change(screen.getByRole('textbox', { name: 'Новая точка' }), { target: { value: 'Розетка у дивана' } });
     fireEvent.click(screen.getByRole('button', { name: 'Добавить' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Новая точка' }), { target: { value: 'Бра' } });
@@ -156,9 +162,21 @@ describe('rough-in walk-through', () => {
     const p0 = proj();
     const pts = Object.fromEntries(walkPoints(p0.lines).map(i => [i.key, { s: 'ok' as const }]));
     render(withLib(<Harness start={{ ...p0, walk: { pts, signs: { client: IMG } } }} view="walk" />));
-    expect(screen.getByText('Все точки проверены')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Итог обхода' }).textContent).toContain('3 из 3 точек');
+    expect(screen.queryByRole('button', { name: / на месте: / })).toBeNull();
     expect(screen.getByRole('button', { name: 'Подписать заново' })).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Перенести в доп. работы' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Перенести в доп/ })).toBeNull();
+  });
+
+  it('marks the rest of a room at once and undoes it from the toast', () => {
+    render(withLib(<Harness start={proj()} view="walk" />));
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^На месте: / })[0]);
+    const before = seen.p?.walk?.pts;
+    for (const b of screen.getAllByRole('button', { name: / на месте: / })) fireEvent.click(b);
+    expect(Object.values(seen.p?.walk?.pts ?? {})).toEqual([{ s: 'ok' }, { s: 'ok' }, { s: 'ok' }]);
+    act(() => currentToast()?.run?.());
+    expect(Object.keys(seen.p?.walk?.pts ?? {}).length).toBeLessThan(3);
+    expect(seen.p?.walk?.pts).toMatchObject(before ?? {});
   });
 });
 

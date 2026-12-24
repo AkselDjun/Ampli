@@ -90,3 +90,21 @@ test('draws every checkbox at one size', async ({ page }) => {
   const sizes = await page.locator('[role="dialog"]:visible input[type=checkbox]').evaluateAll(list => [...new Set(list.map(e => Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)))]);
   expect(sizes).toEqual(['20x20']);
 });
+
+test('shows appliance controls only in the row being edited', async ({ page, isMobile }) => {
+  await page.locator('.rows .row').filter({ hasText: 'Розетки' }).first().click();
+  const row = page.locator('#editor .app:not(.app-h)').nth(1);
+  const more = row.getByRole('button', { name: 'Больше' });
+  const qty = row.getByLabel('Количество');
+  await row.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(more).toHaveCSS('opacity', '0');
+  const before = await qty.inputValue();
+  const height = (await row.boundingBox())?.height;
+  if (isMobile) await qty.tap();
+  else await row.hover();
+  await expect(more).toHaveCSS('opacity', '1');
+  await more.click();
+  await expect(qty).toHaveValue(String(Number(before) + 1));
+  expect((await row.boundingBox())?.height).toBe(height);
+});

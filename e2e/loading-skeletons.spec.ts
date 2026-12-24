@@ -21,6 +21,8 @@ const holdLazy = async (page: Page) => {
   return open;
 };
 
+const summary = (page: Page) => page.getByRole('region', { name: 'Сводка проекта' });
+
 const shift = (page: Page) => page.evaluate(() => (window as unknown as { shift: number }).shift);
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -34,13 +36,13 @@ for (const scheme of ['light', 'dark'] as const) {
       const busy = page.locator('[aria-busy="true"]');
       if (isMobile) {
         await expect(page.locator('.home [aria-hidden="true"]').first()).toBeVisible();
-        await expect(page.getByText('Ток ввода', { exact: true })).toHaveCount(0);
+        await expect(summary(page)).toHaveCount(0);
       } else {
         await expect(page.getByRole('region', { name: 'Редактор группы' })).toHaveAttribute('aria-busy', 'true');
         await expect(page.getByRole('complementary', { name: 'Итоги расчёта' }).locator('[aria-hidden="true"]').first()).toBeVisible();
       }
       open();
-      await expect(page.getByText('Ток ввода', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      await expect(summary(page)).toBeVisible();
       await expect(busy).toHaveCount(0);
       expect(await shift(page)).toBeLessThan(0.01);
     });
@@ -55,5 +57,5 @@ test('без анимации заглушки стоят неподвижно',
   await expect(hidden).toBeVisible();
   expect(await hidden.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   open();
-  await expect(page.getByText('Ток ввода', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(summary(page)).toBeVisible();
 });

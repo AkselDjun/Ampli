@@ -11,7 +11,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t: string) => { (window as unknown as { copied: string }).copied = t; return Promise.resolve(); } } });
       });
       await page.goto('/#estimate');
-      const box = page.getByRole('region', { name: 'Пояснения заказчику' });
+      const box = page.locator('details.cn');
+      await box.getByRole('heading', { name: /^Пояснения заказчику/ }).click();
       await box.getByText('Зачем УЗО и дифавтоматы').click();
       await expect(box.getByText('В щитке 3 УЗО и 2 дифавтомата.')).toBeVisible();
       await box.getByRole('button', { name: 'Скопировать: Зачем УЗО и дифавтоматы' }).click();
