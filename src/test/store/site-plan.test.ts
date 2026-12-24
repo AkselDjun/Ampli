@@ -97,4 +97,36 @@ describe('план в проекте', () => {
     expect(moved.byPlan).toBeUndefined();
     expect(moved.lenTyp).toBe(true);
   });
+
+  it('возврат плана восстанавливает прежние длины, а не считает их заново', () => {
+    const was = start();
+    const p = cur(was);
+    const s = run(place(was, drawn()), { t: 'planBack', project: p.id, plan: p.plan, lines: p.lines });
+    expect(cur(s).plan).toBeUndefined();
+    expect(line(s, 'a')).toMatchObject({ len: 15, lenTyp: true });
+    expect(line(s, 'a').byPlan).toBeUndefined();
+  });
+
+  it('возврат плана не трогает длину, вписанную после правки, и новые группы', () => {
+    const was = place(start(), drawn());
+    const p = cur(was);
+    const none = drawn();
+    none.levels[0].pts = [];
+    const s = run(place(was, none), { t: 'lineField', id: 'a', field: 'len', value: '21' }, { t: 'addLine', type: 'light' }, { t: 'planBack', project: p.id, plan: p.plan, lines: p.lines });
+    expect(cur(s).plan?.levels[0].pts).toHaveLength(2);
+    expect(line(s, 'a').len).toBe('21');
+    expect(cur(s).lines).toHaveLength(3);
+  });
+
+  it('возврат плана после смены проекта меняет свой проект, а не открытый', () => {
+    const was = place(start(), drawn());
+    const p = cur(was);
+    const other = { ...newProject(blank(), 'Другой'), id: 'other' };
+    const s = run({ ...was, list: [...was.list, other] }, { t: 'sitePlan', plan: undefined, lens: { a: null } }, { t: 'openProject', id: 'other' }, { t: 'planBack', project: p.id, plan: p.plan, lines: p.lines });
+    expect(cur(s).id).toBe('other');
+    expect(cur(s).plan).toBeUndefined();
+    const back = s.list.find(q => q.id === p.id);
+    expect(back?.plan?.levels[0].pts).toHaveLength(2);
+    expect(back?.lines[0].byPlan).toBeDefined();
+  });
 });

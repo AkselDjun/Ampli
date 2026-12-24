@@ -18,6 +18,7 @@ export const GAP_MIN = 400;
 export const GAP_MAX = 6000;
 export const ROOM_MIN = 500;
 const WALL_MAX = 600;
+const ON_LINE = 0.5;
 const JOIN_MM = 250;
 
 const tenth = (v: number): number => Math.round(v * 10) / 10;
@@ -66,6 +67,11 @@ export function edgesOf(at: number[]): Edge[] {
     return { v, c: v ? x1 : y1, a: v ? Math.min(y1, y2) : Math.min(x1, x2), b: v ? Math.max(y1, y2) : Math.max(x1, x2), out: way * cw > 0 ? 1 : -1 };
   });
 }
+
+export const offWallOf = (at: number[], x: number, y: number): number => Math.min(...edgesOf(at).map(e => {
+  const [along, off] = e.v ? [y, x] : [x, y];
+  return Math.hypot(off - e.c, along - Math.min(e.b, Math.max(e.a, along)));
+}));
 
 function outline(cells: (x: number, y: number) => boolean, xs: number[], ys: number[]): number[] | null {
   const next = new Map<string, [number, number]>();
@@ -216,9 +222,35 @@ export function roomGaps(lv: PlanLevel, r: PlanRoom): PlanGap[] {
   const reach = wallReach(lv);
   const edges = edgesOf(r.at);
   return (lv.gaps ?? []).filter(g => edges.some(e => {
-    const [along, off] = g.v ? [g.y, g.x] : [g.x, g.y];
+    const [along, off] = alongOff(g);
     const out = (off - e.c) * e.out;
     return e.v === !!g.v && along > e.a && along < e.b && out >= -0.5 && out <= reach;
+  }));
+}
+
+const alongOff = (g: PlanGap): [number, number] => (g.v ? [g.y, g.x] : [g.x, g.y]);
+
+export function reshapeRoom(lv: PlanLevel, id: string, shape: number[], { from = lv, join = false }: { from?: PlanLevel; join?: boolean } = {}): PlanLevel {
+  const was = from.rooms?.find(r => r.id === id);
+  if (!was) return lv;
+  const at = shape.map((v, i) => tenth(Math.min(i % 2 ? PLAN_GRID * lv.ratio : PLAN_GRID, Math.max(0, v))));
+  const next = setRoom(lv, id, { at });
+  if (!from.gaps) return next;
+  const old = edgesOf(was.at);
+  const now = edgesOf(at);
+  const reach = wallReach(lv);
+  const others = (next.rooms ?? []).filter(r => r.id !== id);
+  return putGaps(next, from.gaps.flatMap((g): PlanGap[] => {
+    const [along, off] = alongOff(g);
+    const k = old.findIndex(e => e.v === !!g.v && Math.abs(off - e.c) <= ON_LINE && along >= e.a && along <= e.b);
+    if (k < 0) return [g];
+    const e = old[k];
+    const like = now.filter(q => q.v === e.v && q.out === e.out);
+    const same = !join && now.length === old.length ? like.find(q => q === now[k]) ?? like[0]
+      : like.filter(q => along >= q.a && along <= q.b && Math.abs(q.c - e.c) <= reach).sort((a, b) => Math.abs(a.c - e.c) - Math.abs(b.c - e.c))[0];
+    if (!same) return others.some(r => roomGaps({ ...next, gaps: [g] }, r).length) ? [g] : [];
+    const f = fitGap(same, along, g.w);
+    return [{ ...g, w: f.w, x: g.v ? same.c : f.at, y: g.v ? f.at : same.c }];
   }));
 }
 

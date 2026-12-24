@@ -5,6 +5,7 @@ import { FloorPlan } from '../../ui/floorplan/FloorPlan';
 import { LineCards } from '../../ui/LineCards';
 import { GroupList } from '../../ui/GroupList';
 import { PrintDoc } from '../../ui/PrintDoc';
+import { assumptionsOf } from '../../ui/Assumptions';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
 import { roomLine, sample } from '../../core/templates';
@@ -321,6 +322,135 @@ describe('план квартиры', () => {
     expect(toastText()).toContain('Новых точек нет');
   });
 
+  it('возврат расстановки возвращает и прежние длины', () => {
+    const rooms = [{ id: 'a', name: 'Гостиная', at: [10, 10, 400, 10, 400, 400, 10, 400] }];
+    const l = { ...light(), len: 23 };
+    render(<Host p={withPlan([l], { levels: [sheet({ rooms, panels: [{ board: '', x: 500, y: 10 }] })] })} />);
+    expect(last.lines[0].len).toBe(23);
+    press('Расставить точки');
+    expect(last.lines[0].byPlan?.l).toBe(1);
+    expect(last.lines[0].len).not.toBe(23);
+    act(() => currentToast()?.run?.());
+    expect(last.lines[0]).toMatchObject({ len: 23, lenTyp: true });
+    expect(last.lines[0].byPlan).toBeUndefined();
+  });
+
+  it('следующая правка плана убирает «Вернуть», чтобы он не отменил её вместе с прежней', () => {
+    const l = sockets();
+    render(<Host p={withPlan([l], { levels: [sheet({ panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's', line: l.id, x: 500, y: 400 }] })] })} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Розетка, группа 01/ }), { key: 'Delete' });
+    expect(toastText()).toBe('Точка удалена');
+    tool('Розетка');
+    tap(...at(8, 8));
+    expect(currentToast()).toBeNull();
+    expect(last.plan?.levels[0].pts).toHaveLength(1);
+  });
+
+  it('коробка, которая встаёт на место точки, показана рядом и не закрывает её', () => {
+    const l = sockets();
+    const pts = [300, 500, 700].map((x, k) => ({ id: 'q' + k, k: 's' as const, line: l.id, x, y: 400 }));
+    render(<Host p={withPlan([l], { levels: [sheet({ panels: [{ board: '', x: 500, y: 100 }], pts })] })} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Розетка, группа 01/ })[1]);
+    const at = (name: RegExp, k = 0) => screen.getAllByRole('button', { name })[k].style.left;
+    expect(at(/^Розетка, группа 01/, 1)).toBe('50%');
+    expect(parseFloat(at(/^Коробка/))).toBeGreaterThan(51);
+  });
+
+  it('берёт с плана длины всех групп сразу и возвращает вписанные', () => {
+    const lines = [{ ...oven(), len: 7 }, { ...oven(), len: 9 }, sockets()];
+    const pts = lines.map((l, k) => ({ id: 'q' + k, k: 'o' as const, line: l.id, x: 300 + k * 100, y: 400 }));
+    render(<Host p={withPlan(lines, { levels: [sheet({ panels: [{ board: '', x: 100, y: 100 }], pts })] })} />);
+    expect(side().getByText(/^У 2 групп длина вписана вручную/)).toBeTruthy();
+    press('Взять с плана у всех');
+    expect(last.lines.every(l => l.byPlan)).toBe(true);
+    expect(toastText()).toBe('Длины взяты с плана: 2 группы');
+    expect(screen.queryByRole('button', { name: 'Взять с плана у всех' })).toBeNull();
+    act(() => currentToast()?.run?.());
+    expect(last.lines.map(l => l.len).slice(0, 2)).toEqual([7, 9]);
+    expect(last.lines[2].byPlan).toBeDefined();
+  });
+
+  it('размер комнаты вписывается посимвольно и не сдвигает дверь, а угол обновляет поле', () => {
+    const rooms = [{ id: 'a', name: 'Гостиная', at: [100, 100, 600, 100, 600, 500, 100, 500] }];
+    const gaps = [{ id: 'g', k: 'door' as const, x: 500, y: 500, w: 80 }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms, gaps })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    press(/^Гостиная/);
+    const width = side().getByLabelText<HTMLInputElement>('Ширина, м');
+    fireEvent.focus(width);
+    change(width, '3');
+    change(width, '3,');
+    change(width, '5,5');
+    fireEvent.blur(width);
+    expect(last.plan?.levels[0].rooms?.[0].at.slice(0, 4)).toEqual([100, 100, 650, 100]);
+    expect(last.plan?.levels[0].gaps?.[0].x).toBe(500);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Угол 3, Гостиная' }), { key: 'ArrowRight', shiftKey: true });
+    expect(width.value).toBe('6,00');
+    change(width, '12');
+    expect(side().getByText('Не больше 9 м. Дальше край плана')).toBeTruthy();
+    expect(last.plan?.levels[0].rooms?.[0].at[2]).toBe(700);
+  });
+
+  it('нажатие на угол выбранной комнаты не ищет новую и не снимает выбор', () => {
+    const rooms = [{ id: 'a', name: 'Гостиная', at: [100, 100, 600, 100, 600, 500, 100, 500] }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    press(/^Гостиная/);
+    for (const name of ['Помещение', 'Выбор']) {
+      tool(name);
+      press(/^Гостиная/);
+      const corner = screen.getByRole('button', { name: 'Угол 3, Гостиная' });
+      fireEvent.pointerDown(corner, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: at(6, 5)[0], clientY: at(6, 5)[1] });
+      fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: at(6, 5)[0], clientY: at(6, 5)[1] });
+      expect(last.plan?.levels[0].rooms).toHaveLength(1);
+      expect(side().getByRole('region', { name: 'Выбранное помещение' })).toBeTruthy();
+    }
+  });
+
+  it('палец рядом с углом или розеткой ставит новое, а не выбирает соседнее', () => {
+    const l = sockets();
+    const rooms = [{ id: 'a', name: 'Ванная', at: [100, 100, 300, 100, 300, 300, 100, 300] }, { id: 'b', name: 'Туалет', at: [310, 100, 380, 100, 380, 300, 310, 300] }];
+    const lv = sheet({ rooms, panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's' as const, line: l.id, x: 500, y: 500 }] });
+    render(<Host p={withPlan([l], { levels: [lv] })} />);
+    const touch = (el: HTMLElement, x: number, y: number) => {
+      fireEvent.pointerDown(el, { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y });
+      fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y });
+    };
+    const [x, y] = at(5, 5);
+    const mk = screen.getByRole('button', { name: /^Розетка, группа 01/ });
+    tool('Розетка');
+    touch(mk, x + 10, y);
+    expect(last.plan?.levels[0].pts).toHaveLength(1);
+    touch(mk, x + 20, y);
+    expect(last.plan?.levels[0].pts).toHaveLength(2);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    tool('Выбор');
+    press(/^Ванная/);
+    const [cx, cy] = at(3, 3);
+    touch(screen.getByRole('button', { name: 'Угол 3, Ванная' }), cx + 17, cy - 10);
+    expect(side().getByRole('region', { name: 'Выбранное помещение' }).textContent).toContain('Туалет');
+  });
+
+  it('снимок меняется на чистый лист без потери размеров, а тесный лист не принимается', () => {
+    const l = sockets();
+    const lv = { ...sheet({ panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's' as const, line: l.id, x: 900, y: 400 }] }), img: 'pic' };
+    render(<Host p={withPlan([l], { levels: [lv] })} />);
+    const len = last.lines[0].len;
+    press('Заменить снимок');
+    change(screen.getByLabelText('Ширина, м'), '6');
+    change(screen.getByLabelText('Длина, м'), '6');
+    press('Открыть чистый лист');
+    expect(toastText()).toBe('План не помещается на лист. Нужен лист не меньше 8,0 × 3,0 м');
+    change(screen.getByLabelText('Ширина, м'), '20');
+    change(screen.getByLabelText('Длина, м'), '20');
+    press('Открыть чистый лист');
+    expect(last.plan?.levels[0].img).toBeUndefined();
+    expect(last.plan?.levels[0].cal).toEqual([0, 0, 1000, 0, 20000]);
+    expect(last.lines[0].len).toBe(len);
+    act(() => currentToast()?.run?.());
+    expect(last.plan?.levels[0].img).toBe('pic');
+  });
+
   it('без комнат вместо расстановки ведёт в «Стены»', () => {
     render(<Host p={withPlan([light()], { levels: [sheet()] })} />);
     expect(screen.queryByRole('button', { name: 'Расставить точки' })).toBeNull();
@@ -345,6 +475,14 @@ describe('план в остальных разделах', () => {
     expect(open).toHaveBeenCalledTimes(2);
   });
 
+  it('основание длин остаётся и в проекте, который пришёл по ссылке без плана', () => {
+    const { plan: _p, ...link } = drawn;
+    void _p;
+    const row = (p: Project) => assumptionsOf(p).find(x => x.name === 'Длины по плану')?.value;
+    expect(row(drawn)).toBe('1 группа, трассы параллельно стенам: по потолку со спусками к точкам');
+    expect(row(link)).toBe('1 группа, трассы параллельно стенам');
+  });
+
   it('список групп показывает строку плана, только когда он есть', () => {
     const open = vi.fn();
     const list = (p: Project) => <GroupList p={p} a={calcAll(p.lines, p.cfg)} sel={null} onSelect={nop} onAdd={nop} onOpenProj={nop} onOpenNet={nop} onOpenOld={nop} onOpenFloorPlan={open} onSample={nop} onRooms={nop} onBlank={nop} onDelete={nop} onFix={nop} />;
@@ -361,7 +499,30 @@ describe('план в остальных разделах', () => {
     expect(within(doc).getByText('План розеток, выключателей и светильников')).toBeTruthy();
     expect(doc.textContent).toContain('4 розетки в 2 рамках, 30 см от пола (Чайник)');
     expect(within(doc).getByText('План прокладки кабелей')).toBeTruthy();
-    expect(doc.textContent).toMatch(/Г1Розетки: кухня.*6,03,0 \+ 2,511,5/);
+    expect(doc.textContent).toMatch(/Г1Розетки: кухня.*6,03,0 \+\s2,511,5/);
     expect(doc.textContent).toContain('без запаса');
+  });
+
+  it('план без точек и комнат не печатает пустой лист, а без точек обходится без таблицы', () => {
+    const show = (plan: SitePlan) => {
+      const { unmount } = render(<PrintDoc p={{ ...drawn, plan }} a={calcAll(drawn.lines, drawn.cfg)} mode="plan" />);
+      const doc = document.querySelector('.printdoc') as HTMLElement;
+      const out = { text: doc.textContent ?? '', tables: doc.querySelectorAll('table').length, box: !!within(doc).queryByText('распределительная коробка') };
+      unmount();
+      return out;
+    };
+    expect(show({ levels: [sheet({})] }).text).toContain('На плане пока нет ни точек, ни комнат');
+    const walls = show({ levels: [sheet({ rooms: [{ id: 'r', name: 'Кухня', at: [100, 100, 500, 100, 500, 400, 100, 400] }] })] });
+    expect(walls.text).toContain('План розеток, выключателей и светильников');
+    expect(walls.tables).toBe(0);
+    expect(walls.box).toBe(false);
+  });
+
+  it('лист монтажника печатается и для групп, у которых длина вписана вручную', () => {
+    const lines = drawn.lines.map(l => ({ ...l, byPlan: undefined, len: '9' }));
+    render(<PrintDoc p={{ ...drawn, lines }} a={calcAll(lines, drawn.cfg)} mode="plan" />);
+    const doc = document.querySelector('.printdoc') as HTMLElement;
+    expect(within(doc).getByText('План прокладки кабелей')).toBeTruthy();
+    expect(doc.textContent).toMatch(/Г1Розетки: кухня, длина вписана вручную.*9,0—9,0/);
   });
 });

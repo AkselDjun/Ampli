@@ -11,10 +11,10 @@ import type { Walls } from '../../ui/floorplan/useWalls';
 import { useWalls } from '../../ui/floorplan/useWalls';
 import { wallHint, wallPlace } from '../../ui/floorplan/planText';
 
-const found = vi.hoisted(() => ({ room: vi.fn(), gap: vi.fn(), skew: vi.fn(), tilt: vi.fn(), bad: vi.fn(), ok: vi.fn() }));
+const found = vi.hoisted(() => ({ room: vi.fn(), gap: vi.fn(), skew: vi.fn(), tilt: vi.fn(), bad: vi.fn(), ok: vi.fn(), scale: vi.fn() }));
 vi.mock('../../ui/floorplan/wallSearch', () => ({ searchRoom: found.room, searchGap: found.gap, searchSkew: found.skew }));
 vi.mock('../../ui/floorplan/planImage', () => ({ tiltPlanImage: found.tilt, imageFail: () => 'Снимок не открылся' }));
-vi.mock('../../ui/toast', () => ({ toastBad: found.bad, toast: found.ok }));
+vi.mock('../../ui/toast', () => ({ toastBad: found.bad }));
 
 const LIVING: Rect = [100, 100, 500, 500];
 const live: { w: Walls; plan: SitePlan; sel: Target | null } = { w: null as never, plan: { levels: [] }, sel: null };
@@ -22,7 +22,7 @@ const live: { w: Walls; plan: SitePlan; sel: Target | null } = { w: null as neve
 function Host({ start, image }: { start: PlanLevel; image: boolean }) {
   const [plan, setPlan] = useState<SitePlan>({ levels: [start] });
   const [sel, setSel] = useState<Target | null>(null);
-  const w = useWalls({ on: true, plan, i: 0, image, room: sel?.k === 'room' ? sel.id : '', commit: setPlan, onSel: setSel });
+  const w = useWalls({ on: true, plan, i: 0, image, room: sel?.k === 'room' ? sel.id : '', commit: setPlan, tell: text => found.ok(text, { run: () => setPlan(plan) }), onSel: setSel, onScale: found.scale });
   Object.assign(live, { w, plan, sel });
   return null;
 }
@@ -85,6 +85,26 @@ describe('обводка комнат', () => {
     expect(lv().rooms![0].at).toHaveLength(12);
     expect(live.w.joining).toBe(false);
   });
+
+  it('без масштаба не ищет стены и не ругает размер, а просит масштаб', async () => {
+    open({ cal: undefined });
+    await tap(300, 300);
+    await drag(LIVING);
+    await act(async () => { live.w.onGap('door', 300, 300); });
+    expect(found.bad.mock.calls.map(c => String(c[0]).slice(0, 23))).toEqual(Array(3).fill('Сначала задайте масштаб'));
+    expect(found.scale).toHaveBeenCalledTimes(3);
+    expect(found.room).not.toHaveBeenCalled();
+    expect(lv().rooms).toBeUndefined();
+  });
+
+  it('добавленная часть уносит только свою стену, дверь на прежней стене остаётся', async () => {
+    open({ rooms: [{ id: 'r', name: 'Кухня', at: rectAt(LIVING) }], gaps: [{ id: 'g', k: 'door', x: 150, y: 500, w: 80 }] });
+    act(() => live.w.onRoom(300, 300));
+    act(() => live.w.setJoining(true));
+    await drag([300, 500, 500, 700]);
+    expect(lv().rooms![0].at).toHaveLength(12);
+    expect(lv().gaps).toEqual([{ id: 'g', k: 'door', x: 150, y: 500, w: 80 }]);
+  });
 });
 
 describe('двери и окна', () => {
@@ -127,6 +147,20 @@ describe('наклон снимка', () => {
     expect(lv().img).toBe('shot');
   });
 
+  it('не выравнивает снимок под комнатой, обведённой, пока он выравнивался', async () => {
+    found.skew.mockResolvedValue(2);
+    let done: (x: unknown) => void = () => undefined;
+    found.tilt.mockReturnValue(new Promise(ok => { done = ok; }));
+    open();
+    await waitFor(() => expect(live.w.tilt).toBe(2));
+    act(() => live.w.straighten());
+    await drag(LIVING);
+    await act(async () => done({ img: 'flat', ratio: 1.05, scale: 0.97 }));
+    expect(lv()).toMatchObject({ img: 'shot', ratio: 1 });
+    expect(lv().rooms).toHaveLength(1);
+    expect(found.bad).toHaveBeenLastCalledWith(expect.stringContaining('уже есть помещения'));
+  });
+
   it('не предлагает на ровном снимке и сообщает о сбое', async () => {
     found.skew.mockResolvedValue(3);
     found.tilt.mockRejectedValue(new Error('x'));
@@ -147,11 +181,11 @@ describe('карточки режима «Стены»', () => {
 
   it('размер в метрах меняет комнату, список показывает сумму площадей', () => {
     const size = vi.fn();
-    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} rev={0} onName={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
+    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} onName={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
     fireEvent.change(screen.getByLabelText('Ширина, м'), { target: { value: '3,5' } });
-    expect(size).toHaveBeenLastCalledWith(350, null);
+    expect(size).toHaveBeenLastCalledWith(350, null, base);
     fireEvent.change(screen.getByLabelText('Длина, м'), { target: { value: '5' } });
-    expect(size).toHaveBeenLastCalledWith(null, 500);
+    expect(size).toHaveBeenLastCalledWith(null, 500, base);
     expect(screen.getByText(/Проёмы: дверь 0,8/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Кухня/ })).toHaveAttribute('aria-current', 'true');
   });

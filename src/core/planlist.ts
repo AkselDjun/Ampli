@@ -53,3 +53,46 @@ export function itemText(x: PlanItem): string {
 export function planTotals(lv: PlanLevel): string {
   return ORDER.map(k => ({ k, n: lv.pts.filter(p => p.k === k).reduce((s, p) => s + (p.n ?? 1), 0) })).filter(x => x.n > 0).map(x => OF[x.k] + ' ' + x.n).join(', ');
 }
+
+export interface LabelSpot {
+  x: number;
+  y: number;
+  at: 'middle' | 'start' | 'end';
+}
+
+type Box = [left: number, top: number, right: number, bottom: number];
+
+const GLYPH_W = 0.6;
+const GLYPH_H = 0.74;
+const over = (a: Box, b: Box): number => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+
+export function labelSpots(marks: { x: number; y: number; text?: string }[], mark: number, size: number, w: number, h: number): LabelSpot[] {
+  const half = mark / 2;
+  const cap = size * GLYPH_H;
+  const gap = size * 0.12;
+  const taken = marks.map((m): Box => [m.x - half, m.y - half, m.x + half, m.y + half]);
+  return marks.map((m, i) => {
+    const text = (m.text?.length ?? 0) * size * GLYPH_W;
+    const mid = m.y + cap / 2;
+    const spots: [LabelSpot, number][] = [
+      [{ x: m.x, y: m.y + half + gap + cap, at: 'middle' }, m.x - text / 2],
+      [{ x: m.x + half + gap, y: mid, at: 'start' }, m.x + half + gap],
+      [{ x: m.x - half - gap, y: mid, at: 'end' }, m.x - half - gap - text],
+      [{ x: m.x, y: m.y - half - gap, at: 'middle' }, m.x - text / 2]
+    ];
+    let best = spots[0][0];
+    let least = Infinity;
+    let box: Box | null = null;
+    spots.forEach(([spot, left]) => {
+      const b: Box = [left, spot.y - cap, left + text, spot.y];
+      const cost = taken.reduce((s, t, j) => (j === i ? s : s + over(b, t)), 0) + text * cap - over(b, [0, 0, w, h]);
+      if (cost < least - 0.01) {
+        least = cost;
+        best = spot;
+        box = b;
+      }
+    });
+    if (text && box) taken.push(box);
+    return best;
+  });
+}

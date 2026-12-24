@@ -3,7 +3,7 @@ import type { PlanLevel } from '../../core/planpoints';
 import { normPlan } from '../../core/planpoints';
 import { blankLevel } from '../../core/floorplan';
 import { dropTarget, moveTarget, snapTo, tiltLevel, turnLevel } from '../../core/planedit';
-import { addGap, addRoom, dropRoom, edgesOf, freeName, gapFrom, insideRoom, joinRect, mainRect, moveCorner, nearWall, rectAt, resizeRoom, roomArea, roomAt, roomGaps, roomsArea, setGap, setRoom, wallReach } from '../../core/roomplan';
+import { addGap, addRoom, dropRoom, edgesOf, freeName, gapFrom, insideRoom, joinRect, mainRect, moveCorner, nearWall, rectAt, reshapeRoom, resizeRoom, roomArea, roomAt, roomGaps, roomsArea, setGap, setRoom, wallReach } from '../../core/roomplan';
 
 const kitchen = { id: 'k', name: 'Кухня', at: rectAt([100, 100, 400, 500]) };
 const hall = { id: 'h', name: 'Коридор', at: rectAt([100, 512, 700, 620]) };
@@ -70,6 +70,46 @@ describe('двери и окна', () => {
     expect(setGap(lv, 'd', { w: 5000 }).gaps?.[0].w).toBeLessThanOrEqual(600);
     const moved = moveTarget({ levels: [lv] }, 0, { k: 'gap', id: 'd' }, 402, 300).levels[0].gaps?.[0];
     expect(moved).toMatchObject({ x: 400, y: 300, v: true });
+  });
+
+  it('едут за стеной, когда комнате правят угол или размер', () => {
+    const one = level({ rooms: [kitchen] });
+    const lv = addGap(one, doorway(one, 400, 300));
+    const corner = moveTarget({ levels: [lv] }, 0, { k: 'corner', id: 'k', i: 1 }, 460, 100).levels[0];
+    expect(corner.gaps).toMatchObject([{ x: 460, y: 300, w: 80, v: true }]);
+    const size = reshapeRoom(lv, 'k', resizeRoom(kitchen.at, 250, null));
+    expect(size.gaps).toMatchObject([{ x: 350, y: 300, v: true }]);
+    const short = reshapeRoom(lv, 'k', resizeRoom(kitchen.at, null, 160));
+    expect(short.gaps).toMatchObject([{ x: 400, y: 220, w: 80 }]);
+    expect(roomGaps(short, short.rooms![0])).toHaveLength(1);
+  });
+
+  it('дверь на стене соседа остаётся на месте', () => {
+    const lv = addGap(level(), doorway(level(), 250, 511));
+    expect(lv.gaps?.[0].y).toBe(512);
+    expect(reshapeRoom(lv, 'k', resizeRoom(kitchen.at, null, 380)).gaps).toEqual(lv.gaps);
+  });
+
+  it('поворот плана не мешает двери ехать за своей стеной', () => {
+    const one = level({ rooms: [kitchen] });
+    const lv = turnLevel(addGap(one, doorway(one, 400, 300)));
+    const at = lv.rooms![0].at;
+    const next = reshapeRoom(lv, 'k', resizeRoom(at, null, 260));
+    expect(roomGaps(next, next.rooms![0])).toHaveLength(1);
+  });
+
+  it('проём исчезает, если его стена ушла внутрь помещения', () => {
+    const one = level({ rooms: [kitchen] });
+    const lv = addGap(one, doorway(one, 400, 300));
+    const wide = joinRect(kitchen.at, [400, 100, 900, 500], 25)!;
+    expect(reshapeRoom(lv, 'k', wide, { join: true }).gaps).toBeUndefined();
+    const part = joinRect(kitchen.at, [400, 400, 900, 500], 25)!;
+    expect(reshapeRoom(lv, 'k', part, { join: true }).gaps).toEqual(lv.gaps);
+  });
+
+  it('размер не выходит за край листа', () => {
+    const next = reshapeRoom(level({ rooms: [kitchen] }), 'k', resizeRoom(kitchen.at, 5000, 5000));
+    expect(next.rooms![0].at).toEqual(rectAt([100, 100, 1000, 1000]));
   });
 
   it('удаляются вместе с последним помещением у этой стены', () => {

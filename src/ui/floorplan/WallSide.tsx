@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { GapKind, PlanGap, PlanLevel, PlanRoom } from '../../core/planpoints';
-import { PLAN_T_MAX } from '../../core/planpoints';
+import { PLAN_GRID, PLAN_T_MAX } from '../../core/planpoints';
 import type { Bound } from '../../core/limits';
 import { unitMm } from '../../core/floorplan';
 import { GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, boxOf, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
@@ -11,7 +11,7 @@ import { Button, Field } from '../kit';
 import { NumField } from './PlanSide';
 
 const M = 1000;
-const SIDE: Bound = { min: ROOM_MIN / M, max: 100, u: 'м', low: 'размер нужен в метрах', why: 'размер нужен в метрах' };
+const sideBound = (mm: number): Bound => ({ min: ROOM_MIN / M, max: Math.ceil(mm / 10 - 1e-6) / 100, u: 'м', low: 'размер нужен в метрах', why: 'дальше край плана' });
 const GAP: Bound = { min: GAP_MIN / M, max: GAP_MAX / M, u: 'м', low: 'ширина нужна в метрах', why: 'ширина нужна в метрах' };
 
 const inM = (mm: number): string => fmt(mm / M, 2);
@@ -19,14 +19,13 @@ export const areaText = (m2: number): string => fmt(m2, 1) + NB + 'м²';
 
 const gapsText = (gaps: PlanGap[], mm: number): string => gaps.map(g => GAP_NAME[g.k].toLowerCase() + ' ' + inM(g.w * mm) + NB + 'м').join(', ');
 
-export function RoomBox({ r, lv, zones, joining, rev, onName, onSize, onJoin, onDrop, onDone }: {
+export function RoomBox({ r, lv, zones, joining, onName, onSize, onJoin, onDrop, onDone }: {
   r: PlanRoom;
   lv: PlanLevel;
   zones: string[];
   joining: boolean;
-  rev: number;
   onName: (v: string) => void;
-  onSize: (w: number | null, h: number | null) => void;
+  onSize: (w: number | null, h: number | null, from: PlanLevel) => void;
   onJoin: () => void;
   onDrop: () => void;
   onDone: () => void;
@@ -35,6 +34,8 @@ export function RoomBox({ r, lv, zones, joining, rev, onName, onSize, onJoin, on
   const mm = unitMm(lv);
   const [l, t, right, b] = boxOf(r.at);
   const gaps = roomGaps(lv, r);
+  const [was, setWas] = useState<PlanLevel | null>(null);
+  const from = was ?? lv;
   return (
     <section className="fp-sec fp-sel" aria-label="Выбранное помещение">
       <h3><span className="fp-ln">{r.name || 'Без названия'}</span>{mm > 0 && <span className="sec-n" aria-live="polite">{areaText(roomArea(r.at, mm))}</span>}</h3>
@@ -43,9 +44,9 @@ export function RoomBox({ r, lv, zones, joining, rev, onName, onSize, onJoin, on
       </Field>
       <datalist id={id + 'l'}>{[...new Set([...zones, ...ROOM_CHOICES])].map(n => <option key={n} value={n} />)}</datalist>
       {mm > 0 && isRect(r.at) && (
-        <div className="fp-two" key={r.id + rev}>
-          <NumField label="Ширина, м" start={inM((right - l) * mm)} bound={SIDE} need onValue={v => { if (v) onSize((v * M) / mm, null); }} />
-          <NumField label="Длина, м" start={inM((b - t) * mm)} bound={SIDE} need onValue={v => { if (v) onSize(null, (v * M) / mm); }} />
+        <div className="fp-two" onFocus={() => setWas(lv)} onBlur={() => setWas(null)}>
+          <NumField label="Ширина, м" start={inM((right - l) * mm)} bound={sideBound((PLAN_GRID - l) * mm)} need onValue={v => { if (v) onSize((v * M) / mm, null, from); }} />
+          <NumField label="Длина, м" start={inM((b - t) * mm)} bound={sideBound((PLAN_GRID * lv.ratio - t) * mm)} need onValue={v => { if (v) onSize(null, (v * M) / mm, from); }} />
         </div>
       )}
       <p className="fp-note">{gaps.length ? 'Проёмы: ' + gapsText(gaps, mm) + '.' : 'Дверей и окон пока нет: выберите «Дверь» или «Окно» и нажмите на стену.'}</p>

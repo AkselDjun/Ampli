@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import { PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS } from '../../core/planpoints';
-import { blankLevel, unitMm } from '../../core/floorplan';
-import { addLevel, dropLevel, dropTarget, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLoop, setPoint, setRiser, snapTo, turnLevel } from '../../core/planedit';
+import { blankLevel, isRoute, planRoutes, unitMm } from '../../core/floorplan';
+import { mkLine } from '../../core/templates';
+import { insideRoom, rectAt } from '../../core/roomplan';
+import { addLevel, asideOf, dropLevel, dropTarget, ontoBlank, ontoImage, levelName, moveTarget, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLoop, setPoint, setRiser, snapTo, turnLevel } from '../../core/planedit';
 
 const pt = (id: string, x: number, y: number, more: Partial<PlanPoint> = {}): PlanPoint => ({ id, k: 's', line: 'g', x, y, ...more });
 const level = (more: Partial<PlanLevel> = {}): PlanLevel => ({ ...blankLevel('a', 'Этаж 1', 10, 8), ...more });
@@ -153,5 +155,53 @@ describe('помощь при расстановке', () => {
   it('пустой план создаётся из одного листа', () => {
     expect(planOf(undefined, level()).levels).toHaveLength(1);
     expect(planOf(plan(level()), level({ id: 'b' })).levels).toHaveLength(2);
+  });
+
+  const full = (): PlanLevel => level({
+    pts: [pt('p', 500, 780)], panels: [{ board: '', x: 5, y: 5 }], boxes: [{ line: 'g', x: 400, y: 700 }], riser: [900, 100],
+    rooms: [{ id: 'r', name: 'Кухня', at: rectAt([100, 100, 900, 790]) }], gaps: [{ id: 'd', k: 'door', x: 500, y: 790, w: 80 }]
+  });
+  const group = { ...mkLine('Розетки', 'socket', 15, [['Чайник', 2000, 1]]), id: 'g' };
+  const metres = (lv: PlanLevel): number => {
+    const r = planRoutes(plan(lv), [group]).get('g');
+    return isRoute(r) ? r.len + r.run.br.reduce((n, m) => n + m, 0) : 0;
+  };
+
+  it('снимок с другими сторонами не сплющивает план: точки в листе, длины прежние', () => {
+    for (const ratio of [0.5, 0.8, 1.4]) {
+      const next = { ...ontoImage(full(), ratio), img: 'new' };
+      expect(next.ratio).toBe(ratio);
+      expect(next.pts[0].y).toBeLessThanOrEqual(1000 * ratio);
+      expect(insideRoom(next.rooms?.[0].at ?? [], next.pts[0].x, next.pts[0].y)).toBe(true);
+      expect(next.gaps?.[0].y).toBeCloseTo(next.rooms?.[0].at[5] ?? 0, 0);
+      expect(metres(next)).toBeCloseTo(metres(full()), 0);
+    }
+  });
+
+  it('на чистый лист план переезжает в метрах, а если не помещается, просит лист больше', () => {
+    const next = ontoBlank(full(), 20, 12);
+    expect(next.lv).toBeDefined();
+    if (!next.lv) return;
+    expect(unitMm(next.lv)).toBe(20);
+    expect(metres(next.lv)).toBeCloseTo(metres(full()), 0);
+    expect((next.lv.gaps?.[0].w ?? 0) * 20).toBeCloseTo(800, 0);
+    expect(ontoBlank(full(), 6, 6)).toEqual({ need: [9, 7.9] });
+    expect(ontoBlank(level(), 6, 6).lv?.cal).toEqual([0, 0, 1000, 0, 6000]);
+  });
+
+  it('стены тянутся к углам комнат, а не к розеткам и щитку', () => {
+    const lv = level({ pts: [pt('p', 503, 300)], panels: [{ board: '', x: 300, y: 402 }], rooms: [{ id: 'r', name: 'Кухня', at: rectAt([100, 100, 505, 600]) }] });
+    expect(snapTo(lv, 504, 404, 5)).toMatchObject({ x: 503, y: 402 });
+    expect(snapTo(lv, 504, 404, 5, undefined, true)).toEqual({ x: 505, y: 404, gx: 505 });
+  });
+});
+
+describe('коробка на месте точки', () => {
+  it('сдвигается туда, где свободно, а на свободном месте остаётся', () => {
+    const row = [100, 136, 172].map(y => ({ x: 500, y }));
+    expect(asideOf(row, 300, 136, 30)).toEqual([300, 136]);
+    expect(asideOf(row, 500, 136, 30)).toEqual([530, 136]);
+    expect(asideOf([...row, { x: 535, y: 136 }], 500, 136, 30)).toEqual([470, 136]);
+    expect(asideOf([], 500, 136, 30)).toEqual([500, 136]);
   });
 });

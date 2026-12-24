@@ -2,19 +2,21 @@ import { useEffect, useState } from 'react';
 import type { GapKind, PlanLevel, SitePlan } from '../../core/planpoints';
 import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
-import { GAP_MAX, GAP_MIN, GAP_MM, ROOM_MIN, addGap, addRoom, boxOf, freeName, gapFrom, insideRoom, joinReach, joinRect, nearWall, rectAt, roomAt, setRoom, wallReach } from '../../core/roomplan';
+import { GAP_MAX, GAP_MIN, GAP_MM, ROOM_MIN, addGap, addRoom, boxOf, freeName, gapFrom, insideRoom, joinReach, joinRect, nearWall, rectAt, reshapeRoom, roomAt, wallReach } from '../../core/roomplan';
 import { unitMm } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { setLevel, tiltLevel } from '../../core/planedit';
 import { nid } from '../../core/ids';
 import { useStable } from '../hold';
-import { toast, toastBad } from '../toast';
+import { toastBad } from '../toast';
+import type { PlanImage } from './planImage';
 import { imageFail, tiltPlanImage } from './planImage';
 import { searchGap, searchRoom, searchSkew } from './wallSearch';
 
 const TILT_MIN = 0.5;
 const BLANK_MM = 3000;
 
+const NO_SCALE = 'Сначала задайте масштаб: отметьте на плане отрезок, длину которого знаете';
 const LOST = 'Стены здесь не нашлись. Протяните прямоугольник от угла до угла';
 
 const covers = (r: Rect, lv: PlanLevel): boolean => (lv.rooms ?? []).some(q => {
@@ -34,14 +36,16 @@ export interface Walls {
   onGap: (k: GapKind, x: number, y: number) => void;
 }
 
-export function useWalls({ on, plan, i, image, room, commit, onSel }: {
+export function useWalls({ on, plan, i, image, room, commit, tell, onSel, onScale }: {
   on: boolean;
   plan: SitePlan | undefined;
   i: number;
   image: boolean;
   room: string;
   commit: (next: SitePlan) => void;
+  tell: (text: string) => void;
   onSel: (t: Target) => void;
+  onScale: () => void;
 }): Walls {
   const [busy, setBusy] = useState(false);
   const [join, setJoin] = useState('');
@@ -70,7 +74,7 @@ export function useWalls({ on, plan, i, image, room, commit, onSel }: {
         toastBad('Эта часть не касается помещения. Протяните прямоугольник вплотную к нему');
         return;
       }
-      commit(setLevel(plan, i, setRoom(lv, room, { at })));
+      commit(setLevel(plan, i, reshapeRoom(lv, room, at, { join: true })));
       setJoin('');
       onSel({ k: 'room', id: room });
       return;
@@ -88,8 +92,15 @@ export function useWalls({ on, plan, i, image, room, commit, onSel }: {
     onSel({ k: 'room', id });
   });
 
+  const scaled = (): boolean => {
+    if (mm) return true;
+    toastBad(NO_SCALE);
+    onScale();
+    return false;
+  };
+
   const onRect = (r: Rect) => {
-    if (!lv) return;
+    if (!lv || !scaled()) return;
     if ((r[2] - r[0]) * mm < ROOM_MIN || (r[3] - r[1]) * mm < ROOM_MIN) {
       toastBad('Прямоугольник слишком мал: сторона помещения от 0,5 м');
       return;
@@ -108,6 +119,7 @@ export function useWalls({ on, plan, i, image, room, commit, onSel }: {
       toastBad('Нажмите рядом с помещением, а не внутри него');
       return;
     }
+    if (!scaled()) return;
     if (!img) {
       const half = BLANK_MM / mm / 2;
       const max = PLAN_GRID * lv.ratio;
@@ -132,7 +144,7 @@ export function useWalls({ on, plan, i, image, room, commit, onSel }: {
   });
 
   const onGap = (k: GapKind, x: number, y: number) => {
-    if (!lv || busy) return;
+    if (!lv || busy || !scaled()) return;
     const s = nearWall(lv, x, y, wallReach(lv));
     if (!s) {
       toastBad(lv.rooms ? 'Нажмите ближе к стене обведённого помещения' : 'Сначала обведите помещение, потом ставьте двери и окна');
@@ -153,17 +165,20 @@ export function useWalls({ on, plan, i, image, room, commit, onSel }: {
   };
 
   const tilt = fresh && skew?.id === img && Math.abs(skew?.deg ?? 0) >= TILT_MIN ? skew?.deg ?? 0 : 0;
-  const applyTilt = useStable((level: string, next: PlanLevel) => {
+  const applyTilt = useStable((level: string, deg: number, x: PlanImage & { scale: number }) => {
     if (!plan || !lv || lv.id !== level) return;
-    const was = plan;
-    commit({ ...plan, levels: plan.levels.map((q, k) => (k === i ? next : q)) });
-    toast('Снимок выровнен', { label: 'Вернуть', run: () => commit(was) });
+    if (lv.rooms) {
+      toastBad('Снимок не выровнен: на плане уже есть помещения');
+      return;
+    }
+    commit(setLevel(plan, i, { ...tiltLevel(lv, deg, x.ratio, x.scale), img: x.img }));
+    tell('Снимок выровнен');
   });
   const straighten = () => {
     if (!lv || !img || !tilt || busy) return;
     setBusy(true);
     tiltPlanImage(img, -tilt)
-      .then(x => applyTilt(lv.id, { ...tiltLevel(lv, -tilt, x.ratio, x.scale), img: x.img }), e => toastBad(imageFail(e)))
+      .then(x => applyTilt(lv.id, -tilt, x), e => toastBad(imageFail(e)))
       .finally(() => setBusy(false));
   };
 

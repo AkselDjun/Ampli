@@ -124,6 +124,52 @@ const sumsOf = ({ px, w, h }: Ink): Sums => {
   return { down, across };
 };
 
+const sumsKept = new WeakMap<Ink, Sums>();
+
+const inkSums = (ink: Ink): Sums => {
+  const was = sumsKept.get(ink);
+  if (was) return was;
+  const made = sumsOf(ink);
+  sumsKept.set(ink, made);
+  return made;
+};
+
+interface Edges {
+  any: Uint8Array;
+  up: Uint16Array;
+  down: Uint16Array;
+}
+
+function edgesOf(ink: Ink, need: number): { need: number; v: Edges; h: Edges } {
+  const { w, h } = ink;
+  const [tall, wide] = [runsOf(ink, true), runsOf(ink, false)];
+  const scan = (vert: boolean): Edges => {
+    const [max, step] = vert ? [w, 1] : [h, w];
+    const [along, cross] = vert ? [tall, wide] : [wide, tall];
+    const on = (i: number): boolean => along[i] >= need && along[i] > cross[i];
+    const out: Edges = { any: new Uint8Array(max), up: new Uint16Array(max), down: new Uint16Array(max) };
+    for (let i = 0; i < w * h; i++) {
+      if (!on(i)) continue;
+      const c = vert ? i % w : Math.floor(i / w);
+      out.any[c] = 1;
+      if (c > 0 && !on(i - step)) out.up[c]++;
+      if (c < max - 1 && !on(i + step)) out.down[c]++;
+    }
+    return out;
+  };
+  return { need, v: scan(true), h: scan(false) };
+}
+
+const edgesKept = new WeakMap<Ink, ReturnType<typeof edgesOf>>();
+
+const inkEdges = (ink: Ink, need: number): ReturnType<typeof edgesOf> => {
+  const was = edgesKept.get(ink);
+  if (was?.need === need) return was;
+  const made = edgesOf(ink, need);
+  edgesKept.set(ink, made);
+  return made;
+};
+
 export function bridgeOf(ink: Ink, gap: number, run: number, gray?: ArrayLike<number>): Ink {
   const { px, w, h } = ink;
   const out = Uint8Array.from(px);
@@ -159,10 +205,9 @@ export function findRect(ink: Ink, x: number, y: number, min: number, closed = i
   if (sx < 1 || sy < 1 || sx >= w - 1 || sy >= h - 1) return null;
   const need = min * RUN_SHARE;
   const corner = Math.max(2, Math.round(min * CORNER_SHARE));
-  const own = sumsOf(ink);
-  const shut = closed === ink ? own : sumsOf(closed);
-  const tall = runsOf(ink, true);
-  const wide = runsOf(ink, false);
+  const own = inkSums(ink);
+  const shut = inkSums(closed);
+  const edges = inkEdges(ink, need);
   const wall = (vert: boolean, c: number, a: number, b: number): boolean => {
     const count = ({ down, across }: Sums, q: number, m: number, n: number): number => (vert ? down[(n + 1) * w + q] - down[m * w + q] : across[q * (w + 1) + n + 1] - across[q * (w + 1) + m]);
     const len = b - a + 1;
@@ -174,22 +219,13 @@ export function findRect(ink: Ink, x: number, y: number, min: number, closed = i
     return false;
   };
   const sides = (vert: boolean, from: number, d: 1 | -1): number[] => {
-    const [max, len] = vert ? [w, h] : [h, w];
-    const at = (c: number, q: number): number => (vert ? q * w + c : c * w + q);
-    const [along, cross] = vert ? [tall, wide] : [wide, tall];
-    const on = (i: number): boolean => along[i] >= need && along[i] > cross[i];
+    const { any, up, down } = vert ? edges.v : edges.h;
+    const face = d > 0 ? up : down;
     const out: number[] = [];
     let was = true;
-    for (let c = from; c > 0 && c < max - 1 && out.length < LINES_MAX; c += d) {
-      let face = 0;
-      let any = false;
-      for (let q = 0; q < len; q++) {
-        if (!on(at(c, q))) continue;
-        any = true;
-        if (!on(at(c - d, q))) face++;
-      }
-      if (any && (!was || face >= need)) out.push(c);
-      was = any;
+    for (let c = from; c > 0 && c < any.length - 1 && out.length < LINES_MAX; c += d) {
+      if (any[c] && (!was || face[c] >= need)) out.push(c);
+      was = any[c] === 1;
     }
     return out;
   };

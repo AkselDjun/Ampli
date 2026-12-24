@@ -5,6 +5,7 @@ import { unitMm } from './planscale';
 
 const WALL_MM = 600;
 const DRILL_MM = 500;
+const OVERLAP_MM = 200;
 
 export interface WallPath {
   d: number;
@@ -32,8 +33,10 @@ const off = (e: Edge, x: number, y: number): number => {
 function build(lv: PlanLevel): WallNet {
   const mm = unitMm(lv);
   const reach = WALL_MM / mm;
+  const over = OVERLAP_MM / mm;
   const rooms = (lv.rooms ?? []).map(r => ({ at: r.at, edges: edgesOf(r.at) }));
   const edges = rooms.flatMap(r => r.edges);
+  const owner = rooms.flatMap((r, i) => r.edges.map(() => i));
   const stops = edges.map(e => new Set([e.a, e.b]));
   const xs: number[] = [];
   const ys: number[] = [];
@@ -75,7 +78,7 @@ function build(lv: PlanLevel): WallNet {
   const doors: { a: number; b: number; lo: number; hi: number }[] = [];
   edges.forEach((e, i) => edges.forEach((f, k) => {
     const gap = (f.c - e.c) * e.out;
-    if (k === i || e.v !== f.v || e.out === f.out || gap < 0 || gap > reach || (gap === 0 && k < i)) return;
+    if (k === i || e.v !== f.v || e.out === f.out || gap > reach || gap < (owner[i] === owner[k] ? 0 : -over) || (gap <= 0 && k < i)) return;
     const lo = Math.max(e.a, f.a);
     const hi = Math.min(e.b, f.b);
     if (hi - lo < 1) return;
@@ -152,14 +155,23 @@ function build(lv: PlanLevel): WallNet {
       return { d, pts: pts.length === 2 ? [...pts, ...pts] : pts };
     },
     best: at => {
-      const from = at.map(p => ids.get(keyOf(...p)));
-      if (from.some(i => i === undefined)) return null;
-      const all = (from as number[]).map(tree);
+      const from = at.map(([x, y]) => {
+        const i = ids.get(keyOf(x, y));
+        return { x, y, cost: i === undefined ? null : tree(i).cost };
+      });
       let top = Infinity;
+      let most = 1;
       let win = -1;
       for (let i = 0; i < walls; i++) {
-        const s = all.reduce((q, t) => q + t.cost[i], 0);
-        if (s < top - 1e-9) {
+        let s = 0;
+        let n = 0;
+        from.forEach(p => {
+          const d = p.cost ? p.cost[i] : Infinity;
+          if (Number.isFinite(d)) n++;
+          s += Number.isFinite(d) ? d : Math.abs(xs[i] - p.x) + Math.abs(ys[i] - p.y);
+        });
+        if (n > most || (n === most && s < top - 1e-9)) {
+          most = n;
           top = s;
           win = i;
         }

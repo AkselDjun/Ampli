@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = 'dist/assets';
-const budget = { js: 100 * 1024, css: 28 * 1024, initial: 212 * 1024, total: 808 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 64 * 1024 };
+const budget = { js: 100 * 1024, css: 28 * 1024, initial: 213 * 1024, total: 811 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 64 * 1024 };
 
 const html = readFileSync('dist/index.html', 'utf8');
 const initialFiles = new Set(

@@ -177,7 +177,8 @@ export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
   const near = pts.filter(q => q.at.lv === lv).map(q => [q.at.x, q.at.y] as [number, number]);
   const door: [number, number] = from.lv === lv ? [from.x, from.y] : (plan.levels[lv].riser as [number, number]);
   const auto = (way === 'wall' ? wallNet(plan.levels[lv])?.best([door, ...near]) : null) ?? autoBox([door, ...near]);
-  const box = moved && unitMm(plan.levels[moved.lv]) && (moved.lv === from.lv || plan.levels[moved.lv].riser) ? moved : { lv, x: auto[0], y: auto[1] };
+  const open = !!moved && (moved.lv === from.lv || (!!plan.levels[moved.lv].riser && !!plan.levels[from.lv].riser));
+  const box = moved && open && unitMm(plan.levels[moved.lv]) ? moved : { lv, x: auto[0], y: auto[1] };
   const main = between(plan, from, box, way);
   const ways = pts.map(({ p, at }) => {
     const w = between(plan, box, at, way);
@@ -195,7 +196,8 @@ export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
 export const planRoutes = (plan: SitePlan | undefined, lines: Line[]): Map<string, RouteResult> =>
   new Map(plan ? lines.map(l => [l.id, routeOf(plan, lines, l)]) : []);
 
-export const sameRun = (a: PlanRun | undefined, b: PlanRun): boolean => !!a && JSON.stringify(a) === JSON.stringify(b);
+export const sameRun = (a: PlanRun | undefined, b: PlanRun): boolean =>
+  !!a && (['far', 's', 'w', 'l', 'o', 'ch', 'box'] as const).every(k => a[k] === b[k]) && a.br.length === b.br.length && a.br.every((m, i) => m === b.br[i]);
 
 export function planLens(was: SitePlan | undefined, now: SitePlan | undefined, lines: Line[]): Record<string, LineLen | null> {
   const out: Record<string, LineLen | null> = {};
@@ -207,7 +209,7 @@ export function planLens(was: SitePlan | undefined, now: SitePlan | undefined, l
       if (l.byPlan && isRoute(before.get(l.id))) out[l.id] = null;
       return;
     }
-    if (!l.byPlan && !l.lenTyp && isRoute(before.get(l.id))) return;
+    if (!l.byPlan && !l.lenTyp) return;
     if (pn(l.len, 0) === r.len && sameRun(l.byPlan, r.run)) return;
     out[l.id] = { len: r.len, run: r.run };
   });
