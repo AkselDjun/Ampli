@@ -431,6 +431,91 @@ describe('план квартиры', () => {
     expect(side().getByRole('region', { name: 'Выбранное помещение' }).textContent).toContain('Туалет');
   });
 
+  it('место внутри комнаты не притягивается к углу соседней', () => {
+    const rooms = [{ id: 'a', name: 'Ванная', at: [100, 100, 300, 100, 300, 300, 100, 300] }, { id: 'b', name: 'Туалет', at: [305, 100, 400, 100, 400, 300, 305, 300] }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    tool('Помещение');
+    tap(...at(6, 3.1));
+    const [x, y] = [last.plan?.levels[0].rooms?.[2].at[1] ?? 0, last.plan?.levels[0].rooms?.[2].at[5] ?? 0];
+    expect((x + y) / 2).toBeCloseTo(310, 5);
+  });
+
+  it('щелчок браузера после касания не добавляет угол, а клавиатура добавляет и переводит фокус', () => {
+    const rooms = [{ id: 'a', name: 'Эркер', at: [100, 100, 500, 100, 600, 300, 500, 500, 100, 500] }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    press(/^Эркер/);
+    const mid = () => screen.getByRole('button', { name: 'Добавить угол между 1 и 2' });
+    const at0 = () => last.plan?.levels[0].rooms?.[0].at ?? [];
+    fireEvent.click(mid(), { detail: 1 });
+    expect(at0()).toHaveLength(10);
+    fireEvent.click(mid());
+    expect(at0()).toEqual([100, 100, 300, 100, 500, 100, 600, 300, 500, 500, 100, 500]);
+    const made = screen.getByRole('button', { name: 'Угол 2, Эркер' });
+    expect(document.activeElement).toBe(made);
+    fireEvent.keyDown(made, { key: 'ArrowUp' });
+    expect(at0()[3]).toBeLessThan(100);
+    press('Удалить угол');
+    expect(at0()).toHaveLength(10);
+    expect(toastText()).toContain('Угол удалён');
+    act(() => currentToast()?.run?.());
+    expect(at0()).toHaveLength(12);
+  });
+
+  it('середину стены можно потянуть мышью: появляется угол', () => {
+    const rooms = [{ id: 'a', name: 'Эркер', at: [100, 100, 500, 100, 600, 300, 500, 500, 100, 500] }];
+    render(<Host p={withPlan([light()], { levels: [sheet({ rooms })] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    press(/^Эркер/);
+    const [[x, y], [tx, ty]] = [at(1, 3), at(0.5, 3.4)];
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Добавить угол между 5 и 1' }), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+    fireEvent.pointerMove(stage(), { pointerId: 1, pointerType: 'mouse', clientX: tx, clientY: ty });
+    fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'mouse', button: 0, clientX: tx, clientY: ty });
+    const now = last.plan?.levels[0].rooms?.[0].at ?? [];
+    expect(now).toHaveLength(12);
+    expect(now[10]).toBeCloseTo(50, 0);
+    expect(now[11]).toBeCloseTo(340, 0);
+  });
+
+  it('обводит комнату по углам: углы по одному, шаг назад, замыкание у первого угла', () => {
+    render(<Host p={withPlan([light()], { levels: [sheet()] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    tool('По углам');
+    expect(screen.getByText(/^Нажмите на первый угол/)).toBeTruthy();
+    tap(...at(1, 1));
+    tap(...at(5, 1));
+    const box = () => within(side().getByRole('region', { name: 'Контур помещения' }));
+    expect((box().getByRole('button', { name: 'Замкнуть контур' }) as HTMLButtonElement).disabled).toBe(true);
+    tap(...at(9, 9));
+    fireEvent.click(box().getByRole('button', { name: 'Убрать последний угол' }));
+    tap(...at(7, 4));
+    tap(...at(5, 7));
+    tap(...at(1, 7));
+    expect(box().getByText('5 углов')).toBeTruthy();
+    tap(at(1, 1)[0] + 9, at(1, 1)[1] - 9);
+    expect(last.plan?.levels[0].rooms?.map(r => r.at.map(Math.round))).toEqual([[100, 100, 500, 100, 700, 400, 500, 700, 100, 700]]);
+    expect(side().queryByRole('region', { name: 'Контур помещения' })).toBeNull();
+    expect(side().getByRole('region', { name: 'Выбранное помещение' }).textContent).toContain('30,0');
+  });
+
+  it('контур с пересечением остаётся на экране, пока его не поправят или не отменят', () => {
+    render(<Host p={withPlan([light()], { levels: [sheet()] })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Стены' }));
+    tool('По углам');
+    for (const [x, y] of [[1, 1], [6, 6], [6, 1], [1, 6]]) tap(...at(x, y));
+    press('Замкнуть контур');
+    expect(toastText()).toContain('пересекаются');
+    expect(last.plan?.levels[0].rooms).toBeUndefined();
+    expect(side().getByText('4 угла')).toBeTruthy();
+    press('Отмена');
+    expect(side().queryByRole('region', { name: 'Контур помещения' })).toBeNull();
+    tap(...at(1, 1));
+    tool('Помещение');
+    tool('По углам');
+    expect(side().queryByRole('region', { name: 'Контур помещения' })).toBeNull();
+  });
+
   it('снимок меняется на чистый лист без потери размеров, а тесный лист не принимается', () => {
     const l = sockets();
     const lv = { ...sheet({ panels: [{ board: '', x: 100, y: 100 }], pts: [{ id: 'q', k: 's' as const, line: l.id, x: 900, y: 400 }] }), img: 'pic' };

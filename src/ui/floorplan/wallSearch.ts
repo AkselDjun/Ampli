@@ -1,6 +1,8 @@
-import type { Rect } from '../../core/roomplan';
+import type { Edge } from '../../core/roomplan';
+import { rectAt } from '../../core/roomplan';
 import type { Ink, WallInks } from '../../core/wallfind';
 import { findGap, inkOf, roomIn, skewOf, wallInks } from '../../core/wallfind';
+import { bridged, roomShape } from '../../core/wallshape';
 import { getPhoto } from '../../store/photos';
 import { fitSide } from '../photoScale';
 import { evenLight } from '../planOcr';
@@ -13,7 +15,7 @@ const GAP_REACH = 500;
 interface Sheet {
   gray: Uint8Array;
   raw: Ink;
-  inks: { mm: number; at: WallInks } | null;
+  inks: { mm: number; at: WallInks; shut?: Ink } | null;
   k: number;
 }
 
@@ -55,17 +57,26 @@ function inksAt(s: Sheet, mm: number): WallInks {
   return s.inks.at;
 }
 
-export async function searchRoom(id: string, x: number, y: number, mm: number): Promise<Rect | null> {
-  const s = await sheetOf(id);
-  const got = roomIn(inksAt(s, mm), x * s.k, y * s.k);
-  return got && (got.map(v => v / s.k) as Rect);
+function shutAt(s: Sheet, mm: number): Ink {
+  const inks = inksAt(s, mm);
+  if (!s.inks) return inks.closed;
+  return s.inks.shut ??= bridged(inks.walls, mm / s.k);
 }
 
-export async function searchGap(id: string, wall: { v: boolean; c: number; a: number; b: number; out: 1 | -1 }, along: number, mm: number): Promise<[number, number] | null> {
+export async function searchRoom(id: string, x: number, y: number, mm: number, flat = false): Promise<number[] | null> {
   const s = await sheetOf(id);
-  const reach = GAP_REACH / mm;
   const inks = inksAt(s, mm);
-  const look = (ink: Ink) => findGap(ink, wall.v, wall.c * s.k, along * s.k, (wall.a - reach) * s.k, (wall.b + reach) * s.k, wall.out * Math.max(3, Math.round((BAND_MM / mm) * s.k)));
+  const [px, py] = [x * s.k, y * s.k];
+  const rect = flat ? roomIn(inks, px, py) : null;
+  const got = flat ? rect && rectAt(rect) : roomShape(inks, shutAt(s, mm), px, py, mm / s.k);
+  return got && got.map(v => Math.round((v / s.k) * 10) / 10);
+}
+
+export async function searchGap(id: string, wall: Edge, along: number, mm: number): Promise<[number, number] | null> {
+  const s = await sheetOf(id);
+  const inks = inksAt(s, mm);
+  const at = { ...wall, x: wall.x * s.k, y: wall.y * s.k, len: wall.len * s.k };
+  const look = (ink: Ink) => findGap(ink, at, along * s.k, (GAP_REACH / mm) * s.k, Math.max(3, Math.round((BAND_MM / mm) * s.k)));
   const got = look(inks.thick) ?? look(inks.solid);
   return got && [got[0] / s.k, got[1] / s.k];
 }

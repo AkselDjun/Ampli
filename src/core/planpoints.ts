@@ -42,6 +42,7 @@ export interface PlanGap {
   y: number;
   w: number;
   v?: true;
+  a?: number;
 }
 
 export interface PlanLevel {
@@ -122,9 +123,34 @@ export function normRun(v: unknown): PlanRun | undefined {
   };
 }
 
-const square = (at: number[]): boolean =>
+export const isSquare = (at: number[]): boolean =>
   at.length >= 8 && at.length <= ROOM_CORNERS * 2 && at.length % 4 === 0 &&
   at.every((v, i) => i % 2 === 1 || (v === at[(i + 2) % at.length]) !== (at[i + 1] === at[(i + 3) % at.length]));
+
+export function isSimple(at: number[]): boolean {
+  const n = at.length / 2;
+  if (at.length % 2 || n < 3 || n > ROOM_CORNERS) return false;
+  const spot = (k: number): [number, number] => [at[(k % n) * 2], at[(k % n) * 2 + 1]];
+  const side = (a: number, b: number, c: number): number => {
+    const [[ax, ay], [bx, by], [cx, cy]] = [spot(a), spot(b), spot(c)];
+    return Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+  };
+  const on = (a: number, b: number, c: number): boolean => {
+    const [[ax, ay], [bx, by], [cx, cy]] = [spot(a), spot(b), spot(c)];
+    return side(a, b, c) === 0 && Math.min(ax, bx) <= cx && cx <= Math.max(ax, bx) && Math.min(ay, by) <= cy && cy <= Math.max(ay, by);
+  };
+  for (let i = 0; i < n; i++) {
+    if (on(i, i + 1, i + 2) || on(i + 1, i + 2, i)) return false;
+    for (let k = i + 2; k < n; k++) {
+      if ((k + 1) % n === i) continue;
+      if (side(i, i + 1, k) !== side(i, i + 1, k + 1) && side(k, k + 1, i) !== side(k, k + 1, i + 1)) return false;
+      if (on(i, i + 1, k) || on(i, i + 1, k + 1) || on(k, k + 1, i) || on(k, k + 1, i + 1)) return false;
+    }
+  }
+  return true;
+}
+
+const slope = (v: unknown): { a?: number } => (typeof v === 'number' && Math.abs(v) < 90 && tenth(v) ? { a: tenth(v) } : {});
 
 function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   const ratio = between(o.ratio, 0.2, 5, 0.75);
@@ -143,11 +169,11 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   };
   const rooms = rows(o.rooms, PLAN_ROOMS).flatMap((r): PlanRoom[] => {
     const all = (Array.isArray(r.at) ? r.at : []).map((v, k) => tenth(between(v, 0, k % 2 ? PLAN_GRID * ratio : PLAN_GRID, 0)));
-    return square(all) ? [{ id: own(r.id), name: typeof r.name === 'string' ? r.name.slice(0, PLAN_T_MAX) : '', at: all }] : [];
+    return isSquare(all) || isSimple(all) ? [{ id: own(r.id), name: typeof r.name === 'string' ? r.name.slice(0, PLAN_T_MAX) : '', at: all }] : [];
   });
   const gaps = rows(o.gaps, PLAN_GAPS).flatMap((g): PlanGap[] => {
     const w = tenth(between(g.w, 0, PLAN_GRID * Math.max(1, ratio), 0));
-    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : {}) }] : [];
+    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : slope(g.a)) }] : [];
   });
   return {
     id: keepId(typeof o.id === 'string' ? o.id.slice(0, 64) : undefined),

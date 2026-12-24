@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { Line } from '../../core/types';
 import type { PlanLevel, SitePlan } from '../../core/planpoints';
-import { PLAN_GRID } from '../../core/planpoints';
+import { PLAN_GRID, ROOM_CORNERS, isSquare } from '../../core/planpoints';
 import type { Snap, Target } from '../../core/planedit';
 import { asideOf, moveTarget, snapTo, targetAt } from '../../core/planedit';
 import { isRoute, planRoutes, routeOf, unitMm } from '../../core/floorplan';
@@ -15,7 +15,7 @@ import type { Rect } from '../../core/roomplan';
 import { GAP_NAME, isPlainName, mainRect, roomArea } from '../../core/roomplan';
 import { GapShapes, Glyph, MARK_NAME, MetreGrid, RoomShapes, RouteLines } from './PlanArt';
 
-export type Tool = 'sel' | 'scale' | 'panel' | 'riser' | 's' | 'w' | 'l' | 'o' | 'room' | 'door' | 'win';
+export type Tool = 'sel' | 'scale' | 'panel' | 'riser' | 's' | 'w' | 'l' | 'o' | 'room' | 'path' | 'door' | 'win';
 
 interface View {
   z: number;
@@ -44,10 +44,12 @@ const ZOOM_STEP = 1.5;
 const SNAP_PX = 8;
 const HIT_PX = 16;
 const CORNER_PX = 12;
+const CLOSE_PX = 24;
 const ASIDE_PX = 32;
 const TOUCH_SLOP = 8;
 const MOUSE_SLOP = 3;
 const KEEP_PX = 80;
+const MID_PX = 64;
 const LOUPE = 120;
 const LOUPE_ZOOM = 2;
 const DENSE_PTS = 12;
@@ -57,6 +59,8 @@ const HOME: View = { z: 1, x: 0, y: 0 };
 
 export const sameTarget = (a: Target | null, b: Target | null): boolean => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 
+const cornerAfter = (t: Extract<Target, { k: 'mid' }>): { at: string } => ({ at: JSON.stringify({ k: 'corner', id: t.id, i: t.i + 1, free: true }) });
+
 const holder = (lv: PlanLevel, id: string): string | undefined => lv.pts.find(p => p.id === id)?.line;
 
 const readTarget = (el: EventTarget | null): Target | null => {
@@ -64,7 +68,7 @@ const readTarget = (el: EventTarget | null): Target | null => {
   return raw ? (JSON.parse(raw) as Target) : null;
 };
 
-export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, place, walls, aim, onTap, onRect, onSel, onMove, onDrop }: {
+export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, path, bent, place, walls, aim, onTap, onRect, onSel, onMove, onDrop }: {
   plan: SitePlan;
   i: number;
   lines: Line[];
@@ -75,6 +79,8 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   active: string | null;
   sel: Target | null;
   draft: number[];
+  path: number[];
+  bent: boolean;
   place: string;
   walls: boolean;
   aim?: Rect;
@@ -92,6 +98,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   const [view, setView] = useState<View>(HOME);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [finger, setFinger] = useState(false);
+  const [made, setMade] = useState<{ at: string } | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const lv = plan.levels[i];
   const [seen, setSeen] = useState(lv.id);
@@ -183,7 +190,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     }
     if (g.id !== e.pointerId) return;
     if (g.mode === 'tap' && Math.hypot(at.x - g.x, at.y - g.y) > (g.touch ? TOUCH_SLOP : MOUSE_SLOP)) {
-      g.mode = g.target && (!g.touch || g.target.k === 'corner' || sameTarget(g.target, sel)) ? 'drag' : tool === 'room' && !g.target ? 'rect' : 'pan';
+      g.mode = g.target && (!g.touch || g.target.k === 'corner' || g.target.k === 'mid' || sameTarget(g.target, sel)) ? 'drag' : tool === 'room' && !g.target ? 'rect' : 'pan';
       setFinger(g.mode === 'drag' && g.touch);
     }
     if (g.mode === 'pan') setView(clamp({ z: g.view.z, x: g.view.x + at.x - g.x, y: g.view.y + at.y - g.y }));
@@ -217,21 +224,25 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     if (drag) {
       setDrag(null);
       if (!off) {
-        onSel(drag.t);
+        if (drag.t.k !== 'mid') onSel(drag.t);
         onMove(drag.t, drag.x, drag.y);
       }
       return;
     }
     if (off || g.mode !== 'tap') return;
     const [x, y] = unitAt(g.x, g.y);
-    const corner = g.target?.k === 'corner' ? g.target : null;
+    const corner = g.target?.k === 'corner' || g.target?.k === 'mid' ? g.target : null;
+    if (tool === 'path' && path.length >= 6 && (Math.hypot(x - path[0], y - path[1]) / PLAN_GRID) * w * view.z <= (g.touch ? CLOSE_PX : HIT_PX)) {
+      onTap(path[0], path[1]);
+      return;
+    }
     const spot = g.target && (corner || (tool !== 'sel' && tool !== 'scale')) ? targetAt(lv, g.target) : null;
     const wide = !!spot && (Math.hypot(x - spot[0], y - spot[1]) / PLAN_GRID) * w * view.z > (corner ? CORNER_PX : HIT_PX);
     if (g.target && !wide && (!corner || tool === 'room' || tool === 'sel')) {
-      onSel(corner ? { k: 'room', id: corner.id } : g.target);
+      onSel(corner?.k === 'corner' && !corner.free ? { k: 'room', id: corner.id } : g.target);
       return;
     }
-    const s = snapTo(lv, x, y, reach, undefined, bare);
+    const s = walls && tool !== 'path' && tool !== 'scale' ? { x, y } : snapTo(lv, x, y, reach, undefined, bare, path);
     if (x >= 0 && y >= 0 && x <= PLAN_GRID && y <= PLAN_GRID * lv.ratio) onTap(s.x, s.y);
     else onSel(null);
   };
@@ -245,8 +256,12 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     if (!d) return;
     e.preventDefault();
     const step = (mm ? NUDGE_MM / mm : 2) * (e.shiftKey ? 10 : 1);
+    if (t.k === 'mid') setMade(cornerAfter(t));
     onMove(t, x + d[0] * step, y + d[1] * step);
   };
+  useEffect(() => {
+    if (made) [...(box.current?.querySelectorAll<HTMLElement>('.pl-mk') ?? [])].find(q => q.dataset.at === made.at)?.focus({ preventScroll: true });
+  }, [made]);
   const zoom = (k: number) => setView(v => zoomAt(v, k, (size.w || 800) / 2, (size.h || 600) / 2));
 
   const shown = drag ? moveTarget(plan, i, drag.t, drag.x, drag.y) : plan;
@@ -272,7 +287,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
       aria-label={label}
       aria-pressed={sameTarget(t, sel)}
       style={place100(...spot)}
-      onClick={() => onSel(t)}
+      onClick={e => { if (e.detail) return; if (t.k === 'mid') setMade(cornerAfter(t)); onSel(t); }}
       onKeyDown={e => keys(e, t, x, y)}
     >
       <span className="pl-mk-b"><Glyph k={k} />{n && n > 1 ? <span className="pl-mk-n" data-n={n} aria-hidden="true" /> : null}</span>
@@ -307,9 +322,11 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
           {!walls && active && isRoute(mine) && <RouteLines legs={mine.legs} lv={i} t={typeOf.get(active)?.type ?? 'power'} />}
           {drag?.gx !== undefined && <path className="pl-guide" d={'M' + drag.gx + ' 0V' + PLAN_GRID * now.ratio} />}
           {drag?.gy !== undefined && <path className="pl-guide" d={'M0 ' + drag.gy + 'H' + PLAN_GRID} />}
+          {path.length > 0 && <polyline className="pl-rect" points={path.join(' ')} />}
           {cal && <path className="pl-cal" d={'M' + cal[0] + ' ' + cal[1] + 'L' + cal[2] + ' ' + cal[3]} />}
         </svg>
         {draft.length > 0 && Array.from({ length: draft.length / 2 }, (_x, k) => <span key={k} className="pl-end" style={place100(draft[k * 2], draft[k * 2 + 1])} aria-hidden="true" />)}
+        {Array.from({ length: path.length / 2 }, (_x, k) => <span key={k} className={'pl-end' + (k === 0 && path.length >= 6 ? ' first' : '')} style={place100(path[k * 2], path[k * 2 + 1])} aria-hidden="true" />)}
         {cal && draft.length === 0 && ([0, 1] as const).map(k => marker({ k: 'cal', end: k }, cal[k * 2], cal[k * 2 + 1], 'scale', k ? 'Конец отрезка масштаба' : 'Начало отрезка масштаба', 'end'))}
         {cal && calLen && <span className="pl-cal-t" style={place100((cal[0] + cal[2]) / 2, (cal[1] + cal[3]) / 2)}>{calLen}</span>}
         {walls && (now.rooms ?? []).map(r => {
@@ -317,14 +334,25 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
           const plain = isPlainName(r.name);
           if (plain && !mm) return null;
           return (
-            <span key={r.id} className={'pl-tag' + (r.id === roomId ? ' on' : '')} style={{ ...place100((l + right) / 2, t), maxWidth: plain ? undefined : 'calc(' + (right - l) / (PLAN_GRID / 100) + '% / var(--u))' }} aria-hidden="true">
+            <span key={r.id} className={'pl-tag' + (r.id === roomId ? ' on' : '')} style={{ ...place100((l + right) / 2, t), maxWidth: plain ? undefined : 'max(5em, ' + (right - l) / (PLAN_GRID / 100) + '% / var(--u))' }} aria-hidden="true">
               {!plain && <b>{r.name}</b>}
               {mm > 0 && <small>{fmt(roomArea(r.at, mm), 1)}{NB}м²</small>}
             </span>
           );
         })}
         {walls && (now.gaps ?? []).map(g => marker({ k: 'gap', id: g.id }, g.x, g.y, g.k, GAP_NAME[g.k] + (mm ? ', ' + fmt((g.w * mm) / 1000, 2) + NB + 'м' : ''), 'gap'))}
-        {room && Array.from({ length: room.at.length / 2 }, (_x, k) => marker({ k: 'corner', id: room.id, i: k }, room.at[k * 2], room.at[k * 2 + 1], 'corner', 'Угол ' + (k + 1) + ', ' + room.name, 'corner'))}
+        {room && Array.from({ length: room.at.length / 2 }, (_x, k) => {
+          const n = room.at.length;
+          const [x, y, nx, ny] = [room.at[k * 2], room.at[k * 2 + 1], room.at[(k * 2 + 2) % n], room.at[(k * 2 + 3) % n]];
+          const loose = bent || !isSquare(room.at);
+          const more = loose && !drag && n < ROOM_CORNERS * 2 && (Math.hypot(nx - x, ny - y) / PLAN_GRID) * w * view.z > MID_PX;
+          return (
+            <Fragment key={k}>
+              {marker({ k: 'corner', id: room.id, i: k, ...(loose ? { free: true as const } : {}) }, x, y, 'corner', 'Угол ' + (k + 1) + ', ' + room.name, 'corner')}
+              {more && marker({ k: 'mid', id: room.id, i: k }, (x + nx) / 2, (y + ny) / 2, 'mid', 'Добавить угол между ' + (k + 1) + ' и ' + ((k + 1) % (n / 2) + 1), 'mid')}
+            </Fragment>
+          );
+        })}
         {aim && <span className="pl-aim" style={{ ...place100(aim[0], aim[1]), width: (aim[2] - aim[0]) / (PLAN_GRID / 100) + '%', height: (aim[3] - aim[1]) / ((PLAN_GRID * now.ratio) / 100) + '%' }} aria-hidden="true" onClick={e => { if (!e.isTrusted) onTap((aim[0] + aim[2]) / 2, (aim[1] + aim[3]) / 2); }} />}
         {!walls && now.pts.filter(p => typeOf.has(p.line)).map(p => {
           const l = typeOf.get(p.line) as Line;

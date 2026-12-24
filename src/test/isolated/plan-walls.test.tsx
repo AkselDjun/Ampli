@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe('обводка комнат', () => {
   it('ставит найденную комнату и выбирает её, повторное нажатие внутрь новую не ищет', async () => {
-    found.room.mockResolvedValue(LIVING);
+    found.room.mockResolvedValue(rectAt(LIVING));
     open();
     await tap(300, 300);
     expect(lv().rooms).toHaveLength(1);
@@ -53,7 +53,7 @@ describe('обводка комнат', () => {
 
   it('говорит, что делать, если стен нет, поиск сорвался или найденное накрывает готовую комнату', async () => {
     open({ rooms: [{ id: 'r', name: 'Кухня', at: rectAt(LIVING) }] });
-    found.room.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce([50, 50, 900, 900]);
+    found.room.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(rectAt([50, 50, 900, 900]));
     for (let i = 1; i <= 3; i++) {
       await tap(700, 700);
       expect(found.bad).toHaveBeenCalledTimes(i);
@@ -107,13 +107,41 @@ describe('обводка комнат', () => {
   });
 });
 
+describe('комната с косыми стенами', () => {
+  const SLANT = [100, 100, 400, 100, 600, 300, 600, 500, 100, 500];
+
+  it('ставит найденный контур как есть, а соседнюю комнату рядом с косой стеной не считает занятой', async () => {
+    open({ rooms: [{ id: 'r', name: 'Кухня', at: rectAt([610, 100, 800, 500]) }] });
+    found.room.mockResolvedValue(SLANT);
+    await tap(200, 200);
+    expect(lv().rooms).toHaveLength(2);
+    expect(lv().rooms![1].at).toEqual(SLANT);
+    expect(found.room).toHaveBeenLastCalledWith('shot', 200, 200, 10, false);
+  });
+
+  it('контур по углам становится помещением, пересечение и мелочь не берёт', async () => {
+    open();
+    let done = true;
+    act(() => { done = live.w.onPath([100, 100, 500, 500, 500, 100, 100, 500]); });
+    expect(done).toBe(false);
+    expect(found.bad).toHaveBeenLastCalledWith(expect.stringContaining('пересекаются'));
+    act(() => { done = live.w.onPath([100, 100, 130, 100, 100, 130]); });
+    expect(done).toBe(false);
+    expect(found.bad).toHaveBeenLastCalledWith(expect.stringContaining('слишком мал'));
+    act(() => { done = live.w.onPath(SLANT); });
+    expect(done).toBe(true);
+    expect(lv().rooms![0].at).toEqual(SLANT);
+    expect(live.sel).toEqual({ k: 'room', id: lv().rooms![0].id });
+  });
+});
+
 describe('двери и окна', () => {
   const kitchen = { rooms: [{ id: 'r', name: 'Кухня', at: rectAt(LIVING) }] };
   const put = (k: 'door' | 'win', x: number, y: number) => act(async () => { live.w.onGap(k, x, y); });
 
   it('берёт ширину проёма со снимка, а без него обычную', async () => {
     open(kitchen);
-    found.gap.mockResolvedValueOnce([260, 350]);
+    found.gap.mockResolvedValueOnce([160, 250]);
     await put('door', 300, 502);
     expect(lv().gaps![0]).toMatchObject({ k: 'door', x: 305, y: 500, w: 90 });
     await put('win', 101, 300);
@@ -181,13 +209,28 @@ describe('карточки режима «Стены»', () => {
 
   it('размер в метрах меняет комнату, список показывает сумму площадей', () => {
     const size = vi.fn();
-    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} onName={vi.fn()} onTake={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
+    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} bent={false} corner={false} onBent={vi.fn()} onCorner={vi.fn()} onName={vi.fn()} onTake={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
     fireEvent.change(screen.getByLabelText('Ширина, м'), { target: { value: '3,5' } });
     expect(size).toHaveBeenLastCalledWith(350, null, base);
     fireEvent.change(screen.getByLabelText('Длина, м'), { target: { value: '5' } });
     expect(size).toHaveBeenLastCalledWith(null, 500, base);
     expect(screen.getByText(/Проёмы: дверь 0,8/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Кухня/ })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('у косой комнаты видны длины стен, угол удаляется, а прямоугольник не добавляется', () => {
+    const [bent, corner] = [vi.fn(), vi.fn()];
+    const at = [100, 100, 400, 100, 600, 300, 600, 500, 100, 500];
+    const box = (shape: number[], on = false) => <RoomBox r={{ id: 'r', name: 'Кухня', at: shape }} lv={base} zones={[]} joining={false} bent={on} corner={on} onBent={bent} onCorner={corner} onName={vi.fn()} onTake={vi.fn()} onSize={vi.fn()} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} />;
+    const { rerender } = render(box(rectAt(LIVING)));
+    fireEvent.click(screen.getByRole('button', { name: 'Косые стены' }));
+    expect(bent).toHaveBeenCalled();
+    rerender(box(at, true));
+    expect(screen.getByText(/Стены по порядку углов: 3,00, 2,83, 2,00, 5,00, 4,00/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить угол' }));
+    expect(corner).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Добавить часть' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Косые стены' })).toBeNull();
   });
 
   it('проём меняет вид и ширину', () => {
@@ -209,6 +252,8 @@ describe('карточки режима «Стены»', () => {
     expect(wallHint('door', true, false, '')).toContain('Сначала обведите');
     expect(wallHint('win', true, true, '')).toContain('где окно');
     expect(wallHint('sel', true, true, '')).toContain('Нажмите на помещение');
-    expect(new Set([wallPlace('room', true), wallPlace('room', false), wallPlace('door', true), wallPlace('win', true)]).size).toBe(4);
+    expect(new Set([wallPlace('room', true), wallPlace('room', false), wallPlace('door', true), wallPlace('win', true), wallPlace('path', true)]).size).toBe(5);
+    expect([0, 1, 3].map(n => wallHint('path', true, true, '', n)).map(s => s.slice(0, 17))).toEqual(['Нажмите на первый', 'Нажмите на следую', 'Нажмите на следую']);
+    expect(wallHint('path', true, true, '', 3)).toContain('нажмите на первый');
   });
 });

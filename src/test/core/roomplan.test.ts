@@ -11,7 +11,7 @@ const level = (more: Partial<PlanLevel> = {}): PlanLevel => ({ ...blankLevel('a'
 const doorway = (lv: PlanLevel, x = 250, y = 505, w = 80) => {
   const s = nearWall(lv, x, y, wallReach(lv));
   if (!s) throw new Error('no wall');
-  return gapFrom('d', 'door', s, s.v ? y : x, w);
+  return gapFrom('d', 'door', s, s.t, w);
 };
 
 describe('помещения на плане', () => {
@@ -50,8 +50,8 @@ describe('помещения на плане', () => {
   });
 
   it('у каждой стены известна наружная сторона', () => {
-    expect(edgesOf(kitchen.at).map(e => [e.v, e.c, e.out])).toEqual([[false, 100, -1], [true, 400, 1], [false, 500, 1], [true, 100, -1]]);
-    expect(edgesOf(joinRect(hall.at, [510, 615, 705, 800], 12) ?? []).filter(e => e.v && e.c === 510)[0].out).toBe(-1);
+    expect(edgesOf(kitchen.at).map(e => [e.x, e.y, e.len, e.nx, e.ny])).toEqual([[100, 100, 300, 0, -1], [400, 100, 400, 1, 0], [100, 500, 300, 0, 1], [100, 100, 400, -1, 0]]);
+    expect(edgesOf(joinRect(hall.at, [510, 615, 705, 800], 12) ?? []).filter(e => e.uy === 1 && e.x === 510)[0].nx).toBe(-1);
   });
 });
 
@@ -128,7 +128,7 @@ describe('план с помещениями', () => {
   it('сохраняется без потерь и отбрасывает испорченное', () => {
     const lv = addGap(level(), doorway(level()));
     expect(normPlan(JSON.parse(JSON.stringify({ levels: [lv] })), find)?.levels[0]).toEqual(lv);
-    const bad = normPlan({ levels: [{ ...lv, rooms: [{ at: [1, 2, 3] }, { at: [0, 0, 50, 10, 50, 50, 0, 50] }, { at: 'x' }, kitchen], gaps: [{ k: 'hole', w: 5 }, { k: 'win', x: 1, y: 1, w: 'много' }] }] }, find);
+    const bad = normPlan({ levels: [{ ...lv, rooms: [{ at: [1, 2, 3] }, { at: [0, 0, 50, 50, 50, 0, 0, 50] }, { at: 'x' }, kitchen], gaps: [{ k: 'hole', w: 5 }, { k: 'win', x: 1, y: 1, w: 'много' }] }] }, find);
     expect(bad?.levels[0].rooms).toEqual([kitchen]);
     expect(bad?.levels[0].gaps).toBeUndefined();
   });

@@ -1,7 +1,7 @@
 import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
 import { blankLevel, unitMm } from './floorplan';
-import { dropGap, dropRoom, moveCorner, moveGap, reshapeRoom } from './roomplan';
+import { addCorner, dropCorner, dropGap, dropRoom, moveCorner, moveFree, moveGap, reshapeRoom } from './roomplan';
 
 export type Target =
   | { k: 'pt'; id: string }
@@ -10,7 +10,8 @@ export type Target =
   | { k: 'riser' }
   | { k: 'cal'; end: 0 | 1 }
   | { k: 'room'; id: string }
-  | { k: 'corner'; id: string; i: number }
+  | { k: 'corner'; id: string; i: number; free?: true }
+  | { k: 'mid'; id: string; i: number }
   | { k: 'gap'; id: string };
 
 export type PlanStep = 'scale' | 'panel' | 'riser' | 'points';
@@ -107,7 +108,11 @@ export function moveTarget(plan: SitePlan, i: number, t: Target, x: number, y: n
     if (t.k === 'gap') return moveGap(lv, t.id, px, py);
     if (t.k === 'corner') {
       const r = lv.rooms?.find(q => q.id === t.id);
-      return r ? reshapeRoom(lv, t.id, moveCorner(r.at, t.i, px, py)) : lv;
+      return r ? reshapeRoom(lv, t.id, (t.free ? moveFree : moveCorner)(r.at, t.i, px, py)) : lv;
+    }
+    if (t.k === 'mid') {
+      const r = lv.rooms?.find(q => q.id === t.id);
+      return r ? reshapeRoom(lv, t.id, addCorner(r.at, t.i, px, py)) : lv;
     }
     if (t.k === 'room') return lv;
     if (!lv.cal) return lv;
@@ -120,7 +125,11 @@ export const dropTarget = (plan: SitePlan, i: number, t: Target): SitePlan =>
   at(plan, i, lv => {
     if (t.k === 'room') return dropRoom(lv, t.id);
     if (t.k === 'gap') return dropGap(lv, t.id);
-    if (t.k === 'corner') return lv;
+    if (t.k === 'mid') return lv;
+    if (t.k === 'corner') {
+      const r = t.free && lv.rooms?.find(q => q.id === t.id);
+      return r ? reshapeRoom(lv, t.id, dropCorner(r.at, t.i)) : lv;
+    }
     const { cal, riser, ...rest } = lv;
     if (t.k === 'riser') return { ...rest, ...(cal ? { cal } : {}) };
     if (t.k === 'cal') return { ...rest, ...(riser ? { riser } : {}) };
@@ -145,7 +154,7 @@ export function turnLevel(lv: PlanLevel): PlanLevel {
     pts: lv.pts.map(move),
     boxes: lv.boxes.map(move),
     ...(lv.rooms ? { rooms: lv.rooms.map(r => ({ ...r, at: r.at.flatMap((v, k) => (k % 2 ? [] : turn(v, r.at[k + 1]))) })) } : {}),
-    ...(lv.gaps ? { gaps: lv.gaps.map(({ v, ...g }) => ({ ...move(g), w: g.w * s, ...(v ? {} : { v: true as const }) })) } : {})
+    ...(lv.gaps ? { gaps: lv.gaps.map(({ v, a, ...g }) => ({ ...move(g), w: g.w * s, ...(v ? {} : a ? { a: a > 0 ? a - 90 : a + 90 } : { v: true as const }) })) } : {})
   };
 }
 
@@ -183,7 +192,10 @@ export function targetAt(lv: PlanLevel, t: Target): [number, number] | null {
       : t.k === 'gap' ? lv.gaps?.find(g => g.id === t.id) : undefined;
   if (own) return [own.x, own.y];
   if (t.k === 'riser') return lv.riser ?? null;
-  return t.k === 'corner' ? cornersOf(lv.rooms?.find(r => r.id === t.id)?.at ?? [])[t.i] ?? null : null;
+  if (t.k !== 'corner' && t.k !== 'mid') return null;
+  const all = cornersOf(lv.rooms?.find(r => r.id === t.id)?.at ?? []);
+  const [a, b] = [all[t.i], all[(t.i + 1) % all.length]];
+  return t.k === 'corner' || !a ? a ?? null : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
 const cornersOf = (at: number[]): [number, number][] => at.flatMap((v, k): [number, number][] => (k % 2 ? [] : [[v, at[k + 1]]]));
@@ -226,14 +238,15 @@ export function ontoBlank(lv: PlanLevel, w: number, h: number): { lv?: PlanLevel
   return put(k, (PLAN_GRID - wide) / 2 - x * k, (PLAN_GRID * fresh.ratio - tall) / 2 - y * k);
 }
 
-export function snapTo(lv: PlanLevel, x: number, y: number, r: number, skip?: Target, walls = false): Snap {
+export function snapTo(lv: PlanLevel, x: number, y: number, r: number, skip?: Target, walls = false, more: number[] = []): Snap {
   const spots: [number, number][] = [
+    ...cornersOf(more),
     ...(walls ? [] : [
       ...lv.pts.filter(p => !(skip?.k === 'pt' && skip.id === p.id)).map((p): [number, number] => [p.x, p.y]),
       ...lv.panels.filter(p => !(skip?.k === 'panel' && skip.board === p.board)).map((p): [number, number] => [p.x, p.y]),
       ...(lv.riser && skip?.k !== 'riser' ? [lv.riser] : [])
     ]),
-    ...(lv.rooms ?? []).filter(q => !(skip?.k === 'corner' && skip.id === q.id)).flatMap(q => cornersOf(q.at))
+    ...(lv.rooms ?? []).flatMap(q => (skip?.k !== 'corner' || skip.id !== q.id ? cornersOf(q.at) : skip.free ? cornersOf(q.at).filter((_c, k) => k !== skip.i) : []))
   ];
   const near = (v: number, k: 0 | 1): number | undefined => {
     const best = spots.map(s => s[k]).reduce<number | undefined>((a, b) => (a === undefined || Math.abs(b - v) < Math.abs(a - v) ? b : a), undefined);
