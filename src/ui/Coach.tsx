@@ -17,6 +17,7 @@ const LOST_AFTER = 6;
 const PICK_TRIES = 12;
 const TOP_EDGE = 72;
 const BOTTOM_EDGE = 24;
+const SUBPIXEL = 1;
 const FIXED = '.tabs,.fab,.appbar,.sheet [role="tablist"],.sheet-foot,[popover]';
 
 interface Layout {
@@ -61,6 +62,20 @@ const boxOf = (s: TaskStep, el: HTMLElement): Box => {
   const left = Math.min(...all.map(r => r.left));
   const top = Math.min(...all.map(r => r.top));
   return { left, top, width: Math.max(...all.map(r => r.right)) - left, height: Math.max(...all.map(r => r.bottom)) - top };
+};
+
+const moving = (el: HTMLElement): boolean => {
+  for (let up: HTMLElement | null = el; up && up !== document.body; up = up.parentElement) {
+    if (up.getAnimations?.().some(a => a instanceof CSSAnimation && a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))) return true;
+  }
+  return false;
+};
+
+const underToast = (el: HTMLElement): boolean => {
+  const t = document.querySelector('.toast')?.getBoundingClientRect();
+  if (!t) return false;
+  const r = el.getBoundingClientRect();
+  return t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top;
 };
 
 const viewOf = (): Size => {
@@ -146,7 +161,7 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
     const el = findTarget(cur);
     const view = viewOf();
     const now: Layout = {
-      spot: el && shown(el) ? spotBox(boxOf(cur, el), view) : null,
+      spot: el && shown(el) && !moving(el) ? spotBox(boxOf(cur, el), view) : null,
       card: { width: card.current?.offsetWidth ?? 0, height: card.current?.offsetHeight ?? 0 },
       view
     };
@@ -178,6 +193,8 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
         return;
       }
       lost = 0;
+      if (moving(el)) return;
+      if (underToast(el)) dismissToast();
       if (steady >= LOST_AFTER) return;
       const r = el.getBoundingClientRect();
       if (el.closest('.tabs,.fab') && r.top >= window.innerHeight - 1) {
@@ -186,7 +203,7 @@ export function Coach({ task, onPlace, onDone, onMenu, onClose }: { task: TourTa
       }
       const clip = clipOf(el);
       const pinned = !!el.closest(FIXED) && r.top >= 0 && r.bottom <= window.innerHeight;
-      if (!shown(el) || (r.top >= clip.top && r.bottom <= clip.bottom) || pinned) {
+      if (!shown(el) || (r.top >= clip.top - SUBPIXEL && r.bottom <= clip.bottom + SUBPIXEL) || pinned) {
         const spot = shown(el) && lifts < LIFTS && !pinned ? spotBox(boxOf(cur, el), viewOf()) : null;
         if (spot && card.current && needsRoom(spot, viewOf(), { width: card.current.offsetWidth, height: card.current.offsetHeight })) {
           lifts++;
