@@ -18,7 +18,7 @@ export const fmt = (n: number, d = 1): string => {
 
 export const fs = (s: number | string): string => String(s).replace('.', ',');
 
-export const round2 = (x: number): number => Math.round(x * 100) / 100;
+export const round2 = (x: number): number => Math.round(Number((x * 100).toPrecision(12))) / 100;
 
 export const fmtQty = (q: number): string => {
   const c = Math.round(q * 100);

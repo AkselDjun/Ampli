@@ -90,14 +90,14 @@ export const numbered = (a: Calc): Numbered[] =>
 
 export const rowNo = (a: Calc, id: string): string => numbered(a).find(n => n.x.l.id === id)?.no ?? '';
 
-export function rowNos(rows: readonly Pick<Row, 'l'>[]): string[] {
+export function rowNos(rows: readonly Pick<Row, 'l'>[], doc = false): string[] {
   const names = new Map(rows.filter(x => x.l.feed).map(x => [x.l.id, boardName(x.l)]));
   const seen = new Map<string, number>();
   return rows.map(({ l }) => {
     const b = l.board && names.has(l.board) ? l.board : '';
     const i = seen.get(b) ?? 0;
     seen.set(b, i + 1);
-    return (b ? names.get(b) + ' ' : '') + groupNo(i);
+    return (b ? names.get(b) + ' ' : '') + (doc ? 'Г' + (i + 1) : groupNo(i));
   });
 }
 

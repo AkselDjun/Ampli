@@ -9,7 +9,7 @@ import { FACTS, factsOf, lineChanges, removedSince } from './sent';
 import type { FactKey } from './sent';
 import type { Deal } from './deal';
 import { normSigns } from './signs';
-import { pn } from './format';
+import { pn, round2 } from './format';
 import { rowNos } from './boards';
 
 export interface Extra {
@@ -34,6 +34,7 @@ export interface Order {
 
 export const EXTRA_MAX = 30;
 export const ORDER_MAX = 20;
+const GONE = 'группа удалена';
 const NAME_MAX = 120;
 const UNIT_MAX = 12;
 const SRC_MAX = 220;
@@ -42,15 +43,13 @@ const LINES_MAX = 200;
 const QTY_MAX = 100_000;
 const MONEY_MAX = 10_000_000;
 
-const r2 = (v: number): number => Math.round(v * 100) / 100;
-
 export const xid = (): string => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 export const newExtra = (name = ''): Extra => ({ id: xid(), name: name.slice(0, NAME_MAX), qty: 1, unit: 'шт', price: null });
 
-export const extraSum = (e: Extra): number => (e.price === null ? 0 : r2(e.qty * e.price));
+export const extraSum = (e: Extra): number => (e.price === null ? 0 : round2(e.qty * e.price));
 
-export const extrasTotal = (list: readonly Extra[] | undefined): number => r2((list ?? []).reduce((s, e) => s + extraSum(e), 0));
+export const extrasTotal = (list: readonly Extra[] | undefined): number => round2((list ?? []).reduce((s, e) => s + extraSum(e), 0));
 
 export const extrasOf = (p: Pick<Project, 'extras' | 'orders'>): Extra[] => [...(p.orders ?? []).flatMap(o => o.extras), ...(p.extras ?? [])];
 
@@ -61,7 +60,7 @@ export const billExtras = (p: Pick<Project, 'extras' | 'orders'>): Extra[] =>
 
 const money = (v: unknown): number | null => {
   const n = pn(v, NaN);
-  return Number.isFinite(n) && n >= 0 && (typeof v === 'number' || typeof v === 'string') && String(v).trim() !== '' ? Math.min(MONEY_MAX, r2(n)) : null;
+  return Number.isFinite(n) && n >= 0 && (typeof v === 'number' || typeof v === 'string') && String(v).trim() !== '' ? Math.min(MONEY_MAX, round2(n)) : null;
 };
 
 const when = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v < 8.64e15 ? v : 0);
@@ -75,7 +74,7 @@ function normExtra(v: unknown): Extra | null {
   return {
     id: o.id.slice(0, 64),
     name: typeof o.name === 'string' ? o.name.slice(0, NAME_MAX) : '',
-    qty: Number.isFinite(q) && q >= 0 ? Math.min(QTY_MAX, r2(q)) : 1,
+    qty: Number.isFinite(q) && q >= 0 ? Math.min(QTY_MAX, round2(q)) : 1,
     unit,
     price: money(o.price),
     ...(typeof o.src === 'string' && o.src ? { src: o.src.slice(0, SRC_MAX) } : {})
@@ -93,6 +92,8 @@ export function normExtras(v: unknown, max = EXTRA_MAX): Extra[] | undefined {
   return out.length ? out : undefined;
 }
 
+const docLine = (s: string): string => (s.endsWith(': ' + GONE) ? s : s.replace(/^(\d\d) (?=.*: )/, (_all, n: string) => 'Г' + Number(n) + ' '));
+
 export function normOrders(v: unknown): Order[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: Order[] = [];
@@ -103,7 +104,7 @@ export function normOrders(v: unknown): Order[] | undefined {
     const at = when(o.at);
     const total = money(o.total);
     if (!n || !at || total === null) continue;
-    const lines = Array.isArray(o.lines) ? o.lines.filter((s): s is string => typeof s === 'string').map(s => (s === OLD_RECOUNT ? RECOUNT : s.slice(0, LINE_MAX))).slice(0, LINES_MAX) : [];
+    const lines = Array.isArray(o.lines) ? o.lines.filter((s): s is string => typeof s === 'string').map(s => (s === OLD_RECOUNT ? RECOUNT : docLine(s).slice(0, LINE_MAX))).slice(0, LINES_MAX) : [];
     const signs = normSigns(o.signs);
     const ok = when(o.ok);
     out.push({ n, at, base: money(o.base), total, lines, extras: normExtras(o.extras) ?? [], ...(signs ? { signs } : {}), ...(ok ? { ok } : {}) });
@@ -154,16 +155,16 @@ function projectChanges(sent: Sent, now: SentNow): string[] {
   return out;
 }
 
-export function changeList(sent: Sent | undefined, rows: readonly Row[], now?: SentNow): string[] {
+export function changeList(sent: Sent | undefined, rows: readonly Row[], now?: SentNow, doc = false): string[] {
   if (!sent) return [];
   const by = new Map(sent.lines.map(x => [x.id, x]));
   const out: string[] = [];
-  const nos = rowNos(rows);
+  const nos = rowNos(rows, doc);
   rows.forEach((x, i) => {
     const ch = lineChanges(by.get(x.l.id), x);
     if (ch.length) out.push(nos[i] + ' ' + (x.l.name || 'Группа') + ': ' + ch.map(low).join(', '));
   });
-  for (const name of removedSince(sent, rows)) out.push((name || 'Группа') + ': группа удалена');
+  for (const name of removedSince(sent, rows)) out.push((name || 'Группа') + ': ' + GONE);
   if (now) out.push(...projectChanges(sent, now));
   return out;
 }
@@ -183,8 +184,8 @@ export const sumMoved = (base: number | null, total: number): boolean => base !=
 export function makeOrder(p: Project, rows: readonly Row[], total: number, at: number, now?: SentNow): Order {
   const last = p.orders?.[p.orders.length - 1];
   const base = baseTotal(p);
-  const lines = changeList(p.sent, rows, now);
+  const lines = changeList(p.sent, rows, now, true);
   const extras = p.extras ?? [];
   if (!lines.length && !extras.length && sumMoved(base, total)) lines.push(RECOUNT);
-  return { n: (last?.n ?? 0) + 1, at, base, total: r2(total), lines, extras };
+  return { n: (last?.n ?? 0) + 1, at, base, total: round2(total), lines, extras };
 }

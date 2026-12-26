@@ -108,7 +108,7 @@ function raw(): Project {
     deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000, added: ['vr'] },
     market: { ref: true, region: 'center' },
     extras: [{ id: 'x1', name: 'Перенос розетки на кухне', qty: 2, unit: 'шт', price: 18 }],
-    orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['01 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
+    orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['Г1 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
     walk: { pts: { [ids[0] + ':0:x']: { s: 'move', note: 'на 30 см левее' } }, adds: ['Розетка у дивана'], checks: { tags: true, ins: true }, signs: { client: SIGN } },
     call: { sym: 'rcd', date: '2026-11-20', lines: { [ids[0]]: { m: 'app', app: 'Чайник', ins: '0.3', leak: '4' } }, causes: ['app', 'wet'], done: 'Заменён чайник, коробка просушена' },
     grid: { res: 'Минский РЭС', tuNo: '12/345', tuDate: '2026-10-01', tuKw: '15', cat: 'III', done: { ask: true, bal: true } },

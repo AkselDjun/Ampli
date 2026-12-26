@@ -11,7 +11,7 @@ import type { State } from '../../store/reducer';
 
 const SIGN = 'data:image/png;base64,iVBORw0KGgo=';
 const T = 1765000000000;
-const order = (n: number, base: number | null, total: number, extra: Partial<Order> = {}): Order => ({ n, at: T + n * 1000, base, total, lines: ['01 Свет: длина 20 → 24 м'], extras: [], ...extra });
+const order = (n: number, base: number | null, total: number, extra: Partial<Order> = {}): Order => ({ n, at: T + n * 1000, base, total, lines: ['Г1 Свет: длина 20 → 24 м'], extras: [], ...extra });
 
 describe('client cabinet snapshot', () => {
   it('takes stage, deal, change orders and payment details without signatures', () => {

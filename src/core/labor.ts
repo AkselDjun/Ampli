@@ -1,5 +1,5 @@
 import type { Calc, LineType, Row } from './types';
-import { fmtQty, plural, pn } from './format';
+import { fmtQty, plural, pn, round2 } from './format';
 import { floorCalc } from './floor';
 import { cableName } from './protection';
 import { has, newMods, shieldCount } from './calc';
@@ -128,8 +128,6 @@ export interface LaborEstimate {
   priced: boolean;
 }
 
-const r2 = (v: number): number => Math.round(v * 100) / 100;
-
 export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPrices, skip?: ReadonlySet<string>): LaborEstimate {
   const auto = autoQty(a);
   const wk = wallK(a.c.walls);
@@ -139,15 +137,15 @@ export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPri
     const q = skip?.has(WORK_SKIP + def.key) ? 0 : manual ? (qty?.[def.key] as number) : auto[def.key];
     const price = prices[def.key] ?? null;
     const k = WALL_WORKS.includes(def.key) ? wk : 1;
-    const rate = price === null ? null : r2(price * k);
-    const sum = rate !== null && q > 0 ? r2(rate * q) : null;
+    const rate = price === null ? null : round2(price * k);
+    const sum = rate !== null && q > 0 ? round2(rate * q) : null;
     if (sum !== null) total += sum;
     return { def, qty: q, auto: auto[def.key], manual, price, k, rate, sum };
   });
-  return { rows, total: r2(total), priced: rows.some(r => r.price !== null) };
+  return { rows, total: round2(total), priced: rows.some(r => r.price !== null) };
 }
 
-export const grandTotal = (materials: number, works: number): number => r2(materials + works);
+export const grandTotal = (materials: number, works: number): number => round2(materials + works);
 
 export const unitQty = (q: number, unit: string): string => {
   const n = fmtQty(q);

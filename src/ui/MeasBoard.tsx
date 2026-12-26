@@ -30,7 +30,7 @@ const STRIP: Record<string, [string, string]> = { in: ['Ввод', 'весь щ�
 const measText = (r: ProtoRow): string => [
   r.zs === null ? '' : 'петля ' + fmt(r.zs, 2) + ' Ом, ток КЗ ' + fmt(r.ik as number, 0) + ' А из нужных ' + fmt(r.need, 0) + ' А',
   r.ins === null ? '' : 'изоляция ' + fmt(r.ins, 2) + ' МОм',
-  r.leak === null ? '' : 'утечка ' + fmt(r.leak, 1) + ' / ' + fmt(r.leakLim, 1) + ' мА',
+  r.leak === null ? '' : 'утечка ' + fmt(r.leak, 1) + (r.leakLim > 0 ? ' / ' + fmt(r.leakLim, 1) : '') + ' мА',
   r.rcdT === null ? '' : 'УЗО ' + fmt(r.rcdT, 0) + ' / ' + fmt(r.rcdLim, 0) + ' мс'
 ].filter(Boolean).join(' · ');
 
@@ -87,7 +87,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     if (!x) return '';
     if (f === 'zs') return 'до ' + fmt(230 / x.r.ikNeed, 2);
     if (f === 'ins') return 'от 0,5';
-    if (f === 'leak') return 'до ' + fmt(x.r.leakLim, 1);
+    if (f === 'leak') return x.r.leakLim > 0 ? 'до ' + fmt(x.r.leakLim, 1) : '';
     return 'до ' + fmt(x.r.rcdLim, 0);
   };
   const fit = (f: MeasField): boolean | null => {
@@ -95,7 +95,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     const r = x.r;
     if (f === 'zs') return r.zsMeas === null ? null : r.ik >= r.ikNeed;
     if (f === 'ins') return r.insMeas === null ? null : r.insMeas >= 0.5;
-    if (f === 'leak') return r.leakMeas === null ? null : r.leakMeas <= r.leakLim;
+    if (f === 'leak') return r.leakMeas === null || !(r.leakLim > 0) ? null : r.leakMeas <= r.leakLim;
     return r.rcdMeas === null ? null : r.rcdMeas <= r.rcdLim;
   };
   const tone = bad ? 'bad' : (done === rows.length ? 'ok' : 'none');
@@ -170,7 +170,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
           <div className="pm-in">
             {FIELDS.filter(fd => fd.f !== 'rcd' || x.r.rcd).map(fd => (
               <label key={fd.f} className="f">
-                <span className="lbl">{fd.label}, {fd.unit}<span className="pm-lim"> · {hint(fd.f)}</span></span>
+                <span className="lbl">{fd.label}, {fd.unit}{hint(fd.f) && <span className="pm-lim"> · {hint(fd.f)}</span>}</span>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -187,13 +187,13 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                   }}
                 />
                 <Err e={fieldErr(fd.f, (x.l.meas ?? {})[fd.f])} id={'e-pm-' + fd.f} />
-                {String((x.l.meas ?? {})[fd.f] ?? '').trim() !== '' && <small className={'pm-norm' + (fit(fd.f) === true ? ' ok' : (fit(fd.f) === false ? ' bad' : ''))}>{fit(fd.f) === true ? 'В норме, ' : (fit(fd.f) === false ? 'Не в норме, нужно ' : 'Норма ')}{hint(fd.f)}</small>}
+                {String((x.l.meas ?? {})[fd.f] ?? '').trim() !== '' && hint(fd.f) && <small className={'pm-norm' + (fit(fd.f) === true ? ' ok' : (fit(fd.f) === false ? ' bad' : ''))}>{fit(fd.f) === true ? 'В норме, ' : (fit(fd.f) === false ? 'Не в норме, нужно ' : 'Норма ')}{hint(fd.f)}</small>}
               </label>
             ))}
           </div>
           <div className="pm-note">
             {r.zs !== null && <span>Ток КЗ {fmt(r.ik as number, 0)} А, нужно не меньше {fmt(r.need, 0)} А</span>}
-            {r.leak !== null && <span>Утечка до {fmt(r.leakLim, 1)} мА</span>}
+            {r.leak !== null && r.leakLim > 0 && <span>Утечка до {fmt(r.leakLim, 1)} мА</span>}
             {r.rcdT !== null && <span>УЗО до {fmt(r.rcdLim, 0)} мс</span>}
           </div>
           {x.r.measTip && <p className="pm-tip" role="note"><b>Замер расходится с расчётом</b>{x.r.measTip}</p>}

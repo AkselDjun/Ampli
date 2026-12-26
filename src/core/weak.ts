@@ -79,6 +79,7 @@ export interface WeakCalc {
 }
 
 const SW = [5, 8, 16, 24, 48];
+export const portsText = (n: number): string => n + ' ' + plural(n, ['порт', 'порта', 'портов']);
 const SPLIT = [2, 3, 4, 6, 8];
 const r10 = (m: number): number => plusTenth(m);
 
@@ -113,7 +114,7 @@ export function weakCalc(w: Weak): WeakCalc {
   if (ports + 1 > SW[SW.length - 1]) notes.push({ k: 'warn', text: 'Линий ' + ports + ': одного коммутатора на ' + SW[SW.length - 1] + ' портов не хватит, нужны два.', ref: 'практика' });
   if (count.tv > SPLIT[SPLIT.length - 1]) notes.push({ k: 'warn', text: 'TV-розеток ' + count.tv + ': делителя на ' + SPLIT[SPLIT.length - 1] + ' выходов не хватит, нужен усилитель и два делителя.', ref: 'практика' });
   if (ports > 0 && !sw) notes.push({ k: 'tip', text: 'Хватит портов LAN роутера, коммутатор не нужен.', ref: 'практика' });
-  if (sw) notes.push({ k: 'tip', text: 'Коммутатор на ' + sw + ' портов' + (poe ? ' с PoE для камер' : '') + ': ' + ports + ' ' + plural(ports, ['линия', 'линии', 'линий']) + ' и один порт на роутер.', ref: 'практика' });
+  if (sw) notes.push({ k: 'tip', text: 'Коммутатор на ' + portsText(sw) + (poe ? ' с PoE для камер' : '') + ': ' + ports + ' ' + plural(ports, ['линия', 'линии', 'линий']) + ' и один порт на роутер.', ref: 'практика' });
   notes.push({ k: 'tip', text: 'Слаботочные кабели ведите отдельно от силовых, не ближе 5 см при параллельной прокладке, пересечения под прямым углом. Каждую точку отдельной линией от щитка, без разветвлений.', ref: 'практика' });
   notes.push({ k: 'tip', text: 'В слаботочный щиток заведите розетку 230 В для роутера' + (w.ont ? ' и оптического терминала' : '') + '.', ref: 'практика' });
   return { count, points, lines: points, cables, meters, ports, sw, poe, split, ont: w.ont, notes, long };
@@ -124,7 +125,7 @@ export function weakSpec(c: WeakCalc): SpecItem[] {
   if (!c.points) return items;
   items.push({ name: 'Щиток слаботочный встраиваемый', qty: '1 шт', note: c.lines + ' ' + plural(c.lines, ['линия', 'линии', 'линий']) + (c.ont ? ', оптический терминал' : '') + ', роутер' + (c.sw ? ', коммутатор' : ''), n: 1, unit: 'шт' });
   items.push({ name: 'Розетка 230 В двойная в слаботочный щиток', qty: '1 шт', note: 'питание роутера' + (c.ont ? ' и терминала' : ''), n: 1, unit: 'шт' });
-  if (c.sw) items.push({ name: 'Коммутатор ' + c.sw + ' портов' + (c.poe ? ' PoE' : ''), qty: '1 шт', note: c.ports + ' ' + plural(c.ports, ['линия', 'линии', 'линий']) + ' + роутер', n: 1, unit: 'шт' });
+  if (c.sw) items.push({ name: 'Коммутатор ' + portsText(c.sw) + (c.poe ? ' PoE' : ''), qty: '1 шт', note: c.ports + ' ' + plural(c.ports, ['линия', 'линии', 'линий']) + ' + роутер', n: 1, unit: 'шт' });
   if (c.split) items.push({ name: 'Делитель TV на ' + c.split + ' ' + plural(c.split, ['выход', 'выхода', 'выходов']), qty: '1 шт', note: c.count.tv + ' TV ' + plural(c.count.tv, ['розетка', 'розетки', 'розеток']), n: 1, unit: 'шт' });
   WEAK_KEYS.forEach(k => {
     const o = WEAK_KINDS[k].outlet;

@@ -195,7 +195,7 @@ export function execTitle(p: Profile): string {
   const name = p.name.trim();
   const co = p.company.trim();
   if (p.kind === 'org') return co || name;
-  if (p.kind === 'ip') return name ? 'ИП ' + name : co;
+  if (p.kind === 'ip') return co || (name ? 'ИП ' + name : '');
   return name || co;
 }
 

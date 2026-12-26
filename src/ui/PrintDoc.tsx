@@ -26,7 +26,7 @@ import { usePhotoUrls } from './PhotoStrip';
 import { DoorSticker, PassportDoc } from './Passport';
 import { DrawingA3, drawCode } from './DrawingA3';
 import { OBS_LABEL, OBS_LEVELS, OLD_EMPTY, OLD_SIGNS, obsCounts, oldVerdict } from '../core/oldwire';
-import { UTP_MAX, WEAK_KINDS } from '../core/weak';
+import { UTP_MAX, WEAK_KINDS, portsText } from '../core/weak';
 import { BATH_REF, FLOOR_SYS, FLOOR_USES, UZO_REF, floorCalc } from '../core/floor';
 import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } from '../core/acts';
 import { useNow } from './now';
@@ -63,7 +63,7 @@ function ProtoTable({ a }: { a: Calc }) {
               <td className="r">{r.zs === null ? '—' : fmt(r.zs, 2)}</td>
               <td className="r">{r.ik === null ? '—' : fmt(r.ik, 0) + ' / ' + fmt(r.need, 0)}</td>
               <td className="r">{r.ins === null ? '—' : fmt(r.ins, 2)}</td>
-              <td className="r">{r.leak === null ? '—' : fmt(r.leak, 1) + ' / ' + fmt(r.leakLim, 1)}</td>
+              <td className="r">{r.leak === null ? '—' : fmt(r.leak, 1) + ' / ' + (r.leakLim > 0 ? fmt(r.leakLim, 1) : '—')}</td>
               <td className="r">{r.rcdT === null ? '—' : fmt(r.rcdT, 0) + ' / ' + fmt(r.rcdLim, 0)}</td>
               <td className="nw">{VERDICT[r.verdict]}</td>
             </tr>
@@ -338,10 +338,13 @@ function HiddenDoc({ p, a }: { p: Project; a: Calc }) {
   const x = actsOf(p.acts);
   const works = hiddenWorks(a, p.work);
   const mats = hiddenMaterials(a);
-  const doer = [execTitle(b), execSigner(b) || p.author].filter((v, i, all) => v && all.indexOf(v) === i).join(', ');
+  const title = execTitle(b);
+  const named = b.name.trim() !== '' && title.includes(b.name.trim());
+  const doer = [title, named ? b.post.trim() : execSigner(b) || p.author].filter(Boolean).join(', ');
   const next = a.c.method === 'wall' ? 'заделке штроб и отделочным работам' : 'монтажу кабель-каналов, установке электроустановочных изделий';
   return (
     <>
+      <BrandHead />
       <h1 className="act-h">Акт освидетельствования скрытых работ</h1>
       <p className="act-c">монтаж групповых электрических сетей {a.c.house ? 'жилого дома' : 'квартиры'}</p>
       <div className="act-top"><span>{p.address || p.name || '—'}</span><span>{actDate(p.acts)}</span></div>
@@ -780,7 +783,7 @@ function ResDoc({ p, a }: { p: Project; a: Calc }) {
       <table>
         <thead><tr><th>Электроприёмник</th><th className="r">Количество</th><th className="r">Мощность, кВт</th></tr></thead>
         <tbody>
-          {main.map(r => <tr key={r.name}><td>{r.name}</td><td className="r">{r.n}</td><td className="r">{fs(r.kw)}</td></tr>)}
+          {main.map(r => <tr key={r.name}><td>{r.name}</td><td className="r">{r.n}</td><td className="r">{fs(Math.round(r.kw * 10) / 10)}</td></tr>)}
           {rest > 0 && <tr><td>Прочие приборы, освещение и розетки</td><td className="r">—</td><td className="r">{fs(Math.round(rest * 10) / 10)}</td></tr>}
         </tbody>
       </table>
@@ -852,7 +855,7 @@ function GegnDoc({ p, a }: { p: Project; a: Calc }) {
       <ul>
         <li>Измерено групп: {proto.length - left.length} из {proto.length}{left.length ? '; без замеров: ' + left.map(r => r.no).join(', ') : ''}.</li>
         <li>{bad.length ? 'Не соответствуют по замерам: ' + bad.map(r => r.no).join(', ') + '. Устраните до осмотра.' : 'Замечаний по замерам нет.'}</li>
-        <li>{kept.length ? 'Существующее оборудование оставлено: ' + kept.map(k => k.doc).join(', ') + '.' : 'Всё оборудование щитка новое.'}{a.c.haveBox ? ' Корпус щитка существующий.' : ''}{a.c.haveIn ? ' Вводной автомат существующий.' : ''}</li>
+        <li>{haveText(a, kept.map(k => k.doc))}</li>
         <li>Однолинейная схема щитка А3 и протокол замеров приложены и совпадают с перечнем групп выше.</li>
       </ul>
       <p className="pd-note">Материалы собраны из расчёта электрощита и не заменяют проектную документацию, если её требуют технические условия. Результат предварительный.</p>
@@ -861,17 +864,23 @@ function GegnDoc({ p, a }: { p: Project; a: Calc }) {
   );
 }
 
+function haveText(a: Calc, kept: string[]): string {
+  const old = [a.c.haveBox ? 'Корпус щитка существующий.' : '', a.c.haveIn ? 'Вводной автомат существующий.' : ''].filter(Boolean).join(' ');
+  if (kept.length) return ['Существующее оборудование оставлено: ' + kept.join(', ') + '.', old].filter(Boolean).join(' ');
+  return old ? old + ' Остальное оборудование щитка новое.' : 'Всё оборудование щитка новое.';
+}
+
 const live = (a: Calc): boolean => a.rows.some(x => !x.r.empty && !!x.r.In);
 
 function feedText(a: Calc, s: SubCalc): string {
   const n = numbered(a).find(y => y.x.l.id === s.l.id);
   if (!n || n.x.r.empty || !n.x.r.In) return 'групп с приборами пока нет.';
-  return 'питание от ' + n.doc + ', автомат ' + protName(n.x.r) + ', кабель ' + cableName(n.x.r) + ', ' + fmt(n.x.r.len, 0) + ' м, потеря напряжения ' + fmt(n.x.r.drop, 1) + ' %. Вводной автомат ' + inOf(s.a) + ', расчётная мощность ' + fmt(s.a.P / 1000, 1) + ' кВт, корпус на ' + s.a.size + ' ' + plural(s.a.size, ['модуль', 'модуля', 'модулей']) + '.';
+  return 'питание от ' + n.doc + ', ' + protName(n.x.r).replace(/^[АД]/, s => s.toLowerCase()) + ', кабель ' + cableName(n.x.r) + ', ' + fmt(n.x.r.len, 0) + ' м, потеря напряжения ' + fmt(n.x.r.drop, 1) + ' %. Вводной автомат ' + inOf(s.a) + ', расчётная мощность ' + fmt(s.a.P / 1000, 1) + ' кВт, корпус на ' + s.a.size + ' ' + plural(s.a.size, ['модуль', 'модуля', 'модулей']) + '.';
 }
 
 function A3Doc({ p, a }: { p: Project; a: Calc }) {
   const { lib } = useLib();
-  return <div className="printdoc a3doc" aria-hidden="true">{panels(p, a).filter(v => live(v.a)).map(v => <DrawingA3 key={v.id} p={v.p} a={v.a} company={execTitle(lib.brand)} />)}</div>;
+  return <div className="printdoc a3doc" aria-hidden="true">{panels(p, a).filter(v => live(v.a)).map(v => <DrawingA3 key={v.id} p={v.p} a={v.a} company={execTitle(lib.brand)} author={lib.brand.name.trim() || p.author} />)}</div>;
 }
 
 function ReportDoc({ p, a }: { p: Project; a: Calc }) {
@@ -1060,7 +1069,7 @@ function WeakPart({ p, a }: { p: Project; a: Calc }) {
           ))}
         </tbody>
       </table>
-      <p className="pd-note">Каждая точка отдельной линией от слаботочного щитка{w.ont ? ', в щитке оптический терминал провайдера и роутер' : ', в щитке роутер'}{w.sw ? ', коммутатор на ' + w.sw + ' портов' + (w.poe ? ' с PoE' : '') : ''}{w.split ? ', делитель TV на ' + w.split + ' ' + plural(w.split, ['выход', 'выхода', 'выходов']) : ''}. Длина линии UTP не более {UTP_MAX} м (ISO/IEC 11801). Слаботочные кабели прокладываются отдельно от силовых (практика).</p>
+      <p className="pd-note">Каждая точка отдельной линией от слаботочного щитка{w.ont ? ', в щитке оптический терминал провайдера и роутер' : ', в щитке роутер'}{w.sw ? ', коммутатор на ' + portsText(w.sw) + (w.poe ? ' с PoE' : '') : ''}{w.split ? ', делитель TV на ' + w.split + ' ' + plural(w.split, ['выход', 'выхода', 'выходов']) : ''}. Длина линии UTP не более {UTP_MAX} м (ISO/IEC 11801). Слаботочные кабели прокладываются отдельно от силовых (практика).</p>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import type { WorkKey, WorkPrices } from './labor';
 import type { Market, Region } from './types';
 import { guessRegion, regionOf } from './market';
+import { round2 } from './format';
 
 export const REF_AT = 'декабрь 2026';
 
@@ -95,15 +96,13 @@ const RULES: Rule[] = [
   [/^Гофротрубка 16 мм для датчика пола$/, () => 1]
 ];
 
-const r2 = (x: number): number => Math.round(x * 100) / 100;
-
 export function refPrice(name: string): number | null {
   const n = name.trim();
   for (const [re, f] of RULES) {
     const m = n.match(re);
     if (m) {
       const v = f(m);
-      return v === null || !isFinite(v) || v <= 0 ? null : r2(v);
+      return v === null || !isFinite(v) || v <= 0 ? null : round2(v);
     }
   }
   return null;

@@ -8,6 +8,7 @@ import type { Markup } from './links';
 import { TIER_TITLE, tierCfg } from './deal';
 import type { Deal, DealTier } from './deal';
 import { extrasTotal, billExtras } from './changes';
+import { round2 } from './format';
 
 export { tierCfg };
 
@@ -68,12 +69,10 @@ export interface TierEstimate {
   le: LaborEstimate;
 }
 
-const r2 = (n: number): number => Math.round(n * 100) / 100;
-
 export function markPrices(prices: Record<string, number>, markup: number): Record<string, number> {
   if (!markup) return prices;
   const out: Record<string, number> = {};
-  Object.entries(prices).forEach(([n, v]) => { out[n] = r2(v * (1 + markup / 100)); });
+  Object.entries(prices).forEach(([n, v]) => { out[n] = round2(v * (1 + markup / 100)); });
   return out;
 }
 
@@ -113,13 +112,13 @@ function estimatesOf(p: Project, sales: TierPrices, labor: WorkPrices, markup: M
       if (better(i)) perks.push(PERKS.brand);
     } else baseSpec = spec;
     const live = est.rows.filter(r => !r.off);
-    const works = r2(le.total + extras);
+    const works = round2(le.total + extras);
     const total = grandTotal(materials, works);
     out.push({
       def, cfg, calc, markup: markup[i], prices: mp, materials, works, total, missing: est.missing,
       noPrice: live.filter(r => r.item.n !== null && r.price === null).length,
       onSite: live.filter(r => r.item.n === null).length,
-      delta: prev ? r2(total - out[0].total) : 0,
+      delta: prev ? round2(total - out[0].total) : 0,
       added: prev ? diffItems(baseSpec, spec, mp, skip) : [],
       removed: prev ? diffItems(spec, baseSpec, mp, skip) : [],
       perks, le
@@ -143,10 +142,10 @@ function diffItems(from: SpecItem[], to: SpecItem[], prices: Record<string, numb
   const res: TierItem[] = [];
   qtyByName(to).forEach((v, name) => {
     if (skip?.has(name)) return;
-    const n = r2(v.n - (had.get(name)?.n ?? 0));
+    const n = round2(v.n - (had.get(name)?.n ?? 0));
     if (n <= 0) return;
     const price = prices[name];
-    res.push({ name, n, unit: v.unit, sum: price === undefined ? null : r2(price * n) });
+    res.push({ name, n, unit: v.unit, sum: price === undefined ? null : round2(price * n) });
   });
   return res;
 }

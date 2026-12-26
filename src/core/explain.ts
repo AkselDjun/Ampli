@@ -78,7 +78,8 @@ export function clientNotes(a: Calc, skip: ReadonlySet<string> = NONE): ClientNo
   if (a.c.spd && a.inIn && !skip.has(spd)) {
     out.push({ id: 'spd', item: spd, title: 'Зачем УЗИП', text: 'УЗИП снижает короткие импульсы напряжения при грозе и переключениях в сети, от которых страдает электроника. Полной защиты от прямого удара молнии оно не даёт.' });
   }
-  const arc = rows.filter(x => x.r.arc).length;
+  const arcItems = spec.filter(x => x.name.startsWith('УЗДП'));
+  const arc = arcItems.length > 0 && arcItems.every(x => skip.has(x.name)) ? 0 : rows.filter(x => x.r.arc).length;
   if (arc) {
     out.push({ id: 'afdd', title: 'Зачем УЗДП', text: 'УЗДП отключает линию при искрении в проводке, например в плохом контакте, и снижает риск пожара. Обычный автомат и УЗО искрение могут не заметить. В проекте ' + arc + ' ' + plural(arc, ['линия', 'линии', 'линий']) + ' с такой защитой. Нормы Беларуси для квартир УЗДП не требуют, ставится по желанию.' });
   }

@@ -8,6 +8,7 @@ import type { WorkPrices } from './labor';
 import { billExtras, extraSum, extrasTotal } from './changes';
 import { dropSet } from './deal';
 import { numbered } from './boards';
+import { round2 } from './format';
 
 export type Cell = string | number | null;
 
@@ -66,7 +67,7 @@ export function laborTable(a: Calc, prices: Record<string, number>, labor: WorkP
   const le = laborEstimate(a, p.work, labor, skip);
   const extras = billExtras(p);
   if (!le.priced && !extras.some(e => e.price !== null)) return null;
-  const works = Math.round((le.total + extrasTotal(extras)) * 100) / 100;
+  const works = round2(le.total + extrasTotal(extras));
   const materials = estimate(buildSpec(a), prices, skip).total;
   const rows: Cell[][] = le.rows.filter(r => r.qty > 0).map((r, i) => [i + 1, r.def.name, r.qty, r.def.unit, r.rate, r.sum]);
   extras.forEach(e => rows.push([rows.length + 1, e.name, e.qty, e.unit, e.price, e.price === null ? null : extraSum(e)]));
