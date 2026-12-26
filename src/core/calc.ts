@@ -3,7 +3,7 @@ import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, SubInput, Uzo, UzoSet } from './types';
 import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
 import { isWalls } from './walls';
-import { isBox, ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
+import { isBox, ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, OUT10_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
@@ -39,6 +39,7 @@ export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
     sip: Math.min(500, Math.max(0, pn(c.sip, 0))),
     rz: measOf(c.rz),
     sn2: at >= SN_CH2_AT,
+    out10: at >= OUT10_AT,
     uzoSet: normUzoSet(c.uzoSet) ?? {},
     haveBox: c.haveBox === 'on',
     haveIn: c.haveIn === 'on',
@@ -103,6 +104,8 @@ const acNote = (what: string, apps: Appliance[]): string => {
   return what + ' тип AC, заданный вами, может не сработать от пульсирующего тока утечки: ' + names.join(', ') + '. Возьмите тип A, F или B.';
 };
 
+export const needs10 = (l: Line, c: CfgN): boolean => !!l.wet || (!!c.out10 && !!l.out && l.type === 'socket');
+
 export interface Feed {
   inst: number;
   P: number;
@@ -130,7 +133,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
   const lim = Math.max(0.5, lim0 - c.feeder);
   const underUzo = lineRcd(l, c);
   const rcbo = t.rcd && !underUzo;
-  const ma = !t.rcd ? 0 : (zoneMa ?? (l.wet ? 10 : 30));
+  const ma = !t.rcd ? 0 : (zoneMa ?? (needs10(l, c) ? 10 : 30));
   const aApps = live.filter(a => TYPE_A_RX.test(a.name));
   const rcdA = t.rcd && aApps.length > 0;
   const arc = !three && (c.afdd === 'all' || (c.afdd === 'sock' && l.type === 'socket'));
@@ -205,11 +208,11 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
     r.ikSrc = 'meas';
   }
   if (afterDrop > base) {
-    r.status = 'warn';
+    if (r.status !== 'bad') r.status = 'warn';
     r.notes.push('Сечение увеличено с ' + fs(SECTIONS[base]) + ' до ' + fs(SECTIONS[afterDrop]) + ' мм² из-за падения напряжения на длине ' + fmt(len, 0) + ' м.');
   }
   if (i > afterDrop) {
-    r.status = 'warn';
+    if (r.status !== 'bad') r.status = 'warn';
     r.notes.push('Сечение увеличено до ' + fs(r.S) + ' мм², чтобы автомат отключил короткое замыкание за ' + fs(KZ_TIME) + ' с.' + (noFit ? ' Такой кабель не заходит в клеммы розеток и выключателей: сократите линию' + (curve !== 'B' ? ' или возьмите автомат с кривой B' : '') + '.' : ''));
   }
   if (netShort && r.ikSrc !== 'meas') {
@@ -344,7 +347,8 @@ export function pack(devs: Device[], rl: number): number {
 
 export const WET_SFX = ' (10 мА)';
 
-function uzoLoad(rows: { l: Line; r: LineResult }[]): number {
+function uzoLoad(rows: { l: Line; r: LineResult }[], supply: CfgN['supply']): number {
+  if (supply === 1) return rows.reduce((s, x) => s + x.r.I, 0);
   const ph = { L1: 0, L2: 0, L3: 0 };
   rows.forEach(({ l, r }) => {
     if (r.three) (['L1', 'L2', 'L3'] as const).forEach(k => { ph[k] += r.I; });
@@ -357,7 +361,7 @@ const ownSet = (c: CfgN, k: string): UzoSet | undefined => (c.uzoSet && Object.p
 
 const uzoSetOf = (c: CfgN, z: string, l: Line): UzoSet => ownSet(c, z) ?? ownSet(c, zoneOf(l)) ?? {};
 
-const zoneMa = (rs: LineResult[], ls: Line[]): number => (ls.some((l, i) => l.wet && rs[i].rcd) ? 10 : 30);
+const zoneMa = (rs: LineResult[], ls: Line[], c: CfgN): number => (ls.some((l, i) => needs10(l, c) && rs[i].rcd) ? 10 : 30);
 
 const feedOf = (l: Line, subs?: Map<string, Calc>): Feed | undefined => {
   if (!l.feed) return undefined;
@@ -371,8 +375,8 @@ function planUzos(lines: Line[], c: CfgN, subs?: Map<string, Calc>): { rows: Row
   const order: string[] = [];
   const by = new Map<string, number[]>();
   const live = (i: number): boolean => !first[i].empty && !!first[i].In && first[i].rcd && !first[i].rcbo;
-  const mixed = new Set(lines.filter((l, i) => live(i) && l.wet).map(zoneOf).filter(z => lines.some((l, i) => live(i) && !l.wet && zoneOf(l) === z)));
-  const keyOf = (l: Line): string => zoneOf(l) + (l.wet && mixed.has(zoneOf(l)) ? WET_SFX : '');
+  const mixed = new Set(lines.filter((l, i) => live(i) && needs10(l, c)).map(zoneOf).filter(z => lines.some((l, i) => live(i) && !needs10(l, c) && zoneOf(l) === z)));
+  const keyOf = (l: Line): string => zoneOf(l) + (needs10(l, c) && mixed.has(zoneOf(l)) ? WET_SFX : '');
   lines.forEach((l, i) => {
     if (!live(i)) return;
     const z = keyOf(l);
@@ -385,7 +389,7 @@ function planUzos(lines: Line[], c: CfgN, subs?: Map<string, Calc>): { rows: Row
   const maOf = new Map<string, number>();
   order.forEach(z => {
     const idx = by.get(z) as number[];
-    maOf.set(z, zoneMa(idx.map(i => first[i]), idx.map(i => lines[i])));
+    maOf.set(z, zoneMa(idx.map(i => first[i]), idx.map(i => lines[i]), c));
   });
   const keyAt = new Map<number, string>();
   const order2: string[] = [];
@@ -401,7 +405,7 @@ function planUzos(lines: Line[], c: CfgN, subs?: Map<string, Calc>): { rows: Row
   order.forEach(z => {
     const idx = by.get(z) as number[];
     const ma = maOf.get(z) as number;
-    const at = (ids: number[]): number => uzoLoad(ids.map(i => ({ l: lines[i], r: first[i] })));
+    const at = (ids: number[]): number => uzoLoad(ids.map(i => ({ l: lines[i], r: first[i] })), c.supply);
     if (ma !== 10 || at(idx) <= RCD10_MAX_IN) {
       idx.forEach(i => put(z, i));
       return;
@@ -433,7 +437,7 @@ function planUzos(lines: Line[], c: CfgN, subs?: Map<string, Calc>): { rows: Row
     const phases = new Set(idx.map(i => phaseKey(lines[i], rows[i].r.three)));
     const four = c.supply === 3 && (rs.some(r => r.three) || phases.size > 1);
     const typeA = rs.some(r => r.rcdA);
-    const load = uzoLoad(idx.map(i => rows[i]));
+    const load = uzoLoad(idx.map(i => rows[i]), c.supply);
     const need = Math.max(maxIn, load);
     const In = RCD_STD.find(x => x >= need) ?? RCD_STD[RCD_STD.length - 1];
     const ma = maOf.get(z) as number;
@@ -663,6 +667,24 @@ export function prioPlan(rows: Row[]): { on: boolean; p: number[]; s: number[]; 
   }, 0);
   (['L1', 'L2', 'L3'] as const).forEach(k => { ph[k] = Math.min(onPh(p, k), onPh(s, k)); });
   return { on: true, p, s, pd: Math.min(sum(p, r => r.pd), sum(s, r => r.pd)), I: Math.min(sum(p, r => r.I), sum(s, r => r.I)), ph };
+}
+
+export function phaseNew(lines: Line[], cfg: Cfg, ids: readonly string[]): Line[] {
+  if (cfgN(cfg).supply !== 3) return lines;
+  return [...ids].reduce((all, id) => {
+    const own = all.find(l => l.id === id);
+    if (!own) return all;
+    const a = calcAll(all, cfg);
+    const panel = own.board ? a.subs?.find(x => x.l.id === own.board)?.a : a;
+    const row = panel?.rows.find(x => x.l.id === id);
+    if (!panel || !row || row.r.three || panel.c.supply !== 3) return all;
+    const load = (['L1', 'L2', 'L3'] as const).map(phase => {
+      const on = panel.rows.filter(x => x.l.id !== id && !x.r.three && phaseKey(x.l, false) === phase);
+      return { phase, I: on.reduce((s, x) => s + x.r.I, 0), n: on.length };
+    });
+    const { phase } = load.reduce((m, x) => (x.I < m.I || (x.I === m.I && x.n < m.n) ? x : m));
+    return all.map(l => (l.id === id ? { ...l, phase } : l));
+  }, lines);
 }
 
 export function balanceLines(lines: Line[], cfg: Cfg): Line[] {

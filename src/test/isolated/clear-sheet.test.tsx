@@ -6,7 +6,7 @@ import { blank } from '../../core/templates';
 const api = vi.hoisted(() => ({ names: [] as string[], photos: 0, marks: false, own: true, clear: vi.fn(), backup: vi.fn(), folder: null as null | { name: string } }));
 vi.mock('../../store/cleardevice', () => ({ notInCloud: async () => api.names, photosHere: async () => api.photos, crewUnsent: async () => api.marks, libIsFrom: () => api.own, clearDevice: api.clear }));
 vi.mock('../../store/autobackup', async load => ({ ...(await load<typeof import('../../store/autobackup')>()), folderInfo: async () => api.folder }));
-vi.mock('../../ui/download', () => ({ exportBackup: api.backup }));
+vi.mock('../../ui/download', async load => ({ ...(await load<typeof import('../../ui/download')>()), exportBackup: api.backup }));
 
 import { resetCloudView, setCloudHand, setCloudView } from '../../store/cloudstate';
 import { readAccount, saveAccount, saveConsent, hasConsent } from '../../ui/account';
@@ -31,7 +31,7 @@ const open = async () => {
 beforeEach(() => {
   Object.assign(api, { names: [], photos: 0, marks: false, own: true, folder: null });
   api.clear.mockReset().mockResolvedValue(undefined);
-  api.backup.mockReset().mockResolvedValue(true);
+  api.backup.mockReset().mockResolvedValue({ absent: 0, over: 0 });
   flush.mockReset().mockResolvedValue('');
   leave.mockReset().mockResolvedValue(true);
   reload.mockReset();
@@ -85,6 +85,10 @@ it('warns about photos, the folder and «Мои данные» and offers a copy
   expect(screen.getByText(/«Копии» останутся на диске/)).toBeInTheDocument();
   await press('Сохранить резервную копию');
   expect(api.backup).toHaveBeenCalledWith(list, expect.any(Number), expect.anything());
+  expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+  api.backup.mockResolvedValue({ absent: 0, over: 2 });
+  await press('Сохранить копию ещё раз');
+  expect(screen.getByRole('alert')).toHaveTextContent('без 2 фото: копия была бы больше 256 МБ. С этого устройства эти фото удалятся навсегда');
   api.backup.mockResolvedValue(false);
   await press('Сохранить копию ещё раз');
   expect(screen.getByRole('alert')).toHaveTextContent('Не удалось подготовить резервную копию');

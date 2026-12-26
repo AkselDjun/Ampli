@@ -6,6 +6,7 @@ import { normProject, uniqName } from '../core/project';
 import type { Cfg, Line } from '../core/types';
 import { pn } from '../core/format';
 import { nid } from '../core/ids';
+import { forTemplate } from '../core/templates';
 import { normDefs } from '../core/projdefs';
 import type { DefKey, ProjDefs } from '../core/projdefs';
 import { USAGE_LIMIT, normName } from '../core/catalog';
@@ -62,7 +63,7 @@ export function normLib(o: unknown): Lib {
       if (!u || typeof u.name !== 'string' || !Array.isArray(u.lines) || !u.cfg) continue;
       const p = normProject({ cfg: u.cfg, lines: u.lines });
       if (!p) continue;
-      lib.templates.push({ id: String(u.id || nid()).slice(0, 40), name: u.name.slice(0, 60), cfg: p.cfg, lines: p.lines, ...(normFloor(u.floor).length ? { floor: normFloor(u.floor) } : {}), ...(weakStarted(normWeak(u.weak)) ? { weak: normWeak(u.weak) } : {}) });
+      lib.templates.push({ id: String(u.id || nid()).slice(0, 40), name: u.name.slice(0, 60), ...forTemplate(p), ...(normFloor(u.floor).length ? { floor: normFloor(u.floor) } : {}), ...(weakStarted(normWeak(u.weak)) ? { weak: normWeak(u.weak) } : {}) });
     }
   }
   if (x.prices && typeof x.prices === 'object') {
@@ -145,7 +146,8 @@ export function libReducer(l: Lib, a: LibAction): Lib {
   switch (a.t) {
     case 'addTpl': {
       const name = uniqName(l.templates.map(t => t.name), a.name.trim() || 'Мой шаблон');
-      const copy: UserTpl = { id: nid() + Date.now().toString(36), name: name.slice(0, 60), cfg: { ...a.cfg }, lines: JSON.parse(JSON.stringify(a.lines)), ...(a.floor?.length ? { floor: normFloor(a.floor) } : {}), ...(weakStarted(a.weak) ? { weak: normWeak(a.weak) } : {}) };
+      const { cfg, lines } = forTemplate(a);
+      const copy: UserTpl = { id: nid(), name: name.slice(0, 60), cfg, lines: JSON.parse(JSON.stringify(lines)), ...(a.floor?.length ? { floor: normFloor(a.floor) } : {}), ...(weakStarted(a.weak) ? { weak: normWeak(a.weak) } : {}) };
       return { ...l, templates: [...l.templates, copy] };
     }
     case 'replaceLib':

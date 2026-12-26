@@ -89,8 +89,8 @@ function houseGroupChecks(a: Calc): HouseCheck[] {
   const out: HouseCheck[] = [];
   const outRows = a.rows.filter(x => !x.r.empty && isOutdoor(x.l));
   const bare = outRows.filter(x => !x.r.rcd);
-  if (bare.length) out.push({ k: 'bad', t: 'Уличные группы без УЗО: ' + bare.map(x => noOf(a.rows, x)).join(', ') + '. Розетки и освещение на улице защищают УЗО 30 мА.', groups: bare.map(x => x.l.id) });
-  else if (outRows.length) out.push({ k: 'ok', t: 'Уличные группы ' + outRows.map(x => noOf(a.rows, x)).join(', ') + ' защищены УЗО ' + Math.max(...outRows.map(x => x.r.ma)) + ' мА.' });
+  if (bare.length) out.push({ k: 'bad', t: 'Уличные группы без УЗО: ' + bare.map(x => noOf(a.rows, x)).join(', ') + '. Розетки на улице защищают УЗО 10 мА, освещение и технику УЗО 30 мА.', groups: bare.map(x => x.l.id) });
+  else if (outRows.length) out.push({ k: 'ok', t: 'Уличные группы ' + outRows.map(x => noOf(a.rows, x)).join(', ') + ' защищены УЗО ' + [...new Set(outRows.map(x => x.r.ma))].sort((m, n) => m - n).join(' и ') + ' мА.' });
   const shared = sharedBoilers(a.rows);
   if (shared.length) out.push({ k: 'warn', t: 'Котёл на общей группе с другими приборами: ' + shared.map(x => noOf(a.rows, x)).join(', ') + '. Выделите котлу отдельную группу, чтобы отключение соседнего прибора не оставило дом без отопления.', groups: shared.map(x => x.l.id) });
   return out;

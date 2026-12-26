@@ -54,21 +54,15 @@ describe('format', () => {
 describe('ids and norms', () => {
   it('generates unique ids', () => {
     expect(nid()).not.toBe(nid());
-    expect(nid()).toMatch(/^i\d+$/);
+    expect(nid()).toMatch(/^i[a-z0-9]+-[a-z0-9]+$/);
     expect(pid()).toMatch(/^p/);
     expect(pid()).not.toBe(pid());
   });
-  it('keepId keeps string ids and reserves the counter', () => {
-    const top = Number(nid().slice(1)) + 1000;
-    expect(keepId('i' + top)).toBe('i' + top);
-    expect(nid()).toBe('i' + (top + 1));
-    expect(keepId('i5')).toBe('i5');
-    expect(nid()).toBe('i' + (top + 2));
-    expect(keepId('custom')).toBe('custom');
-    expect(nid()).toBe('i' + (top + 3));
+  it('keepId keeps string ids', () => {
+    for (const id of ['i5', 'custom', nid()]) expect(keepId(id)).toBe(id);
   });
   it('keepId falls back to nid for empty or non-string ids', () => {
-    for (const bad of ['', undefined, null, 5, {}]) expect(keepId(bad)).toMatch(/^i\d+$/);
+    for (const bad of ['', undefined, null, 5, {}]) expect(keepId(bad)).toMatch(/^i[a-z0-9]+-[a-z0-9]+$/);
     expect(keepId(undefined)).not.toBe(keepId(undefined));
   });
   it('exposes consistent tables', () => {

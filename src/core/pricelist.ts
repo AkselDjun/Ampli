@@ -119,7 +119,11 @@ export function parseXlsx(buf: ArrayBuffer): Grid | null {
 }
 
 export function parsePrice(raw: string): number | null {
-  const s = String(raw).replace(/[\s\u00A0]/g, '').replace(/[^\d.,]/g, '');
+  const s = String(raw)
+    .replace(/[\s\u00A0]/g, '')
+    .replace(/(\d)(?:руб[а-я]*|р)\.?(\d{1,2})к[а-я]*\.?/i, (_m, last: string, coins: string) => last + ',' + coins.padStart(2, '0'))
+    .replace(/[a-zа-яё]+\.?/gi, '')
+    .replace(/[^\d.,]/g, '');
   if (!s) return null;
   let t = s;
   if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');

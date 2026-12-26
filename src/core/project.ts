@@ -153,6 +153,8 @@ const stamp = (v: unknown): number => {
 
 export const normTime = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : undefined);
 
+const keysTo = <T>(o: Record<string, T>, to: (k: string) => string): Record<string, T> => Object.fromEntries(Object.entries(o).map(([k, v]) => [to(k), v]));
+
 export function normProject(o: unknown, keep = false): Project | null {
   const x = obj(migrate(o));
   const cfg = x ? obj(x.cfg) : null;
@@ -183,6 +185,10 @@ export function normProject(o: unknown, keep = false): Project | null {
     if (board && feeds.has(board)) lines[i] = { ...lines[i], board };
   });
   const plan = normPlan(x.plan, id => at.get(id));
+  const lineAt = (id: string): string => at.get(id) ?? id;
+  const sent = normSent(x.sent);
+  const walk = normWalk(x.walk);
+  const call = normCall(x.call);
   return {
     schema: SCHEMA,
     id: keep && (typeof x.id === 'string' || typeof x.id === 'number') && String(x.id) ? String(x.id).slice(0, 64) : pid(),
@@ -205,15 +211,15 @@ export function normProject(o: unknown, keep = false): Project | null {
     ...(normFloor(x.floor).length ? { floor: normFloor(x.floor) } : {}),
     ...(weakStarted(normWeak(x.weak)) ? { weak: normWeak(x.weak) } : {}),
     ...(normStage(x.stage) !== undefined ? { stage: normStage(x.stage) } : {}),
-    ...(normSent(x.sent) ? { sent: normSent(x.sent) } : {}),
+    ...(sent ? { sent: { ...sent, lines: sent.lines.map(l => ({ ...l, id: lineAt(l.id) })) } } : {}),
     ...(normNames(x.opt).length ? { opt: normNames(x.opt) } : {}),
     ...(normDeal(x.deal) ? { deal: normDeal(x.deal) } : {}),
     ...(normSigns(x.signs) ? { signs: normSigns(x.signs) } : {}),
     ...(normMarket(x.market) ? { market: normMarket(x.market) } : {}),
     ...(normExtras(x.extras) ? { extras: normExtras(x.extras) } : {}),
     ...(normOrders(x.orders) ? { orders: normOrders(x.orders) } : {}),
-    ...(normWalk(x.walk) ? { walk: normWalk(x.walk) } : {}),
-    ...(normCall(x.call) ? { call: normCall(x.call) } : {}),
+    ...(walk ? { walk: walk.pts ? { ...walk, pts: keysTo(walk.pts, k => k.replace(/^[^:]+/, lineAt)) } : walk } : {}),
+    ...(call ? { call: call.lines ? { ...call, lines: keysTo(call.lines, lineAt) } : call } : {}),
     ...(normGrid(x.grid) ? { grid: normGrid(x.grid) } : {}),
     ...(normTime(x.archived) ? { archived: normTime(x.archived) } : {}),
     ...(normTime(x.normsOk) ? { normsOk: normTime(x.normsOk) } : {}),

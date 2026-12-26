@@ -158,7 +158,7 @@ export function assembly(a: Calc): Assembly {
     if (!from) return;
     const last = runs[runs.length - 1];
     const prev = a.devs[k - 1];
-    if (last && !withN(d) && !withN(last.devs[0]) && last.from === from && last.rail === slots[k].row && prev && feederOf(prev) === from) last.devs.push(d);
+    if (last && d.kind === last.devs[0].kind && !withN(d) && !withN(last.devs[0]) && last.from === from && last.rail === slots[k].row && prev && feederOf(prev) === from) last.devs.push(d);
     else runs.push({ rail: slots[k].row, from, devs: [d] });
   });
   const split = new Set<string>();

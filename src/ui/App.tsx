@@ -328,22 +328,12 @@ export function App() {
   const openNew = useStable(() => openNewFor(false));
   const newToPlan = useStable((gas: boolean) => { setPlanGas(gas); setSheet(APP_SHEET.PLAN); });
   const onBlank = useStable(() => {
-    const was = { sample: !!p.sample, cfg: p.cfg, lines: p.lines };
-    const name = p.name;
     dispatch({ t: 'replace', content: blank() });
-    toastUndo('Проект очищен', () => {
-      dispatch({ t: 'replace', content: was });
-      dispatch({ t: 'meta', field: 'name', value: name });
-    });
+    toastUndo('Проект очищен', () => dispatch({ t: 'putBack', project: p }));
   });
   const onSample = useStable(() => {
-    const was = { sample: !!p.sample, cfg: p.cfg, lines: p.lines };
-    const name = p.name;
     dispatch({ t: 'replace', content: sample() });
-    toastUndo('Загружен пример', () => {
-      dispatch({ t: 'replace', content: was });
-      dispatch({ t: 'meta', field: 'name', value: name });
-    });
+    toastUndo('Загружен пример', () => dispatch({ t: 'putBack', project: p }));
   });
   const onHouseSample = useStable(() => {
     const have = state.list.find(x => x.sample && x.name === HOUSE_SAMPLE_NAME);

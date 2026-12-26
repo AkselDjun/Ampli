@@ -345,7 +345,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
           </ul>
         )}
       </div>
-      {over && <div className="pjh-drop" aria-hidden="true"><span><IconUpload />Отпустите, чтобы открыть<small>Проект или резервная копия .json, до 32 МБ</small></span></div>}
+      {over && <div className="pjh-drop" aria-hidden="true"><span><IconUpload />Отпустите, чтобы открыть<small>Проект до 32 МБ или резервная копия до 256 МБ</small></span></div>}
       {desk && selP && <aside className="pjh-side" aria-label={'Карточка объекта: ' + (selP.name || 'Без названия')}><Card key={selP.id} p={selP} cur={selP.id === cur} now={now} go={go} dispatch={dispatch} onDel={onDel} /></aside>}
       {createPortal(
         <>

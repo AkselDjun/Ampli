@@ -9,7 +9,7 @@ import { clearDevice, crewUnsent, libIsFrom, notInCloud, photosHere } from '../s
 import { folderInfo } from '../store/autobackup';
 import { forgetAccount, readAccount } from './account';
 import { Sheet } from './common';
-import { exportBackup } from './download';
+import { backupText, exportBackup } from './download';
 import { NeedNet } from './NeedNet';
 import { Button } from './kit';
 import '../styles/clearsheet.css';
@@ -74,9 +74,10 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
   const copy = async () => {
     setStep('copy');
     setBad('');
-    const ok = await exportBackup(latest.current, Date.now(), libData(lib));
-    setCopied(ok);
-    if (!ok) setBad('Не удалось подготовить резервную копию. Возможно, часть фото уже удалена из браузера.');
+    const done = await exportBackup(latest.current, Date.now(), libData(lib));
+    setCopied(!!done);
+    if (!done) setBad('Не удалось подготовить резервную копию. Повторите или освободите место на устройстве.');
+    else if (done.over) setBad(backupText(done) + '. С этого устройства эти фото удалятся навсегда. Если они нужны, нажмите «Остаться».');
     setStep('');
   };
 

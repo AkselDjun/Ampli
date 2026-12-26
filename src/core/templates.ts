@@ -144,6 +144,19 @@ const houseCfg = (): Cfg => ({ ...defaultCfg(), supply: 3, ko: KO_HOUSE, alloc: 
 
 export const typical = (l: Line): Line => ({ ...l, lenTyp: true });
 
+export const forTemplate = (c: Pick<Content, 'cfg' | 'lines'>): Pick<Content, 'cfg' | 'lines'> => {
+  const { rz: _rz, ...cfg } = c.cfg;
+  void _rz;
+  return {
+    cfg,
+    lines: c.lines.map(({ meas: _m, notes: _n, ...l }) => {
+      void _m;
+      void _n;
+      return l;
+    })
+  };
+};
+
 export function contentFor(k: TplKey, elec: boolean): Content {
   if (k === 'blank') return blank();
   if (k === 'house') return { sample: false, cfg: houseCfg(), lines: tplLines(k, elec).map(l => typical(l.phase === '3' ? l : { ...l, phase: HOUSE_PHASE[l.zone ?? ''] ?? 'L1' })) };

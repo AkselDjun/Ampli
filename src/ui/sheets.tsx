@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Project } from '../core/types';
 import { MAX_PROJECTS } from '../core/limits';
 import { plural } from '../core/format';
-import { exportBackup } from './download';
+import { backupText, exportBackup } from './download';
 import { normProject } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
@@ -14,7 +14,7 @@ import { PWA_ENABLED } from '../core/flags';
 import { useLib } from '../store/LibContext';
 import { libData, libEmpty, readLibFile } from '../store/libfile';
 import { Button, Field } from './kit';
-import { MAX_IMPORT_BYTES, lastBackup, restorePhotos, validateBackup } from '../store/backup';
+import { MAX_IMPORT_BYTES, fileLimit, importLimit, lastBackup, tooBigText, restorePhotos, validateBackup } from '../store/backup';
 import { WrongPassword, isSealed, unseal } from '../store/seal';
 import type { Sealed } from '../store/seal';
 import { useNow } from './now';
@@ -66,8 +66,9 @@ export function ProjectsSheet({
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
   const exportFile = (x: Project = p) => saveProjectFile(x);
   const importText = async (text: string) => {
-    if (new Blob([text]).size > MAX_IMPORT_BYTES) {
-      note('Файл больше 32 МБ. Импорт отменён', true);
+    const limit = importLimit(text);
+    if (new Blob([text]).size > limit) {
+      note(tooBigText(limit), true);
       return;
     }
     let o: unknown;
@@ -151,20 +152,26 @@ export function ProjectsSheet({
     }
   };
   const readFile = (f: File) => {
-    if (f.size > MAX_IMPORT_BYTES) {
-      note('Файл больше 32 МБ. Импорт отменён', true);
+    if (f.size <= MAX_IMPORT_BYTES) {
+      load(f);
       return;
     }
+    void fileLimit(f).catch(() => MAX_IMPORT_BYTES).then(limit => {
+      if (f.size > limit) note(tooBigText(limit), true);
+      else load(f);
+    });
+  };
+  const load = (f: File) => {
     const rd = new FileReader();
     rd.onload = () => { void importText(String(rd.result)); };
     rd.onerror = () => note('Не удалось прочитать файл', true);
     rd.readAsText(f);
   };
   const backup = () => {
-    void exportBackup(state.list, Date.now(), libData(lib)).then(ok => {
-      if (ok) {
+    void exportBackup(state.list, Date.now(), libData(lib)).then(done => {
+      if (done) {
         setLast(lastBackup());
-        note('Резервная копия подготовлена');
+        note(backupText(done));
       } else note('Не удалось сохранить файл на этом устройстве', true);
     });
   };
