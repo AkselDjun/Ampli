@@ -1,6 +1,6 @@
 import type { Calc, Cfg, Line, Project } from './types';
 import { balanceLines, calcAll } from './calc';
-import { EV_MIN_A, evW, isEvApp } from './ev';
+import { EV_MIN_A, EV_ONE_PHASE_MAX_W, evW, isEvApp } from './ev';
 import { fmt, pn } from './format';
 import { allRows } from './boards';
 
@@ -89,8 +89,7 @@ export function powerFit(p: Project, a: Calc = calcAll(p.lines, p.cfg, p)): Powe
     });
   }
   if (a.P > alloc * 1000) {
-    const best = options.find(o => o.kind === 'prio');
-    const need = Math.ceil((best && !best.fits ? best.P : a.P) / 500) / 2;
+    const need = Math.ceil(a.P / 500) / 2;
     options.push({
       kind: 'alloc',
       title: 'Увеличить выделенную мощность',
@@ -110,7 +109,8 @@ function evLimit(p: Project, a: Calc, fits: (b: Calc) => boolean): FitOption | n
     const app = x.l.apps.find(q => isEvApp(q) && evW(q) > 0);
     if (!app) continue;
     const volt = x.r.three ? Math.sqrt(3) * 400 : 230;
-    for (let amp = Math.ceil(pn(app.w, 0) / volt) - 1; amp >= EV_MIN_A; amp--) {
+    const top = x.r.three ? Infinity : Math.floor(EV_ONE_PHASE_MAX_W / volt);
+    for (let amp = Math.min(top, Math.ceil(pn(app.w, 0) / volt) - 1); amp >= EV_MIN_A; amp--) {
       const w = Math.round(amp * volt / 10) * 10;
       const lines = p.lines.map(l => (l.id === x.l.id ? { ...l, apps: l.apps.map(q => (q.id === app.id ? { ...q, w } : q)) } : l));
       const b = calcAll(lines, p.cfg, p);

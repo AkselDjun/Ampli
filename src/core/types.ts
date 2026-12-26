@@ -287,6 +287,7 @@ export interface CfgN {
   rz: number | null;
   sn2?: boolean;
   out10?: boolean;
+  light?: boolean;
   uzoSet?: Record<string, UzoSet>;
   haveBox: boolean;
   haveIn: boolean;

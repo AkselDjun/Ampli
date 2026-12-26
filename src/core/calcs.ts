@@ -47,7 +47,7 @@ function cableLine(x: CableIn): { line: Line; cfg: Cfg } {
 
 export function cableCalc(x: CableIn): LineResult {
   const { line, cfg } = cableLine(x);
-  return calcLine(line, cfgN(cfg));
+  return calcLine(line, { ...cfgN(cfg), light: x.kind === 'light' });
 }
 
 export function cableProject(x: CableIn): Project {

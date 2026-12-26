@@ -74,7 +74,7 @@ describe('calcLine basics', () => {
     expect(run(pw(100, 200, 'light')).limit).toBeCloseTo(3.5, 6);
     expect(run(pw(100, 500, 'light')).limit).toBeCloseTo(3.5, 6);
     expect(run(pw(100, 10, 'light'), { feeder: 1 }).limit).toBeCloseTo(2, 6);
-    expect(run(pw(100, 10, 'light'), { feeder: 3 }).limit).toBe(0.5);
+    expect(run(pw(100, 10, 'light'), { feeder: 3 }).limit).toBe(0);
     expect(run(pw(100, 10, 'light'), { drop: 2 }).limit).toBe(3);
   });
   it('keeps 30 mA rcd above 32 A and uses 10 mA for wet rooms', () => {

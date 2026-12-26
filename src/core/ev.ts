@@ -1,7 +1,7 @@
 import type { Appliance, Line, LineResult } from './types';
 import { pn } from './format';
+import { EV_RX } from './norms';
 
-export const EV_RX = /электромобил|зарядн\S* станц|wallbox/i;
 export const EV_ONE_PHASE_MAX_W = 7400;
 export const EV_MIN_A = 6;
 

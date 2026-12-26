@@ -2,7 +2,7 @@ import { allCalcs, allRows } from './boards';
 import { appW } from './calc';
 import { fmt, plural } from './format';
 import { GROUND_RODS, RZ_MAX } from './house';
-import { HEAT_RX, IN_CABLE } from './norms';
+import { isHeat, IN_CABLE } from './norms';
 import { spdName } from './protection';
 import { buildSpec } from './spec';
 import type { Calc } from './types';
@@ -59,7 +59,7 @@ export function clientNotes(a: Calc, skip: ReadonlySet<string> = NONE): ClientNo
   }
   const heat = rows.filter(x => {
     const live = x.l.apps.filter(p => appW(p) > 0);
-    return live.length > 0 && live.every(p => HEAT_RX.test(p.name));
+    return live.length > 0 && live.every(p => isHeat(p.name));
   });
   if (heat.length) {
     const names = [...new Set(heat.flatMap(x => x.l.apps.filter(p => appW(p) > 0).map(p => p.name.trim())))];

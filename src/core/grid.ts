@@ -1,5 +1,5 @@
 import type { Calc, Project } from './types';
-import { HEAT_RX } from './norms';
+import { isHeat } from './norms';
 import { appW } from './calc';
 import { GEN_NAME } from './gensock';
 import { protocolRows } from './protocol';
@@ -85,7 +85,7 @@ export function gridLoad(a: Calc): GridLoad {
       if (w <= 0) return;
       const name = app.name.trim() || 'Прибор';
       add(name, Math.max(1, Math.round(Number(app.n) || 1)), w);
-      if (HEAT_RX.test(name)) heat += w / 1000;
+      if (isHeat(name)) heat += w / 1000;
       else if (COOK_RX.test(name)) cook += w / 1000;
     });
   });

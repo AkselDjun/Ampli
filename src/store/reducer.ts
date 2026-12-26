@@ -402,6 +402,7 @@ function reduce(s: State, a: Action): State {
       const moved: Line = {
         ...mkLine(a.mode === 'largest' ? (parts.move[0].name || 'Силовая') : (src.name || 'Без названия') + ' (2)', a.mode === 'largest' ? 'power' : src.type, pn(src.len, 15), [], src.phase),
         wet: src.wet,
+        ...(src.zone ? { zone: src.zone } : {}),
         ...(src.out ? { out: true } : {}),
         ...(src.board ? { board: src.board } : {}),
         ...(src.prot ? { prot: src.prot } : {}),
