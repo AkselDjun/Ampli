@@ -7,7 +7,9 @@ import { normProject } from '../core/project';
 import { MAX_PROJECTS } from '../core/limits';
 
 export const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
+export const MAX_BACKUP_BYTES = 256 * 1024 * 1024;
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+const PHOTO_ROOM = 160;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const BACKUP_AT = 'ampli-backup-at';
@@ -46,34 +48,63 @@ export function backupDue(list: Project[], now = Date.now()): boolean {
   return now - since >= WEEK && mine.some(p => p.updated > last);
 }
 
+const BACKUP_HEAD = /"(?:kind|of)":\s*"backup"/;
+const HEAD_LEN = 300;
+
+export const importLimit = (text: string): number => (BACKUP_HEAD.test(text.slice(0, HEAD_LEN)) ? MAX_BACKUP_BYTES : MAX_IMPORT_BYTES);
+export const fileLimit = async (f: File): Promise<number> => (f.size > MAX_IMPORT_BYTES ? importLimit(await f.slice(0, HEAD_LEN).text()) : MAX_IMPORT_BYTES);
+export const tooBigText = (limit: number): string => 'Файл больше ' + limit / 1024 / 1024 + ' МБ. Импорт отменён';
+
+export interface Skipped {
+  absent: number;
+  over: number;
+}
+
+export interface Archive {
+  name: string;
+  text: string;
+  skipped: Skipped;
+}
+
 export function backupFile(list: Project[], now = Date.now(), mydata?: unknown): { name: string; text: string } {
   const data = { app: 'ampli', kind: 'backup', version: 1, schema: SCHEMA, appVersion: APP_VERSION, norms: normsEdition(), created: now, list: own(list), ...(mydata ? { mydata } : {}) };
   return { name: 'ampli-backup-' + new Date(now).toISOString().slice(0, 10) + '.json', text: JSON.stringify(data) };
 }
 
-export async function backupArchive(list: Project[], now = Date.now(), mydata?: unknown): Promise<{ name: string; text: string }> {
+export async function backupArchive(list: Project[], now = Date.now(), mydata?: unknown, max = MAX_BACKUP_BYTES): Promise<Archive> {
   const base = backupFile(list, now, mydata);
   const photos: Record<string, { type: string; data: string }> = {};
-  for (const id of referencedPhotoIds(list.filter(p => !p.sample))) {
+  const missing: string[] = [];
+  const skipped: Skipped = { absent: 0, over: 0 };
+  let left = max - new Blob([base.text]).size;
+  for (const id of referencedPhotoIds(own(list).sort((a, b) => b.updated - a.updated))) {
     const blob = await getPhoto(id);
-    if (!blob) throw new Error('missing photo: ' + id);
+    const size = blob ? Math.ceil(blob.size / 3) * 4 + PHOTO_ROOM : PHOTO_ROOM;
+    if (!blob || size > left) {
+      skipped[blob ? 'over' : 'absent']++;
+      missing.push(id);
+      left -= PHOTO_ROOM;
+      continue;
+    }
+    left -= size;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let binary = '';
     for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
     photos[id] = { type: blob.type, data: btoa(binary) };
   }
-  return { ...base, text: JSON.stringify({ ...JSON.parse(base.text), version: 2, photos }) };
+  return { ...base, skipped, text: JSON.stringify({ ...JSON.parse(base.text), version: 2, photos, ...(missing.length ? { missing } : {}) }) };
 }
 
 export function validateBackup(data: unknown): Map<string, Blob> {
   if (!data || typeof data !== 'object') throw new Error('invalid backup');
-  const archive = data as { app?: unknown; kind?: unknown; version?: unknown; schema?: unknown; list?: unknown; photos?: unknown };
+  const archive = data as { app?: unknown; kind?: unknown; version?: unknown; schema?: unknown; list?: unknown; photos?: unknown; missing?: unknown };
   if (archive.app !== 'ampli' || archive.kind !== 'backup' || !Array.isArray(archive.list) || !archive.list.length || archive.list.length > MAX_PROJECTS || archive.list.some(p => !normProject(p, true))) throw new Error('invalid projects');
   if (archive.version !== undefined && archive.version !== 1 && archive.version !== 2) throw new Error('unsupported backup version');
   if (archive.schema !== undefined && (typeof archive.schema !== 'number' || archive.schema > SCHEMA)) throw new Error('unsupported project schema');
   const ids = archive.list.map(p => (p as Project).id);
   if (new Set(ids).size !== ids.length) throw new Error('duplicate project');
   const needed = referencedPhotoIds(archive.list as Project[]);
+  if (archive.version === 2 && Array.isArray(archive.missing)) archive.missing.forEach(id => needed.delete(id as string));
   if (archive.version !== 2) {
     if (needed.size) throw new Error('legacy backup has no photo data');
     return new Map();

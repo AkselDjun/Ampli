@@ -66,6 +66,7 @@ export function planPull(list: Project[], docs: CloudDoc[], from: CloudState, jo
     const base = state.sent[d.id] === d.updated ? d.updated : state.base[d.id];
     if (d.gone) {
       if (mine && mine.updated === base) plan.del.push(d.id);
+      if (mine && mine.updated !== base && mine.updated <= d.updated) plan.put.push({ ...mine, updated: d.updated + 1 });
       if (mine && mine.updated !== base) state.base[d.id] = d.updated;
       else drop(state.base, d.id);
       drop(state.sent, d.id);

@@ -203,7 +203,7 @@ describe('changes of the whole project after sending', () => {
   it('survives saving', () => {
     const p = base({ work: { switch: 9 } });
     const s = sent(p);
-    expect(normProject({ ...p, sent: s })?.sent).toEqual(s);
+    expect(normProject({ ...p, sent: s }, true)?.sent).toEqual(s);
   });
 
   it('records a change of the sum alone', () => {

@@ -15,7 +15,7 @@ import { normRef, normTraces } from '../core/traces';
 import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS, koDefault } from '../core/norms';
-import { balanceLines, calcAll, cfgN, zoneOf } from '../core/calc';
+import { balanceLines, calcAll, cfgN, phaseNew, zoneOf } from '../core/calc';
 import { blank, mkLine } from '../core/templates';
 import { GEN_LEN, generalSockets } from '../core/gensock';
 import { autoName, newLineFrom } from '../core/autofill';
@@ -37,7 +37,7 @@ import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
 import { makeOrder, normExtras, normOrders } from '../core/changes';
 import type { Walk, WalkCheck, WalkMark } from '../core/walk';
-import { normWalk, setWalkPoint } from '../core/walk';
+import { followApps, normWalk, setWalkPoint } from '../core/walk';
 import type { Call, CallLine, CallSym, Grid, GridStep, GridText } from '../core/svcdata';
 import { callSetCause, callSetLine, callSetSym, gridSetStep, gridSetText, normCall } from '../core/svcdata';
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
@@ -181,6 +181,7 @@ export type Action =
   | { t: 'logBack'; entry: LogEntry }
   | { t: 'logDel'; id: string }
   | { t: 'replace'; content: Content }
+  | { t: 'putBack'; project: Project }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
@@ -201,9 +202,14 @@ export function withoutTraining(s: State): State {
 
 const bump = (p: Project): number => Math.max(Date.now(), p.updated + 1);
 
+const keepMarks = (was: Project, now: Project): Project => {
+  const walk = now.walk === was.walk ? followApps(was.walk, was.lines, now.lines) : now.walk;
+  return walk === now.walk ? now : { ...now, walk };
+};
+
 const patch = (s: State, fn: (p: Project) => Project): State => ({
   ...s,
-  list: s.list.map(p => (p.id === s.cur ? { ...fn(p), sample: s.train?.id === p.id, updated: bump(p) } : p))
+  list: s.list.map(p => (p.id === s.cur ? { ...keepMarks(p, fn(p)), sample: s.train?.id === p.id, updated: bump(p) } : p))
 });
 
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
@@ -289,9 +295,7 @@ function reduce(s: State, a: Action): State {
       const st = newLineFrom(p.lines, s.sel, kind, a.type === 'general' ? GEN_LEN : 15);
       const board = s.board ?? '';
       const nl: Line = { ...(a.type === 'general' ? generalSockets(st.zone) : mkLine(TYPES[a.type].label, a.type, st.len, [])), ...st, lenTyp: true, ...(board ? { board } : {}) };
-      let next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
-      next = { ...next, sel: nl.id };
-      if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
+      const next = { ...patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) })), sel: nl.id };
       return next;
     }
     case 'addBoard': {
@@ -402,14 +406,12 @@ function reduce(s: State, a: Action): State {
         ...(src.board ? { board: src.board } : {}),
         ...(src.prot ? { prot: src.prot } : {}),
         ...(src.lenTyp || src.byPlan ? { lenTyp: true as const } : {}),
-        apps: parts.move.map(x => ({ ...x, id: nid() }))
+        apps: parts.move
       };
       const lines = [...p.lines];
       lines[i] = { ...src, apps: parts.keep };
       lines.splice(i + 1, 0, moved);
-      let next = patch(s, q => ({ ...q, lines }));
-      if (pn(p.cfg.supply, 1) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
-      return next;
+      return patch(s, q => ({ ...q, lines: phaseNew(lines, q.cfg, [moved.id]) }));
     }
     case 'sortByZone': {
       const zk = (l: Line): string => zoneOf(l).toLowerCase();
@@ -471,7 +473,7 @@ function reduce(s: State, a: Action): State {
           const run = x && normRun(x.run);
           return x && run ? { ...handLen(l), len: numIn(x.len, LINE_MAX.len), byPlan: run } : offPlan(l);
         });
-        const lines = add.length && pn(q.cfg.supply, 1) === 3 ? balanceLines(sized, q.cfg) : sized;
+        const lines = phaseNew(sized, q.cfg, add.map(l => l.id));
         return { ...q, lines, ...(plan ? { plan } : {}) };
       });
       return add.length && !p.lines.some(l => l.id === s.sel) ? { ...next, sel: add[0].id } : next;
@@ -667,7 +669,9 @@ function reduce(s: State, a: Action): State {
     case 'orderAdd':
       return patch(s, q => {
         const at = Date.now();
-        const { rows, c } = calcAll(q.lines, q.cfg, { at });
+        const all = calcAll(q.lines, q.cfg, { at });
+        const rows = allRows(all);
+        const { c } = all;
         const now = { c, work: q.work };
         const orders = normOrders([...(q.orders ?? []), makeOrder(q, rows, a.total, at, now)]);
         const sent = snapshot(rows, at, a.total, now);
@@ -747,8 +751,7 @@ function reduce(s: State, a: Action): State {
       const where = room.name.trim();
       if (a.line === 'new') {
         const nl = { ...mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]]), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
-        const next = patch(s, q => ({ ...q, lines: [...q.lines, nl] }));
-        return pn(p.cfg.supply, 1) === 3 ? patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) })) : next;
+        return patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
       }
       return patch(s, q => ({
         ...q,
@@ -846,7 +849,7 @@ function reduce(s: State, a: Action): State {
         const now = a.value === 'house';
         if (was !== now && pn(p.cfg.ko, 0) === koDefault(was)) next = patch(next, q => ({ ...q, cfg: { ...q.cfg, ko: koDefault(now) } }));
       }
-      if (a.field === 'supply' && Number(a.value) === 3) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
+      if (a.field === 'supply' && Number(a.value) === 3 && p.lines.every(l => l.phase === 'L1')) next = patch(next, q => ({ ...q, lines: balanceLines(q.lines, q.cfg) }));
       return next;
     }
     case 'cfgStep': {
@@ -906,6 +909,11 @@ function reduce(s: State, a: Action): State {
       const next = patch(s, q => ({ ...q, cfg: a.content.cfg, lines: a.content.lines, ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
       const np = cur(next);
       return { ...next, list: next.list.map(x => (x.id === np.id ? { ...x, sample: a.content.sample } : x)), sel: firstId(np) };
+    }
+    case 'putBack': {
+      if (!s.list.some(x => x.id === a.project.id)) return s;
+      const next = { ...s, list: s.list.map(x => (x.id === a.project.id ? { ...a.project, updated: bump(x) } : x)) };
+      return a.project.id === s.cur ? { ...next, sel: firstId(a.project) } : next;
     }
     case 'openProject': {
       const t = s.list.find(x => x.id === a.id);

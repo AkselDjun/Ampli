@@ -141,7 +141,7 @@ describe('schema 8: service call and house connection', () => {
     expect(migrate(p7)).toEqual(p7);
     const p = normProject({ ...p7, call: { sym: 'rcd', lines: { a: { m: 'trip', ins: '0.2' } } }, grid: { tuNo: '7', done: { ask: true, x: true } } });
     expect(p?.schema).toBe(SCHEMA);
-    expect(p?.call).toEqual({ sym: 'rcd', lines: { a: { m: 'trip', ins: '0.2' } } });
+    expect(p?.call).toEqual({ sym: 'rcd', lines: { [p?.lines[0].id as string]: { m: 'trip', ins: '0.2' } } });
     expect(p?.grid).toEqual({ tuNo: '7', done: { ask: true } });
   });
 });

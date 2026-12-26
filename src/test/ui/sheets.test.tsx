@@ -336,7 +336,7 @@ describe('ProjectsSheet', () => {
     const huge = new File(['{}'], 'huge.json', { type: 'application/json' });
     Object.defineProperty(huge, 'size', { value: 33 * 1024 * 1024 });
     fireEvent.change(input, { target: { files: [huge] } });
-    expect(toastText()).toContain('больше 32 МБ');
+    await waitFor(() => expect(toastText()).toContain('больше 32 МБ'));
     await importFile(d, JSON.stringify({ app: 'ampli', kind: 'backup', version: 2, list: [{ name: 'X', cfg: {}, lines: [] }], photos: { bad: { type: 'image/jpeg', data: '!' } } }));
     expect(toastText()).toContain('повреждена');
     expect(stored().list).toHaveLength(before);

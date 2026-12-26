@@ -29,13 +29,20 @@ export interface AskPage {
 
 export const askUrl = (l: LiveAddress, base: string): string => addressUrl(l, ASK_PREFIX, base);
 
+const ON_SITE = 'по месту';
+const MORE = ' и ещё ' + ON_SITE;
+
 export function askItems(spec: readonly SpecItem[], skip: readonly string[] = []): AskItem[] {
   const out = new Map<string, AskItem>();
   for (const { name, qty, n, unit } of spec) {
     if (skip.includes(name) || (n !== null && n <= 0)) continue;
     const was = out.get(name);
-    if (!was) out.set(name, { name, qty: qty.trim() || 'по месту', n, unit });
-    else if (was.n !== null && n !== null && was.unit === unit) out.set(name, { ...was, n: was.n + n, qty: fmtQty(was.n + n) + ' ' + unit });
+    if (!was) out.set(name, { name, qty: qty.trim() || ON_SITE, n, unit });
+    else if (n !== null && (was.n === null || was.unit === unit)) {
+      const sum = (was.n ?? 0) + n;
+      const more = was.n === null || was.qty.endsWith(MORE);
+      out.set(name, { ...was, n: sum, unit, qty: fmtQty(sum) + ' ' + unit + (more ? MORE : '') });
+    } else if (n === null && was.n !== null && !was.qty.endsWith(MORE)) out.set(name, { ...was, qty: was.qty + MORE });
   }
   return [...out.values()];
 }

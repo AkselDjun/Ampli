@@ -156,11 +156,11 @@ describe('план в проекте', () => {
       expect(withNew(s).s.sel).toBe('c');
     });
 
-    it('на трёх фазах нагрузка раскладывается по фазам, «Вернуть» возвращает прежние', () => {
+    it('на трёх фазах новая группа встаёт на свободную фазу, готовые остаются на своих', () => {
       const base = start();
       const three: State = { ...base, list: base.list.map(q => ({ ...q, cfg: { ...q.cfg, supply: 3 }, lines: q.lines.map(l => ({ ...l, phase: 'L1' as const })) })) };
       const { s, back } = withNew(three);
-      expect(new Set(cur(s).lines.map(l => l.phase)).size).toBe(3);
+      expect(cur(s).lines.map(l => l.phase)).toEqual(['L1', 'L1', 'L2']);
       expect(cur(run(s, back)).lines.map(l => l.phase)).toEqual(['L1', 'L1']);
     });
 

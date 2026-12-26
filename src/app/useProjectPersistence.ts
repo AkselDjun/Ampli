@@ -9,7 +9,7 @@ import { gcPhotos, photoKeys } from '../store/photos';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
 import { toast, toastBad, toastOk } from '../ui/toast';
 import { ACCOUNT_ON } from '../ui/account';
-import { exportBackup } from '../ui/download';
+import { backupText, exportBackup } from '../ui/download';
 import type { SaveStatus } from './types';
 import { useStable } from '../ui/hold';
 import { PWA_ENABLED } from '../core/flags';
@@ -160,7 +160,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
       snoozeBackup();
       toast('Резервная копия проектов не сохранялась больше недели', {
         label: 'Сохранить',
-        run: () => { void exportBackup(latest.current.list).then(ok => ok ? toastOk('Резервная копия подготовлена') : toastBad('Не удалось подготовить резервную копию')); }
+        run: () => { void exportBackup(latest.current.list).then(done => done ? toastOk(backupText(done)) : toastBad('Не удалось подготовить резервную копию')); }
       });
     }, 6000);
     return () => clearTimeout(t);
