@@ -66,7 +66,7 @@ export function passportRows(a: Calc): PassRow[] {
     const totalW = r.pInst;
     out.push({
       no: doc,
-      name: x.l.name || 'Без названия',
+      name: x.l.name.trim() || 'Без названия',
       room: (x.l.zone ?? '').trim(),
       prot: protName(r),
       rcd: r.rcd,

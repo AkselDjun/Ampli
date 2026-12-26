@@ -23,7 +23,7 @@ export const MEAS_KEYS = { zs: 1, ins: 1, leak: 1, rcd: 1 } satisfies Record<key
 export const PHOTO_KEYS = { id: 1, tag: 1, line: 1, note: 1, at: 1, traces: 1, ref: 1 } satisfies Record<keyof Photo, 1>;
 export const ROOM_KEYS = { id: 1, name: 1, kitchen: 1, apps: 1 } satisfies Record<keyof Room, 1>;
 export const ROOM_APP_KEYS = { id: 1, name: 1, w: 1, n: 1, tag: 1 } satisfies Record<keyof RoomApp, 1>;
-export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1 } satisfies Record<keyof FloorRoom, 1>;
+export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1, app: 1 } satisfies Record<keyof FloorRoom, 1>;
 export const WEAK_PT_KEYS = { id: 1, room: 1, kind: 1, n: 1, len: 1 } satisfies Record<keyof WeakPt, 1>;
 
 export const PHOTO_BYTES: Record<string, string> = { 'ph-wall': 'wall photo bytes', 'ph-plate': 'plate photo bytes', 'ph-old': 'old wiring photo bytes', 'ph-plan': 'plan image bytes' };
@@ -124,7 +124,7 @@ function raw(): Project {
     show3d: true,
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [
-      { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150 },
+      { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150, app: 'Тёплый пол (Ванная)' },
       { id: 'f2', name: 'Лоджия', use: 'loggia', sys: 'cable', area: 4, wpm: 180 }
     ],
     weak: {

@@ -29,8 +29,12 @@ export function normMarket(v: unknown): Market | undefined {
 
 const low = (s: string): string => s.toLowerCase().replace(/ё/g, 'е');
 
+const KIND = '(?:ул|улица|пр|просп|пр-т|пр-кт|проспект|пер|переулок|бул|б-р|бульвар|пл|площадь|ш|шоссе|наб|набережная|тракт|проезд|пр-д)';
+const STREET = new RegExp('(?<![а-я])' + KIND + '\\.?\\s*(?:[а-я]\\.\\s?)+(?=[а-я])', 'g');
+const BEFORE_STREET = new RegExp('(?<![а-я])(?:[а-я]\\.\\s?)+(?=[а-я-]+\\s+' + KIND + '(?![а-я]))', 'g');
+
 export function guessRegion(address: string): Region | undefined {
-  const a = low(address);
+  const a = low(address).replace(STREET, ' ').replace(BEFORE_STREET, ' ');
   if (/(?<![а-я])минск(?![а-я])/.test(a)) return 'minsk';
   if (/(?<![а-я])(брест|витебск|гомель|гродно|могилев)(?![а-я])/.test(a)) return 'center';
   if (/(?<![а-я])(д|дер|аг|п|пос|гп|г\.\s?п|кп)\.\s?[а-я]|(?<![а-я])(деревня|агрогородок|поселок)(?![а-я])/.test(a)) return 'village';

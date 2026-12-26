@@ -1,4 +1,4 @@
-import type { Num, SpecItem } from './types';
+import type { Line, Num, SpecItem } from './types';
 import { nid } from './ids';
 import { fmt, fs, plural, pn } from './format';
 import { BOUNDS } from './limits';
@@ -13,6 +13,7 @@ export interface FloorRoom {
   sys: FloorSys;
   area: Num;
   wpm: Num;
+  app?: string;
 }
 
 export const FLOOR_USES: Record<FloorUse, { label: string; wpm: number; name: string }> = {
@@ -62,7 +63,7 @@ export function normFloor(o: unknown): FloorRoom[] {
       const use = isUse(x.use) ? x.use : 'bath';
       const sys = isSys(x.sys) ? x.sys : 'mat';
       const num = (v: unknown, d: Num): Num => (typeof v === 'number' || typeof v === 'string' ? String(v).slice(0, 8) : d);
-      return { id: nid(), name: String(x.name ?? FLOOR_USES[use].name).slice(0, 40), use, sys, area: areaIn(num(x.area, '')), wpm: sys === 'mat' ? MAT_WPM : num(x.wpm, defaultWpm(use, sys)) };
+      return { id: nid(), name: String(x.name ?? FLOOR_USES[use].name).slice(0, 40), use, sys, area: areaIn(num(x.area, '')), wpm: sys === 'mat' ? MAT_WPM : num(x.wpm, defaultWpm(use, sys)), ...(typeof x.app === 'string' && x.app ? { app: x.app.slice(0, 80) } : {}) };
     });
 }
 
@@ -159,6 +160,14 @@ export function floorCalc(r: FloorRoom): FloorResult {
 }
 
 export const floorAppName = (r: FloorRoom): string => 'Тёплый пол (' + (r.name.trim() || FLOOR_USES[r.use].name) + ')';
+export const floorAppIn = (r: FloorRoom): string => r.app ?? floorAppName(r);
+
+export function floorKeep(lines: readonly Line[], was: FloorRoom, now: FloorRoom): FloorRoom {
+  const { app: _app, ...rest } = now;
+  void _app;
+  const old = floorAppIn(was);
+  return old !== floorAppName(now) && lines.some(l => l.apps.some(x => x.name === old)) ? { ...rest, app: old } : rest;
+}
 
 export function floorSpec(rooms: FloorRoom[]): SpecItem[] {
   const items: SpecItem[] = [];

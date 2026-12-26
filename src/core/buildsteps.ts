@@ -151,7 +151,7 @@ export function buildSteps(a: Calc): BuildPlan | null {
     const holes = m.buses.flatMap((b, bi) => b.holes.map((h, hi) => ({ h, key: 'hole:' + bi + ':' + hi }))).filter(({ h }) => h.t === l.g).map(o => o.key);
     push({
       kind: 'line',
-      title: l.g + ' · ' + (l.name || 'Без названия'),
+      title: l.g + ' · ' + (l.name.trim() || 'Без названия'),
       lead: 'Провод ' + S + ' мм², ' + ph.join(', ') + ' на ' + devName + ' ' + l.g + ', N ' + nTo(l) + ', PE на шину PE.',
       items: [
         'Кабель ' + l.cable + (dev ? ', ' + where(devK) : ''),

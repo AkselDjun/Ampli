@@ -48,6 +48,7 @@ input[data-err=hard],input[data-err=soft]:not(:focus){border-color:var(--bad)}
 .app>.f-err,.room-app>.f-err,.wk-row>.f-err,.sock>.f-err{grid-column:1/-1}
 .fld{position:relative;display:block}
 .fld input{padding-right:var(--s-10);text-align:right;font-variant-numeric:tabular-nums}
+.fld[data-sfx="Вт/м"] input{padding-right:var(--s-12)}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .fld::after{content:attr(data-sfx);position:absolute;right:var(--s-3);top:50%;transform:translateY(-50%);font-size:var(--t-sm);font-weight:600;color:var(--ink-2);pointer-events:none}

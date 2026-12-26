@@ -29,3 +29,4 @@
 .gd-auto{color:var(--ok);font-weight:600}
 .gd-docs{display:grid;gap:var(--s-2)}
 @media (--phone){.cl-date{max-width:none}}
+@media (--upto-380){[data-size="l"] .cl-g .seg{flex-direction:column}}

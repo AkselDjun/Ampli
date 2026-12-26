@@ -130,7 +130,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                 const lid = d.lid;
                 const no = noOf(lid);
                 const pr = byNo.get(no);
-                const name = a.rows.find(y => y.l.id === lid)?.l.name || 'Без названия';
+                const name = a.rows.find(y => y.l.id === lid)?.l.name.trim() || 'Без названия';
                 if (!pr) return <Fragment key={lid}>{gaps}</Fragment>;
                 return (
                   <Fragment key={lid}>

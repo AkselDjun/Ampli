@@ -12,4 +12,4 @@ export interface GroupTag {
 export type Groups = Map<string, GroupTag>;
 
 export const groupTags = (a: Calc): Groups =>
-  new Map(numbered(a).map(({ x: { l, r }, no }) => [l.id, { no, name: l.feed ? 'Питание: ' + boardName(l) : l.name || 'Без названия', type: l.type, dev: r.In ? protName(r).replace(/^[АД](?=[а-я])/, c => c.toLowerCase()) : '' }]));
+  new Map(numbered(a).map(({ x: { l, r }, no }) => [l.id, { no, name: l.feed ? 'Питание: ' + boardName(l) : l.name.trim() || 'Без названия', type: l.type, dev: r.In ? protName(r).replace(/^[АД](?=[а-я])/, c => c.toLowerCase()) : '' }]));

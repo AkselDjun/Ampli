@@ -6,7 +6,7 @@ import type { CheckFix } from '../core/checks';
 import type { StageAct } from '../core/stage';
 import type { Todo, TodoKind } from '../core/todo';
 import '../styles/cockpit.css';
-import { NB, fmt, plural } from '../core/format';
+import { NB, fmt, overKw, plural } from '../core/format';
 import { inOf } from '../core/protection';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { pulse, stageCtx, todoList } from '../core/todo';
@@ -180,7 +180,7 @@ export const ProjectStrip = memo(function ProjectStrip({ p, a, onAct, onNet, onT
           unit="кВт"
           pct={s.pct}
           tone={st.k === 'ok' ? '' : st.k}
-          left={a.P <= 0 ? 'Нет нагрузки' : s.spare < 0 ? <em>больше выделенной на {kw(-s.spare) + NB}кВт</em> : 'запас ' + kw(s.spare) + NB + 'кВт'}
+          left={a.P <= 0 ? 'Нет нагрузки' : s.spare < 0 ? <em>больше выделенной на {overKw(-s.spare)}</em> : 'запас ' + kw(s.spare) + NB + 'кВт'}
           right={'выделено ' + kw(a.c.alloc) + NB + 'кВт'}
         />
         <span className="vh">. Изменить выделенную мощность</span>

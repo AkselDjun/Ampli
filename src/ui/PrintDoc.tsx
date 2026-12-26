@@ -270,7 +270,7 @@ function TagsDoc({ p, a }: { p: Project; a: Calc }) {
       <div className="tag-grid">
         {rows.flatMap(({ x, doc }) => [0, 1].map(k => (
           <div className="tag" key={x.l.id + k}>
-            <b>{doc} {x.l.name || 'Без названия'}</b>
+            <b>{doc} {x.l.name.trim() || 'Без названия'}</b>
             <span>{cableName(x.r)}</span>
             {x.l.zone?.trim() && <span>{x.l.zone.trim()}</span>}
             <small>{k === 0 ? 'Конец у щитка' : 'Конец у потребителя'}{x.r.len ? ' · до дальней точки ' + fmt(x.r.len, 0) + ' м' : ''}</small>
@@ -923,7 +923,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
             return (
               <tr key={x.l.id}>
                 <td>{doc}</td>
-                <td>{x.l.name || 'Без названия'}</td>
+                <td>{x.l.name.trim() || 'Без названия'}</td>
                 {three && <td>{r.three ? '3Ф' : phaseKey(x.l, false)}</td>}
                 {r.empty ? (
                   <>

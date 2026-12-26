@@ -93,7 +93,7 @@ export function Schematic({ a, part }: { a: Calc; part?: number }) {
               </>
             )}
             <path d={'M' + (b + (r.rcbo ? 108 : 56)) + ' ' + y + 'H' + (b + 132)} />
-            <text x={b + 140} y={y - 3} {...t} fontSize="12" fontWeight="700">Г{e.i + 1} {cut(e.x.l.name || 'Без названия', e.sub ? 26 : 34)}</text>
+            <text x={b + 140} y={y - 3} {...t} fontSize="12" fontWeight="700">Г{e.i + 1} {cut(e.x.l.name.trim() || 'Без названия', e.sub ? 26 : 34)}</text>
             <text x={b + 140} y={y + 12} {...t} fontSize="11">{r.arc ? 'УЗДП · ' : ''}{cableName(r)} · {fmt(r.pInst, 0)} Вт · {fmt(r.I, 1)} А</text>
           </g>
         );

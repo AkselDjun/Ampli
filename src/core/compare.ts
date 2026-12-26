@@ -1,5 +1,7 @@
 import type { Calc, Line, Project } from './types';
+import { allCalcs } from './boards';
 import { calcAll } from './calc';
+import { deliveredAt } from './stage';
 import { mkLine } from './templates';
 import { inName } from './protection';
 import { fmt } from './format';
@@ -20,7 +22,7 @@ export const ADDONS: Addon[] = [
 
 export function variantCalc(p: Project, excluded: string[], addons: string[]): Calc {
   const lines = p.lines.filter(l => !excluded.includes(l.id)).concat(ADDONS.filter(a => addons.includes(a.id)).map(a => a.make()));
-  return calcAll(lines, p.cfg);
+  return calcAll(lines, p.cfg, { weak: p.weak, floor: p.floor, at: deliveredAt(p) });
 }
 
 export interface CompareRow {
@@ -35,13 +37,17 @@ const kw = (w: number): string => (w / 1000).toLocaleString('ru-RU', { minimumFr
 export function compareRows(now: Calc, alt: Calc): CompareRow[] {
   const inLabel = (c: Calc): string => inName(c.c, c.inIn);
   const need3 = (c: Calc): string => (c.hint3 ? 'нужен трёхфазный' : (c.c.supply === 3 ? 'трёхфазный' : 'однофазный'));
+  const sum = (c: Calc, of: (x: Calc) => number): number => allCalcs(c).reduce((n, x) => n + of(x), 0);
+  const [size, altSize] = [now, alt].map(c => sum(c, x => x.size));
+  const [issues, altIssues] = [now, alt].map(c => sum(c, x => x.issues));
+  const sizes = (c: Calc): string => allCalcs(c).map(x => x.size).join(' + ') + ' мод.';
   return [
     { label: 'Расчётная мощность', now: kw(now.P), alt: kw(alt.P), worse: alt.P > now.P ? true : (alt.P < now.P ? false : null) },
     { label: now.c.supply === 3 ? 'Ток макс. фазы' : 'Ток ввода', now: fmt(now.Itot, 1) + ' А', alt: fmt(alt.Itot, 1) + ' А', worse: alt.Itot > now.Itot ? true : (alt.Itot < now.Itot ? false : null) },
     { label: 'Вводной автомат', now: inLabel(now), alt: inLabel(alt), worse: (alt.inIn ?? 0) > (now.inIn ?? 0) ? true : ((alt.inIn ?? 0) < (now.inIn ?? 0) ? false : null) },
     { label: 'Ввод', now: need3(now), alt: need3(alt), worse: alt.hint3 && !now.hint3 ? true : (!alt.hint3 && now.hint3 ? false : null) },
-    { label: 'Щиток', now: now.size + ' мод.', alt: alt.size + ' мод.', worse: alt.size > now.size ? true : (alt.size < now.size ? false : null) },
-    { label: 'Групп с замечаниями', now: String(now.issues), alt: String(alt.issues), worse: alt.issues > now.issues ? true : (alt.issues < now.issues ? false : null) },
+    { label: now.subs?.length || alt.subs?.length ? 'Щиток и подщитки' : 'Щиток', now: sizes(now), alt: sizes(alt), worse: altSize > size ? true : (altSize < size ? false : null) },
+    { label: 'Групп с замечаниями', now: String(issues), alt: String(altIssues), worse: altIssues > issues ? true : (altIssues < issues ? false : null) },
     { label: 'Загрузка выделенной мощности', now: Math.round(now.P / (now.c.alloc * 10)) + ' %', alt: Math.round(alt.P / (alt.c.alloc * 10)) + ' %', worse: alt.P > now.P ? true : (alt.P < now.P ? false : null) }
   ];
 }

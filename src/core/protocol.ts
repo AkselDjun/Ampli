@@ -30,7 +30,7 @@ export function protocolRows(a: Calc): ProtoRow[] {
       (r.rcdMeas !== null && r.rcdMeas > r.rcdLim);
     out.push({
       no: doc,
-      name: x.l.name || 'Без названия',
+      name: x.l.name.trim() || 'Без названия',
       prot: r.curve + r.In + (r.rcd ? ' · ' + r.ma + ' мА' : ''),
       zs: r.zsMeas,
       ik: r.zsMeas !== null ? r.ik : null,

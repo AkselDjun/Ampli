@@ -46,6 +46,7 @@ const SAME = 400;
 const IN_WALL = 150;
 const WORK_POSTS = 4;
 const BY_NAME = 4;
+const UNDER_CEIL = 100;
 
 const RULES: Partial<Record<RoomKind, Rule>> = {
   kl: { s: 4, max: 6, n: 2 },
@@ -86,9 +87,9 @@ const HOMES: [RegExp, readonly RoomKind[]][] = [
 
 const HEIGHTS: [RegExp, number][] = [[/вытяжк/, 2000], [/кондицион|сплит/, 2200], [/водонагрев|бойлер/, 1500], [/т[её]плый пол/, 900], [/свч|микроволн/, WORK_H]];
 
-const heightOf = (name: string): { h?: number } => {
+const heightOf = (name: string, ceil: number): { h?: number } => {
   const h = HEIGHTS.find(([rx]) => rx.test(plainText(name)))?.[1];
-  return h ? { h } : {};
+  return h ? { h: Math.min(h, ceil - UNDER_CEIL) } : {};
 };
 
 const kindsIn = (text: string): RoomKind[] => KINDS.filter(([, rx]) => rx.test(text)).map(([k]) => k);
@@ -411,7 +412,7 @@ export function fillPlan(drawn: SitePlan, i: number, lines: Line[]): Filled {
     const lost = goal.filter(g => !g.done && !g.s);
     if (lost.length < goal.length) absent(lost.map(g => g.t));
     goal.forEach(({ t, s, done }) => {
-      if (!done && s?.lv === i) power.set(s.r.id, [...(power.get(s.r.id) ?? []), { line, k: 'o', t, ...heightOf(t) }]);
+      if (!done && s?.lv === i) power.set(s.r.id, [...(power.get(s.r.id) ?? []), { line, k: 'o', t, ...heightOf(t, lv.ceil) }]);
     });
   });
 
@@ -438,7 +439,7 @@ export function fillPlan(drawn: SitePlan, i: number, lines: Line[]): Filled {
       });
       alone.forEach(l => {
         const all = devices(l);
-        (cook && cooks(l) ? row : around).push(...[...all, ...Array.from({ length: Math.max(0, posts(l) - all.length) }, () => '')].map((t): Frame => ({ line: l, k: 's', t, ...(t ? heightOf(t) : {}) })));
+        (cook && cooks(l) ? row : around).push(...[...all, ...Array.from({ length: Math.max(0, posts(l) - all.length) }, () => '')].map((t): Frame => ({ line: l, k: 's', t, ...(t ? heightOf(t, lv.ceil) : {}) })));
       });
     }
     (power.get(s.r.id) ?? []).forEach(f => (cook && (kind === 'kitchen' || cooks(f.line) || COOKING.test(plainText(f.t ?? ''))) ? row : around).push(f));

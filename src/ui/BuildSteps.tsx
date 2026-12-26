@@ -83,6 +83,9 @@ export function BuildStepsView({ a, start = -1 }: { a: Calc; start?: number }) {
       go(e.key === 'Home' ? 0 : last);
     }
   };
+  const onArrow = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') onKey(e);
+  };
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' || cur < 0) return;
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -195,7 +198,7 @@ export function BuildStepsView({ a, start = -1 }: { a: Calc; start?: number }) {
             {cur >= 0 && <span className="bs-no">Шаг <b>{cur + 1}</b> из {plan.steps.length}</span>}
             <span className="bv-tt">{cur < 0 ? 'Весь щиток' : s?.title}</span>
           </h3>
-          <div className="bv-nav">
+          <div className="bv-nav" onKeyDown={onArrow}>
             {cur >= 0 && <Button size="sm" onClick={() => go(cur - 1)}>Назад</Button>}
             {cur < 0
               ? <Button size="sm" variant="primary" onClick={() => go(0)}>Собрать по шагам</Button>

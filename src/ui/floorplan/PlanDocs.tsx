@@ -113,7 +113,7 @@ export function FloorPlanDoc({ p, a }: { p: Project; a: Calc }) {
             <tbody>
               {rows.map(({ x: { l } }) => {
                 const items = planItems(lv, l.id);
-                return items.length ? <tr key={l.id}><td className="nw">{docs.get(l.id)}</td><td>{l.name || 'Без названия'}</td><td>{items.map(itemText).join('; ')}</td></tr> : null;
+                return items.length ? <tr key={l.id}><td className="nw">{docs.get(l.id)}</td><td>{l.name.trim() || 'Без названия'}</td><td>{items.map(itemText).join('; ')}</td></tr> : null;
               })}
             </tbody>
           </table>}
@@ -136,7 +136,7 @@ export function FloorPlanDoc({ p, a }: { p: Project; a: Calc }) {
                     return (
                       <tr key={l.id}>
                         <td className="nw">{docs.get(l.id)}</td>
-                        <td>{l.feed ? 'Питание: ' + boardName(l) : l.name || 'Без названия'}{plan.loops?.includes(l.id) && !br.length ? ', шлейф' : ''}{wayOf(plan, l) !== 'ceil' ? ', ' + WAY_NAME[wayOf(plan, l)] : ''}{routes.get(l.id)?.part ? ' (часть напрямик)' : ''}{l.byPlan ? '' : ', длина вписана вручную'}</td>
+                        <td>{l.feed ? 'Питание: ' + boardName(l) : l.name.trim() || 'Без названия'}{plan.loops?.includes(l.id) && !br.length ? ', шлейф' : ''}{wayOf(plan, l) !== 'ceil' ? ', ' + WAY_NAME[wayOf(plan, l)] : ''}{routes.get(l.id)?.part ? ' (часть напрямик)' : ''}{l.byPlan ? '' : ', длина вписана вручную'}</td>
                         <td className="nw">{r.empty || !r.S ? '—' : cableName(r)}</td>
                         <td className="r">{fmt(len, 1)}</td>
                         <td className="pd-br">{br.length ? br.map(m => fmt(m, 1)).join(' +\u00a0') : '—'}</td>

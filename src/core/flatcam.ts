@@ -151,9 +151,13 @@ export function pickRoom(flat: Flat3, c: Cam, aspect: number, nx: number, ny: nu
   return floor ? roomIn(flat, ...floor.at) : -1;
 }
 
+const SILL = 0.02;
 const inPass = (flat: Flat3, x: number, z: number): boolean => flat.passes.some(p => {
   const [dx, dz] = [x - p.at[0], z - p.at[1]];
-  return Math.abs(dx * p.dir[0] + dz * p.dir[1]) <= Math.max(0.05, p.half - DOOR_BODY) && Math.abs(dz * p.dir[0] - dx * p.dir[1]) <= p.deep;
+  const across = Math.abs(dz * p.dir[0] - dx * p.dir[1]);
+  if (Math.abs(dx * p.dir[0] + dz * p.dir[1]) > Math.max(0.05, p.half - DOOR_BODY)) return false;
+  const room = roomIn(flat, x, z);
+  return room < 0 ? across <= p.thick + SILL : p.rooms.includes(room) && across <= p.deep;
 });
 
 export function canStand(flat: Flat3, x: number, z: number, body = BODY): boolean {

@@ -230,7 +230,7 @@ export function DrawingA3({ p, a, company, author }: { p: Project; a: Calc; comp
         const k = from + j0;
         const vals = cellVals(o, k);
         const x = TX1 + cw * j0;
-        const name = wrap(o.x.l.name || 'Без названия', maxCh, 3);
+        const name = wrap(o.x.l.name.trim() || 'Без названия', maxCh, 3);
         return (
           <g key={'c' + o.x.l.id}>
             {labels.map(([lname, h], j) => (

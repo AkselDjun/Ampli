@@ -40,7 +40,7 @@ export function FaultBox({ a, lines, f, onLid, onKind, onAt, onRepeat }: {
         <div className="f">
           <label className="lbl" htmlFor="kz-line">Группа</label>
           <select id="kz-line" value={f.lid} onChange={e => onLid(e.target.value)}>
-            {lines.map(y => <option key={y.l.id} value={y.l.id}>{groupNo(a.rows.indexOf(y)) + ' ' + (y.l.name || 'Без названия') + ' · ' + y.r.curve + y.r.In}</option>)}
+            {lines.map(y => <option key={y.l.id} value={y.l.id}>{groupNo(a.rows.indexOf(y)) + ' ' + (y.l.name.trim() || 'Без названия') + ' · ' + y.r.curve + y.r.In}</option>)}
           </select>
         </div>
         <div className="f">

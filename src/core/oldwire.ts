@@ -127,7 +127,7 @@ export function oldGroups(o: OldWiring, a: Calc): GroupFit[] {
   const max = oldMaxBreaker(o.metal, o.sec);
   return numbered(a)
     .filter(({ x }) => !x.r.empty && x.r.In)
-    .map(({ x, doc }) => ({ no: doc, name: x.l.name || 'Без названия', In: x.r.In as number, need: x.r.S as number, fit: !x.r.three && max > 0 && (x.r.In as number) <= max && (o.metal === 'al' || o.sec >= (x.r.S as number)) }));
+    .map(({ x, doc }) => ({ no: doc, name: x.l.name.trim() || 'Без названия', In: x.r.In as number, need: x.r.S as number, fit: !x.r.three && max > 0 && (x.r.In as number) <= max && (o.metal === 'al' || o.sec >= (x.r.S as number)) }));
 }
 
 export function oldVerdict(o: OldWiring | undefined, a: Calc): OldVerdict {

@@ -98,7 +98,7 @@ export function ibanValid(v: string): boolean {
 }
 
 const ORG = /^(ООО|ОАО|ЗАО|ЧУП|ЧТУП|УП|ОДО|СООО|ИООО|ЧП|ТЧУП|УЧП)\s|[«"]/;
-const PHONE = /(?:\+?375|8\s*0)[\d\s()-]{8,}\d/;
+const PHONE = /(?:\+?375|8\s*\(?\s*0)[\d\s()-]{8,}\d/;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -299,7 +299,7 @@ export interface NewDefaults {
 
 export function newProjectDefaults(p: Profile, today: string): NewDefaults {
   const author = execShort(p.name);
-  const tool = p.tools.find(t => toolState(t, today) !== 'expired');
+  const tool = p.tools.find(t => ['ok', 'soon'].includes(toolState(t, today))) ?? p.tools.find(t => toolState(t, today) === 'none');
   return {
     author,
     acts: { start: '', end: '', warranty: p.warranty, ...(p.recheck ? { recheck: p.recheck } : {}) },

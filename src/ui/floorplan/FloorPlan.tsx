@@ -5,7 +5,7 @@ import { CEIL_DEF, ROOM_CORNERS, planDrawn } from '../../core/planpoints';
 import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/floorplan';
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
-import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, setPoint, setRiser, setWay, targetAt, turnLevel } from '../../core/planedit';
+import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, lineFull, setPoint, setRiser, setWay, targetAt, turnLevel } from '../../core/planedit';
 import { GAP_NAME, canFlat, isTall, nameIn, reshapeRoom, resizeRoom, roomAt, roomGaps, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
 import { gearFor, groupsFor } from '../../core/plangroups';
@@ -48,6 +48,9 @@ type Mode = 'walls' | 'points' | 'draw' | 'flat';
 const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', path: 'По углам', door: GAP_NAME.door, win: GAP_NAME.win };
 const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'path', 'door', 'win', 'scale'];
 const NO_LEVEL: PlanLevel = { id: '', name: '', ratio: 1, ceil: 0, panels: [], pts: [], boxes: [] };
+
+const CAL_MIN = 5;
+const LINE_FULL = 'У группы уже 60 точек, это предел. Разделите группу';
 
 export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint }: {
   open: boolean;
@@ -202,6 +205,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     }
     if (cur === 'scale') {
       setSel(null);
+      if (draft.length === 2 && Math.hypot(x - draft[0], y - draft[1]) < CAL_MIN) {
+        toastBad('Начало и конец отрезка в одном месте. Отметьте второй конец дальше');
+        return;
+      }
       setDraft(draft.length === 2 ? [...draft, x, y] : [x, y]);
       toTop();
       return;
@@ -236,7 +243,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     }
     const full = placeLimit(plan, i, line.id);
     if (full) {
-      toastBad(full === 'line' ? 'У группы уже 60 точек, это предел. Разделите группу' : 'На плане этажа уже 200 точек, это предел');
+      toastBad(full === 'line' ? LINE_FULL : 'На плане этажа уже 200 точек, это предел');
       return;
     }
     const used = new Set(plan.levels.flatMap(q => q.pts.filter(z => z.line === line.id).map(z => (z.t ?? '').trim())));
@@ -533,7 +540,14 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 lv={lv}
                 lines={p.lines}
                 nos={nos}
-                onPoint={(id, v) => { commit(setPoint(plan, i, id, v)); if (v.line) dispatch({ t: 'select', id: v.line }); }}
+                onPoint={(id, v) => {
+                  if (lineFull(plan, i, id, v.line)) {
+                    toastBad(LINE_FULL);
+                    return;
+                  }
+                  commit(setPoint(plan, i, id, v));
+                  if (v.line) dispatch({ t: 'select', id: v.line });
+                }}
                 onPanelH={(b, h) => commit(setLevel(plan, i, { panels: lv.panels.map(q => { const { h: _h, ...rest } = q; void _h; return q.board === b ? { ...rest, ...(h === undefined ? {} : { h }) } : q; }) }))}
                 onScale={scale}
                 onDrop={drop}

@@ -20,8 +20,9 @@ import { openNotes } from '../core/notes';
 import { rcdTag } from '../core/devset';
 import { Err, TabPanel, Tabs, errAttrs } from './common';
 import { mediaMatches } from './media';
+import { keepFocus } from './keepFocus';
 import { ChoiceField, Empty } from './fields';
-import { LEN_EMPTY, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
+import { LEN_EMPTY, MAX_APPS, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
@@ -111,6 +112,9 @@ export function Editor({
     setLidSeen(lid);
     setMini(false);
     setBrOn(false);
+    setSearch('');
+    setQuick(null);
+    setQuickMsg('');
     if (l && !l.apps.length) setTab('apps');
   }
   useEffect(() => {
@@ -164,6 +168,7 @@ export function Editor({
     keepChips(() => dispatch({ t: 'addApp', line: l.id, name, w, ...(/лент/i.test(name) ? { m: 5 } : {}) }));
     libDispatch({ t: 'use', name });
     setSearch('');
+    keepFocus('#editor .app:last-child');
   };
   const nMeas = (['zs', 'ins', 'leak', 'rcd'] as const).filter(k => String(l.meas?.[k] ?? '').trim() !== '').length;
   const nPhotos = photos.filter(ph => ph.line === l.id).length;
@@ -216,7 +221,7 @@ export function Editor({
   return (
     <section className="col col-edit" id="editor" tabIndex={-1} aria-label="Редактор группы">
       <div className="box ed">
-        <h2 className="vh">Группа {groupNo(idx)} {l.name || 'Без названия'}</h2>
+        <h2 className="vh">Группа {groupNo(idx)} {l.name.trim() || 'Без названия'}</h2>
         <p className="vh ed-say" aria-live="polite" aria-atomic="true">{say}</p>
         <div className="ed-head">
           <span className="no" data-t={l.type}>{groupNo(idx)}<span className="vh">, {TYPES[l.type].short}</span></span>
@@ -404,7 +409,7 @@ export function Editor({
                       </label>
                     )}
                     <span className="a-sum mono">{fmt(appW(ap), 0)}<small>{NB}Вт</small></span>
-                    <IconButton className="a-del" label="Удалить прибор" tip="Удалить прибор" onClick={() => keepChips(() => { dispatch({ t: 'delApp', line: l.id, id: ap.id }); if (ap.name.trim() || pn(ap.w, 0) > 0) toastOk('Прибор удалён: ' + (ap.name.trim() || 'без названия')); })}><IconClose /></IconButton>
+                    <IconButton className="a-del" label="Удалить прибор" tip="Удалить прибор" onClick={() => keepChips(() => { dispatch({ t: 'delApp', line: l.id, id: ap.id }); if (ap.name.trim() || pn(ap.w, 0) > 0) toastOk('Прибор удалён: ' + (ap.name.trim() || 'без названия')); keepFocus('#editor .app:nth-last-child(' + Math.max(1, l.apps.length - 1 - i) + '):not(.app-h)', '#editor .chip.custom'); })}><IconClose /></IconButton>
                     {showExt && (
                       <div className="a-ext">
                         <label className="a-alt">
@@ -441,7 +446,7 @@ export function Editor({
               </ul>
             )}
             {search.trim() && found.length === 0 && (
-              <button className="chip custom" type="button" onClick={() => { keepChips(() => dispatch({ t: 'addApp', line: l.id, name: search.trim() })); libDispatch({ t: 'use', name: search }); setSearch(''); }}>
+              <button className="chip custom" type="button" onClick={() => { keepChips(() => dispatch({ t: 'addApp', line: l.id, name: search.trim() })); libDispatch({ t: 'use', name: search }); setSearch(''); keepFocus('#editor .app:last-child'); }}>
               + Добавить «{search.trim()}»
               </button>
             )}
@@ -484,6 +489,11 @@ export function Editor({
                 <div className="copy-row">
                   <Button variant="primary" onClick={() => {
                     const r = parseApps(quick);
+                    const room = MAX_APPS - l.apps.length;
+                    if (r.apps.length > room) {
+                      setQuickMsg('Не добавлено: в группе может быть до ' + MAX_APPS + ' приборов, в списке ' + r.apps.length + (l.apps.length ? ', уже есть ' + l.apps.length : '') + '. Одинаковые укажите одной строкой с количеством');
+                      return;
+                    }
                     if (r.apps.length) dispatch({ t: 'addApps', line: l.id, apps: r.apps });
                     setQuickMsg((r.apps.length ? 'Добавлено: ' + r.apps.length : 'Ничего не добавлено') + (r.skipped.length ? '. Не разобрано: ' + r.skipped.join('; ') : ''));
                     if (r.apps.length) setQuick(r.skipped.join('\n'));

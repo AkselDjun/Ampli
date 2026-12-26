@@ -92,7 +92,7 @@ const GroupRow = memo(function GroupRow({
       >
         <span className="no" data-t={x.l.type}><span className="vh">Группа </span>{no2(i)}<span className="vh">, {TYPES[x.l.type].short}</span></span>
         <span className="row-main">
-          <span className="row-name">{x.l.name || 'Без названия'}</span>
+          <span className="row-name">{x.l.name.trim() || 'Без названия'}</span>
           {x.l.feed && <span className="row-mk sub" data-tip="Подщиток"><IconPanel /><span className="vh">подщиток</span></span>}
           {chg && <span className="row-mk was" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
           {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}

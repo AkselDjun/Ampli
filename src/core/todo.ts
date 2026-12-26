@@ -28,7 +28,7 @@ function panelTodo(a: Calc): Todo[] {
   const out: Todo[] = [];
   a.rows.forEach((x, i) => {
     if (x.r.empty || x.r.status === 'ok') return;
-    out.push({ k: x.r.status === 'bad' ? 'bad' : 'warn', title: panelNo(a, groupNo(i)) + ' · ' + (x.l.name || 'Без названия'), text: short(x.r.notes[0] ?? x.r.tips[0] ?? ''), groups: [x.l.id] });
+    out.push({ k: x.r.status === 'bad' ? 'bad' : 'warn', title: panelNo(a, groupNo(i)) + ' · ' + (x.l.name.trim() || 'Без названия'), text: short(x.r.notes[0] ?? x.r.tips[0] ?? ''), groups: [x.l.id] });
   });
   for (const c of checksOf(a)) {
     if (c.k !== 'warn' && c.k !== 'bad') continue;

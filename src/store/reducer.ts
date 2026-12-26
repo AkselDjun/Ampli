@@ -47,7 +47,7 @@ import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
 import { FEED_LEN, allRows, boardLines, boardOf } from '../core/boards';
 import { WEAK_EMPTY, newWeakPt } from '../core/weak';
-import { MAT_WPM, defaultWpm, floorAppName, floorCalc, newFloorRoom } from '../core/floor';
+import { MAT_WPM, defaultWpm, floorAppIn, floorAppName, floorCalc, floorKeep, newFloorRoom } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
 import type { WeakKind, WeakPt } from '../core/weak';
 import type { PlanRun, SitePlan } from '../core/planpoints';
@@ -545,9 +545,10 @@ function reduce(s: State, a: Action): State {
     case 'linePhase':
       return patchLine(s, a.id, l => ({ ...l, phase: a.phase }));
     case 'lineMeas': {
-      const next = patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: numIn(a.value, MEAS_MAX) } }));
+      const v = numIn(a.value, MEAS_MAX);
+      const next = patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: v } }));
       const from = normStage(p.stage) ?? 0;
-      if (from !== WORK_STAGE || !String(a.value).trim()) return next;
+      if (from !== WORK_STAGE || !String(v).trim()) return next;
       return patch(next, q => ({ ...q, stage: ACCEPT_STAGE, acts: actsForStage(q.acts, from, ACCEPT_STAGE, a.at ?? Date.now()) }));
     }
     case 'workQty': {
@@ -736,10 +737,11 @@ function reduce(s: State, a: Action): State {
           if (r.id !== a.id) return r;
           if (a.field === 'use' || a.field === 'sys') {
             const n = { ...r, [a.field]: a.value } as FloorRoom;
-            return { ...n, wpm: defaultWpm(n.use, n.sys) };
+            return floorKeep(q.lines, r, { ...n, wpm: defaultWpm(n.use, n.sys) });
           }
           if (a.field === 'wpm') return r.sys === 'mat' ? { ...r, wpm: MAT_WPM } : { ...r, wpm: numIn(a.value.slice(0, 6), 400) };
-          return { ...r, [a.field]: a.field === 'name' ? a.value.slice(0, 40) : numIn(a.value.slice(0, 8), 200) };
+          if (a.field === 'name') return floorKeep(q.lines, r, { ...r, name: a.value.slice(0, 40) });
+          return { ...r, [a.field]: numIn(a.value.slice(0, 8), 200) };
         })
       }));
     case 'floorDel':
@@ -755,17 +757,22 @@ function reduce(s: State, a: Action): State {
       const res = floorCalc(room);
       if (!res.ok) return s;
       const name = floorAppName(room);
+      const was = floorAppIn(room);
       const where = room.name.trim();
+      const { app: _app, ...plain } = room;
+      void _app;
+      const floor = (p.floor ?? []).map(r => (r.id === a.id ? plain : r));
       if (a.line === 'new') {
         const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: zoneAs(p.lines, where) || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
-        return patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
+        return patch(s, q => ({ ...q, floor, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
       }
       return patch(s, q => ({
         ...q,
+        floor,
         lines: q.lines.map(l => {
           if (l.id !== a.line) return l;
-          const ex = l.apps.find(x => x.name === name);
-          const apps = ex ? l.apps.map(x => (x === ex ? { ...x, w: res.watts, n: 1 } : x)) : [...l.apps.filter(x => x.name.trim() || pn(x.w, 0) > 0), { id: nid(), name, w: res.watts, n: 1 }];
+          const ex = l.apps.find(x => x.name === was);
+          const apps = ex ? l.apps.map(x => (x === ex ? { ...x, name, w: res.watts, n: 1 } : x)) : [...l.apps.filter(x => x.name.trim() || pn(x.w, 0) > 0), { id: nid(), name, w: res.watts, n: 1 }];
           return { ...l, apps };
         })
       }));

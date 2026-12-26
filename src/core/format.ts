@@ -46,3 +46,5 @@ export const dfmt = (t: number): string => new Date(t).toLocaleDateString('ru-RU
 export const groupNo = (i: number): string => String(i + 1).padStart(2, '0');
 
 export const screenNo = (s: string): string => s.replace(/Г(\d+)/g, (_, n: string) => groupNo(Number(n) - 1));
+
+export const overKw = (kw: number): string => (kw < 0.05 ? fmt(Math.max(1, Math.round(kw * 1000)), 0) + NB + 'Вт' : fmt(kw, 1).replace(/,0$/, '') + NB + 'кВт');

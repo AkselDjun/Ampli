@@ -50,8 +50,8 @@ function GroupCell({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (i
   const drop = r.limit ? r.drop / r.limit * 100 : 0;
   const three = a.c.supply === 3;
   return (
-    <section className="pd-c pd-g" data-t={x.l.type} aria-label={x.l.name || 'Без названия'}>
-      <span className="pd-k"><span className="pd-no mono">{groupNo(i)}</span><b className="pd-name">{x.l.name || 'Без названия'}</b></span>
+    <section className="pd-c pd-g" data-t={x.l.type} aria-label={x.l.name.trim() || 'Без названия'}>
+      <span className="pd-k"><span className="pd-no mono">{groupNo(i)}</span><b className="pd-name">{x.l.name.trim() || 'Без названия'}</b></span>
       <div className="pd-row">
         <span className="pd-gauge">
           <Dial pct={load} tone={toneOf(load)} />

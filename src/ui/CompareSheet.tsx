@@ -51,7 +51,7 @@ export function CompareSheet({ open, onClose, p, a }: { open: boolean; onClose: 
           <li key={l.id}>
             <label>
               <input type="checkbox" checked={excluded.includes(l.id)} onChange={() => toggle(excluded, setExcluded, l.id)} />
-              <span className="ck-t"><b>{nos[i]} {l.name || 'Без названия'}</b></span>
+              <span className="ck-t"><b>{nos[i]} {l.name.trim() || 'Без названия'}</b></span>
             </label>
           </li>
         ))}
