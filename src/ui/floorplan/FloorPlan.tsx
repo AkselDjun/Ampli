@@ -6,8 +6,9 @@ import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/fl
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, lineFull, setPoint, setRiser, setWay, targetAt, turnLevel } from '../../core/planedit';
-import { GAP_NAME, canFlat, isTall, nameIn, reshapeRoom, resizeRoom, roomAt, roomGaps, roomsArea, setGap, setRoom } from '../../core/roomplan';
+import { GAP_NAME, canFlat, nameIn, roomAt, roomGaps, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
+import { lacksOf, sizeRect } from '../../core/plansize';
 import { gearFor, groupsFor } from '../../core/plangroups';
 import { guessedHoles, hasDrawings, isBare, roomViews } from '../../core/wallview';
 import { MAX_LINES } from '../../core/limits';
@@ -30,6 +31,7 @@ import type { PlanImage } from './planImage';
 import { imageFail, turnPlanImage } from './planImage';
 import { usePlanImage } from './usePlanImage';
 import { hintText, isManual, isMark, wallHint, wallPlace } from './planText';
+import { FloorSizes } from './SizeBox';
 import { GapBox, PathBox, RoomBox, RoomList, areaText } from './WallSide';
 import { useWalls } from './useWalls';
 import { useRoomLabels } from './useRoomLabels';
@@ -522,7 +524,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 joining={wl.joining}
                 onName={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name })))}
                 onTake={name => commit(setLevel(plan, i, setRoom(lv, room.id, { name: nameIn(plan, name, room.id) })))}
-                onSize={(w, h, from) => commit(setLevel(plan, i, reshapeRoom(lv, room.id, resizeRoom(from.rooms?.find(r => r.id === room.id)?.at ?? room.at, w, h), { from })))}
+                onSize={(w, h, from) => commit(setLevel(plan, i, sizeRect(lv, room.id, w, h, from)))}
+                onLevel={v => commit(setLevel(plan, i, v))}
                 onJoin={() => { wl.setJoining(!wl.joining); setTool('room'); }}
                 bent={bent === room.id}
                 corner={sel?.k === 'corner' && !!sel.free}
@@ -532,7 +535,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 onDone={() => { wl.setJoining(false); setSel(null); }}
               />
             )}
-            {walls && gap && <GapBox key={gap.id} g={gap} mm={unitMm(lv)} onSet={v => commit(setLevel(plan, i, setGap(lv, gap.id, v)))} onDrop={() => drop({ k: 'gap', id: gap.id })} onDone={() => setSel(null)} />}
+            {walls && gap && <GapBox key={gap.id} g={gap} lv={lv} onSet={v => commit(setLevel(plan, i, setGap(lv, gap.id, v)))} onDrop={() => drop({ k: 'gap', id: gap.id })} onDone={() => setSel(null)} />}
             {sel && !flat && draft.length < 4 && (!walls || sel.k === 'cal') && (
               <SelBox
                 key={sel.k === 'pt' ? sel.id : sel.k + ('board' in sel ? sel.board : '')}
@@ -566,8 +569,14 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
             {solid && <Suspense fallback={null}><FlatList plan={plan} i={i} lines={p.lines} groups={groups} sel={flatSel} onSel={pickFlat} /></Suspense>}
             {solid && <section className="fp-sec" aria-label="Настройки 3D">
               <Show3d p={p} dispatch={dispatch} />
-              {lv.gaps?.some(g => !isTall(g)) && <p className="pp-note">Высота дверей и окон типовая. Свою впишите в «Стенах»: нажмите на дверь или окно.</p>}
+              {lacksOf(lv).length > 0 && (
+                <div className="fp-need">
+                  <p className="fp-note">Часть размеров взята по масштабу или типовая. Точные впишите в «Стенах».</p>
+                  <Button size="sm" variant="tonal" onClick={() => switchMode('walls')}>Уточнить размеры: {lacksOf(lv).length}</Button>
+                </div>
+              )}
             </section>}
+            {walls && !room && !gap && draft.length < 4 && !path.length && !!lv.rooms?.length && unitMm(lv) > 0 && <FloorSizes lv={lv} onLevel={v => commit(setLevel(plan, i, v))} onPick={t => { setSel(t); setTool('sel'); toTop(); }} />}
             {walls && <RoomList lv={lv} on={roomId} labels={labels} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
             {mode === 'points' && !sel && draft.length < 4 && <FillBox note={note?.lv === lv.id ? note : null} rooms={!!lv.rooms?.length} ready={canPut} none={none} gear={gear} onFill={fill} onMake={make} onWalls={() => switchMode('walls')} />}
             {mode === 'points' && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {
@@ -581,6 +590,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               lv={lv}
               house={house}
               busy={busy}
+              ceil={!walls || !lv.rooms?.length || !unitMm(lv)}
               onLevel={v => commit(setLevel(plan, i, v))}
               onWay={way => commit(setWay(plan, way))}
               onAdd={() => setAdding('level')}

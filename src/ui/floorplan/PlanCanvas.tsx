@@ -12,7 +12,7 @@ import { IconButton } from '../kit';
 import { IconPlus } from '../Icons';
 import type { GlyphKind } from './PlanArt';
 import type { Rect } from '../../core/roomplan';
-import { GAP_NAME, isPlainName, mainRect, roomArea } from '../../core/roomplan';
+import { GAP_NAME, clockOrder, isPlainName, isRect, mainRect, roomArea } from '../../core/roomplan';
 import { GapShapes, Glyph, MARK_NAME, MetreGrid, RoomShapes, RouteLines } from './PlanArt';
 
 export type Tool = 'sel' | 'scale' | 'panel' | 'riser' | 's' | 'w' | 'l' | 'o' | 'room' | 'path' | 'door' | 'win';
@@ -49,6 +49,7 @@ const ASIDE_PX = 32;
 const TOUCH_SLOP = 8;
 const MOUSE_SLOP = 3;
 const KEEP_PX = 80;
+const SIDE_PX = 26;
 const MID_PX = 64;
 const LOUPE = 120;
 const LOUPE_ZOOM = 2;
@@ -341,6 +342,11 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
           );
         })}
         {walls && (now.gaps ?? []).map(g => marker({ k: 'gap', id: g.id }, g.x, g.y, g.k, GAP_NAME[g.k] + (mm ? ', ' + fmt((g.w * mm) / 1000, 2) + NB + 'м' : ''), 'gap'))}
+        {room && mm > 0 && !isRect(room.at) && clockOrder(room.at).map((k, no) => {
+          const n = room.at.length;
+          const [x, y, nx, ny] = [room.at[k * 2], room.at[k * 2 + 1], room.at[(k * 2 + 2) % n], room.at[(k * 2 + 3) % n]];
+          return (Math.hypot(nx - x, ny - y) / PLAN_GRID) * w * view.z > SIDE_PX && <span key={'s' + k} className="pl-side" style={place100(x + (nx - x) * 0.3, y + (ny - y) * 0.3)} aria-hidden="true">{no + 1}</span>;
+        })}
         {room && Array.from({ length: room.at.length / 2 }, (_x, k) => {
           const n = room.at.length;
           const [x, y, nx, ny] = [room.at[k * 2], room.at[k * 2 + 1], room.at[(k * 2 + 2) % n], room.at[(k * 2 + 3) % n]];

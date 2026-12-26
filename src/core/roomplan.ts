@@ -84,6 +84,16 @@ export function edgesOf(at: number[]): Edge[] {
   });
 }
 
+export function clockOrder(at: number[]): number[] {
+  const edges = edgesOf(at);
+  const all = signed(at) > 0 ? edges.map((_e, i) => i) : edges.map((_e, i) => edges.length - 1 - i);
+  const top = all.reduce((best, k, i) => {
+    const [e, b] = [edges[k], edges[all[best]]];
+    return e.ny < b.ny - 1e-6 || (Math.abs(e.ny - b.ny) < 1e-6 && e.y < b.y) ? i : best;
+  }, 0);
+  return [...all.slice(top), ...all.slice(0, top)];
+}
+
 export const alongOf = (e: Edge, x: number, y: number): number => (x - e.x) * e.ux + (y - e.y) * e.uy;
 export const offOf = (e: Edge, x: number, y: number): number => (x - e.x) * e.nx + (y - e.y) * e.ny;
 export const spotOn = (e: Edge, t: number, off = 0): [number, number] => [e.x + e.ux * t + e.nx * off, e.y + e.uy * t + e.ny * off];

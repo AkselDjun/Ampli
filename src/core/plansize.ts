@@ -1,7 +1,7 @@
 import type { PlanGap, PlanLevel, PlanRoom, Swing } from './planpoints';
 import { CEIL_DEF, isSimple } from './planpoints';
 import type { Edge } from './roomplan';
-import { DOOR_H, WIN_H, WIN_LOW, alongOf, boxOf, edgesOf, facing, gapFaces, gapWay, insideRoom, isTall, offOf, reshapeRoom, roomArea, setRoom, wallReach } from './roomplan';
+import { DOOR_H, WIN_H, WIN_LOW, alongOf, boxOf, edgesOf, facing, gapFaces, gapWay, insideRoom, isTall, offOf, reshapeRoom, resizeRoom, roomArea, setRoom, wallReach } from './roomplan';
 import { unitMm } from './planscale';
 import { isWetRoom } from './wet';
 
@@ -81,6 +81,15 @@ export function setSide(lv: PlanLevel, id: string, i: number, mm: number | null,
   const r = from.rooms?.find(q => q.id === id);
   if (!r) return null;
   return setSides(lv, id, Array.from({ length: r.at.length / 2 }, (_x, k) => (k === i ? Math.round(mm ?? 0) : r.sz?.[k] ?? 0)), from);
+}
+
+export function sizeRect(lv: PlanLevel, id: string, w: number | null, h: number | null, from: PlanLevel = lv): PlanLevel {
+  const r = from.rooms?.find(q => q.id === id);
+  if (!r) return lv;
+  const mm = unitMm(lv);
+  const at = resizeRoom(r.at, w, h);
+  const sz = edgesOf(r.at).map((e, i) => (Math.abs(e.ux) > 0.5 ? (w === null ? r.sz?.[i] ?? 0 : Math.round(w * mm)) : h === null ? r.sz?.[i] ?? 0 : Math.round(h * mm)));
+  return setRoom(reshapeRoom(lv, id, at, { from }), id, { sz });
 }
 
 export const resolveSizes = (lv: PlanLevel): PlanLevel => (lv.rooms ?? []).reduce((q, r) => (r.sz ? setSides(q, r.id, r.sz) ?? q : q), lv);
@@ -192,11 +201,15 @@ export function lacksOf(lv: PlanLevel): Lack[] {
   return out;
 }
 
-export const canGuess = (k: Lack['k']): boolean => k === 'out' || k === 'ceil' || k === 'tall' || k === 'swing';
+export const canGuess = (k: Lack['k']): boolean => k === 'out' || k === 'ceil' || k === 'tall' || k === 'swing' || k === 'size';
 
 export function guess(lv: PlanLevel, k: Lack['k']): PlanLevel {
   if (k === 'out') return { ...lv, out: OUT_TYP };
   if (k === 'ceil') return { ...lv, ceilOk: true };
+  if (k === 'size') {
+    const mm = unitMm(lv);
+    return { ...lv, rooms: (lv.rooms ?? []).map(r => (isSized(r) ? r : { ...r, sz: sidesOf(r.at, mm).map((v, i) => r.sz?.[i] || Math.round(v)) })) };
+  }
   if (k !== 'tall' && k !== 'swing') return lv;
   return {
     ...lv,

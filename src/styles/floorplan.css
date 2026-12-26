@@ -80,6 +80,7 @@
 @media (--touch){.pl-mk::after{content:'';position:absolute;inset:-8px}}
 .pl-end{position:absolute;width:12px;height:12px;border:3px solid var(--pl-mark);border-radius:var(--r-round);background:var(--paper);box-sizing:border-box;transform:translate(-50%,-50%) scale(var(--u));pointer-events:none}
 .pl-end.first{width:18px;height:18px}
+.pl-side{position:absolute;min-width:20px;border-radius:var(--r-round);background:var(--pl-mark);color:var(--paper);font-family:var(--font-num);font-size:var(--t-xs);line-height:20px;text-align:center;transform:translate(-50%,-50%) scale(var(--u));pointer-events:none}
 .pl-cal-t{position:absolute;padding:0 var(--s-1-5);border-radius:var(--r-xs);background:var(--pl-mark);color:var(--paper);font-family:var(--font-num);font-size:var(--t-xs);line-height:20px;white-space:nowrap;transform:translate(-50%,-50%) scale(var(--u));pointer-events:none}
 .pl-center{position:absolute;left:50%;bottom:var(--s-3);transform:translateX(-50%)}
 .pl-center:not(:focus-visible){opacity:0;pointer-events:none}
@@ -103,6 +104,14 @@
 .fp-two .step{width:100%}
 .fp-two.n-last{grid-template-columns:minmax(0,1fr) 124px}
 .fp-two.n-first{grid-template-columns:124px minmax(0,1fr)}
+.fp-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);align-items:start}
+.fp-sides>p{grid-column:1/-1}
+.fp-chk{display:flex;align-items:center;gap:var(--s-2);min-height:var(--field-h);font-size:var(--t-sm);cursor:pointer}
+.fp-need{display:grid;gap:var(--s-2);justify-items:start}
+.fp-need h4{margin:0;font-size:var(--t-sm);font-weight:600}
+.fp-need ul{display:grid;width:100%;margin:0;padding:0;list-style:none}
+.fp-need li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-2);padding:var(--s-2) 0;border-top:1px solid var(--line-soft);font-size:var(--t-sm)}
+.fp-need li>span{flex:1 1 150px;min-width:0}
 .fp-acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .fp-note{margin:0;color:var(--ink-2);font-size:var(--t-sm)}
 .fp-len{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-6);margin:0}

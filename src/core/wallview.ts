@@ -1,7 +1,7 @@
 import type { Line } from './types';
 import type { GapKind, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import type { Edge } from './roomplan';
-import { alongOf, edgesOf, facing, gapFaces, insideRoom, offOf, gapSpan, isTall, signed } from './roomplan';
+import { alongOf, clockOrder, edgesOf, facing, gapFaces, gapSpan, insideRoom, isTall, offOf } from './roomplan';
 import type { Route } from './floorplan';
 import { PANEL_H, isRoute, planRoutes, pointH, wayOf } from './floorplan';
 import { unitMm } from './planscale';
@@ -72,9 +72,8 @@ export const wallName = (w: Pick<WallView, 'edge'>): string => SIDES[(Math.round
 export const isBare = (w: WallView): boolean => !w.marks.length && !w.cuts.length;
 
 export function clockwise(at: number[]): Edge[] {
-  const all = signed(at) > 0 ? edgesOf(at) : edgesOf(at).reverse();
-  const top = all.reduce((best, e, i) => (e.ny < all[best].ny - 1e-6 || (Math.abs(e.ny - all[best].ny) < 1e-6 && e.y < all[best].y) ? i : best), 0);
-  return [...all.slice(top), ...all.slice(0, top)];
+  const all = edgesOf(at);
+  return clockOrder(at).map(i => all[i]);
 }
 
 const away = (e: Edge, x: number, y: number): number => {

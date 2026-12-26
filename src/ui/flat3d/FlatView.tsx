@@ -313,6 +313,7 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
     setRule([]);
     setNote('');
     onSel('');
+    if (next === 'edit' && !full && (box.current?.clientHeight ?? 999) < 520) setFull(true);
   };
   const furnish = (all: boolean) => {
     const got = furnishFlat(flat, all ? undefined : area);

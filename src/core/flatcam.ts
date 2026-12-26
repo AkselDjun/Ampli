@@ -81,16 +81,19 @@ export function rayOf(c: Cam, aspect: number, nx: number, ny: number): V3 {
 }
 
 export function fitOrbit(flat: Flat3, aspect: number, yaw = 0.5, pitch = -0.95, fov = FOV_OVER): Orbit {
-  const o: Orbit = { to: [0, flat.h / 3, 0], yaw, pitch, dist: 1 };
-  const [w, d] = [flat.size[0] / 2 + 0.3, flat.size[1] / 2 + 0.3];
-  const box = [-w, w].flatMap(x => [0, flat.h].flatMap(y => [-d, d].map((z): V3 => [x, y, z])));
-  const fits = (dist: number): boolean => box.every(p => {
-    const [x, y, z] = project(orbitCam({ ...o, dist }, fov), aspect, p);
-    return z > 0.1 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92;
-  });
-  let dist = 2;
-  while (!fits(dist) && dist < 2000) dist *= 1.04;
-  return { ...o, dist };
+  const pts = flat.walls.flatMap(w => [0, w.len].flatMap(t => [0, w.high].map((y): V3 => [w.a[0] + w.dir[0] * t - w.n[0] * 0.2, y, w.a[1] + w.dir[1] * t - w.n[1] * 0.2])));
+  const { r, u } = axesOf(yaw, pitch);
+  const [tx, ty] = tanOf(fov, aspect);
+  let o: Orbit = { to: [0, flat.h / 3, 0], yaw, pitch, dist: Math.hypot(...flat.size) * 2 + 2 };
+  if (!pts.length) return o;
+  for (let k = 0; k < 12; k++) {
+    const seen = pts.map(p => project(orbitCam(o, fov), aspect, p));
+    const [x0, x1, y0, y1] = [Math.min(...seen.map(p => p[0])), Math.max(...seen.map(p => p[0])), Math.min(...seen.map(p => p[1])), Math.max(...seen.map(p => p[1]))];
+    const [dx, dy] = [((x0 + x1) / 2) * tx * o.dist, ((y0 + y1) / 2) * ty * o.dist];
+    const grow = Math.max((x1 - x0) / 2 / 0.92, (y1 - y0) / 2 / 0.84);
+    o = { ...o, to: [o.to[0] + r[0] * dx + u[0] * dy, o.to[1] + r[1] * dx + u[1] * dy, o.to[2] + r[2] * dx + u[2] * dy], dist: Math.max(2, o.dist * grow) };
+  }
+  return o;
 }
 
 export const turnOrbit = (o: Orbit, dYaw: number, dPitch: number): Orbit => ({ ...o, yaw: o.yaw + dYaw, pitch: clamp(o.pitch + dPitch, ...TOP) });
