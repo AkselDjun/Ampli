@@ -30,7 +30,7 @@ import { UTP_MAX, WEAK_KINDS } from '../core/weak';
 import { BATH_REF, FLOOR_SYS, FLOOR_USES, UZO_REF, floorCalc } from '../core/floor';
 import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } from '../core/acts';
 import { useNow } from './now';
-import { stamp } from '../core/version';
+import { normsEdition, stamp } from '../core/version';
 import { AssemblyView } from './AssemblyView';
 import { BuildStepsDoc } from './BuildSteps';
 import { FloorPlanDoc } from './floorplan/PlanDocs';
@@ -100,6 +100,10 @@ function BrandHead() {
       </div>
     </div>
   );
+}
+
+function DocFoot({ p }: { p: Project }) {
+  return <div className="pd-foot">{stamp(dfmt(useNow()), deliveredAt(p))}</div>;
 }
 
 function SignBlock({ p }: { p: Project }) {
@@ -280,23 +284,23 @@ function TagsDoc({ p, a }: { p: Project; a: Calc }) {
 export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?: PrintMode }) {
   if (mode === 'proto') return <div className="printdoc" aria-hidden="true"><ProtoDoc p={p} a={a} /></div>;
   if (mode === 'stickers') return <div className="printdoc" aria-hidden="true"><StickersDoc p={p} a={a} /></div>;
-  if (mode === 'passport') return <div className="printdoc" aria-hidden="true"><BrandHead /><PassportDoc p={p} a={a} /></div>;
+  if (mode === 'passport') return <div className="printdoc" aria-hidden="true"><BrandHead /><PassportDoc p={p} a={a} /><DocFoot p={p} /></div>;
   if (mode === 'door') return <div className="printdoc" aria-hidden="true"><DoorSticker p={p} /></div>;
   if (mode === 'tags') return <div className="printdoc" aria-hidden="true"><TagsDoc p={p} a={a} /></div>;
   if (mode === 'a3') return <A3Doc p={p} a={a} />;
-  if (mode === 'hidden') return <div className="printdoc act" aria-hidden="true"><HiddenDoc p={p} a={a} /></div>;
+  if (mode === 'hidden') return <div className="printdoc act" aria-hidden="true"><HiddenDoc p={p} a={a} /><DocFoot p={p} /></div>;
   if (mode === 'wiring') return <div className="printdoc" aria-hidden="true"><BrandHead /><WiringDoc p={p} /></div>;
   if (mode === 'plan') return <div className="printdoc" aria-hidden="true"><BrandHead /><FloorPlanDoc p={p} a={a} /></div>;
   if (mode === 'walls') return <div className="printdoc" aria-hidden="true"><BrandHead /><WallDrawingsDoc p={p} a={a} /></div>;
-  if (mode === 'old') return <div className="printdoc act" aria-hidden="true"><OldDoc p={p} a={a} /></div>;
-  if (mode === 'steps') return <div className="printdoc" aria-hidden="true"><BrandHead />{allCalcs(a).map((q, i) => <BuildStepsDoc key={i} p={p} a={q} />)}</div>;
+  if (mode === 'old') return <div className="printdoc act" aria-hidden="true"><OldDoc p={p} a={a} /><DocFoot p={p} /></div>;
+  if (mode === 'steps') return <div className="printdoc" aria-hidden="true"><BrandHead />{allCalcs(a).map((q, i) => <BuildStepsDoc key={i} p={p} a={q} />)}<DocFoot p={p} /></div>;
   if (mode === 'assembly') return <div className="printdoc" aria-hidden="true"><BrandHead /><AssemblyDoc p={p} a={a} /></div>;
-  if (mode === 'accept') return <div className="printdoc act" aria-hidden="true"><AcceptDoc p={p} a={a} /></div>;
+  if (mode === 'accept') return <div className="printdoc act" aria-hidden="true"><AcceptDoc p={p} a={a} /><DocFoot p={p} /></div>;
   if (mode === 'order') return <div className="printdoc act" aria-hidden="true"><OrderDoc p={p} /></div>;
-  if (mode === 'walk') return <div className="printdoc act" aria-hidden="true"><WalkDoc p={p} /></div>;
-  if (mode === 'call') return <div className="printdoc act" aria-hidden="true"><CallDoc p={p} a={a} /></div>;
-  if (mode === 'res') return <div className="printdoc act" aria-hidden="true"><ResDoc p={p} a={a} /></div>;
-  if (mode === 'gegn') return <div className="printdoc act" aria-hidden="true"><GegnDoc p={p} a={a} /></div>;
+  if (mode === 'walk') return <div className="printdoc act" aria-hidden="true"><WalkDoc p={p} /><DocFoot p={p} /></div>;
+  if (mode === 'call') return <div className="printdoc act" aria-hidden="true"><CallDoc p={p} a={a} /><DocFoot p={p} /></div>;
+  if (mode === 'res') return <div className="printdoc act" aria-hidden="true"><ResDoc p={p} a={a} /><DocFoot p={p} /></div>;
+  if (mode === 'gegn') return <div className="printdoc act" aria-hidden="true"><GegnDoc p={p} a={a} /><DocFoot p={p} /></div>;
   return <ReportDoc p={p} a={a} />;
 }
 
@@ -1023,7 +1027,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
         </>
       )}
       <p className="pd-note">
-        Допустимые токи кабелей по таблицам 1.3.4 и 1.3.6 ПУЭ, на которые ссылается ТКП 339-2022, с поправкой; УЗО 30 мА на розетки и свет по ТКП 339-2022 с изм. № 1, п. 4.3.18.5; коэффициенты спроса и одновременности приняты по практике. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Допустимые токи взяты из ПУЭ и не сверены с таблицами МЭК 364-5-523 (ГОСТ 30331.15-2001 их не содержит); минимальное сечение жилы 1,5 мм² по табл. 52J. Ввод по СН 4.04.01-2019, п. 9.12, селективность по п. 10.5; отключение короткого замыкания за 0,4 с проверено по заданной петле фаза-нуль питающей сети (ТКП 339-2022, п. 4.3.5.4). Длины кабеля даны с запасом 10 %, ввод и мелочь уточняются по месту. Нормы: ТКП 339-2022 с изм. № 1, СН 4.04.01-2019 «Системы электрооборудования жилых и общественных зданий» с изм. № 1 и № 2 (изм. № 2 действует с 07.12.2026, учтён п. 14.4 о водонагревателях и отоплении; остальные пункты к квартирам не относятся), ПУЭ, ГОСТ 30331.15-2001. Результат предварительный: проект щитка и монтаж согласуйте с аттестованным электриком.
+        Допустимые токи кабелей по таблицам 1.3.4 и 1.3.6 ПУЭ, на которые ссылается ТКП 339-2022, с поправкой; УЗО 30 мА на розетки и свет по ТКП 339-2022 с изм. № 1, п. 4.3.18.5; коэффициенты спроса и одновременности приняты по практике. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Допустимые токи взяты из ПУЭ и не сверены с таблицами МЭК 364-5-523 (ГОСТ 30331.15-2001 их не содержит); минимальное сечение жилы 1,5 мм² по табл. 52J. Ввод по СН 4.04.01-2019, п. 9.12, селективность по п. 10.5; отключение короткого замыкания за 0,4 с проверено по заданной петле фаза-нуль питающей сети (ТКП 339-2022, п. 4.3.5.4). Длины кабеля даны с запасом 10 %, ввод и мелочь уточняются по месту. Нормы: {normsEdition(deliveredAt(p))}, ГОСТ 30331.15-2001. Результат предварительный: проект щитка и монтаж согласуйте с аттестованным электриком.
       </p>
       <h2>Допущения и источники</h2>
       <Assumptions list={assumptionsOf(p)} />

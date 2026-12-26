@@ -76,7 +76,7 @@ const WASH: readonly RoomKind[] = ['bath', 'toilet', 'wc'];
 const APART: readonly RoomKind[] = ['kitchen', 'boiler', 'garage', 'workshop', 'terrace', 'balcony'];
 const KINDS = KIND_RULES.map(([k, , rx]): [RoomKind, RegExp] => [k, new RegExp(rx)]);
 
-const COOKING = /варочн|духов|посудомо|электроплит|индукц|вытяжк|холодильн|свч|микроволн/;
+const COOKING = /(?<![а-яё])варочн|духов|посудомо|электроплит|индукц|вытяжк|холодильн|свч|микроволн/;
 const HOMES: [RegExp, readonly RoomKind[]][] = [
   [COOKING, ['kitchen', 'kl']],
   [/стиральн|сушильн|водонагрев|бойлер/, ['laundry', 'bath', 'toilet', 'wc']],

@@ -78,9 +78,9 @@ export function demand(apps: Appliance[]): { w: number; va: number } {
   const live = apps.filter(a => appW(a) > 0);
   const base = live.filter(a => !a.alt);
   const alt = live.filter(a => a.alt);
-  const top = alt.reduce<Appliance | null>((m, a) => (!m || appVA(a) > appVA(m) ? a : m), null);
-  const w = base.reduce((s, a) => s + appW(a), 0) + (top ? appW(top) : 0);
-  const va = base.reduce((s, a) => s + appVA(a), 0) + (top ? appVA(top) : 0);
+  const top = (of: (a: Appliance) => number): number => alt.reduce((m, a) => Math.max(m, of(a)), 0);
+  const w = base.reduce((s, a) => s + appW(a), 0) + top(appW);
+  const va = base.reduce((s, a) => s + appVA(a), 0) + top(appVA);
   return { w, va };
 }
 
@@ -506,7 +506,8 @@ export function calcAll(lines: Line[], cfg: Cfg, ex: PanelEx = {}): Calc {
     const zs = r.zsMeas ?? a.c.zs + (r.S ? loopOhm(r.S, r.len) : 0);
     const s = calcPanel(boardLines(lines, l.id), { ...c, zs, feeder: a.c.feeder + r.drop, sub: subInput(l, r) });
     if (a.house) houseDrop(s.rows, a.house.sip);
-    return { l, a: { ...s, inS: r.S, issues: issuesOf(s.rows) } };
+    const st = new Map(s.rows.map(x => [x.l.id, x.r.status]));
+    return { l, a: { ...s, inS: r.S, issues: issuesOf(s.rows), devs: s.devs.map(d => (d.lid ? { ...d, st: st.get(d.lid) } : d)) } };
   });
   return { ...a, subs };
 }
@@ -573,6 +574,8 @@ function calcPanel(lines: Line[], c: CfgN, ex: PanelEx = {}, subs?: Map<string, 
       });
     }
   });
+  const house = c.house && !c.sub ? houseCalc(c, rows, Itot, inIn) : null;
+  if (house) houseDrop(rows, house.sip);
   const devs: Device[] = [];
   if (inIn) devs.push({ kind: 'in', mod: c.supply === 3 ? 4 : 2, label: 'C' + inIn, sub: 'Ввод', title: 'Вводной автомат C' + inIn });
   if (inIn && c.vr) {
@@ -634,8 +637,6 @@ function calcPanel(lines: Line[], c: CfgN, ex: PanelEx = {}, subs?: Map<string, 
     const mn = Math.min(...v);
     imb = mx > 0 ? (mx - mn) / mx * 100 : 0;
   }
-  const house = c.house && !c.sub ? houseCalc(c, rows, Itot, inIn) : null;
-  if (house) houseDrop(rows, house.sip);
   const issues = issuesOf(rows);
   const hint3 = !c.sub && c.supply === 1 && P > SINGLE_INPUT_KW * 1000;
   const boxes = rows.filter(x => !x.r.empty && (x.l.byPlan ? x.l.byPlan.box : x.l.apps.some(a => appW(a) > 0 && appBr(a) > 0))).length;

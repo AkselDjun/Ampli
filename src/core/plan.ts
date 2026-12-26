@@ -84,7 +84,7 @@ interface Extra {
 
 export const EXTRAS: Extra[] = [
   { id: 'induction', name: 'Индукционная варочная панель', w: 7200, tag: 'p', rx: /индукц/, home: 'kitchen' },
-  { id: 'hob', name: 'Варочная панель', w: 4500, tag: 'p', rx: /варочн|электроплит/, home: 'kitchen' },
+  { id: 'hob', name: 'Варочная панель', w: 4500, tag: 'p', rx: /(?<![а-яё])варочн|электроплит/, home: 'kitchen' },
   { id: 'oven', name: 'Духовой шкаф', w: 3500, tag: 'p', rx: /духов/, home: 'kitchen' },
   { id: 'dish', name: 'Посудомоечная машина', w: 1900, tag: 'p', rx: /посудомо|пмм/, home: 'kitchen' },
   { id: 'wash', name: 'Стиральная машина', w: 2200, tag: 'p', rx: /стирал|стиралк/, home: 'wash' },

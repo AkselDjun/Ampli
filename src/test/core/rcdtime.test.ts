@@ -65,10 +65,12 @@ describe('norm references after amendment 1', () => {
   });
   it('explains why each group type gets an RCD', () => {
     const light = mkLine('Свет', 'light', 10, [['Люстра', 100, 1]]);
-    const power = mkLine('Бойлер', 'power', 10, [['Бойлер', 2000, 1]]);
+    const power = mkLine('Кондиционер', 'power', 10, [['Кондиционер', 2000, 1]]);
+    const boiler = mkLine('Бойлер', 'power', 10, [['Бойлер', 2000, 1]]);
     const note = (l: Line) => (whyRows(l, calcLine(l, c), c).find(w => w.title === 'Автомат')?.note ?? '');
     expect(note(light)).toContain('п. 4.3.18.5');
     expect(note(power)).toContain('по практике');
+    expect(note(boiler)).toContain('п. 16.3.4');
   });
   it('gives trip-time limits and bonding sizes in the checklist', () => {
     expect(CHECK_ITEMS.find(i => i.id === 'rcdtime')?.hint).toContain('0,3 с');

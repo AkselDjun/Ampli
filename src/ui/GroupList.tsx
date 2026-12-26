@@ -9,7 +9,8 @@ import type { FixAct } from '../core/fixes';
 import { IconBolt, IconBulb, IconChev, IconDown, IconFloor, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
-import { showsStage, stageOf } from '../core/stage';
+import { deliveredAt, showsStage, stageOf } from '../core/stage';
+import { normsMain } from '../core/version';
 import type { StageAct } from '../core/stage';
 import { HomeCard, NetMark, RowPeek } from './parts';
 import { HomeSkeleton } from './Skeleton';
@@ -388,7 +389,7 @@ export const GroupList = memo(function GroupList({
         </div>
         {phone && extras}
       </div>
-      {count > 0 && <p className="note lst-foot">Расчёт предварительный. ТКП 339-2022 с изм. № 1, СН 4.04.01-2019 с изм. № 1 и № 2.</p>}
+      {count > 0 && <p className="note lst-foot">Расчёт предварительный. {normsMain(deliveredAt(p))}.</p>}
       {peek && peek.id !== sel && (() => {
         const k = a.rows.findIndex(y => y.l.id === peek.id);
         if (k < 0) return null;

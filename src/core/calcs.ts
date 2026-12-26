@@ -25,6 +25,8 @@ export const CALC_PAGES: CalcPage[] = [
 export const VOLT_1 = 230;
 export const VOLT_3 = 400;
 
+export const CALC_MAX = { kw: 200, len: 500, dropKw: 1000, dropLen: 2000, zs: 5, loopLen: 1000, amps: 5000, leakLen: 2000, leakAmps: 1000, d: 20, n: 500 };
+
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 
 export interface CableIn {
@@ -38,8 +40,8 @@ export interface CableIn {
 
 function cableLine(x: CableIn): { line: Line; cfg: Cfg } {
   const kind = x.three ? 'power' : x.kind;
-  const w = Math.round(clamp(x.kw, 0, 200) * 1000);
-  const line = mkLine(TYPES[kind].label, kind, clamp(x.len, 0, 500), [['Нагрузка', w, 1]], x.three ? '3' : 'L1');
+  const w = Math.round(clamp(x.kw, 0, CALC_MAX.kw) * 1000);
+  const line = mkLine(TYPES[kind].label, kind, clamp(x.len, 0, CALC_MAX.len), [['Нагрузка', w, 1]], x.three ? '3' : 'L1');
   line.apps = line.apps.map(a => ({ ...a, cos: clamp(x.cos, 0.3, 1) }));
   const cfg: Cfg = { ...defaultCfg(), ko: KO_FLAT, supply: x.three ? 3 : 1, method: x.method, prot: 'rcbo' };
   return { line, cfg };
@@ -56,13 +58,13 @@ export function cableProject(x: CableIn): Project {
 }
 
 export function currentOf(kw: number, three: boolean, cos: number): number {
-  const w = clamp(kw, 0, 1000) * 1000;
+  const w = clamp(kw, 0, CALC_MAX.dropKw) * 1000;
   const c = clamp(cos, 0.3, 1);
   return three ? w / (Math.sqrt(3) * VOLT_3 * c) : w / (VOLT_1 * c);
 }
 
 export function powerOf(amps: number, three: boolean, cos: number): number {
-  const i = clamp(amps, 0, 5000);
+  const i = clamp(amps, 0, CALC_MAX.amps);
   const c = clamp(cos, 0.3, 1);
   return (three ? Math.sqrt(3) * VOLT_3 * i * c : VOLT_1 * i * c) / 1000;
 }
@@ -87,7 +89,7 @@ export interface DropOut {
 
 export function dropCalc(x: DropIn): DropOut {
   const I = currentOf(x.kw, x.three, x.cos);
-  const len = clamp(x.len, 0, 2000);
+  const len = clamp(x.len, 0, CALC_MAX.dropLen);
   const at = (S: number): number => (x.three ? Math.sqrt(3) * RHO * len * I / (S * VOLT_3) : 2 * RHO * len * I / (S * VOLT_1)) * 100;
   const S = SECTIONS.includes(x.S) ? x.S : SECTIONS[0];
   const du = at(S);
@@ -112,9 +114,9 @@ export interface LoopOut {
 }
 
 export function loopCalc(x: LoopIn): LoopOut {
-  const zs = clamp(x.zs, 0.01, 5);
+  const zs = clamp(x.zs, 0.01, CALC_MAX.zs);
   const S = SECTIONS.includes(x.S) ? x.S : SECTIONS[0];
-  const len = clamp(x.len, 0, 1000);
+  const len = clamp(x.len, 0, CALC_MAX.loopLen);
   const In = STD.includes(x.In) ? x.In : 16;
   const z = zs + loopOhm(S, len);
   const ik = VOLT_1 / z;
@@ -137,7 +139,7 @@ export interface LeakOut {
 }
 
 export function leakCalc(x: LeakIn): LeakOut {
-  const est = clamp(x.len, 0, 2000) * LEAK_PER_M_MA + clamp(x.amps, 0, 1000) * LEAK_PER_A_MA;
+  const est = clamp(x.len, 0, CALC_MAX.leakLen) * LEAK_PER_M_MA + clamp(x.amps, 0, CALC_MAX.leakAmps) * LEAK_PER_A_MA;
   const limit = x.ma * LEAK_FRACTION;
   return { est, limit, ok: est <= limit };
 }
@@ -168,8 +170,8 @@ export interface WireOut {
 }
 
 export function wireCalc(x: WireIn): WireOut {
-  const d = clamp(x.d, 0, 20);
-  const n = Math.round(clamp(x.n, 1, 500));
+  const d = clamp(x.d, 0, CALC_MAX.d);
+  const n = Math.round(clamp(x.n, 1, CALC_MAX.n));
   const nom = WIRE_RMAX[x.nom] ? x.nom : 2.5;
   const S = n * Math.PI * d * d / 4;
   const short = (1 - S / nom) * 100;

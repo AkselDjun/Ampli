@@ -4,6 +4,8 @@ import { HEAT_PLUG_KW, isHeat, IN_CABLE } from '../core/norms';
 import { inCableName, inOf, inPoles, spdType, uzoTag } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { contactorIn, phaseKey, vrRating } from '../core/calc';
+import { deliveredAt } from '../core/stage';
+import { APP_VERSION, normsMain } from '../core/version';
 
 const W = 420;
 const H = 297;
@@ -228,7 +230,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
         <text x={TX0} y={tableBottom + 17.5} {...t} fontSize="2.5">{c.sub ? '' : 'Выделенная мощность ' + fmt(c.alloc, 1) + ' кВт. '}Корпус щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{vr ? ' Реле напряжения KV1' + (three ? ' по одному на фазу' : '') + (vrA ? ', ' + vrA + ' А.' : ', через контактор KM1 ' + inPoles(c) + ' ' + contactorIn(a.inIn ?? 0) + ' А.') : ''}{spd ? ' УЗИП FV1 тип ' + spdType(c) + ' ' + (three ? '3P+N.' : '1P+N.') : ''}</text>
         <text x={TX0} y={tableBottom + 25} {...t} fontSize="2.8" fontWeight="700">Примечания</text>
         {[
-          '1. Схема выполнена по ГОСТ 21.613-2014. Расчёт по ТКП 339-2022 с изм. № 1 и СН 4.04.01-2019.',
+          '1. Схема выполнена по ГОСТ 21.613-2014. Расчёт Ampli ' + APP_VERSION + ' по ' + normsMain(deliveredAt(p)) + '.',
           '2. Групповые линии выполнить кабелем ' + IN_CABLE[c.grpCable] + ' с медными жилами, прокладка ' + (c.method === 'wall' ? 'скрытая.' : 'открытая.'),
           '3. Шины N и PE в щитке раздельные' + (a.uzos.length ? ', у каждого УЗО своя шина N.' : '.') + ' Объединять N и PE после разделения не допускается.',
           '4. Длины кабелей указаны с учётом отводов от распределительных коробок, уточняются по месту.',

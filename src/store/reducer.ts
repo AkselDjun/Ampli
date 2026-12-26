@@ -251,6 +251,12 @@ const patchGrid = (s: State, fn: (g: Grid | undefined) => Grid | undefined): Sta
     return grid ? { ...rest, grid } : rest;
   });
 
+const zoneAs = (lines: Line[], v: string): string => {
+  const key = v.trim().toLowerCase();
+  const twin = key ? lines.find(l => (l.zone ?? '').trim().toLowerCase() === key) : undefined;
+  return twin && (twin.zone ?? '').trim() !== v.trim() ? (twin.zone ?? '').trim() : v;
+};
+
 const patchLine = (s: State, id: string, fn: (l: Line) => Line): State =>
   cur(s).lines.some(l => l.id === id) ? patch(s, p => ({ ...p, lines: p.lines.map(l => (l.id === id ? fn(l) : l)) })) : s;
 
@@ -451,9 +457,7 @@ function reduce(s: State, a: Action): State {
     case 'lineField': {
       let v = a.field in LINE_MAX ? numIn(a.value, LINE_MAX[a.field]) : clip(String(a.value), a.field === 'zone' ? TEXT_MAX.zone : TEXT_MAX.line);
       if (a.field === 'zone' && typeof v === 'string') {
-        const key = String(v).trim().toLowerCase();
-        const twin = key ? p.lines.find(l => l.id !== a.id && (l.zone ?? '').trim().toLowerCase() === key && (l.zone ?? '').trim() !== String(v).trim()) : undefined;
-        if (twin) v = (twin.zone ?? '').trim();
+        v = zoneAs(p.lines.filter(l => l.id !== a.id), v);
       }
       return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? handLen(l) : l), [a.field]: v }));
     }
@@ -753,7 +757,7 @@ function reduce(s: State, a: Action): State {
       const name = floorAppName(room);
       const where = room.name.trim();
       if (a.line === 'new') {
-        const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
+        const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: zoneAs(p.lines, where) || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
         return patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
       }
       return patch(s, q => ({

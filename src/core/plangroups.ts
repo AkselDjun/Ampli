@@ -17,7 +17,7 @@ export interface Gear {
 const WASHING: readonly RoomKind[] = ['laundry', 'bath', 'toilet', 'wc'];
 const COOK: readonly RoomKind[] = ['kitchen', 'kl'];
 const GEAR: [string, readonly RoomKind[], RegExp?][] = [
-  ['hob', COOK, /варочн|электроплит|индукц/],
+  ['hob', COOK, /(?<![а-яё])варочн|электроплит|индукц/],
   ['oven', COOK],
   ['dish', COOK],
   ['wash', WASHING],

@@ -45,7 +45,7 @@ export function gridSteps(p: Project, a: Calc): GridStepState[] {
   });
 }
 
-export const COOK_RX = /плит|варочн|духов|жарочн/i;
+export const COOK_RX = /плит|(?<![а-яё])варочн|духов|жарочн/i;
 
 export interface Receiver {
   name: string;
