@@ -7,6 +7,12 @@ const AREA_MIN = 0.5;
 const AREA_MAX = 300;
 const TABLE_ROWS = 3;
 const SIDE_LETTERS = 4;
+const TOTAL_MIN = 15;
+const TOTAL_NEAR = 0.8;
+const SUM_SPOTS = 4;
+const SUM_SPOTS_MAX = 16;
+const SUM_MISSED = 1;
+const GLUED_MIN = 100;
 
 export interface PlanWord {
   t: string;
@@ -68,8 +74,14 @@ const STOP: readonly RegExp[] = [
   /(?:итого|всего|общая)[^\n]*/g,
   /жил(?:ой|ого|ые)[ \t]+(?:дом|фонд|комплекс|квартал)[а-я]*/g,
   /(?:\d+|одно|двух?|трех|четырех|пяти)[ \t]*[-–]?[ \t]*(?:х[ \t]*)?комнатн[а-я]*/g,
-  /количеств[а-я]*[ \t]+комнат[а-я]*/g
+  /количеств[а-я]*[ \t]+комнат[а-я]*/g,
+  /(?:\d[-–](?:х[ \t-]?)?|одно|двух|трех|четырех|пяти)спальн(?!я)[а-я]*/g,
+  /\(?(?<![а-я])на[ \t]+(?:балкон|лоджи)[^\n]*/g
 ];
+const LEGEND = /условн[а-я]*[ \t]+обознач/;
+const LEGEND_ITEM = /^\W*[-–—]/;
+const HEADLINE = /\d[-–](?:х[ \t-]?)?спальн(?!я)/;
+const HEAD_TAB = /^\W*спальная\W*$/;
 
 const RULES = KIND_RULES.map(([kind, , rx]): [RoomKind, RegExp] => [kind, new RegExp(rx, 'g')]);
 
@@ -96,6 +108,7 @@ const likely = (word: string): readonly [string, RoomKind] | undefined => {
   return FUZZY.find(([w]) => within(word, w, w.length >= 8 ? 2 : 1));
 };
 
+const cents = (v: number): number => Math.round(v * 100);
 const cx = (b: Box): number => b.x + b.w / 2;
 const cy = (b: Box): number => b.y + b.h / 2;
 
@@ -154,12 +167,13 @@ function joined(segs: Seg[]): Seg[] {
   return out;
 }
 
-const AREA_RX = /(?<![\d.,])(\d{1,3})[ \t]?[.,][ \t]?(\d{1,2})(?![\d.,]*\d)[ \t]*(кв|м[гз]?(?![а-я]))?/g;
+const AREA_RX = /(?<![\d.,]|[abd-rt-zа-рт-я][ \t]*=[ \t]*|\d[ \t]*м?[ \t]*[хx×*][ \t]*)(\d{1,3})[ \t]?[.,][ \t]?(\d{1,2})(?![\d.,]*\d|[ \t]*[хx×*])[ \t]*(кв|м[гз]?(?![а-я]))?/g;
 
 function areasOf(s: Seg, text: string): Area[] {
   const out: Area[] = [];
   for (const m of text.matchAll(AREA_RX)) {
-    const v = Number(m[1] + '.' + m[2]);
+    const all = Number(m[1] + '.' + m[2]);
+    const v = all > AREA_MAX ? cents(all % GLUED_MIN) / 100 : all;
     if (v < AREA_MIN || v > AREA_MAX) continue;
     const k = s.w / Math.max(1, s.text.length);
     out.push({ v, unit: !!m[3], one: m[2].length === 1, x: s.x + k * m.index, y: s.y, w: k * m[0].length, h: s.h });
@@ -172,10 +186,16 @@ interface Found {
   areas: Area[];
 }
 
+function withoutCaptions(segs: Seg[]): Seg[] {
+  const legend = segs.find(s => LEGEND.test(s.text));
+  const headline = segs.some(s => HEADLINE.test(s.text));
+  return segs.filter(s => !(legend && s.y > legend.y && LEGEND_ITEM.test(s.text)) && !(headline && HEAD_TAB.test(s.text)));
+}
+
 function readPass(p: PlanPass): Found {
   const hits: Hit[] = [];
   const free: Area[] = [];
-  for (const s of joined(segments(p.lines))) {
+  for (const s of withoutCaptions(joined(segments(p.lines)))) {
     let t = s.text;
     STOP.forEach(rx => { t = t.replace(rx, m => ' '.repeat(m.length)); });
     const own: (Hit & { at: number })[] = [];
@@ -339,6 +359,49 @@ export function dropTotals(values: number[]): number[] {
   return values;
 }
 
+function sumOf(spots: number[][], total: number): number[] | null {
+  let ways = new Map<number, { got: number[]; missed: number }>([[0, { got: [], missed: 0 }]]);
+  for (const spot of spots) {
+    const next = new Map<number, { got: number[]; missed: number }>();
+    const put = (sum: number, way: { got: number[]; missed: number }) => {
+      const was = next.get(sum);
+      if (sum <= total && way.missed <= SUM_MISSED && (!was || was.missed > way.missed)) next.set(sum, way);
+    };
+    for (const [sum, { got, missed }] of ways) {
+      put(sum, { got, missed: missed + 1 });
+      for (const v of new Set(spot)) put(sum + v, { got: [...got, v], missed });
+    }
+    ways = next;
+  }
+  return ways.get(total)?.got ?? null;
+}
+
+function provenAreas(all: Area[]): number[] {
+  const spots = all.filter(a => !a.unit && !a.one).reduce<Area[][]>((out, a) => {
+    const same = out.find(q => near(q[0], a));
+    if (same) same.push(a);
+    else out.push([a]);
+    return out;
+  }, []).map(q => q.map(a => cents(a.v)));
+  const totals = [...new Set(spots.flat())].filter(v => v >= TOTAL_MIN * 100).sort((a, b) => a - b);
+  for (const total of totals) {
+    const rest = spots.filter(q => Math.max(...q) < total * TOTAL_NEAR);
+    if (rest.length < SUM_SPOTS || rest.length > SUM_SPOTS_MAX) continue;
+    const got = sumOf(rest, total);
+    if (got && got.length >= SUM_SPOTS) return got.map(v => v / 100);
+  }
+  return [];
+}
+
+function unglued(list: number[]): number[] {
+  const rest = list.reduce((s, v) => s + v, 0);
+  return list.map(v => {
+    if (list.length < TABLE_ROWS || v < GLUED_MIN || v <= rest - v) return v;
+    const own = cents(v % GLUED_MIN) / 100;
+    return own >= AREA_MIN ? own : v;
+  });
+}
+
 export function guessRooms(areas: number[], have: RoomKind[] = []): PhotoRoom[] {
   const named = (...k: RoomKind[]): boolean => have.some(x => k.includes(x));
   const left = areas.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
@@ -385,11 +448,13 @@ export function readPlanPage(passes: PlanPass[], house = false): PhotoRoom[] {
     .filter(h => house || h.kind !== 'stairs')
     .slice(0, PHOTO_ROOMS_MAX);
   const named = hits.map((h): PhotoRoom => ({ name: kindTitle(h.kind), kind: h.kind, ...(h.area !== undefined ? { area: h.area } : {}) }));
-  const all = found.flatMap(f => f.areas).reduce<Area[]>((out, a) => (out.some(o => near(o, a)) ? out : [...out, a]), []);
+  const seen = found.flatMap(f => f.areas);
+  const all = seen.reduce<Area[]>((out, a) => (out.some(o => near(o, a)) ? out : [...out, a]), []);
   const units = all.filter(a => a.unit).length;
   const plain = all.filter(a => (units >= 2 ? a.unit : a.unit || a.one) && !hits.some(h => h.area !== undefined && close(h.area, a.v)));
   const known = named.flatMap(r => (r.area !== undefined ? [r.area] : []));
-  const loose = dropTotals([...known, ...plain.map(a => a.v)]);
+  const read = plain.length < TABLE_ROWS && !known.length ? provenAreas(seen) : [];
+  const loose = dropTotals([...known, ...(read.length ? read : unglued(plain.map(a => a.v)))]);
   known.forEach(v => { const i = loose.indexOf(v); if (i >= 0) loose.splice(i, 1); });
   const table = hits.filter(h => h.row).length >= TABLE_ROWS;
   const guessed = table ? [] : loose.length >= TABLE_ROWS || (named.length >= TABLE_ROWS && loose.length)
