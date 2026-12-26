@@ -18,7 +18,8 @@ export function normNotes(v: unknown): Note[] {
     const t = typeof o.t === 'string' ? o.t.trim().slice(0, NOTE_MAX) : '';
     if (!t) continue;
     const at = typeof o.at === 'number' && Number.isFinite(o.at) && o.at > 0 ? o.at : 0;
-    const id = typeof o.id === 'string' && o.id ? o.id.slice(0, 64) : `n${out.length}`;
+    const own = typeof o.id === 'string' && o.id ? o.id.slice(0, 64) : `n${out.length}`;
+    const id = out.some(n => n.id === own) ? `${own.slice(0, 56)}-${out.length}` : own;
     out.push({ id, t, at, ...(o.done === true ? { done: true } : {}) });
   }
   return out;

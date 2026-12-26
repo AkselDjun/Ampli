@@ -71,7 +71,7 @@ const feederKey = (devs: Device[], i: number): string | null => {
   if (d.kind !== 'mcb' && d.kind !== 'rcd') return null;
   if (withN(d)) return 'n' + i;
   const u = uzoOf(devs, i);
-  return u >= 0 ? 'u' + u : 'src';
+  return u >= 0 ? 'u' + u : d.kind;
 };
 
 export function combRuns(devs: Device[], row: readonly number[]): number[][] {

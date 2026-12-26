@@ -43,12 +43,32 @@ export interface WalkItem {
 
 export const NO_ZONE = 'Без помещения';
 
+const pointKey = (line: string, i: number, name: string): string => line + ':' + i + ':' + name.trim().toLowerCase().slice(0, 40);
+
+export function followApps(w: Walk | undefined, was: readonly Line[], now: readonly Line[]): Walk | undefined {
+  const pts = w?.pts;
+  if (!pts || was === now) return w;
+  const left = new Map(now.map(l => [l.id, l]));
+  const touched = was.filter(l => left.has(l.id) && left.get(l.id)?.apps !== l.apps);
+  if (!touched.length) return w;
+  const at = new Map(now.flatMap(l => l.apps.map((a, i) => [a.id, pointKey(l.id, i, a.name)] as const)));
+  const marks = touched.flatMap(l => l.apps.flatMap((a, i) => {
+    const key = pointKey(l.id, i, a.name);
+    return pts[key] ? [{ key, to: at.get(a.id), mark: pts[key] }] : [];
+  }));
+  if (marks.every(m => m.key === m.to)) return w;
+  const next = { ...pts };
+  marks.forEach(m => { delete next[m.key]; });
+  marks.forEach(m => { if (m.to) next[m.to] = m.mark; });
+  return { ...w, pts: next };
+}
+
 export function walkPoints(lines: readonly Line[]): WalkItem[] {
   const out: WalkItem[] = [];
   for (const l of lines) {
     l.apps.forEach((a, i) => {
       if (appW(a) <= 0) return;
-      out.push({ key: l.id + ':' + i + ':' + a.name.trim().toLowerCase().slice(0, 40), line: l.id, zone: (l.zone ?? '').trim() || NO_ZONE, name: a.name.trim() || 'Прибор', n: Math.max(1, Math.round(pn(a.n, 1))) });
+      out.push({ key: pointKey(l.id, i, a.name), line: l.id, zone: (l.zone ?? '').trim() || NO_ZONE, name: a.name.trim() || 'Прибор', n: Math.max(1, Math.round(pn(a.n, 1))) });
     });
   }
   return out;
