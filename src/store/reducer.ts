@@ -480,7 +480,8 @@ function reduce(s: State, a: Action): State {
           const run = x && normRun(x.run);
           return x && run ? { ...handLen(l), len: numIn(x.len, LINE_MAX.len), byPlan: run } : offPlan(l);
         });
-        const lines = phaseNew(sized, q.cfg, add.map(l => l.id));
+        const still = !add.length && sized.every((l, k) => l === q.lines[k]);
+        const lines = still ? q.lines : phaseNew(sized, q.cfg, add.map(l => l.id));
         return { ...q, lines, ...(plan ? { plan } : {}) };
       });
       return add.length && !p.lines.some(l => l.id === s.sel) ? { ...next, sel: add[0].id } : next;

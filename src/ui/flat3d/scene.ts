@@ -44,6 +44,10 @@ const LABEL_FAR = 9;
 const SLOW_MS = 30;
 const FAST_MS = 14;
 const SCALE_MIN = 0.45;
+const CRAWL_MS = 100;
+const PACE_N = 12;
+const CRAWL_N = 3;
+const PAUSE_S = 3;
 const ARROW = 0.05;
 
 const KEYS: Record<string, Step> = {
@@ -54,6 +58,14 @@ const KEYS: Record<string, Step> = {
 };
 
 export const stepOf = (code: string): Step | undefined => KEYS[code];
+
+export function scaleFor(pace: readonly number[], scale: number): number | null {
+  const mid = [...pace].sort((a, b) => a - b)[Math.floor(pace.length / 2)] ?? 0;
+  const crawl = pace.length >= CRAWL_N && mid > CRAWL_MS;
+  if (pace.length < PACE_N && !crawl) return null;
+  if (mid > SLOW_MS) return Math.max(SCALE_MIN, scale * (crawl ? 0.5 : 0.8));
+  return mid < FAST_MS ? Math.min(1, scale * 1.1) : scale;
+}
 
 const ease = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const nearTurn = (from: number, to: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -188,14 +200,12 @@ export class FlatScene {
 
   private keepPace(dt: number, busy: boolean): void {
     if (busy) {
-      if (dt > 0 && dt < 0.5) this.pace.push(dt * 1000);
-      if (this.pace.length >= 12) {
-        const mid = [...this.pace].sort((a, b) => a - b)[6];
+      if (dt > 0 && dt < PAUSE_S) this.pace.push(dt * 1000);
+      const next = scaleFor(this.pace, this.scale);
+      if (next !== null) {
         this.pace = [];
-        if (mid > SLOW_MS && this.scale > SCALE_MIN) {
-          this.scale = Math.max(SCALE_MIN, this.scale * 0.8);
-          this.painter?.ease(true);
-        } else if (mid < FAST_MS && this.scale < 1) this.scale = Math.min(1, this.scale * 1.1);
+        if (next < this.scale) this.painter?.ease(true);
+        this.scale = next;
       }
     } else this.pace = [];
     const sharp = !busy || this.scale === 1;

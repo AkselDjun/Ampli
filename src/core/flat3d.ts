@@ -229,12 +229,13 @@ export const itemsOf = (flat: Pick<Flat3, 'rooms' | 'mid' | 'unit'>, lv: PlanLev
 
 let last: { plan: SitePlan; i: number; lines: Line[]; flat: Flat3 } | null = null;
 
-const alike = <T extends object>(a: T, b: T, but: keyof T): boolean => [...new Set([...Object.keys(a), ...Object.keys(b)] as (keyof T)[])].every(k => k === but || a[k] === b[k]);
+const equal = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+const alike = <T extends object>(a: T, b: T, but: keyof T): boolean => [...new Set([...Object.keys(a), ...Object.keys(b)] as (keyof T)[])].every(k => k === but || equal(a[k], b[k]));
 
 export function flatFor(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
   const lv = plan.levels[i];
   if (last && lv && last.i === i && last.lines === lines && last.plan.levels.length === plan.levels.length && alike(last.plan, plan, 'levels')
-    && plan.levels.every((q, k) => (k === i ? alike(q, last?.plan.levels[k] ?? q, 'items') : q === last?.plan.levels[k]))) {
+    && plan.levels.every((q, k) => (k === i ? alike(q, last?.plan.levels[k] ?? q, 'items') : equal(q, last?.plan.levels[k])))) {
     const flat = { ...last.flat, items: itemsOf(last.flat, lv) };
     last = { plan, i, lines, flat };
     return flat;

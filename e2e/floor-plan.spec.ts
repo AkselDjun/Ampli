@@ -556,6 +556,10 @@ const twoRooms = async (page: Page): Promise<Locator> => {
   return d;
 };
 
+const DRAWN = { timeout: 30000 };
+
+const drawn = (look: Locator) => expect(look).toHaveAttribute('aria-busy', 'false', DRAWN);
+
 const colours = async (page: Page, root: Locator): Promise<number> => {
   const shot = (await root.locator('canvas').screenshot()).toString('base64');
   return page.evaluate(async code => {
@@ -579,22 +583,23 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
 
     test('по квартире можно пройти, найти точку и показать её заказчику по ссылке', async ({ page, context }) => {
+      test.slow();
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
       const d = await twoRooms(page);
       const top = d.getByRole('group', { name: /^Макет квартиры/ });
-      await expect(top).toBeVisible();
-      await expect.poll(() => colours(page, top)).toBeGreaterThan(12);
+      await drawn(top);
+      await expect.poll(() => colours(page, top), DRAWN).toBeGreaterThan(12);
       expect(await scan(page), 'сверху').toEqual([]);
       expect(await wide(page)).toBe(0);
 
       await top.getByRole('button', { name: 'Войти: Гостиная' }).click();
       const inside = d.getByRole('group', { name: /^Вы внутри: Гостиная/ });
       await expect(inside).toBeFocused();
-      await expect.poll(() => colours(page, inside)).toBeGreaterThan(12);
+      await expect.poll(() => colours(page, inside), DRAWN).toBeGreaterThan(12);
       const before = await inside.locator('canvas').screenshot();
       await page.keyboard.down('ArrowRight');
-      await expect.poll(async () => before.equals(await inside.locator('canvas').screenshot())).toBe(false);
+      await expect.poll(async () => before.equals(await inside.locator('canvas').screenshot()), DRAWN).toBe(false);
       await page.keyboard.up('ArrowRight');
       expect(await scan(page), 'внутри').toEqual([]);
 
@@ -620,8 +625,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto(await clip());
       await page.getByRole('tab', { name: '3D' }).click();
       const cab = page.getByRole('group', { name: /^Макет квартиры/ });
-      await expect(cab).toBeVisible();
-      await expect.poll(() => colours(page, cab)).toBeGreaterThan(12);
+      await drawn(cab);
+      await expect.poll(() => colours(page, cab), DRAWN).toBeGreaterThan(12);
       await expect(page.getByRole('region', { name: 'Точки по комнатам' })).toContainText('Гостиная');
       await expect(page.getByRole('button', { name: 'Изменить' })).toHaveCount(0);
       expect(await full(page), 'кабинет').toEqual([]);
@@ -641,15 +646,16 @@ test('из карточки точки в 3D открывается её пра�
 });
 
 test('комнату можно обставить, отменить действие и сохранить мебель', async ({ page }) => {
+  test.slow();
   const d = await twoRooms(page);
   const look = page.getByRole('group', { name: /^Макет квартиры/ });
-  await expect(look).toHaveAttribute('aria-busy', 'false');
+  await drawn(look);
   await d.getByRole('button', { name: 'Мебель', exact: true }).click();
   const kit = page.getByRole('complementary', { name: 'Мебель и отделка' });
   await expect(kit.getByRole('button', { name: 'Отменить' })).toBeDisabled();
   await kit.getByRole('button', { name: 'Обставить всё' }).click();
   await expect(kit.getByText(/^Поставлено предметов: \d+/)).toBeVisible();
-  await expect.poll(() => colours(page, look)).toBeGreaterThan(20);
+  await expect.poll(() => colours(page, look), DRAWN).toBeGreaterThan(20);
   expect(await scan(page), 'мебель').toEqual([]);
   expect(await wide(page)).toBe(0);
   await kit.getByRole('button', { name: 'Отменить' }).click();
@@ -662,7 +668,9 @@ test('комнату можно обставить, отменить дейст�
   await expect(kit.getByRole('button', { name: 'Убрать предмет' })).toBeVisible();
   await page.waitForTimeout(700);
   await page.reload();
+  await settled(d);
   await d.getByRole('radio', { name: '3D' }).check({ force: true });
+  await drawn(look);
   await d.getByRole('button', { name: 'Мебель', exact: true }).click();
   await kit.getByRole('combobox', { name: /Комната/ }).selectOption({ label: 'Гостиная' });
   await expect(kit.getByRole('radio', { name: 'Орех' })).toBeChecked();

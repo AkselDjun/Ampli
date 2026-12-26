@@ -97,19 +97,20 @@ const MAKE: Record<ItemKind, Make> = {
     for (let i = 0; i < n; i++) fronts(b, 'board', -w / 2 + 0.01, w / 2 - 0.01, 0.1 + ((h - 0.13) * i) / n, 0.1 + ((h - 0.13) * (i + 1)) / n, m, 'top');
   },
   sofa: b => {
-    const { w, d, soft } = b;
+    const { w, d, h, soft } = b;
+    const upTo = (y: number, most: number): number => Math.max(0.05, Math.min(most, h - y - 0.01));
     legs(b, 'detail', 0.1, 0.04, 0.05);
     soft('fabric', 0, 0.09, 0, w, 0.2, d, 0.04);
-    [-1, 1].forEach(k => soft('fabric', k * (w / 2 - 0.09), 0.15, 0.01, 0.18, 0.45, d - 0.02, 0.06));
-    soft('fabric', 0, 0.2, -d / 2 + 0.11, w - 0.3, b.h - 0.24, 0.22, 0.07);
+    [-1, 1].forEach(k => soft('fabric', k * (w / 2 - 0.09), 0.15, 0.01, 0.18, upTo(0.15, 0.45), d - 0.02, 0.06));
+    soft('fabric', 0, 0.2, -d / 2 + 0.11, w - 0.3, h - 0.24, 0.22, 0.07);
     const n = count(w - 0.36, 0.75);
     const each = (w - 0.36) / n;
     for (let i = 0; i < n; i++) {
       const x = -(w - 0.36) / 2 + each * (i + 0.5);
       soft('fabric', x, 0.27, 0.09, each - 0.012, 0.17, d - 0.22, 0.05);
-      soft('fabric', x, 0.42, -d / 2 + 0.28, each - 0.03, 0.38, 0.17, 0.07);
+      soft('fabric', x, 0.42, -d / 2 + 0.28, each - 0.03, upTo(0.42, 0.38), 0.17, 0.07);
     }
-    soft('linen', -w / 2 + 0.34, 0.44, 0.0, 0.36, 0.34, 0.13, 0.06);
+    soft('linen', -w / 2 + 0.34, 0.44, 0.0, 0.36, upTo(0.44, 0.34), 0.13, 0.06);
   },
   chair: b => {
     const { w, d, soft } = b;
@@ -127,11 +128,11 @@ const MAKE: Record<ItemKind, Make> = {
     soft('wood', 0, h - 0.24, -d / 2 + 0.03, w - 0.03, 0.22, 0.03, 0.014);
   },
   tv: b => {
-    const { w, d, box } = b;
+    const { w, d, h, box } = b;
     box('wood', 0, 0.08, -0.01, w, 0.37, d - 0.02);
     legs(b, 'detail', 0.08, 0.04);
     fronts(b, 'board', -w / 2 + 0.01, w / 2 - 0.01, 0.1, 0.43, count(w, 0.6), 'none');
-    const s = Math.min(1.45, w * 0.8);
+    const s = Math.max(0.2, Math.min(1.45, w * 0.8, (h - 0.55) / 0.565));
     box('detail', 0, 0.45, -d / 2 + 0.16, 0.36, 0.015, 0.2);
     box('detail', 0, 0.46, -d / 2 + 0.13, 0.06, 0.1, 0.03);
     box('detail', 0, 0.54, -d / 2 + 0.15, s, s * 0.565, 0.035);
@@ -268,7 +269,7 @@ const MAKE: Record<ItemKind, Make> = {
     const { w, d, h, box, soft, turn } = b;
     const back = -d / 2 + 0.09;
     soft('ceramic', 0, 0, -0.02, w * 0.62, 0.32, d * 0.62, 0.06);
-    const z = d / 2 - 0.23;
+    const z = d / 2 - w * 0.605;
     turn('ceramic', 0, z, [[w * 0.3, 0], [w * 0.28, 0.12], [w * 0.36, 0.26], [w * 0.48, 0.38], [w * 0.48, 0.4], [w * 0.36, 0.4], [w * 0.2, 0.24], [0, 0.22]], 1.22, 24);
     soft('ceramic', 0, 0.3, (z - d / 2 + 0.18) / 2 - 0.02, w * 0.8, 0.1, Math.max(0.1, z + d / 2 - 0.16), 0.03);
     turn('plate', 0, z, [[w * 0.49, 0.4], [w * 0.49, 0.425], [w * 0.46, 0.435], [0, 0.44]], 1.22, 24);

@@ -5,6 +5,8 @@ import { removedLine } from '../../store/removed';
 import { newProject } from '../../core/project';
 import { blank, mkLine } from '../../core/templates';
 import { blankLevel, planLens } from '../../core/floorplan';
+import { placeNew, toPlan } from '../../core/furnish';
+import { flatFor } from '../../core/flat3d';
 import type { PlanRun, SitePlan } from '../../core/planpoints';
 
 const RUN: PlanRun = { far: 3, br: [3, 1.2], s: 2, w: 0, l: 0, o: 0, box: true };
@@ -22,6 +24,19 @@ const drawn = (): SitePlan => ({
 const place = (s: State, plan: SitePlan): State => run(s, { t: 'sitePlan', plan, lens: planLens(cur(s).plan, plan, cur(s).lines) });
 
 describe('план в проекте', () => {
+  it('перестановка мебели не трогает группы, поэтому стены 3D не строятся заново', () => {
+    const plan = drawn();
+    plan.levels[0].rooms = [{ id: 'r', name: 'Кухня', at: [0, 0, 600, 0, 600, 600, 0, 600] }];
+    const s = place(start(), plan);
+    const first = flatFor(cur(s).plan!, 0, cur(s).lines)!;
+    const lv = cur(s).plan!.levels[0];
+    const n = place(s, { levels: [{ ...lv, items: [toPlan(first, placeNew(first, 0, 'seat'))] }] });
+    expect(cur(n).lines).toBe(cur(s).lines);
+    const next = flatFor(cur(n).plan!, 0, cur(n).lines)!;
+    expect(next.items).toHaveLength(1);
+    expect(next.walls).toBe(first.walls);
+  });
+
   it('точки на плане задают длину и отводы, длина перестаёт быть типовой', () => {
     const s = place(start(), drawn());
     expect(cur(s).plan?.levels[0].pts).toHaveLength(2);
