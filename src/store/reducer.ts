@@ -35,12 +35,13 @@ import type { Removed } from './removed';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
-import { makeOrder, normExtras, normOrders } from '../core/changes';
+import { EXTRA_MAX, ORDER_MAX, makeOrder, normExtras, normOrders } from '../core/changes';
 import type { Walk, WalkCheck, WalkMark } from '../core/walk';
 import { followApps, normWalk, setWalkPoint } from '../core/walk';
 import type { Call, CallLine, CallSym, Grid, GridStep, GridText } from '../core/svcdata';
 import { callSetCause, callSetLine, callSetSym, gridSetStep, gridSetText, normCall } from '../core/svcdata';
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
+import { withPhotos } from '../core/photos';
 import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
 import { FEED_LEN, allRows, boardLines, boardOf } from '../core/boards';
@@ -65,7 +66,7 @@ export interface Train {
   sel: string | null;
 }
 
-export type FullKind = 'projects' | 'lines' | 'apps' | 'rooms';
+export type FullKind = 'projects' | 'lines' | 'apps' | 'rooms' | 'orders' | 'extras';
 
 export interface Full {
   what: FullKind;
@@ -185,7 +186,7 @@ export type Action =
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
-  | { t: 'dupProject'; id: string }
+  | { t: 'dupProject'; id: string; photos?: Record<string, string> }
   | { t: 'delProject'; id: string }
   | { t: 'trainOn'; project: Project }
   | { t: 'trainOff' }
@@ -927,7 +928,7 @@ function reduce(s: State, a: Action): State {
     case 'dupProject': {
       const src = s.list.find(x => x.id === a.id);
       if (!src) return s;
-      const cp = newProject({ ...src, sample: false }, uniqName(s.list.map(x => x.name), (src.name || 'Без названия') + ' (копия)'));
+      const cp = newProject(withPhotos({ ...src, sample: false }, a.photos ?? {}), uniqName(s.list.map(x => x.name), (src.name || 'Без названия') + ' (копия)'), true);
       const list = [...s.list];
       list.splice(list.indexOf(src) + 1, 0, cp);
       return { ...s, list, cur: cp.id, sel: firstId(cp) };
@@ -1002,6 +1003,12 @@ function overflow(was: State, now: State): FullKind | null {
   return appsGrew(b.lines, a.lines) || appsGrew(b.rooms, a.rooms) ? 'apps' : null;
 }
 
+function noRoom(s: State, a: Action): FullKind | null {
+  const p = s.list.find(x => x.id === s.cur);
+  if (a.t === 'orderAdd' && (p?.orders?.length ?? 0) >= ORDER_MAX) return 'orders';
+  return a.t === 'extraAdd' && (p?.extras?.length ?? 0) + a.items.length > EXTRA_MAX ? 'extras' : null;
+}
+
 function settle(s: State): State {
   const lines = s.list.find(x => x.id === s.cur)?.lines ?? [];
   const has = (id: string): boolean => lines.some(l => l.id === id && l.feed);
@@ -1013,6 +1020,6 @@ function settle(s: State): State {
 export function reducer(s: State, a: Action): State {
   const next = settle(reduce(s, a));
   if (a.t === 'hydrate' || a.t === 'sync' || a.t === 'trainOn') return next;
-  const what = overflow(s, next);
+  const what = noRoom(s, a) ?? overflow(s, next);
   return what ? { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } } : next;
 }

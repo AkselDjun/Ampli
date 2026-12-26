@@ -31,6 +31,7 @@ import type { Gap } from '../core/ready';
 import { KitCheck, RecheckFields, SignsBox, TapeBox } from './DocsExtras';
 import { WalkTab } from './WalkTab';
 import { walkPoints, walkStats } from '../core/walk';
+import { pulse } from '../core/todo';
 import { reportText } from '../core/report';
 import { usePriceBook } from './priceBook';
 import { toast, toastOk } from './toast';
@@ -94,7 +95,7 @@ export function WorkSheet({
   const [fallback, setFallback] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   const noCalc = !allRows(a).some(x => x.r.In);
-  const bad = allRows(a).some(x => !x.r.empty && x.r.status === 'bad');
+  const bad = pulse(a).bad > 0;
   useEffect(() => {
     if (fallback !== null && ta.current) {
       ta.current.focus();

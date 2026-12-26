@@ -37,8 +37,9 @@ describe('load for the request to the grid company', () => {
   it('sums heating and cooking and lists receivers by power', () => {
     const g = gridLoad(a);
     expect(g.phases).toBe(3);
-    expect(g.heat).toBe(9);
-    expect(g.cook).toBe(7);
+    expect(g.heat).toBeCloseTo(9 * a.P / a.sumInst, 1);
+    expect(g.cook).toBeCloseTo(7 * a.P / a.sumInst, 1);
+    expect(g.heat + g.cook).toBeLessThan(g.P);
     expect(g.inst).toBe(18.3);
     expect(g.P).toBe(Math.round(a.P / 100) / 10);
     expect(g.ask).toBe(Math.ceil(g.P));
@@ -53,7 +54,7 @@ describe('нагрузка для обращения: приборы без на
     const a = calcAll([l], defaultCfg());
     const g = gridLoad(a);
     expect(g.receivers.map(r => r.name)).toEqual(['Духовой шкаф', 'Прибор']);
-    expect(g.cook).toBeCloseTo(3.5, 1);
+    expect(g.cook).toBeCloseTo(3.5 * a.P / 5000, 1);
     expect(g.heat).toBe(0);
     expect(g.phases).toBe(1);
   });

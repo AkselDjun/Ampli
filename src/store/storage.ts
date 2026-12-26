@@ -241,16 +241,49 @@ export class ProjectConflictError extends Error {
 
 export const REVISION_KEY = 'ampli-project-revision';
 const TAB_KEY = 'ampli-tab-id';
+const TAB_LEFT_KEY = 'ampli-tab-left';
+let tab = '';
+
+export function resetTab(): void {
+  tab = '';
+}
+
+function watchTab(): void {
+  const mark = (left: boolean) => {
+    try {
+      if (left) sessionStorage.setItem(TAB_LEFT_KEY, '1');
+      else sessionStorage.removeItem(TAB_LEFT_KEY);
+    } catch (e) {
+      void e;
+    }
+  };
+  window.addEventListener('pagehide', () => mark(true));
+  window.addEventListener('pageshow', () => mark(false));
+}
+
 export function tabId(): string {
+  if (tab) return tab;
   try {
-    const had = sessionStorage.getItem(TAB_KEY);
-    if (had) return had;
-    const id = crypto.randomUUID();
-    sessionStorage.setItem(TAB_KEY, id);
-    return id;
+    const had = sessionStorage.getItem(TAB_LEFT_KEY) ? sessionStorage.getItem(TAB_KEY) : null;
+    tab = had ?? crypto.randomUUID();
+    sessionStorage.setItem(TAB_KEY, tab);
+    sessionStorage.removeItem(TAB_LEFT_KEY);
+    watchTab();
   } catch (e) {
     void e;
-    return crypto.randomUUID();
+    tab = crypto.randomUUID();
+  }
+  return tab;
+}
+
+const foreign = (current: string | null, expected: string | null, owner: string): boolean => current !== expected && !current?.startsWith(owner + ':');
+
+export function movedOn(expected: string | null, owner: string): boolean {
+  try {
+    return foreign(localStorage.getItem(REVISION_KEY), expected, owner);
+  } catch (e) {
+    void e;
+    return false;
   }
 }
 
@@ -273,7 +306,7 @@ export async function writeProjectsChecked(put: Project[], del: string[], expect
   const perform = async () => {
     if (closed) return expected;
     const current = localStorage.getItem(REVISION_KEY);
-    if (current !== expected && !current?.startsWith(owner + ':')) throw new ProjectConflictError();
+    if (foreign(current, expected, owner)) throw new ProjectConflictError();
     await writeProjects(put, del);
     if (!put.length && !del.length) return expected;
     const revision = owner + ':' + crypto.randomUUID();

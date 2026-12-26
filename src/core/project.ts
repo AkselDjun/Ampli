@@ -155,7 +155,7 @@ export const normTime = (v: unknown): number | undefined => (typeof v === 'numbe
 
 const keysTo = <T>(o: Record<string, T>, to: (k: string) => string): Record<string, T> => Object.fromEntries(Object.entries(o).map(([k, v]) => [to(k), v]));
 
-export function normProject(o: unknown, keep = false): Project | null {
+export function normProject(o: unknown, keep = false, shots = keep): Project | null {
   const x = obj(migrate(o));
   const cfg = x ? obj(x.cfg) : null;
   if (!x || !cfg || !Array.isArray(x.lines)) return null;
@@ -204,7 +204,7 @@ export function normProject(o: unknown, keep = false): Project | null {
     rooms: normRooms(x.rooms),
     checks: normChecks(x.checks),
     proto: normProto(x.proto),
-    photos: keep ? normPhotos(x.photos) : [],
+    photos: shots ? normPhotos(x.photos).map(ph => ({ ...ph, line: lineAt(ph.line) })) : [],
     ...(x.work && Object.keys(normWork(x.work)).length ? { work: normWork(x.work) } : {}),
     ...(x.acts ? { acts: normActs(x.acts) } : {}),
     ...(x.old && oldStarted(normOld(x.old)) ? { old: normOld(x.old) } : {}),
@@ -238,9 +238,9 @@ export function normProject(o: unknown, keep = false): Project | null {
 export const SAMPLE_NAME = 'Пример: двухкомнатная квартира';
 export const HOUSE_SAMPLE_NAME = 'Пример: частный дом';
 
-export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }) | Project, name: string): Project {
+export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }) | Project, name: string, shots = false): Project {
   const now = Date.now();
-  return normProject({ ...src, id: undefined, name, created: now, updated: now }) as Project;
+  return normProject({ ...src, id: undefined, name, created: now, updated: now }, false, shots) as Project;
 }
 
 export function sampleProject(): Project {

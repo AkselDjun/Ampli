@@ -3,10 +3,12 @@ import type { Dispatch } from 'react';
 import type { Project } from '../core/types';
 import { referencedPhotoIds } from '../core/photos';
 import type { Action, State } from '../store/reducer';
-import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, ProjectConflictError, readStoredProjects, saveBoot, saveStore, storeClosed, closeStore, CLEARED_KEY, tabId, writeProjectsChecked } from '../store/storage';
+import { BOOT_KEY, REVISION_KEY, clearDeleted, deletedIds, markDeleted, changes, dropLegacy, mergeLists, movedOn, ProjectConflictError, readStoredProjects, saveBoot, saveStore, storeClosed, closeStore, CLEARED_KEY, tabId, writeProjectsChecked } from '../store/storage';
 import type { Boot } from '../store/storage';
 import { gcPhotos, photoKeys } from '../store/photos';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
+import { loadLib } from '../store/lib';
+import { libData } from '../store/libfile';
 import { toast, toastBad, toastOk } from '../ui/toast';
 import { ACCOUNT_ON } from '../ui/account';
 import { backupText, exportBackup } from '../ui/download';
@@ -109,10 +111,11 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
         const stale = found.filter(x => removedIds().has(x.id)).map(x => x.id);
         const stored = found.filter(x => !removedIds().has(x.id));
         const known = new Map(stored.map(x => [x.id, x.updated]));
-        const newer = legacy ? latest.current.list.filter(x => !removedIds().has(x.id) && !((known.get(x.id) ?? -Infinity) >= x.updated)) : [];
+        const mine = legacy ? latest.current.list : boot.source === 'boot' ? boot.list : [];
+        const newer = mine.filter(x => !removedIds().has(x.id) && !((known.get(x.id) ?? -Infinity) >= x.updated));
         d.full = true;
         d.prev = legacy ? mergeLists(newer, stored, []) : mergeLists(d.prev, stored, []);
-        if (stale.length || legacy) {
+        if (stale.length || newer.length || legacy) {
           commit(newer, stale)
             .then(ok => {
               if (!ok) return;
@@ -123,7 +126,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
             })
             .catch((error: unknown) => {
               if (error instanceof ProjectConflictError) onConflict();
-              else if (legacy) d.prev = stored;
+              else if (legacy || newer.length) d.prev = stored;
             });
         }
         if (complete) {
@@ -160,7 +163,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
       snoozeBackup();
       toast('Резервная копия проектов не сохранялась больше недели', {
         label: 'Сохранить',
-        run: () => { void exportBackup(latest.current.list).then(done => done ? toastOk(backupText(done)) : toastBad('Не удалось подготовить резервную копию')); }
+        run: () => { void exportBackup(latest.current.list, Date.now(), libData(loadLib())).then(done => done ? toastOk(backupText(done)) : toastBad('Не удалось подготовить резервную копию')); }
       });
     }, 6000);
     return () => clearTimeout(t);
@@ -214,7 +217,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     const ids = list.map(x => x.id);
     const gone = new Set(d.prev.map(x => x.id).filter(id => !ids.includes(id)));
     d.order = d.full ? ids : [...d.order.filter(id => !gone.has(id)), ...ids.filter(id => !d.order.includes(id))];
-    const bootOk = saveBoot(list.find(x => x.id === curId) as Project, d.order);
+    const bootOk = d.idb && movedOn(revision.current, tabOwner.current) ? false : saveBoot(list.find(x => x.id === curId) as Project, d.order);
     const fallback = () => {
       const ok = d.full ? saveStore({ cur: curId, list }) : bootOk;
       onSaved(ok);

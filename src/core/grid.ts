@@ -89,13 +89,17 @@ export function gridLoad(a: Calc): GridLoad {
       else if (COOK_RX.test(name)) cook += w / 1000;
     });
   });
+  const all = [...map.values()].reduce((s, r) => s + r.kw, 0);
+  const share = all > 0 ? Math.min(1, a.P / 1000 / all) : 0;
+  const P = round1(a.P / 1000);
+  const heatPart = Math.min(P, round1(heat * share));
   const receivers = [...map.values()].map(r => ({ ...r, kw: round1(r.kw) })).sort((p, q) => q.kw - p.kw);
   return {
-    P: round1(a.P / 1000),
+    P,
     inst: round1(a.sumInst / 1000),
-    heat: round1(heat),
-    cook: round1(cook),
-    ask: Math.ceil(round1(a.P / 1000)),
+    heat: heatPart,
+    cook: Math.min(round1(P - heatPart), round1(cook * share)),
+    ask: Math.ceil(P),
     phases: a.c.supply,
     receivers
   };

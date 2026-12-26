@@ -17,6 +17,7 @@ export interface Extra {
   qty: number;
   unit: string;
   price: number | null;
+  src?: string;
 }
 
 export interface Order {
@@ -34,6 +35,7 @@ export const EXTRA_MAX = 30;
 export const ORDER_MAX = 20;
 const NAME_MAX = 120;
 const UNIT_MAX = 12;
+const SRC_MAX = 220;
 const LINE_MAX = 300;
 const LINES_MAX = 200;
 const QTY_MAX = 100_000;
@@ -74,7 +76,8 @@ function normExtra(v: unknown): Extra | null {
     name: typeof o.name === 'string' ? o.name.slice(0, NAME_MAX) : '',
     qty: Number.isFinite(q) && q >= 0 ? Math.min(QTY_MAX, r2(q)) : 1,
     unit,
-    price: money(o.price)
+    price: money(o.price),
+    ...(typeof o.src === 'string' && o.src ? { src: o.src.slice(0, SRC_MAX) } : {})
   };
 }
 

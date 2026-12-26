@@ -3,6 +3,7 @@ import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { PrintMode } from './WorkSheet';
 import { NO_ZONE, WALK_ADD_MAX, WALK_CHECKS, walkExtras, walkPoints, walkStats } from '../core/walk';
+import { EXTRA_MAX, extrasOf } from '../core/changes';
 import { plural } from '../core/format';
 import { Button, IconButton } from './kit';
 import { MenuButton } from './MenuButton';
@@ -25,6 +26,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
   const w = p.walk;
   const st = walkStats(w, items);
   const zones = [...new Set(items.map(i => i.zone))];
+  const due = walkExtras(w, items, extrasOf(p));
   const toFix = st.move + st.adds;
   const pre = WALK_CHECKS.filter(c => w?.checks?.[c.key]).length;
   const allOk = (list: typeof items) => {
@@ -39,9 +41,8 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
     setAdd('');
   };
   const toExtras = () => {
-    const list = walkExtras(w, items);
-    dispatch({ t: 'extraAdd', items: list });
-    toastOk('В изменения к смете добавлено: ' + list.length + ' ' + plural(list.length, ['работа', 'работы', 'работ']) + '. Цены впишите в «Отчёт → Смета»');
+    dispatch({ t: 'extraAdd', items: due });
+    if ((p.extras?.length ?? 0) + due.length <= EXTRA_MAX) toastOk('В изменения к смете добавлено: ' + due.length + ' ' + plural(due.length, ['работа', 'работы', 'работ']) + '. Цены впишите в «Смете»');
   };
   if (!items.length) return <p className="muted wk-walk-empty">Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</p>;
   return (
@@ -50,7 +51,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
         <p><b>{st.done}</b> из {st.total} {plural(st.total, ['точки', 'точек', 'точек'])}</p>
         <p>перед штукатуркой <b>{pre}</b> из {WALK_CHECKS.length}</p>
         {toFix > 0 && <p>перенести <b>{st.move}</b>, добавить <b>{st.adds}</b></p>}
-        {onPrint && toFix > 0 && <Button size="sm" variant="tonal" onClick={toExtras}>Перенести в доп. работы · {toFix}</Button>}
+        {onPrint && due.length > 0 && <Button size="sm" variant="tonal" onClick={toExtras}>Перенести в доп. работы · {due.length}</Button>}
       </section>
       <div className="wk-ck">
         {zones.map(z => {

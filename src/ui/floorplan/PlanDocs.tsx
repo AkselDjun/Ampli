@@ -63,7 +63,7 @@ function Drawing({ lv, i, url, lines, docs, routes }: { lv: PlanLevel; i: number
   }, placed);
   const spots = labelSpots(marks, MARK * s, TEXT * s, PLAN_GRID, PLAN_GRID * lv.ratio);
   return (
-    <figure className="pd-plan" style={{ width: mm + 'mm' } as CSSProperties}>
+    <figure className="pd-plan" data-photo-wait={(!!lv.img && url === undefined) || undefined} style={{ width: mm + 'mm' } as CSSProperties}>
       {url && <img src={url} alt="" />}
       <svg viewBox={'0 0 ' + PLAN_GRID + ' ' + PLAN_GRID * lv.ratio} style={{ height: mm * lv.ratio + 'mm' }}>
         {!lv.img && <MetreGrid lv={lv} mm={unitMm(lv)} />}

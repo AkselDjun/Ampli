@@ -90,14 +90,20 @@ export function walkStats(w: Walk | undefined, items: readonly WalkItem[]): { to
   return { total: items.length, done: marked.length, move: marked.filter(i => pts[i.key].s === 'move').length, adds: w?.adds?.length ?? 0 };
 }
 
-export function walkExtras(w: Walk | undefined, items: readonly WalkItem[]): Extra[] {
+export function walkExtras(w: Walk | undefined, items: readonly WalkItem[], have: readonly Extra[] = []): Extra[] {
   const pts = w?.pts ?? {};
   const moved = items.filter(i => pts[i.key]?.s === 'move').map(i => {
     const note = pts[i.key].note;
-    return 'Перенос точки: ' + i.name + ', ' + i.zone + (note ? ' (' + note + ')' : '');
+    return { src: 'move:' + i.key, name: 'Перенос точки: ' + i.name + ', ' + i.zone + (note ? ' (' + note + ')' : '') };
   });
-  const added = (w?.adds ?? []).map(t => 'Дополнительная точка: ' + t);
-  return [...moved, ...added].map(name => ({ id: xid(), name: name.slice(0, 120), qty: 1, unit: 'шт', price: null }));
+  const added = (w?.adds ?? []).map(t => ({ src: 'add:' + t, name: 'Дополнительная точка: ' + t }));
+  const sent = new Map<string, number>();
+  have.forEach(e => { if (e.src) sent.set(e.src, (sent.get(e.src) ?? 0) + 1); });
+  return [...moved, ...added].filter(x => {
+    const n = sent.get(x.src) ?? 0;
+    if (n) sent.set(x.src, n - 1);
+    return !n;
+  }).map(x => ({ id: xid(), name: x.name.slice(0, 120), qty: 1, unit: 'шт', price: null, src: x.src }));
 }
 
 const CHECK_KEYS: readonly WalkCheck[] = WALK_CHECKS.map(c => c.key);

@@ -18,8 +18,8 @@ export function usePhotoUrls(ids: string[]): Record<string, string> {
     let live = true;
     (key ? key.split(',') : []).forEach(id => {
       photoUrl(id).then(u => {
-        if (live && u) setMap(m => (m[id] === u ? m : { ...m, [id]: u }));
-      }, () => undefined);
+        if (live) setMap(m => (m[id] === (u ?? '') ? m : { ...m, [id]: u ?? '' }));
+      }, () => { if (live) setMap(m => ({ ...m, [id]: '' })); });
     });
     return () => {
       live = false;

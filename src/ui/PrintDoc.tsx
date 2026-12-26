@@ -135,7 +135,7 @@ function PhotoSheet({ p }: { p: Project }) {
       <h2>Фотофиксация</h2>
       <div className="pd-photos">
         {photos.map(ph => (
-          <figure key={ph.id} className="pd-photo">
+          <figure key={ph.id} className="pd-photo" data-photo-wait={urls[ph.id] === undefined || undefined}>
             {urls[ph.id] && <img src={urls[ph.id]} alt={photoCaption(ph, p.lines)} />}
             <figcaption>{photoCaption(ph, p.lines)}</figcaption>
           </figure>
@@ -392,7 +392,7 @@ function ActAppendix({ p }: { p: Project }) {
       <p className="pd-sub">{[p.address || p.name, list.length + ' фото'].filter(Boolean).join(', ')}. Трассы кабелей показаны красным, цифры совпадают с привязками под фото.</p>
       {list.map(({ ph, room, group }, i) => (
         <figure key={ph.id} className="wd-wall act-ph">
-          <div className="wd-img">
+          <div className="wd-img" data-photo-wait={urls[ph.id] === undefined || undefined}>
             {urls[ph.id] && <img src={urls[ph.id]} alt={'Фото ' + (i + 1)} />}
             {ph.tag === 'wall' && <RefShape pts={ph.ref?.pts} />}
             {ph.tag === 'wall' && <TraceOverlay traces={ph.traces ?? []} />}
@@ -423,7 +423,7 @@ function WiringDoc({ p }: { p: Project }) {
       {!walls.length && <p>Фото стен пока нет. Добавьте фото «Стена» в карточке группы и разметьте трассы.</p>}
       {walls.map(ph => (
         <figure key={ph.id} className="wd-wall">
-          <div className="wd-img">
+          <div className="wd-img" data-photo-wait={urls[ph.id] === undefined || undefined}>
             {urls[ph.id] && <img src={urls[ph.id]} alt={wallCaption(ph, p.lines)} />}
             <RefShape pts={ph.ref?.pts} />
             <TraceOverlay traces={ph.traces ?? []} />
@@ -637,7 +637,7 @@ function ObsTable({ p }: { p: Project }) {
               <td>
                 {o.text}
                 {photos.some(ph => ph.line === o.id) && (
-                  <span className="pd-obs-ph">
+                  <span className="pd-obs-ph" data-photo-wait={photos.some(ph => ph.line === o.id && urls[ph.id] === undefined) || undefined}>
                     {photos.filter(ph => ph.line === o.id).map(ph => urls[ph.id] && <img key={ph.id} src={urls[ph.id]} alt={'Фото к замечанию ' + (i + 1)} />)}
                   </span>
                 )}
@@ -984,7 +984,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
         </tbody>
         {priced && (
           <tfoot>
-            <tr><td colSpan={4}>{le.priced ? 'Материалы' : 'Итого по смете'}</td><td className="r">{fmt(est.total, 2)}</td></tr>
+            <tr><td colSpan={4}>{le.priced || extras.length > 0 ? 'Материалы' : 'Итого по смете'}</td><td className="r">{fmt(est.total, 2)}</td></tr>
           </tfoot>
         )}
       </table>

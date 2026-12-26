@@ -16,6 +16,9 @@ import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFi
 import type { ProjFilter, ProjSort } from '../core/projlist';
 import { normImpact } from '../core/normdiff';
 import { waitInfo } from '../core/nudge';
+import { referencedPhotoIds } from '../core/photos';
+import { copyPhotos } from '../store/photos';
+import { toastBad } from './toast';
 import type { TeamPlace } from './CloudSync';
 import { ArmButton, Sheet } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
@@ -98,6 +101,22 @@ function Sum({ p, now }: { p: Project; now: number }) {
 
 const crewLabel = (p: Project): string => (p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде');
 
+async function copyProject(p: Project, dispatch: (a: Action) => void): Promise<void> {
+  const ids = referencedPhotoIds([p]);
+  if (!ids.size) {
+    dispatch({ t: 'dupProject', id: p.id });
+    return;
+  }
+  try {
+    const photos = await copyPhotos(ids);
+    dispatch({ t: 'dupProject', id: p.id, photos });
+  } catch (e) {
+    void e;
+    dispatch({ t: 'dupProject', id: p.id });
+    toastBad('Проект скопирован без фото: на устройстве не хватило места');
+  }
+}
+
 function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: (a: Action) => void, onDel: (p: Project) => void, onCard?: (id: string) => void): MenuGroup[] {
   const arch = isArchived(p);
   return [
@@ -110,7 +129,7 @@ function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: 
         ...(waitInfo(p, now) ? [{ id: 'nudge', label: 'Напомнить о смете', hint: 'Готовый текст для Viber или Telegram', icon: <IconSend />, run: () => go.nudge(p.id) }] : []),
         ...(go.team && !p.sample && !arch ? [{ id: 'team', label: crewLabel(p), hint: 'Кто работает, задачи и отметки с объекта', icon: <IconUser />, run: () => go.team?.({ id: p.id }) }] : []),
         { id: 'save', label: 'Сохранить файлом', icon: <IconDownload />, run: () => go.save(p) },
-        { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => dispatch({ t: 'dupProject', id: p.id }) },
+        { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => void copyProject(p, dispatch) },
         { id: 'tpl', label: 'Сохранить как шаблон', icon: <IconGrid />, run: () => go.tpl(p) }
       ]
     },

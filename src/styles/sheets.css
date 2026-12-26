@@ -254,8 +254,8 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .meta-grid input{min-width:0;width:100%}
 .proto-d summary{max-width:100%;display:flex;min-width:0}
 .proto-d:not(.acts-d) summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html:has(.sheet:not([hidden])) .toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-html:has(.sheet:not([hidden]) :is(input,textarea):focus) .toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+@media (--desktop){html:has(.sheet:not([hidden])) .toast{bottom:16px}}
+@media (--narrow){html:has(.sheet:not([hidden])) .toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}}
 @media (--upto-440){.fl-grid{grid-template-columns:minmax(0,1fr)}}
 .proto-d,.acts-d{min-width:0;max-width:100%}
 .a3-wrap svg.a3+svg.a3{margin-top:var(--s-3);border-top:1px dashed var(--line)}
