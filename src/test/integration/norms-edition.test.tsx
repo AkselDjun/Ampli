@@ -41,16 +41,12 @@ describe('qa-02 document bugs', () => {
     expect(print(p, 'a3')).not.toContain('неразъёмно');
   });
 
-  it('prints the app version and the edition of the norms in every calculation document', () => {
-    const p = normProject({ ...houseSample(NOW), sample: false }, true) as Project;
-    const modes: Mode[] = ['report', 'proto', 'assembly', 'a3', 'hidden', 'accept', 'passport', 'old', 'res', 'gegn', 'walk', 'steps'];
-    const missing = modes.filter(m => {
-      const text = print(p, m);
-      expect(text.length).toBeGreaterThan(50);
-      return !text.includes('Ampli ' + APP_VERSION) || !text.includes('СН 4.04.01-2019 с изм. № 1');
-    });
-    expect(missing).toEqual([]);
-  });
+  it.each<Mode>(['report', 'proto', 'assembly', 'a3', 'hidden', 'accept', 'passport', 'old', 'res', 'gegn', 'walk', 'steps'])('prints the app version and the edition of the norms in the %s document', mode => {
+    const text = print(normProject({ ...houseSample(NOW), sample: false }, true) as Project, mode);
+    expect(text.length).toBeGreaterThan(50);
+    expect(text).toContain('Ampli ' + APP_VERSION);
+    expect(text).toContain('СН 4.04.01-2019 с изм. № 1');
+  }, 20000);
 
   it('names the limit that the protocol really uses for the RCD trip time', () => {
     render(<NotesTab p={base()} />);
