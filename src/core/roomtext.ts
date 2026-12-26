@@ -5,7 +5,9 @@ import { nid } from './ids';
 export const ROOM_TEXT_MAX = 12;
 const HEAVY_W = 3000;
 const LIGHT_RX = /свет|ламп|люстр|бра\b|led|лент|прожектор/i;
-const HEAD_RX = /^\s*([^:\d]{2,40}?)\s*:\s*(.*)$/;
+const HEAD = '[^:\\d]{2,40}?(?:№?\\s*\\d{1,2})?';
+const HEAD_RX = new RegExp('^\\s*(' + HEAD + ')\\s*:\\s*(.*)$');
+export const HEAD_LINE = new RegExp('^\\s*' + HEAD + '\\s*:');
 
 export interface RoomsText {
   rooms: Room[];

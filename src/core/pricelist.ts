@@ -104,6 +104,7 @@ export function parseXlsx(buf: ArrayBuffer): Grid | null {
         let val = v;
         if (t === 's') val = shared[Number(v)] ?? '';
         else if (t === 'inlineStr') val = textOf(c);
+        else if (/^-?\d+(?:\.\d+)?e[-+]?\d+$/i.test(val)) val = String(Number(Number(val).toFixed(6)));
         row[col] = val;
       });
       cells += row.length;
@@ -132,7 +133,12 @@ export function parsePrice(raw: string): number | null {
   return isFinite(n) && n > 0 && n < 10_000_000 ? Math.round(n * 100) / 100 : null;
 }
 
-const NAME_HEAD = /(наименован|название|товар|номенклатур|позици|name|описание)/i;
+const NAME_HEADS = [/наименован|название/i, /номенклатур(?!н)|описание|name/i, /товар|позици/i];
+const NOT_NAME = /код|артикул|групп|категор|номер|№|остат|кол-?во|количеств|производител|бренд/i;
+const nameHead = (row: readonly string[]): number =>
+  NAME_HEADS.map(rx => row.findIndex(c => rx.test(c) && !NOT_NAME.test(c))).find(i => i >= 0) ?? -1;
+const PLAIN_PRICE = /^[\d\s.,\u00a0]+(?:руб[а-я]*\.?|р\.?|byn)?$/i;
+const HAS_COINS = /[.,]\d{1,2}(?!\d)/;
 const PRICE_HEAD = /(цена|стоимост|price|руб|byn)/i;
 
 export function gridToOffers(grid: Grid, src: string): ParsedList {
@@ -141,7 +147,7 @@ export function gridToOffers(grid: Grid, src: string): ParsedList {
   let start = 0;
   let headerFound = false;
   for (let i = 0; i < Math.min(grid.length, 15); i++) {
-    const n = grid[i].findIndex(c => NAME_HEAD.test(c));
+    const n = nameHead(grid[i]);
     const p = grid[i].findIndex(c => PRICE_HEAD.test(c));
     if (n >= 0 && p >= 0 && n !== p) {
       nameCol = n;
@@ -157,20 +163,22 @@ export function gridToOffers(grid: Grid, src: string): ParsedList {
     let bestP = -1;
     let bestN = -1;
     let bestScore = 0;
-    for (let c = 0; c < width; c++) {
-      const hits = sample.filter(r => parsePrice(r[c] ?? '') !== null && /^[\d\s.,]+$/.test((r[c] ?? '').trim())).length;
-      if (hits > bestScore) {
-        bestScore = hits;
-        bestP = c;
-      }
-    }
     let bestLen = 0;
     for (let c = 0; c < width; c++) {
-      if (c === bestP) continue;
       const len = sample.reduce((s, r) => s + (/[A-Za-zА-Яа-я]/.test(r[c] ?? '') ? (r[c] ?? '').length : 0), 0);
       if (len > bestLen) {
         bestLen = len;
         bestN = c;
+      }
+    }
+    for (let c = 0; c < width; c++) {
+      if (c === bestN) continue;
+      const hits = sample.filter(r => parsePrice(r[c] ?? '') !== null && PLAIN_PRICE.test((r[c] ?? '').trim()));
+      const coins = hits.filter(r => HAS_COINS.test(r[c] ?? '')).length;
+      const score = hits.length && hits.length + coins + (c > bestN ? 0.5 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        bestP = c;
       }
     }
     nameCol = bestN;

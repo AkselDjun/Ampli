@@ -9,7 +9,7 @@ import { isPdf, pdfFail, pdfPages } from './planPdf';
 import { isOnline, useBackOnline } from './online';
 import type { PlanRow } from './PlanRooms';
 import { PlanRooms } from './PlanRooms';
-import { OUTDOOR, PLAN_NOTE_MAX, PLAN_PHOTOS, PLAN_PHOTO_MAX, planDraft, planRooms, readPlanText } from '../core/plan';
+import { cooksOnGas, OUTDOOR, PLAN_NOTE_MAX, PLAN_PHOTOS, PLAN_PHOTO_MAX, planDraft, planRooms, readPlanText } from '../core/plan';
 import { nid } from '../core/ids';
 import { calcAll, cfgN } from '../core/calc';
 import { fmt, groupNo, plural } from '../core/format';
@@ -175,7 +175,7 @@ export function PlanSheet({
   const rows: PlanRow[] = own?.rows ?? auto.map((r, i) => ({ ...r, id: 'auto' + i }));
   const setRows = (next: PlanRow[]) => setOwn({ rows: next, from: own?.from ?? autoKey });
   const guessed = rows.some(r => r.from === 'area');
-  const elec = !gas && !/газ/i.test(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
+  const elec = !gas && !cooksOnGas(note) && (!p.lines.length || p.lines.some(l => l.apps.some(a => STOVE_RX.test(a.name))));
   const draft = step === 1 ? planDraft({ name: p.name, house, elec, supply: c.supply, alloc: c.alloc, rooms: rows, text: note }) : null;
   const calc = draft ? calcAll(draft.content.lines, p.cfg) : null;
   const where = house ? 'дома' : 'квартиры';
