@@ -1,6 +1,6 @@
 import {
   BufferGeometry, Color, DirectionalLight, DoubleSide, FrontSide, Group, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter,
-  LinearSRGBColorSpace, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, NoColorSpace, PCFSoftShadowMap, PerspectiveCamera, Plane, PMREMGenerator,
+  LinearSRGBColorSpace, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, NoColorSpace, PCFShadowMap, PerspectiveCamera, Plane, PMREMGenerator,
   RepeatWrapping, Scene, SphereGeometry, BufferAttribute, DataTexture, RGBAFormat, SRGBColorSpace, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import type { Material, Texture } from 'three';
@@ -22,6 +22,7 @@ const MARK_VIEW = 44;
 const MARK_M = 0.1;
 const CABLE_PX = 1.6;
 const GHOST = 0.2;
+const TRADES: readonly Paint[] = ['light', 'socket', 'power'];
 
 export type View = 'top' | 'doll' | 'walk';
 
@@ -71,7 +72,7 @@ const STUFF: Partial<Record<Paint, Stuff>> = {
   facade: { pat: 'render', rough: 1, bump: 0.8 }, wood: { pat: 'grain', rough: 0.55, shine: true, bump: 0.5 }, entry: { pat: 'grain', rough: 0.5, shine: true, bump: 0.4 },
   fabric: { pat: 'cloth', rough: 1, bump: 0.8 }, linen: { pat: 'cloth', rough: 1, bump: 0.5 }, rug: { pat: 'pile', rough: 1, bump: 1 },
   board: { rough: 0.42, shine: true }, door: { rough: 0.45, shine: true }, plate: { rough: 0.4, shine: true }, jamb: { rough: 0.6 },
-  steel: { rough: 0.28, metal: 1, shine: true }, metal: { rough: 0.45, metal: 1, shine: true }, mirror: { rough: 0.03, metal: 1, shine: true },
+  steel: { rough: 0.32, metal: 0.55, shine: true }, metal: { rough: 0.45, metal: 0.6, shine: true }, mirror: { rough: 0.03, metal: 1, shine: true },
   ceramic: { rough: 0.1, shine: true }, screen: { rough: 0.12, shine: true }, glass: { rough: 0.04, shine: true }, water: { rough: 0.05, shine: true }, leaf: { rough: 0.7 }, detail: { rough: 0.6 }
 };
 
@@ -85,11 +86,11 @@ interface Sky {
 }
 
 const SKY: Record<DayTime, Sky> = {
-  morning: { sun: '#FFE2B8', power: 3.4, day: '#F4F3F6', dayK: 1.55, eveK: 0, back: 1 },
-  day: { sun: '#FFF6E8', power: 3.6, day: '#FBFCFF', dayK: 1.75, eveK: 0, back: 1 },
+  morning: { sun: '#FFE2B8', power: 3.4, day: '#FFF6EA', dayK: 2.2, eveK: 0, back: 1 },
+  day: { sun: '#FFF6E8', power: 3.6, day: '#FFFDF8', dayK: 2.5, eveK: 0, back: 1 },
   evening: { sun: '#FFC58A', power: 0, day: '#8FA3CC', dayK: 0.34, eveK: 1.35, back: 0.2 }
 };
-const LAMP = '#FFE3BC';
+const LAMP = '#FFEDD6';
 
 const HEAD = `attribute vec3 aCtr;attribute vec2 aHost;attribute vec4 aMore;attribute vec2 aBake;
 uniform vec3 uEye;uniform float uAll;uniform float uGrow;uniform float uWire;
@@ -117,8 +118,9 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
   const gl = new WebGLRenderer({ canvas: cv, context: probe });
   gl.outputColorSpace = SRGBColorSpace;
   gl.toneMapping = NeutralToneMapping;
+  gl.localClippingEnabled = true;
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = PCFSoftShadowMap;
+  gl.shadowMap.type = PCFShadowMap;
   gl.shadowMap.autoUpdate = false;
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const pixels = small ? 512 : 1024;
@@ -133,8 +135,9 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
   const sun = new DirectionalLight();
   sun.castShadow = true;
   sun.shadow.mapSize.set(small ? 1536 : 2048, small ? 1536 : 2048);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.025;
+  sun.shadow.bias = -0.0003;
+  sun.shadow.normalBias = 0.014;
+  sun.shadow.radius = 2.2;
   scene.add(sun, sun.target);
 
   const skin = new Map<Pattern, { map: Texture; bump: Texture }>();
@@ -200,9 +203,9 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
   };
 
   const mats = new Map<string, MeshStandardMaterial | MeshBasicMaterial>();
-  const material = (layer: Layer, paint: Paint): MeshStandardMaterial | MeshBasicMaterial => {
+  const material = (layer: Layer, paint: Paint, loose = false): MeshStandardMaterial | MeshBasicMaterial => {
     const wall = layer === 'wall';
-    const key = (wall ? 'w-' : layer === 'shade' ? 's-' : layer === 'cut' ? 'c-' : '') + paint;
+    const key = (loose ? 'g-' : wall ? 'w-' : layer === 'shade' ? 's-' : layer === 'cut' ? 'c-' : '') + paint;
     const was = mats.get(key);
     if (was) return was;
     const s = STUFF[paint] ?? { rough: 0.85 };
@@ -213,11 +216,11 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
       : new MeshStandardMaterial({
         color: colors[paint], roughness: s.rough, metalness: s.metal ?? 0, side: layer === 'glass' ? DoubleSide : FrontSide,
         ...(tex ? { map: tex.map, normalMap: tex.bump, normalScale: new Vector2(s.bump ?? 1, s.bump ?? 1) } : {}),
-        ...(s.shine ? { envMap: gleam, envMapIntensity: 1 } : {}),
+        ...(s.shine ? { envMap: gleam, envMapIntensity: paint === 'mirror' ? 0.5 : 1 } : {}),
         ...(paint === 'glass' ? { transparent: true, opacity: 0.16, depthWrite: false } : {}),
         ...(paint === 'lamp' ? { emissive: LAMP, emissiveIntensity: 0 } : {})
       });
-    if (layer === 'ceil') m.shadowSide = DoubleSide;
+    if (!loose && (layer === 'ceil' || layer === 'cap' || wall)) m.shadowSide = DoubleSide;
     m.onBeforeCompile = p => {
       Object.assign(p.uniforms, u);
       p.vertexShader = HEAD + '\n' + p.vertexShader
@@ -250,13 +253,14 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
       const geo = new BufferGeometry();
       ([['position', 3, AT.pos], ['normal', 3, AT.normal], ['aCtr', 3, AT.ctr], ['aHost', 2, AT.host], ['uv', 2, AT.uv], ['aMore', 4, AT.extra], ['aBake', 2, AT.bake]] as const)
         .forEach(([name, size, off]) => geo.setAttribute(name, new InterleavedBufferAttribute(buf, size, off)));
-      const mesh = new Mesh(geo, material(p.layer, p.paint));
+      const mesh = new Mesh(geo, material(p.layer, p.paint, g !== main));
       const how = LAYER[p.layer] ?? {};
       mesh.frustumCulled = false;
       mesh.castShadow = how.cast === true && p.paint !== 'glass';
       mesh.receiveShadow = how.get === true;
       mesh.renderOrder = how.order ?? 0;
       mesh.userData.layer = p.layer;
+      mesh.userData.tint = p.layer === 'mark' && TRADES.includes(p.paint);
       if (p.layer === 'cut') mesh.position.y = CUT_H - 0.004;
       g.add(mesh);
     });
@@ -273,7 +277,7 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
   const relight = (look: Look): void => {
     const s = SKY[look.time];
     const over = look.view !== 'walk';
-    const [x, y, z] = over ? [-0.42, 0.82, 0.38] : sunOf(look.time, north);
+    const [x, y, z] = look.view === 'top' ? [-0.16, 0.97, 0.16] : over ? [-0.42, 0.82, 0.38] : sunOf(look.time, north);
     const far = span * 0.8 + 4;
     sun.position.set(x * far * 2, y * far * 2, z * far * 2);
     sun.target.position.set(0, 0, 0);
@@ -281,8 +285,8 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
     const c = sun.shadow.camera;
     c.left = c.bottom = -span / 2 - 1.5;
     c.right = c.top = span / 2 + 1.5;
-    c.near = 0.5;
-    c.far = far * 4;
+    c.near = far * 2 - span;
+    c.far = far * 2 + span;
     c.updateProjectionMatrix();
     sun.color.set(over && look.time !== 'morning' ? '#FFF6E8' : s.sun);
     sun.intensity = over ? (look.time === 'evening' ? 0.25 : 2.1) : s.power;
@@ -316,7 +320,7 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
       stale = true;
     },
     ease: rough => {
-      gl.shadowMap.type = PCFSoftShadowMap;
+      gl.shadowMap.type = PCFShadowMap;
       if (rough && sun.shadow.mapSize.x > 1024) {
         sun.shadow.mapSize.set(1024, 1024);
         sun.shadow.map?.dispose();
@@ -347,9 +351,10 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
       }
       [main, goods, held].forEach(g => g.children.forEach(m => {
         const layer = m.userData.layer as Layer;
-        m.visible = layer === 'wire' ? look.cable : layer === 'cut' ? look.view === 'top' && !look.through : layer === 'cap' || layer === 'join' ? !look.through : layer === 'ceil' ? !over : true;
+        m.visible = layer === 'wire' || m.userData.tint ? look.cable : layer === 'cut' ? look.view === 'top' && !look.through : layer === 'join' ? over && !look.through : layer === 'cap' ? !look.through : layer === 'ceil' ? !over : true;
       }));
-      gl.clippingPlanes = look.view === 'top' ? [slice] : [];
+      const cuts = look.view === 'top' ? [slice] : null;
+      mats.forEach((m, key) => { if (!key.startsWith('g-')) m.clippingPlanes = cuts; });
       const [, ty] = tanOf(c.fov, w / h);
       const px = (2 * ty) / h;
       cam.fov = (Math.atan(ty) * 360) / Math.PI;
@@ -363,7 +368,7 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
       u.uEye.value.set(...c.eye);
       u.uAll.value = look.through || !over || look.view === 'top' ? 1 : 0;
       u.uActive.value = look.active;
-      u.uGrow.value = over ? (Math.min(MARK_PX, Math.min(w, h) / MARK_VIEW) * px) / MARK_M : 0;
+      u.uGrow.value = over && look.cable ? (Math.min(MARK_PX, Math.min(w, h) / MARK_VIEW) * px) / MARK_M : 0;
       u.uWire.value = over ? CABLE_PX * px : 0;
       gl.shadowMap.needsUpdate = stale;
       stale = false;

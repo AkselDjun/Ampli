@@ -228,17 +228,32 @@ const yawTo = (dx: number, dz: number): number => Math.atan2(dx, -dz);
 
 export function standIn(flat: Flat3, room: number): Stand {
   const { mid, at } = flat.rooms[room];
-  const spots = at.map((p): V2 => nearStand(flat, [p[0] + (mid[0] - p[0]) * 0.12, p[1] + (mid[1] - p[1]) * 0.12]) ?? mid).filter(p => roomIn(flat, ...p) === room);
+  const doors = flat.gaps.filter(g => g.k === 'door' && g.rooms.includes(room)).flatMap((g): V2[] => {
+    const off = g.rooms[0] === room ? -0.3 : g.deep + 0.3;
+    return [[g.at[0] + g.n[0] * off, g.at[1] + g.n[1] * off]];
+  });
+  const things = flat.items.filter(q => q.room === room && q.h > 0.3);
+  const spots = [...at.map((p): V2 => nearStand(flat, [p[0] + (mid[0] - p[0]) * 0.12, p[1] + (mid[1] - p[1]) * 0.12]) ?? mid), ...doors.flatMap((p): V2[] => {
+    const near = nearStand(flat, p);
+    return near ? [near] : [];
+  })].filter(p => roomIn(flat, ...p) === room);
   const look = (p: V2): { at: V2; yaw: number; v: number } => {
     const far = at.reduce((b, q) => (Math.hypot(q[0] - p[0], q[1] - p[1]) > Math.hypot(b[0] - p[0], b[1] - p[1]) ? q : b), at[0]);
     const [dx, dz] = [(far[0] + mid[0]) / 2 - p[0], (far[1] + mid[1]) / 2 - p[1]];
     const len = Math.hypot(dx, dz) || 1;
     const shown = flat.marks.filter(m => m.room === room && m.k !== 'box' && ((m.at[0] - p[0]) * dx + (m.at[2] - p[1]) * dz) / len > 0.75 * Math.hypot(m.at[0] - p[0], m.at[2] - p[1])).length;
     const bright = flat.gaps.filter(g => g.k === 'win' && g.rooms.includes(room) && ((g.at[0] - p[0]) * dx + (g.at[1] - p[1]) * dz) / len > 0.6 * Math.hypot(g.at[0] - p[0], g.at[1] - p[1])).length;
-    return { at: p, yaw: yawTo(dx, dz), v: Math.hypot(far[0] - p[0], far[1] - p[1]) + shown * 0.4 + Math.min(1, bright) * 1.2 };
+    const wares = things.reduce((s, q) => {
+      const [x, z] = [q.at[0] - p[0], q.at[1] - p[1]];
+      const d = Math.hypot(x, z);
+      return s + (d > 0.7 && (x * dx + z * dz) / len > 0.75 * d ? 0.35 : d < 0.7 ? -0.3 : 0);
+    }, 0);
+    const leaf = flat.gaps.some(g => g.k === 'door' && g.o && g.rooms[g.far ? 1 : 0] === room && Math.hypot(g.at[0] - p[0], g.at[1] - p[1]) < 1.5) ? 2 : 0;
+    const open = hitWall(flat, [p[0], EYE, p[1]], [dx / len, 0, dz / len])?.t ?? 4;
+    return { at: p, yaw: yawTo(dx, dz), v: Math.hypot(far[0] - p[0], far[1] - p[1]) + Math.min(4, open) * 0.7 - leaf + wares + shown * 0.4 + Math.min(1, bright) * 1.2 };
   };
   const best = (spots.length ? spots : [nearStand(flat, mid) ?? mid]).map(look).reduce((p, q) => (q.v > p.v ? q : p));
-  return { at: best.at, yaw: best.yaw, pitch: -0.1 };
+  return { at: best.at, yaw: best.yaw, pitch: flat.rooms[room].area < 5 ? -0.32 : -0.14 };
 }
 
 export function pickItem(flat: Flat3, c: Cam, aspect: number, nx: number, ny: number, max = Infinity): { item: Item3; t: number } | null {

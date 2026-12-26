@@ -60,9 +60,9 @@ const bedding = (b: Bench, n: number): void => {
 
 const cupboard = (b: Bench): void => {
   const { w, d, h, box } = b;
-  box('wood', 0, 0.06, -0.01, w, h - 0.06, d - 0.02);
+  box('board', 0, 0.06, -0.01, w, h - 0.06, d - 0.02);
   box('detail', 0, 0, -0.02, w - 0.04, 0.06, d - 0.06);
-  fronts(b, 'board', -w / 2, w / 2, 0.06, h, count(w, 0.5), 'side');
+  fronts(b, w > 1 ? 'wood' : 'board', -w / 2, w / 2, 0.06, h, count(w, 0.5), 'side');
 };
 
 const MAKE: Record<ItemKind, Make> = {

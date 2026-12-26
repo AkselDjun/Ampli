@@ -17,8 +17,8 @@ export interface SceneEvents {
   onMark: (m: Mark3 | null) => void;
   onRoom: (room: number, inside: boolean) => void;
   onFrame: () => void;
-  onItem: (id: string) => void;
-  onDrag: (id: string, at: V2, end: boolean) => void;
+  onItem: (id: string, room: number) => void;
+  onDrag: (id: string, at: V2, end: boolean, free?: boolean) => void;
   onRuler: (p: V3) => void;
 }
 
@@ -318,13 +318,13 @@ export class FlatScene {
     this.ask();
   }
 
-  private carry(s: Step): boolean {
+  carry(s: Step): boolean {
     const own = this.tool === 'edit' ? this.flat.items.find(i => i.id === this.picked) : undefined;
     const way = s === 'fwd' ? [0, 1] : s === 'back' ? [0, -1] : s === 'turnL' || s === 'left' ? [-1, 0] : s === 'turnR' || s === 'right' ? [1, 0] : null;
     if (!own || !way) return false;
     const yaw = Math.round((this.inside ? this.stand.yaw : this.orbit.yaw) / (Math.PI / 2)) * (Math.PI / 2);
     const { r, f } = axesOf(yaw, 0);
-    this.on.onDrag(own.id, [own.at[0] + (r[0] * way[0] + f[0] * way[1]) * ARROW, own.at[1] + (r[2] * way[0] + f[2] * way[1]) * ARROW], true);
+    this.on.onDrag(own.id, [own.at[0] + (r[0] * way[0] + f[0] * way[1]) * ARROW, own.at[1] + (r[2] * way[0] + f[2] * way[1]) * ARROW], true, true);
     return true;
   }
 
@@ -468,7 +468,7 @@ export class FlatScene {
     if (this.grab) {
       const { id } = this.grab;
       if (this.moved) this.dropGrab();
-      else this.on.onItem(id);
+      else this.on.onItem(id, this.flat.items.find(i => i.id === id)?.room ?? -1);
       this.grab = null;
       return;
     }
@@ -499,9 +499,7 @@ export class FlatScene {
     }
     if (this.tool === 'edit') {
       const floor = this.floorAt(x, y);
-      const own = this.flat.items.find(i => i.id === this.picked);
-      if (own && floor && roomIn(this.flat, ...floor) >= 0) this.on.onDrag(own.id, floor, true);
-      else this.on.onItem('');
+      this.on.onItem('', floor ? roomIn(this.flat, ...floor) : -1);
       return;
     }
     const m = pickMark(this.flat, c, w, h, x, y, this.look.through, q => this.shown(q));

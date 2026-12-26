@@ -19,12 +19,15 @@ interface Lit {
   round: boolean;
   spots: { p: V3; n: V3; s: number }[];
   lamps: V3[];
+  dark: boolean;
   day: number;
   eve: number;
+  gain: number;
 }
 
 const DAY_LOW = 0.2;
 const DAY_GAIN = 2.4;
+const MID_DAY = 0.58;
 const LAMP_LOW = 0.34;
 const LAMP_GAIN = 1.5;
 
@@ -60,8 +63,8 @@ export function lightsOf(flat: Flat3): Lit[] {
     });
     const lamps = flat.marks.filter(m => m.k === 'l' && m.room === i).map((m): V3 => [m.at[0], Math.min(m.at[1], r.h) - 0.12, m.at[2]]);
     return {
-      at: r.at, round: convex(r.at), spots, lamps: lamps.length ? lamps : [[r.mid[0], r.h - 0.12, r.mid[1]]],
-      day: r.rail ? 1 : Math.min(0.62, DAY_LOW + (area / Math.max(2, r.area)) * 1.5), eve: LAMP_LOW
+      dark: !spots.length, at: r.at, round: convex(r.at), spots, lamps: lamps.length ? lamps : [[r.mid[0], r.h - 0.12, r.mid[1]]],
+      day: r.rail ? 1 : Math.min(0.62, DAY_LOW + (area / Math.max(2, r.area)) * 1.5), eve: LAMP_LOW, gain: 1
     };
   });
   const lent = rooms.map(r => r.day);
@@ -70,6 +73,12 @@ export function lightsOf(flat: Flat3): Lit[] {
     [[a, b], [b, a]].forEach(([to, from]) => {
       if (!rooms[to].spots.length) rooms[to].day = Math.max(rooms[to].day, DAY_LOW + (lent[from] - DAY_LOW) * 0.55);
     });
+  });
+  rooms.forEach((r, i) => {
+    if (flat.rooms[i].rail) return;
+    const seen = r.at.map(([x, z]): V3 => [x + (flat.rooms[i].mid[0] - x) * 0.4, 1.2, z + (flat.rooms[i].mid[1] - z) * 0.4])
+      .flatMap(p => ([[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]] as V3[]).map(n => lightAt(r, p, n)[0]));
+    r.gain = Math.min(1.8, Math.max(0.85, MID_DAY / (seen.reduce((s, v) => s + v, 0) / seen.length)));
   });
   return rooms;
 }
@@ -102,7 +111,8 @@ export function lightAt(r: Lit, p: V3, n: V3): [number, number] {
     if (reaches(r, p[0], p[2], l)) eve += here / d2;
   });
   const tilt = 0.86 + n[1] * 0.14;
-  return [r.day * tilt + Math.min(0.75, day * DAY_GAIN), r.eve * tilt + Math.min(0.95, (eve * LAMP_GAIN) / Math.sqrt(r.lamps.length))];
+  const own = r.dark ? Math.min(0.6, (eve * 1.1) / Math.sqrt(r.lamps.length)) : 0;
+  return [Math.min(1.25, (r.day * tilt + own + Math.min(0.75, day * DAY_GAIN)) * r.gain), r.eve * tilt + Math.min(0.95, (eve * LAMP_GAIN) / Math.sqrt(r.lamps.length))];
 }
 
 const LIT = ['floor', 'wall', 'ceil', 'item', 'mark', 'glass'];

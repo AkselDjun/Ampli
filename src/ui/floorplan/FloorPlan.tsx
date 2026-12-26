@@ -478,7 +478,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               </div>
             ))}
             {flat && (solid
-              ? <Suspense fallback={<div className="v3" />}><FlatView plan={plan} i={i} lines={p.lines} groups={groups} sel={flatSel} onSel={pickFlat} bare={p.cfg.method === 'open'} act={{ label: 'Изменить', run: editFlat }} spare={<Button variant="tonal" onClick={() => switchMode('draw')}>Открыть «Чертежи»</Button>} /></Suspense>
+              ? <Suspense fallback={<div className="v3" />}><FlatView plan={plan} i={i} lines={p.lines} groups={groups} sel={flatSel} onSel={pickFlat} bare={p.cfg.method === 'open'} onLevel={v => commit(setLevel(plan, i, v))} act={{ label: 'Изменить', run: editFlat }} spare={<Button variant="tonal" onClick={() => switchMode('draw')}>Открыть «Чертежи»</Button>} /></Suspense>
               : (
                 <div className="pl-stage wd-empty">
                   <p>{!unitMm(lv) ? 'Задайте масштаб плана, чтобы построить комнаты в 3D.' : 'Обведите комнаты, и по ним можно будет пройти: точки, кабель и штробы встанут на свои места.'}</p>

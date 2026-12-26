@@ -87,11 +87,13 @@ export function finer(tris: [V2, V2, V2][], cell = CELL): [V2, V2, V2][] {
 }
 
 const ramp = (d: number): number => 1 - DARK * Math.max(0, 1 - d / FADE) ** 2;
-const uniq = (v: number[], lo: number, hi: number): number[] => v.filter(x => x >= lo && x <= hi).sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.001);
+const uniq = (v: number[], lo: number, hi: number): number[] => v.filter(x => x >= lo - 1e-6 && x <= hi + 1e-6).sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.001);
 const steps = (lo: number, hi: number, cell: number): number[] => {
   const n = Math.max(1, Math.ceil((hi - lo) / cell));
   return Array.from({ length: n + 1 }, (_x, i) => lo + ((hi - lo) * i) / n);
 };
+
+const LAP = 0.002;
 
 type Slot = Pick<Face3['holes'][number], 'x0' | 'x1' | 'y0' | 'y1'>;
 
@@ -101,6 +103,8 @@ function sheet(kit: Kit, paint: Piece['paint'], q: Frame, len: number, y0: numbe
   const xs = uniq([...steps(0, len, soft ? CELL : 1.5), ...(soft ? [FADE / 2, len - FADE / 2] : []), ...holes.flatMap(h => [h.x0, h.x1])], 0, len);
   const ys = uniq([...steps(y0, y1, soft ? 0.5 : 1.5), ...near, ...holes.flatMap(h => [h.y0, h.y1])], y0, y1);
   const shade = (x: number, y: number): number => (soft ? ramp(Math.min(x, len - x)) * ramp(y - y0) * ramp((y1 - y) * 1.4) : 1);
+  xs[0] -= LAP;
+  xs[xs.length - 1] += LAP;
   xs.slice(1).forEach((x1, i) => ys.slice(1).forEach((t, k) => {
     const [x0, b] = [xs[i], ys[k]];
     const [mx, my] = [(x0 + x1) / 2, (b + t) / 2];

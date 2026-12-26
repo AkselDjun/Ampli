@@ -251,9 +251,24 @@ const before = (b: Body, k: ItemKind, gap: number, size: Partial<Body> = {}, bac
   return { k, w: s.w, d: s.d, h: s.h, a: b.a + (back ? Math.PI : 0), at: [b.at[0] + f[0] * off + r[0] * side, b.at[1] + f[1] * off + r[1] * side] };
 };
 
+function sideways(q: Room, flat: Flat3): void {
+  const spots = [1.4, 1.2, 0.9].flatMap(w => q.walls.filter(v => v.len >= 2.05).flatMap(v => {
+    const n = Math.floor((v.len - 2 - GAP * 2) / 0.1);
+    return Array.from({ length: n + 1 }, (_x, i) => GAP + 1 + i * 0.1).flatMap(x => [1, -1].map((turn): { b: Body; v: number } => {
+      const b: Body = { k: 'bed', w, d: 2, h: 0.95, a: angleOf(v.n) + (turn * Math.PI) / 2, at: onWall(v, x, w) };
+      return { b, v: w * 3 + toDoor(flat, q.i, b.at) * 0.5 - (x < 1.1 || x > v.len - 1.1 ? 0 : 0.4) };
+    }));
+  })).sort((a, b) => b.v - a.v);
+  const hit = spots.filter(s => q.ok(s.b, [], false)).slice(0, 14).find(s => q.ok(s.b));
+  if (hit) q.got.push(hit.b);
+}
+
 function sleep(q: Room, flat: Flat3, sizes: Partial<Body>[]): void {
   const bed = q.wall('bed', sizes, (w, x, b) => -Math.abs(x - w.len / 2) + toDoor(flat, q.i, b.at) * 0.5 - (q.has(w, 'win') ? 3 : 0) - (q.has(w, 'door') ? 2 : 0));
-  if (!bed) return;
+  if (!bed) {
+    sideways(q, flat);
+    return;
+  }
   [-1, 1].forEach(s => {
     const n = besides(bed, 'night', s);
     if (q.ok(n)) q.got.push(n);
