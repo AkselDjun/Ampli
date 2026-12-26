@@ -75,7 +75,7 @@ describe('schema 5', () => {
     const full = {
       ...p,
       extras: [{ id: 'x1', name: 'Перенос розетки', qty: 1, unit: 'шт', price: 20 }],
-      orders: [{ n: 1, at: 5, base: 1000, total: 1020, lines: ['01 Свет: длина 9 → 12 м'], extras: [] }],
+      orders: [{ n: 1, at: 5, base: 1000, total: 1020, lines: ['Г1 Свет: длина 9 → 12 м'], extras: [] }],
       walk: { pts: { [key]: { s: 'ok' as const } }, adds: ['Розетка у дивана'], checks: { ins: true } }
     };
     const back = normProject(JSON.parse(JSON.stringify(full)), true)!;

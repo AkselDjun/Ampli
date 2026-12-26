@@ -1,5 +1,5 @@
 import type { Acts } from './types';
-import { fmt, plural } from './format';
+import { overKw, plural } from './format';
 
 export interface StageAct {
   label: string;
@@ -86,7 +86,7 @@ function badNext(ctx: StageCtx): { next: string; act: StageAct } {
     };
   }
   const over = ctx.first?.over;
-  const what = over ? 'Мощность больше выделенной на ' + fmt(over, 1).replace(/,0$/, '') + ' кВт. Исправьте' : 'Исправьте ' + (ctx.bad > 1 ? ctx.bad + ' ' : '') + plural(ctx.bad, BAD_W) + ' щитка';
+  const what = over ? 'Мощность больше выделенной на ' + overKw(over) + '. Исправьте' : 'Исправьте ' + (ctx.bad > 1 ? ctx.bad + ' ' : '') + plural(ctx.bad, BAD_W) + ' щитка';
   return { next: what + ' до отправки сметы', act: { label: 'Параметры сети', sheet: 'network' } };
 }
 

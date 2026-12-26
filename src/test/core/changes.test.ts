@@ -82,7 +82,7 @@ describe('change orders', () => {
     const rows = [row('a', 'Плита', 7000, 40, 8)];
     const p = proj({ sent: { ...snapshot([row('a', 'Плита', 7000, 32, 8)], 1), total: 1000 }, extras: [{ id: 'x', name: 'Перенос розетки', qty: 2, unit: 'шт', price: 15 }] });
     const o = makeOrder(p, rows, 1130, 50);
-    expect(o).toEqual({ n: 1, at: 50, base: 1000, total: 1130, lines: ['01 Плита: автомат C32 → C40'], extras: p.extras });
+    expect(o).toEqual({ n: 1, at: 50, base: 1000, total: 1130, lines: ['Г1 Плита: автомат C32 → C40'], extras: p.extras });
     const p2 = { ...p, orders: [o] };
     expect(makeOrder(p2, rows, 1200, 60).n).toBe(2);
     expect(makeOrder(p2, rows, 1200, 60).base).toBe(1130);

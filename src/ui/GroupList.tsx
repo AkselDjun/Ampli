@@ -9,7 +9,8 @@ import type { FixAct } from '../core/fixes';
 import { IconBolt, IconBulb, IconChev, IconDown, IconFloor, IconHeat, IconInfo, IconLan, IconNote, IconPanel, IconPlan, IconPlug, IconPlus, IconRooms, IconSocket, IconStBad, IconStOk, IconStWarn, IconTrash, IconWire } from './Icons';
 import { changedIds } from '../core/sent';
 import { openNotes } from '../core/notes';
-import { showsStage, stageOf } from '../core/stage';
+import { deliveredAt, showsStage, stageOf } from '../core/stage';
+import { normsMain } from '../core/version';
 import type { StageAct } from '../core/stage';
 import { HomeCard, NetMark, RowPeek } from './parts';
 import { HomeSkeleton } from './Skeleton';
@@ -91,7 +92,7 @@ const GroupRow = memo(function GroupRow({
       >
         <span className="no" data-t={x.l.type}><span className="vh">Группа </span>{no2(i)}<span className="vh">, {TYPES[x.l.type].short}</span></span>
         <span className="row-main">
-          <span className="row-name">{x.l.name || 'Без названия'}</span>
+          <span className="row-name">{x.l.name.trim() || 'Без названия'}</span>
           {x.l.feed && <span className="row-mk sub" data-tip="Подщиток"><IconPanel /><span className="vh">подщиток</span></span>}
           {chg && <span className="row-mk was" data-tip="Изменено после отправки сметы"><span className="vh">изменено после отправки сметы</span></span>}
           {!!notes && <span className="row-mk note" data-tip={'Заметки: ' + notes}><IconNote /><b>{notes}</b><span className="vh"> {plural(notes, ['заметка', 'заметки', 'заметок'])}</span></span>}
@@ -388,7 +389,7 @@ export const GroupList = memo(function GroupList({
         </div>
         {phone && extras}
       </div>
-      {count > 0 && <p className="note lst-foot">Расчёт предварительный. ТКП 339-2022 с изм. № 1, СН 4.04.01-2019 с изм. № 1 и № 2.</p>}
+      {count > 0 && <p className="note lst-foot">Расчёт предварительный. {normsMain(deliveredAt(p))}.</p>}
       {peek && peek.id !== sel && (() => {
         const k = a.rows.findIndex(y => y.l.id === peek.id);
         if (k < 0) return null;

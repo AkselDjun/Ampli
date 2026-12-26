@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { CalcId } from '../core/calcs';
-import { WIRE_SECTIONS, cableCalc, cableProject, currentOf, dropCalc, leakCalc, loopCalc, powerOf, wireCalc } from '../core/calcs';
+import { CALC_MAX, WIRE_SECTIONS, cableCalc, cableProject, currentOf, dropCalc, leakCalc, loopCalc, powerOf, wireCalc } from '../core/calcs';
 import { SECTIONS, STD } from '../core/norms';
 import { fmt, fs } from '../core/format';
 import type { LineType } from '../core/types';
@@ -11,14 +11,17 @@ const num = (v: string): number => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-function Num({ label, value, onChange, unit, hint }: { label: string; value: string; onChange: (v: string) => void; unit: string; hint?: string }) {
+const upTo = (v: number, max: number): boolean => v > 0 && v <= max;
+
+function Num({ label, value, onChange, unit, max, hint }: { label: string; value: string; onChange: (v: string) => void; unit: string; max?: number; hint?: string }) {
   const id = useId();
-  const bad = value.trim() !== '' && !Number.isFinite(num(value));
+  const n = num(value);
+  const bad = value.trim() === '' ? '' : !Number.isFinite(n) ? 'Введите число' : max !== undefined && n > max ? 'Не больше ' + fmt(max, 0) + ' ' + unit : '';
   return (
     <div className="f">
       <label className="lbl" htmlFor={id}>{label}, {unit}</label>
-      <input id={id} type="text" inputMode="decimal" autoComplete="off" value={value} aria-invalid={bad || undefined} aria-describedby={bad ? id + 'e' : hint ? id + 'h' : undefined} onChange={e => onChange(e.target.value)} />
-      {bad ? <small id={id + 'e'} className="f-err">Введите число</small> : hint ? <small id={id + 'h'}>{hint}</small> : null}
+      <input id={id} type="text" inputMode="decimal" autoComplete="off" value={value} aria-invalid={bad ? true : undefined} aria-describedby={bad ? id + 'e' : hint ? id + 'h' : undefined} onChange={e => onChange(e.target.value)} />
+      {bad ? <small id={id + 'e'} className="f-err">{bad}</small> : hint ? <small id={id + 'h'}>{hint}</small> : null}
     </div>
   );
 }
@@ -77,7 +80,7 @@ function CableCalc() {
   const [busy, setBusy] = useState(false);
   const [lost, setLost] = useState(false);
   const x = { kw: num(kw), len: num(len), kind, three: ph === '3', method, cos: 1 };
-  const valid = x.kw > 0 && x.len > 0;
+  const valid = upTo(x.kw, CALC_MAX.kw) && upTo(x.len, CALC_MAX.len);
   const r = valid ? cableCalc(x) : null;
   const open = async () => {
     setBusy(true);
@@ -94,8 +97,8 @@ function CableCalc() {
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
-        <Num label="Мощность" unit="кВт" value={kw} onChange={setKw} />
-        <Num label="Длина до самой дальней точки" unit="м" value={len} onChange={setLen} />
+        <Num label="Мощность" unit="кВт" max={CALC_MAX.kw} value={kw} onChange={setKw} />
+        <Num label="Длина до самой дальней точки" unit="м" max={CALC_MAX.len} value={len} onChange={setLen} />
         <Pick<LineType> label="Группа" value={kind} onChange={setKind} items={[['socket', 'Розетки'], ['light', 'Свет'], ['power', 'Силовая']]} />
         <Pick label="Питание" value={ph} onChange={setPh} items={PHASES} />
         <Pick<'wall' | 'open'> label="Прокладка" value={method} onChange={setMethod} items={[['wall', 'Скрытая'], ['open', 'Открытая']]} />
@@ -127,13 +130,13 @@ function DropCalc() {
   const [S, setS] = useState(2.5);
   const [ph, setPh] = useState('1');
   const [light, setLight] = useState('0');
-  const valid = num(kw) > 0 && num(len) > 0;
+  const valid = upTo(num(kw), CALC_MAX.dropKw) && upTo(num(len), CALC_MAX.dropLen);
   const r = valid ? dropCalc({ kw: num(kw), len: num(len), S, three: ph === '3', cos: 1, light: light === '1' }) : null;
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
-        <Num label="Мощность" unit="кВт" value={kw} onChange={setKw} />
-        <Num label="Длина линии" unit="м" value={len} onChange={setLen} />
+        <Num label="Мощность" unit="кВт" max={CALC_MAX.dropKw} value={kw} onChange={setKw} />
+        <Num label="Длина линии" unit="м" max={CALC_MAX.dropLen} value={len} onChange={setLen} />
         <Sel label="Сечение медной жилы" value={S} onChange={setS} items={sections} />
         <Pick label="Питание" value={ph} onChange={setPh} items={PHASES} />
         <Pick label="Линия" value={light} onChange={setLight} items={[['0', 'Розетки, силовая'], ['1', 'Освещение']]} />
@@ -158,13 +161,13 @@ function LoopCalc() {
   const [S, setS] = useState(2.5);
   const [In, setIn] = useState(16);
   const [curve, setCurve] = useState<'B' | 'C' | 'D'>('C');
-  const valid = num(zs) > 0 && num(len) >= 0;
+  const valid = upTo(num(zs), CALC_MAX.zs) && num(len) >= 0 && num(len) <= CALC_MAX.loopLen;
   const r = valid ? loopCalc({ zs: num(zs), len: num(len), S, In, curve }) : null;
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
-        <Num label="Петля фаза-нуль сети до щитка" unit="Ом" value={zs} onChange={setZs} hint="Замер на вводе или данные энергоснабжающей организации" />
-        <Num label="Длина линии" unit="м" value={len} onChange={setLen} />
+        <Num label="Петля фаза-нуль сети до щитка" unit="Ом" max={CALC_MAX.zs} value={zs} onChange={setZs} hint="Замер на вводе или данные энергоснабжающей организации" />
+        <Num label="Длина линии" unit="м" max={CALC_MAX.loopLen} value={len} onChange={setLen} />
         <Sel label="Сечение медной жилы" value={S} onChange={setS} items={sections} />
         <Sel label="Номинал автомата" value={In} onChange={setIn} items={STD.map(i => [i, i + ' А'] as [number, string])} />
         <Pick<'B' | 'C' | 'D'> label="Кривая" value={curve} onChange={setCurve} items={[['B', 'B'], ['C', 'C'], ['D', 'D']]} />
@@ -189,13 +192,14 @@ function PowerCalc() {
   const [ph, setPh] = useState('1');
   const [cos, setCos] = useState('1');
   const three = ph === '3';
-  const ok = num(v) > 0 && num(cos) >= 0.3 && num(cos) <= 1;
+  const top = dir === 'kw' ? CALC_MAX.dropKw : CALC_MAX.amps;
+  const ok = upTo(num(v), top) && num(cos) >= 0.3 && num(cos) <= 1;
   const out = ok ? (dir === 'kw' ? currentOf(num(v), three, num(cos)) : powerOf(num(v), three, num(cos))) : null;
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
         <Pick label="Что известно" value={dir} onChange={setDir} items={[['kw', 'Мощность'], ['a', 'Ток']]} />
-        <Num label={dir === 'kw' ? 'Мощность' : 'Ток'} unit={dir === 'kw' ? 'кВт' : 'А'} value={v} onChange={setV} />
+        <Num label={dir === 'kw' ? 'Мощность' : 'Ток'} unit={dir === 'kw' ? 'кВт' : 'А'} max={top} value={v} onChange={setV} />
         <Pick label="Питание" value={ph} onChange={setPh} items={PHASES} />
         <Num label="cos φ" unit="от 0,3 до 1" value={cos} onChange={setCos} hint="Нагреватели и лампы 1, двигатели и компрессоры около 0,8" />
       </form>
@@ -210,13 +214,13 @@ function LeakCalc() {
   const [len, setLen] = useState('60');
   const [amps, setAmps] = useState('16');
   const [ma, setMa] = useState<10 | 30>(30);
-  const valid = num(len) >= 0 && num(amps) >= 0;
+  const valid = num(len) >= 0 && num(len) <= CALC_MAX.leakLen && num(amps) >= 0 && num(amps) <= CALC_MAX.leakAmps;
   const r = valid ? leakCalc({ len: num(len), amps: num(amps), ma }) : null;
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
-        <Num label="Длина кабеля под УЗО" unit="м" value={len} onChange={setLen} />
-        <Num label="Ток нагрузки под УЗО" unit="А" value={amps} onChange={setAmps} />
+        <Num label="Длина кабеля под УЗО" unit="м" max={CALC_MAX.leakLen} value={len} onChange={setLen} />
+        <Num label="Ток нагрузки под УЗО" unit="А" max={CALC_MAX.leakAmps} value={amps} onChange={setAmps} />
         <Pick<10 | 30> label="Уставка УЗО" value={ma} onChange={setMa} items={[[10, '10 мА'], [30, '30 мА']]} />
       </form>
       <Out ok={r ? r.ok : null} title={r ? 'Утечка около ' + fmt(r.est, 1) + ' мА: ' + (r.ok ? 'в пределах трети уставки' : 'больше трети уставки') : 'Введите длину и ток'}>
@@ -247,15 +251,15 @@ function WireCalc() {
   const [ohm, setOhm] = useState('');
   const strands = kind === 'n';
   const count = strands ? num(n) : 1;
-  const valid = num(d) > 0 && count >= 1;
+  const valid = upTo(num(d), CALC_MAX.d) && count >= 1 && count <= CALC_MAX.n;
   const r = valid ? wireCalc({ d: num(d), n: count, nom, len: num(len), ohm: num(ohm) }) : null;
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
         <Sel label="Заявленное сечение" value={nom} onChange={setNom} items={WIRE_SECTIONS.map(x => [x, fs(x) + ' мм²'] as [number, string])} />
         <Pick label="Жила" value={kind} onChange={setKind} items={[['1', 'Однопроволочная'], ['n', 'Многопроволочная']]} />
-        <Num label={strands ? 'Диаметр одной проволоки' : 'Диаметр жилы без изоляции'} unit="мм" value={d} onChange={setD} hint="Штангенциркулем или микрометром, в двух местах" />
-        {strands && <Num label="Проволок в жиле" unit="шт" value={n} onChange={setN} />}
+        <Num label={strands ? 'Диаметр одной проволоки' : 'Диаметр жилы без изоляции'} unit="мм" max={CALC_MAX.d} value={d} onChange={setD} hint="Штангенциркулем или микрометром, в двух местах" />
+        {strands && <Num label="Проволок в жиле" unit="шт" max={CALC_MAX.n} value={n} onChange={setN} />}
         <Num label="Длина отрезка для замера сопротивления" unit="м" value={len} onChange={setLen} hint="Необязательно: целая бухта или отрезок от 10 м" />
         <Num label="Сопротивление жилы" unit="Ом" value={ohm} onChange={setOhm} hint="Миллиомметром при температуре около 20 °C" />
       </form>

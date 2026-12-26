@@ -1,6 +1,7 @@
 import type { WorkKey, WorkPrices } from './labor';
 import type { Market, Region } from './types';
 import { guessRegion, regionOf } from './market';
+import { round2 } from './format';
 
 export const REF_AT = 'декабрь 2026';
 
@@ -72,7 +73,7 @@ const RULES: Rule[] = [
   [/^Короб пластиковый (\d+)×\d+ мм$/, m => step(Number(m[1]), [[16, 1.9], [25, 2.2], [40, 4.2]])],
   [/^Коробка распределительная/, () => 2.5],
   [/^СИП-4 4×(\d+) мм²$/, m => step(Number(m[1]), [[16, 7.5], [25, 11], [35, 15], [50, 21]])],
-  [/^СИП-4 2×(\d+) мм²$/, m => step(Number(m[1]), [[16, 4], [25, 6]])],
+  [/^СИП-4 2×(\d+) мм²$/, m => step(Number(m[1]), [[16, 4], [25, 6], [35, 8], [50, 11]])],
   [/^Зажим анкерный для СИП$/, () => 12],
   [/^Зажим прокалывающий для СИП$/, () => 8],
   [/^Перемычка разделения PEN/, () => 5],
@@ -86,7 +87,9 @@ const RULES: Rule[] = [
   [/^Розетка компьютерная RJ45/, () => 15],
   [/^Розетка TV/, () => 10],
   [/^Розетка 230 В двойная/, () => 15],
-  [/^Коммутатор 8 портов PoE$/, () => 180],
+  [/^Коммутатор (\d+) порт(?:а|ов)?$/, m => step(Number(m[1]), [[5, 35], [8, 50], [16, 150], [24, 300], [48, 1300]])],
+  [/^Коммутатор (\d+) порт(?:а|ов)? PoE$/, m => step(Number(m[1]), [[5, 95], [8, 180], [16, 600], [24, 700], [48, 2900]])],
+  [/^Делитель TV на (\d+) /, m => step(Number(m[1]), [[2, 20], [3, 22], [4, 25], [6, 32], [8, 40]])],
   [/^Щиток слаботочный/, () => 150],
   [/^Нагревательный мат \d+ Вт\/м² (\d+(?:,\d+)?) м²$/, m => 65 * num(m[1])],
   [/^Нагревательный кабель \d+ Вт\/м (\d[\d\s]*) Вт/, m => 0.13 * Number(m[1].replace(/\s/g, ''))],
@@ -95,15 +98,13 @@ const RULES: Rule[] = [
   [/^Гофротрубка 16 мм для датчика пола$/, () => 1]
 ];
 
-const r2 = (x: number): number => Math.round(x * 100) / 100;
-
 export function refPrice(name: string): number | null {
   const n = name.trim();
   for (const [re, f] of RULES) {
     const m = n.match(re);
     if (m) {
       const v = f(m);
-      return v === null || !isFinite(v) || v <= 0 ? null : r2(v);
+      return v === null || !isFinite(v) || v <= 0 ? null : round2(v);
     }
   }
   return null;

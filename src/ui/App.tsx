@@ -60,6 +60,7 @@ import { ACCOUNT_ON } from './account';
 import { useAccountDialog } from './accountDialog';
 import { jumpTo } from './useScrollHide';
 import { BP, mediaMatches, useMedia } from './media';
+import { keepFocus } from './keepFocus';
 
 const FULL_TEXT: Record<FullKind, string> = {
   projects: 'Больше ' + MAX_PROJECTS + ' проектов хранить нельзя. Сохраните старые в файл и удалите их',
@@ -270,7 +271,8 @@ export function App() {
   const deleteLine = useStable((id: string) => {
     const was = removedLine(state, id);
     dispatch({ t: 'delLine', id });
-    if (was) toast(was.line.feed ? 'Подщиток удалён: ' + boardName(was.line) + (p.lines.some(l => l.board === id) ? '. Его группы теперь в главном щитке' : '') : 'Группа удалена: ' + (was.line.name || 'без названия'), { tone: 'ok', label: 'Вернуть', run: () => { dispatch({ t: 'restoreLine', was }); toastOk(was.line.feed ? 'Подщиток возвращён' : 'Группа возвращена'); } });
+    keepFocus('#editor', '.rows .row.sel', '.rows .row');
+    if (was) toast(was.line.feed ? 'Подщиток удалён: ' + boardName(was.line) + (p.lines.some(l => l.board === id) ? '. Его группы теперь в главном щитке' : '') : 'Группа удалена: ' + (was.line.name.trim() || 'без названия'), { tone: 'ok', label: 'Вернуть', run: () => { dispatch({ t: 'restoreLine', was }); keepFocus('#editor', '.rows .row.sel', '.rows .row'); toastOk(was.line.feed ? 'Подщиток возвращён' : 'Группа возвращена'); } });
   });
   const stageSeen = useRef({ id: p.id, n: stageOf(p) });
   const onStage = useStable((n: number) => {
@@ -339,7 +341,7 @@ export function App() {
     toastUndo('Загружен пример', () => dispatch({ t: 'putBack', project: p }));
   });
   const onHouseSample = useStable(() => {
-    const have = state.list.find(x => x.sample && x.name === HOUSE_SAMPLE_NAME);
+    const have = state.list.find(x => x.sample && x.name.startsWith(HOUSE_SAMPLE_NAME));
     if (have) {
       dispatch({ t: 'openProject', id: have.id });
       return;

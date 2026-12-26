@@ -6,6 +6,7 @@ import { MenuButton } from '../ui/MenuButton';
 import { IconChev, IconDown, IconDownload, IconLink, IconPlus, IconSend, IconShare, IconUser } from '../ui/Icons';
 import { useNow } from '../ui/now';
 import { plural } from '../core/format';
+import { isArchived } from '../core/projlist';
 import { initials, recentProjects, whenLabel } from '../core/recent';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { stageCtx } from '../core/todo';
@@ -24,7 +25,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
   const ctx = stageCtx(calc, waitInfo(p, now));
   const staged = showsStage(p) && p.lines.length > 0;
   const { next, act } = stageNext(n, ctx);
-  const others = recentProjects(list, cur, RECENT_LIMIT + 1).filter(x => x.id !== cur).slice(0, RECENT_LIMIT - 1);
+  const others = recentProjects(list.filter(x => !isArchived(x)), cur, RECENT_LIMIT + 1).filter(x => x.id !== cur).slice(0, RECENT_LIMIT - 1);
   const sendMenu = [
     { id: 'client', items: [{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата по ссылке', icon: <IconLink />, run: go(onLink) }] },
     {

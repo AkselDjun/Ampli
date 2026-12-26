@@ -35,6 +35,7 @@ import { changesDiff, hasChanges } from './changes';
 import { Fold } from './Fold';
 import { Empty } from '../fields';
 import { BP, useMedia } from '../media';
+import { keepFocus } from '../keepFocus';
 import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 import '../../styles/kpis.css';
@@ -82,7 +83,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
         <KpiStrip label="Итог сметы" className="est-ks">
           <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? (book.markup > 0 ? 'с наценкой ' + fmt(book.markup, 0) + ' %' : 'по спецификации') : 'цены не заданы')} />
           <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
-          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? (book.on && refM + refW > 0 ? 'ориентировочно, ' + REF_AT : 'материалы и работы') : 'цены не заданы')} action={!book.on && !(sum.total > 0) ? <Button size="sm" variant="tonal" onClick={() => setRef(true)}>Показать ориентировочные цены</Button> : undefined} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
+          <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? (book.on && refM + refW > 0 ? 'ориентировочно, ' + REF_AT : 'материалы и работы') : 'цены не заданы')} action={!book.on && !(sum.total > 0) ? <Button size="sm" variant="tonal" onClick={() => { setRef(true); keepFocus('.est-ks'); }}>Показать ориентировочные цены</Button> : undefined} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
           <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
             <>
               <ButtonGroup label="Скачать смету">

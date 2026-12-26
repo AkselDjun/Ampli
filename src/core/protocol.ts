@@ -25,12 +25,12 @@ export function protocolRows(a: Calc): ProtoRow[] {
     const measured = r.zsMeas !== null || r.insMeas !== null || r.leakMeas !== null || r.rcdMeas !== null;
     const bad =
       (r.zsMeas !== null && r.ik < r.ikNeed) ||
-      (r.leakMeas !== null && r.leakMeas > r.leakLim) ||
+      (r.leakMeas !== null && r.leakLim > 0 && r.leakMeas > r.leakLim) ||
       (r.insMeas !== null && r.insMeas < 0.5) ||
       (r.rcdMeas !== null && r.rcdMeas > r.rcdLim);
     out.push({
       no: doc,
-      name: x.l.name || 'Без названия',
+      name: x.l.name.trim() || 'Без названия',
       prot: r.curve + r.In + (r.rcd ? ' · ' + r.ma + ' мА' : ''),
       zs: r.zsMeas,
       ik: r.zsMeas !== null ? r.ik : null,

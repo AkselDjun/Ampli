@@ -3,6 +3,7 @@ export interface CloudState {
   since: string;
   base: Record<string, number>;
   sent: Record<string, number>;
+  sum?: Record<string, string>;
   del: string[];
   away: Away[];
 }
@@ -77,6 +78,8 @@ export const freshCloud = (uid: string): CloudState => ({ uid, since: '', base: 
 
 const numbers = (o: unknown): Record<string, number> => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter((e): e is [string, number] => typeof e[1] === 'number'));
 
+const texts = (o: unknown): Record<string, string> => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter((e): e is [string, string] => typeof e[1] === 'string'));
+
 const strings = (o: unknown): string[] => (Array.isArray(o) ? o.filter((id): id is string => typeof id === 'string') : []);
 
 const normAway = (o: unknown): Away | null => {
@@ -93,6 +96,7 @@ export function normCloud(o: unknown): CloudState | null {
     since: typeof x.since === 'string' ? x.since : '',
     base: numbers(x.base),
     sent: numbers(x.sent),
+    ...(x.sum ? { sum: texts(x.sum) } : {}),
     del: strings(x.del),
     away: Array.isArray(x.away) ? x.away.map(normAway).filter(a => a !== null) : []
   };

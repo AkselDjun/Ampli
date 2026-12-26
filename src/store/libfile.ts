@@ -1,3 +1,4 @@
+import { localDay } from '../core/acts';
 import { plural } from '../core/format';
 import { execTitle } from '../core/profile';
 import { normLib } from './lib';
@@ -15,7 +16,7 @@ export function libData(l: Lib): Saved {
 
 export function libFile(l: Lib, now = Date.now()): { name: string; text: string } {
   const data = { app: 'ampli', kind: MYDATA_KIND, version: 1, created: now, lib: libData(l) };
-  return { name: 'ampli-moi-dannye-' + new Date(now).toISOString().slice(0, 10) + '.json', text: JSON.stringify(data) };
+  return { name: 'ampli-moi-dannye-' + localDay(now) + '.json', text: JSON.stringify(data) };
 }
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);

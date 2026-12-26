@@ -30,6 +30,7 @@ export function findGroups(a: Calc, query: string): PassHit[] {
   if (!q) return [];
   const words = q.split(' ');
   const num = /^(?:г|гр|группа)?\s*0*(\d{1,3})$/.exec(q);
+  const code = /^(.+?)\s+(?:г|гр|группа)?\s*0*(\d{1,3})$/.exec(q);
   const out: PassHit[] = [];
   allCalcs(a).forEach(q0 => q0.rows.forEach((x, i) => {
     const r = x.r;
@@ -37,12 +38,12 @@ export function findGroups(a: Calc, query: string): PassHit[] {
     const apps = x.l.apps.map(ap => ap.name.trim()).filter(Boolean);
     const room = (x.l.zone ?? '').trim();
     const hay = norm([x.l.name, room, ...apps].join(' '));
-    const hit = num ? Number(num[1]) === i + 1 : words.every(w => hay.includes(w));
+    const hit = num ? Number(num[1]) === i + 1 : code && code[1] === norm(panelNo(q0, '')) ? Number(code[2]) === i + 1 : words.every(w => hay.includes(w));
     if (!hit) return;
     out.push({
       lid: x.l.id,
       no: panelNo(q0, groupNo(i)),
-      name: x.l.name || 'Без названия',
+      name: x.l.name.trim() || 'Без названия',
       room,
       prot: protName(r),
       apps: apps.filter(n => !num && words.some(w => norm(n).includes(w))).slice(0, 4),

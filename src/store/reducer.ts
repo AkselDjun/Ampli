@@ -47,7 +47,7 @@ import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
 import { FEED_LEN, allRows, boardLines, boardOf } from '../core/boards';
 import { WEAK_EMPTY, newWeakPt } from '../core/weak';
-import { MAT_WPM, defaultWpm, floorAppName, floorCalc, newFloorRoom } from '../core/floor';
+import { MAT_WPM, defaultWpm, floorAppIn, floorAppName, floorCalc, floorKeep, newFloorRoom } from '../core/floor';
 import type { FloorRoom, FloorUse } from '../core/floor';
 import type { WeakKind, WeakPt } from '../core/weak';
 import type { PlanRun, SitePlan } from '../core/planpoints';
@@ -180,7 +180,7 @@ export type Action =
   | { t: 'ask'; id: string; ask: PriceAsk }
   | { t: 'askDel'; id: string; ask: string }
   | { t: 'logAdd'; date: string; text: string }
-  | { t: 'logBack'; entry: LogEntry }
+  | { t: 'logBack'; id: string; entry: LogEntry }
   | { t: 'logDel'; id: string }
   | { t: 'replace'; content: Content }
   | { t: 'putBack'; project: Project }
@@ -217,11 +217,11 @@ const patch = (s: State, fn: (p: Project) => Project): State => ({
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
   s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: s.train?.id === p.id, updated: bump(p) } : p)) } : s;
 
-const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined): State => {
-  const was = s.list.find(p => p.id === s.cur)?.log ?? [];
+const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined, id = s.cur): State => {
+  const was = s.list.find(p => p.id === id)?.log ?? [];
   const next = fn(was) ?? [];
   if (next.length === was.length) return s;
-  return patch(s, ({ log, ...q }) => {
+  return patchOf(s, id, ({ log, ...q }) => {
     void log;
     return next.length ? { ...q, log: next } : q;
   });
@@ -250,6 +250,12 @@ const patchGrid = (s: State, fn: (g: Grid | undefined) => Grid | undefined): Sta
     void _g;
     return grid ? { ...rest, grid } : rest;
   });
+
+const zoneAs = (lines: Line[], v: string): string => {
+  const key = v.trim().toLowerCase();
+  const twin = key ? lines.find(l => (l.zone ?? '').trim().toLowerCase() === key) : undefined;
+  return twin && (twin.zone ?? '').trim() !== v.trim() ? (twin.zone ?? '').trim() : v;
+};
 
 const patchLine = (s: State, id: string, fn: (l: Line) => Line): State =>
   cur(s).lines.some(l => l.id === id) ? patch(s, p => ({ ...p, lines: p.lines.map(l => (l.id === id ? fn(l) : l)) })) : s;
@@ -451,9 +457,7 @@ function reduce(s: State, a: Action): State {
     case 'lineField': {
       let v = a.field in LINE_MAX ? numIn(a.value, LINE_MAX[a.field]) : clip(String(a.value), a.field === 'zone' ? TEXT_MAX.zone : TEXT_MAX.line);
       if (a.field === 'zone' && typeof v === 'string') {
-        const key = String(v).trim().toLowerCase();
-        const twin = key ? p.lines.find(l => l.id !== a.id && (l.zone ?? '').trim().toLowerCase() === key && (l.zone ?? '').trim() !== String(v).trim()) : undefined;
-        if (twin) v = (twin.zone ?? '').trim();
+        v = zoneAs(p.lines.filter(l => l.id !== a.id), v);
       }
       return patchLine(s, a.id, l => ({ ...(a.field === 'len' ? handLen(l) : l), [a.field]: v }));
     }
@@ -541,9 +545,10 @@ function reduce(s: State, a: Action): State {
     case 'linePhase':
       return patchLine(s, a.id, l => ({ ...l, phase: a.phase }));
     case 'lineMeas': {
-      const next = patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: numIn(a.value, MEAS_MAX) } }));
+      const v = numIn(a.value, MEAS_MAX);
+      const next = patchLine(s, a.id, l => ({ ...l, meas: { ...(l.meas ?? {}), [a.field]: v } }));
       const from = normStage(p.stage) ?? 0;
-      if (from !== WORK_STAGE || !String(a.value).trim()) return next;
+      if (from !== WORK_STAGE || !String(v).trim()) return next;
       return patch(next, q => ({ ...q, stage: ACCEPT_STAGE, acts: actsForStage(q.acts, from, ACCEPT_STAGE, a.at ?? Date.now()) }));
     }
     case 'workQty': {
@@ -632,7 +637,7 @@ function reduce(s: State, a: Action): State {
         const calc = calcAll(q.lines, cfg, q);
         const now = { c: calc.c, work: q.work };
         const { vr, spd, afdd } = factsOf(calc.c);
-        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(allRows(calc), deal.at, undefined, now);
+        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.orders?.length ? {} : { at: Math.min(q.sent.at, deal.at) }), ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(allRows(calc), deal.at, undefined, now);
         return { ...q, cfg, deal, stage, sent };
       });
     }
@@ -732,10 +737,11 @@ function reduce(s: State, a: Action): State {
           if (r.id !== a.id) return r;
           if (a.field === 'use' || a.field === 'sys') {
             const n = { ...r, [a.field]: a.value } as FloorRoom;
-            return { ...n, wpm: defaultWpm(n.use, n.sys) };
+            return floorKeep(q.lines, r, { ...n, wpm: defaultWpm(n.use, n.sys) });
           }
           if (a.field === 'wpm') return r.sys === 'mat' ? { ...r, wpm: MAT_WPM } : { ...r, wpm: numIn(a.value.slice(0, 6), 400) };
-          return { ...r, [a.field]: a.field === 'name' ? a.value.slice(0, 40) : numIn(a.value.slice(0, 8), 200) };
+          if (a.field === 'name') return floorKeep(q.lines, r, { ...r, name: a.value.slice(0, 40) });
+          return { ...r, [a.field]: numIn(a.value.slice(0, 8), 200) };
         })
       }));
     case 'floorDel':
@@ -751,17 +757,22 @@ function reduce(s: State, a: Action): State {
       const res = floorCalc(room);
       if (!res.ok) return s;
       const name = floorAppName(room);
+      const was = floorAppIn(room);
       const where = room.name.trim();
+      const { app: _app, ...plain } = room;
+      void _app;
+      const floor = (p.floor ?? []).map(r => (r.id === a.id ? plain : r));
       if (a.line === 'new') {
-        const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
-        return patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
+        const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: zoneAs(p.lines, where) || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
+        return patch(s, q => ({ ...q, floor, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
       }
       return patch(s, q => ({
         ...q,
+        floor,
         lines: q.lines.map(l => {
           if (l.id !== a.line) return l;
-          const ex = l.apps.find(x => x.name === name);
-          const apps = ex ? l.apps.map(x => (x === ex ? { ...x, w: res.watts, n: 1 } : x)) : [...l.apps.filter(x => x.name.trim() || pn(x.w, 0) > 0), { id: nid(), name, w: res.watts, n: 1 }];
+          const ex = l.apps.find(x => x.name === was);
+          const apps = ex ? l.apps.map(x => (x === ex ? { ...x, name, w: res.watts, n: 1 } : x)) : [...l.apps.filter(x => x.name.trim() || pn(x.w, 0) > 0), { id: nid(), name, w: res.watts, n: 1 }];
           return { ...l, apps };
         })
       }));
@@ -899,7 +910,7 @@ function reduce(s: State, a: Action): State {
     case 'logAdd':
       return setLog(s, log => logAdd(log, { date: a.date, text: a.text }));
     case 'logBack':
-      return setLog(s, log => logAdd(log, a.entry));
+      return setLog(s, log => logAdd(log, a.entry), a.id);
     case 'logDel':
       return setLog(s, log => logDrop(log, a.id));
     case 'liveGot':

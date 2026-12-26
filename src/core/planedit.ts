@@ -61,8 +61,13 @@ export const putPoint = (plan: SitePlan, i: number, p: PlanPoint): SitePlan =>
     return { ...lv, pts: [...lv.pts, clean({ ...p, x, y })] };
   });
 
+const countOf = (plan: SitePlan, line: string): number => plan.levels.reduce((n, lv) => n + lv.pts.filter(p => p.line === line).length, 0);
+
+export const lineFull = (plan: SitePlan, i: number, id: string, line?: string): boolean =>
+  !!line && plan.levels[i].pts.find(p => p.id === id)?.line !== line && countOf(plan, line) >= PLAN_LINE_POINTS;
+
 export const setPoint = (plan: SitePlan, i: number, id: string, v: Partial<Pick<PlanPoint, 'k' | 'line' | 'h' | 'n' | 't'>>): SitePlan =>
-  at(plan, i, lv => ({ ...lv, pts: lv.pts.map(p => (p.id === id ? clean({ ...p, ...v }) : p)) }));
+  lineFull(plan, i, id, v.line) ? plan : at(plan, i, lv => ({ ...lv, pts: lv.pts.map(p => (p.id === id ? clean({ ...p, ...v }) : p)) }));
 
 export function putPanel(plan: SitePlan, i: number, board: string, x: number, y: number): SitePlan {
   const was = plan.levels.flatMap(lv => lv.panels).find(p => p.board === board);
@@ -268,7 +273,7 @@ export function planStep(plan: SitePlan, i: number, board: string): PlanStep {
 
 export function placeLimit(plan: SitePlan, i: number, line: string): 'line' | 'level' | null {
   if (plan.levels[i].pts.length >= PLAN_POINTS) return 'level';
-  return plan.levels.reduce((n, lv) => n + lv.pts.filter(p => p.line === line).length, 0) >= PLAN_LINE_POINTS ? 'line' : null;
+  return countOf(plan, line) >= PLAN_LINE_POINTS ? 'line' : null;
 }
 
 export const MARK_FOR: Record<'light' | 'socket' | 'power', PlanMark> = { light: 'l', socket: 's', power: 'o' };

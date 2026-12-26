@@ -55,7 +55,7 @@
 @media (--touch){.shop-open,.shop-from .chip{min-height:var(--tap)}}
 @media (--touch){.shop-ref .chip,.shop-left .chip{min-height:var(--tap)}}
 @media (--phone){
-  .shop-set>.shop-where,.shop-brand{flex:1 1 100%}
+  .shop-set>.shop-where,.shop-brand{flex:1 1 100%;min-width:0}
   .shop-brand .shop-where{flex:1;min-width:0}
   .shop-set .shop-where>span{flex:0 0 108px}
   .shop-set select{flex:1;min-width:0}

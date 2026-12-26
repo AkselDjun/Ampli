@@ -20,7 +20,7 @@ export function RowPeek({ x, no, top, left, since, notes }: {
       <div className="peek-h">
         <span className="no" data-t={x.l.type}>{groupNo(no - 1)}</span>
         <span className="peek-n">
-          <b>{x.l.name || 'Без названия'}</b>
+          <b>{x.l.name.trim() || 'Без названия'}</b>
           <small>{(x.l.zone || 'Без помещения') + (x.r.empty ? '' : ' · ' + STATUS[x.r.status])}</small>
         </span>
       </div>

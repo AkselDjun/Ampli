@@ -4,6 +4,8 @@ import { HEAT_PLUG_KW, isHeat, IN_CABLE } from '../core/norms';
 import { inCableName, inOf, inPoles, spdType, uzoTag } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { contactorIn, phaseKey, vrRating } from '../core/calc';
+import { deliveredAt } from '../core/stage';
+import { APP_VERSION, normsMain } from '../core/version';
 
 const W = 420;
 const H = 297;
@@ -33,8 +35,27 @@ const shortName = (n: string): string => {
   return s.length > 18 ? s.slice(0, 17) + '…' : s;
 };
 
+const VOWEL = /[аеёиоуыэюяaeiouy]/i;
+
+function chop(word: string, max: number): string[] {
+  const out: string[] = [];
+  let rest = word;
+  while (rest.length > max && max > 3) {
+    let cut = Math.min(max - 1, rest.length - 2);
+    for (let k = cut; k > 1; k--) {
+      if (VOWEL.test(rest[k - 1]) && !VOWEL.test(rest[k]) && !/[ьъй]/i.test(rest[k])) {
+        cut = k;
+        break;
+      }
+    }
+    out.push(rest.slice(0, cut) + (rest[cut - 1] === '-' ? '' : '-'));
+    rest = rest.slice(cut);
+  }
+  return [...out, rest];
+}
+
 export function wrap(text: string, max: number, lines = 2): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const words = text.trim().split(/\s+/).filter(Boolean).flatMap(w => chop(w, max));
   const out: string[] = [];
   let cur = '';
   for (const w of words) {
@@ -68,7 +89,7 @@ function Breaker({ x, y, h, diff }: { x: number; y: number; h: number; diff: boo
   );
 }
 
-export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: string }) {
+export function DrawingA3({ p, a, company, author }: { p: Project; a: Calc; company: string; author?: string }) {
   const c = a.c;
   const three = c.supply === 3;
   const rows = a.rows.map((x, i) => ({ x, i })).filter(o => !o.x.r.empty && o.x.r.In);
@@ -209,7 +230,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
         const k = from + j0;
         const vals = cellVals(o, k);
         const x = TX1 + cw * j0;
-        const name = wrap(o.x.l.name || 'Без названия', maxCh, 3);
+        const name = wrap(o.x.l.name.trim() || 'Без названия', maxCh, 3);
         return (
           <g key={'c' + o.x.l.id}>
             {labels.map(([lname, h], j) => (
@@ -228,7 +249,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
         <text x={TX0} y={tableBottom + 17.5} {...t} fontSize="2.5">{c.sub ? '' : 'Выделенная мощность ' + fmt(c.alloc, 1) + ' кВт. '}Корпус щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{vr ? ' Реле напряжения KV1' + (three ? ' по одному на фазу' : '') + (vrA ? ', ' + vrA + ' А.' : ', через контактор KM1 ' + inPoles(c) + ' ' + contactorIn(a.inIn ?? 0) + ' А.') : ''}{spd ? ' УЗИП FV1 тип ' + spdType(c) + ' ' + (three ? '3P+N.' : '1P+N.') : ''}</text>
         <text x={TX0} y={tableBottom + 25} {...t} fontSize="2.8" fontWeight="700">Примечания</text>
         {[
-          '1. Схема выполнена по ГОСТ 21.613-2014. Расчёт по ТКП 339-2022 с изм. № 1 и СН 4.04.01-2019.',
+          '1. Схема выполнена по ГОСТ 21.613-2014. Расчёт Ampli ' + APP_VERSION + ' по ' + normsMain(deliveredAt(p)) + '.',
           '2. Групповые линии выполнить кабелем ' + IN_CABLE[c.grpCable] + ' с медными жилами, прокладка ' + (c.method === 'wall' ? 'скрытая.' : 'открытая.'),
           '3. Шины N и PE в щитке раздельные' + (a.uzos.length ? ', у каждого УЗО своя шина N.' : '.') + ' Объединять N и PE после разделения не допускается.',
           '4. Длины кабелей указаны с учётом отводов от распределительных коробок, уточняются по месту.',
@@ -247,7 +268,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
         <path d={'M' + (SX + 150) + ' ' + (SY + 30) + 'V' + (SY + 40) + 'M' + (SX + 165) + ' ' + (SY + 30) + 'V' + (SY + 40)} strokeWidth="0.5" />
         {['Изм.', 'Кол.уч', 'Лист', '№ док.', 'Подп.', 'Дата'].map((h, k) => <text key={h} x={SX + [5, 15, 25, 35, 47.5, 60][k]} y={SY + 13.9} {...t} fontSize="2" textAnchor="middle">{h}</text>)}
         <text x={SX + 1} y={SY + 18.9} {...t} fontSize="2.2">Разраб.</text>
-        <text x={SX + 21} y={SY + 18.9} {...t} fontSize="2.2">{shortName(p.author || '')}</text>
+        <text x={SX + 21} y={SY + 18.9} {...t} fontSize="2.2">{shortName(author || p.author || '')}</text>
         <text x={SX + 56} y={SY + 18.9} {...t} fontSize="2">{dd}</text>
         <text x={SX + 1} y={SY + 23.9} {...t} fontSize="2.2">Пров.</text>
         <text x={SX + 1} y={SY + 43.9} {...t} fontSize="2.2">Н.контр.</text>

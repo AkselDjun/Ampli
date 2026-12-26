@@ -1,5 +1,6 @@
 import type { Project } from './types';
 import { SENT_STAGE, stageOf } from './stage';
+import { orderOkAt } from './cabinet';
 import { dfmt, plural } from './format';
 import { whereAt, hello } from './message';
 
@@ -21,11 +22,16 @@ const dayStart = (t: number): number => {
 
 const daysSince = (t: number, now: number): number => Math.max(0, Math.round((dayStart(now) - dayStart(t)) / DAY));
 
-const agreed = (p: Project): boolean => !!p.deal && p.deal.at >= (p.sent?.at ?? 0);
+const agreed = (p: Project, sent: number): boolean => {
+  if (p.deal && p.deal.at >= sent) return true;
+  const last = p.orders?.[p.orders.length - 1];
+  const ok = last && orderOkAt(last);
+  return !!ok && (ok >= sent || last.at === sent);
+};
 
 export function waitInfo(p: Project, now: number): WaitInfo | null {
   const at = p.sent?.at ?? 0;
-  if (p.sample || p.archived || stageOf(p) !== SENT_STAGE || at <= 0 || agreed(p)) return null;
+  if (p.sample || p.archived || stageOf(p) !== SENT_STAGE || at <= 0 || agreed(p, at)) return null;
   const days = daysSince(at, now);
   if (!p.nudged || p.nudged < at) return { days, due: days >= NUDGE_FIRST_DAYS };
   const nudged = daysSince(p.nudged, now);

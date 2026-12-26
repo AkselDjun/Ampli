@@ -51,7 +51,11 @@ export const DevFace = memo(function DevFace({ d, sub, dead, ty, icu, mini = fal
   const lvh = well.h / 2 - 1;
   const st = d.st && d.st !== 'ok' ? ' ' + d.st : '';
   const tyW = ty ? 2.6 + ty.length * 2.3 : 0;
-  const boxX = !icu ? null : (!sub ? cx : (n > 1 ? w - 8.4 : null));
+  const tight = n === 1 && !!d.ph;
+  const boxW = tight ? 10.2 : 12.4;
+  const boxX = !icu ? null : (!sub ? (tight ? w - 6.1 : cx) : (n > 1 ? w - 8.4 : null));
+  const phW = d.ph === '3' ? 7.4 : (tight ? 5.4 : 6.4);
+  const phX = tight ? 1 : 1.8;
   return (
     <svg className={'face k-' + d.kind + (dead ? ' dead' : '')} viewBox={'0 0 ' + w + ' ' + H} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <rect className="f-body" x={0} y={0} width={w} height={H} rx={1.6} />
@@ -93,10 +97,10 @@ export const DevFace = memo(function DevFace({ d, sub, dead, ty, icu, mini = fal
           </g>
         </>
       )}
-      {!mini && sub && <text className="f-sb" x={boxX === null ? cx : (boxX - 6.2) / 2 + 1} y={H - th - 2.6} textAnchor="middle" fontSize={4.2}>{sub}</text>}
+      {!mini && sub && <text className="f-sb" x={boxX === null ? cx : (boxX - 6.2 + (d.ph ? phX + phW : 2)) / 2} y={H - th - 2.6} textAnchor="middle" fontSize={4.2}>{sub}</text>}
       {!mini && icu && boxX !== null ? (
         <>
-          <rect className="f-box" x={boxX - 6.2} y={H - th - 6.6} width={12.4} height={4.6} rx={0.4} />
+          <rect className="f-box" x={boxX - boxW / 2} y={H - th - 6.6} width={boxW} height={4.6} rx={0.4} />
           <text className="f-sb" x={boxX} y={H - th - 3.1} textAnchor="middle" fontSize={3}>{Math.round(icu * 1000)}</text>
         </>
       ) : null}
@@ -120,8 +124,8 @@ export const DevFace = memo(function DevFace({ d, sub, dead, ty, icu, mini = fal
       )}
       {!mini && d.ph && (
         <>
-          <rect className={'f-ph p-' + d.ph} x={1.8} y={H - th - 7.4} width={d.ph === '3' ? 7.4 : 6.4} height={4.8} rx={0.8} />
-          <text className="f-pht" x={1.8 + (d.ph === '3' ? 3.7 : 3.2)} y={H - th - 4} textAnchor="middle" fontSize={3}>{d.ph === '3' ? '3Ф' : d.ph}</text>
+          <rect className={'f-ph p-' + d.ph} x={phX} y={H - th - 7.4} width={phW} height={4.8} rx={0.8} />
+          <text className="f-pht" x={phX + phW / 2} y={H - th - 4} textAnchor="middle" fontSize={3}>{d.ph === '3' ? '3Ф' : d.ph}</text>
         </>
       )}
       <rect className="f-edge" x={0.25} y={0.25} width={w - 0.5} height={H - 0.5} rx={1.6} />

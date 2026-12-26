@@ -12,7 +12,7 @@ import { closePassLater } from './pass';
 import type { Ask } from './talk';
 import { failOf, talk, whoIs } from './talk';
 
-export type LiveFail = CloudCode | 'big' | 'answered';
+export type LiveFail = CloudCode | 'big' | 'answered' | 'locked';
 export type Refused = { ok: false; code: LiveFail };
 export type Published = { ok: true; live: Live } | Refused;
 type Sent = { ok: true; at: LiveAddress & { at: number; till: number } } | Refused;
@@ -58,7 +58,7 @@ export async function sendLink(was: (LiveAddress & { got?: number }) | undefined
       const uid = await whoIs(ask);
       const done = await ask({ do: 'publish', uid, item: { id: address.id, data, till, n: was?.got ?? 0, ...(proof ? { proof } : {}) } });
       await renew(ask, uid);
-      return done === 'ok' ? { ok: true, at: { ...address, at: now, till } } : { ok: false, code: 'answered' };
+      return done === 'ok' ? { ok: true, at: { ...address, at: now, till } } : { ok: false, code: done === 'locked' ? 'locked' : 'answered' };
     });
   } catch (e) {
     return { ok: false, code: failOf(e) };

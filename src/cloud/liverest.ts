@@ -1,4 +1,5 @@
 import type { LiveInfo, LivePage, LivePush, LiveTry } from '../core/cloudtypes';
+import { CODE_TRIES } from '../core/signcode';
 import { CloudError, alive, ask, call, codeOf, faultOf, root } from './rest';
 import type { Doc, Value, Who } from './rest';
 
@@ -88,10 +89,11 @@ export const sendReply = (id: string, data: string, n: number, signed = false): 
   currentDocument: { exists: true }
 });
 
-export async function publish(who: Who, item: LivePush): Promise<'ok' | 'stale'> {
+export async function publish(who: Who, item: LivePush): Promise<'ok' | 'stale' | 'locked'> {
   for (let i = 0; i < TRIES; i++) {
-    const now = await get(who, nameOf(item.id) + '?mask.fieldPaths=n&mask.fieldPaths=owner');
+    const now = await get(who, nameOf(item.id) + '?mask.fieldPaths=n&mask.fieldPaths=owner&mask.fieldPaths=tries');
     if (now && (Number(now.fields?.n?.integerValue) || 0) > item.n) return 'stale';
+    if (item.proof && (Number(now?.fields?.tries?.integerValue) || 0) >= CODE_TRIES) return 'locked';
     const done = await commit(now ? who : await alive(who), {
       update: { name: nameOf(item.id), fields: { owner: { stringValue: who.uid }, data: { stringValue: item.data }, till: { timestampValue: new Date(item.till).toISOString() }, ...(item.proof ? { gate: { integerValue: '0' } } : {}) } },
       updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],

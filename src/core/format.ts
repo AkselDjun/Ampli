@@ -18,7 +18,7 @@ export const fmt = (n: number, d = 1): string => {
 
 export const fs = (s: number | string): string => String(s).replace('.', ',');
 
-export const round2 = (x: number): number => Math.round(x * 100) / 100;
+export const round2 = (x: number): number => Math.round(Number((x * 100).toPrecision(12))) / 100;
 
 export const fmtQty = (q: number): string => {
   const c = Math.round(q * 100);
@@ -46,3 +46,5 @@ export const dfmt = (t: number): string => new Date(t).toLocaleDateString('ru-RU
 export const groupNo = (i: number): string => String(i + 1).padStart(2, '0');
 
 export const screenNo = (s: string): string => s.replace(/Г(\d+)/g, (_, n: string) => groupNo(Number(n) - 1));
+
+export const overKw = (kw: number): string => (kw < 0.05 ? fmt(Math.max(1, Math.round(kw * 1000)), 0) + NB + 'Вт' : fmt(kw, 1).replace(/,0$/, '') + NB + 'кВт');

@@ -1,6 +1,7 @@
-import type { Num, SpecItem } from './types';
+import type { Line, Num, SpecItem } from './types';
 import { nid } from './ids';
 import { fmt, fs, plural, pn } from './format';
+import { BOUNDS } from './limits';
 
 export type FloorSys = 'mat' | 'cable' | 'film';
 export type FloorUse = 'bath' | 'kitchen' | 'room' | 'loggia';
@@ -12,6 +13,7 @@ export interface FloorRoom {
   sys: FloorSys;
   area: Num;
   wpm: Num;
+  app?: string;
 }
 
 export const FLOOR_USES: Record<FloorUse, { label: string; wpm: number; name: string }> = {
@@ -37,7 +39,7 @@ export const MATS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12,
 export const CABLES = [150, 200, 250, 300, 400, 500, 600, 700, 800, 1000, 1200, 1500, 1800, 2000, 2500, 3000];
 export const UZO_REF = 'СН 4.04.01-2019 п.16.3.3';
 export const BATH_REF = 'ГОСТ 30331.11 п.701.55';
-export const CONTACTORS = [25, 40, 63];
+export const CONTACTORS = [25, 40, 63, 80, 100];
 
 const isUse = (v: unknown): v is FloorUse => typeof v === 'string' && v in FLOOR_USES;
 const isSys = (v: unknown): v is FloorSys => typeof v === 'string' && v in FLOOR_SYS;
@@ -49,6 +51,8 @@ export function newFloorRoom(use: FloorUse = 'bath', name?: string): FloorRoom {
   return { id: nid(), name: name ?? FLOOR_USES[use].name, use, sys, area: '', wpm: defaultWpm(use, sys) };
 }
 
+const areaIn = (v: Num): Num => (pn(v, 0) > BOUNDS.area.max ? BOUNDS.area.max : v);
+
 export function normFloor(o: unknown): FloorRoom[] {
   if (!Array.isArray(o)) return [];
   return o
@@ -59,7 +63,7 @@ export function normFloor(o: unknown): FloorRoom[] {
       const use = isUse(x.use) ? x.use : 'bath';
       const sys = isSys(x.sys) ? x.sys : 'mat';
       const num = (v: unknown, d: Num): Num => (typeof v === 'number' || typeof v === 'string' ? String(v).slice(0, 8) : d);
-      return { id: nid(), name: String(x.name ?? FLOOR_USES[use].name).slice(0, 40), use, sys, area: num(x.area, ''), wpm: sys === 'mat' ? MAT_WPM : num(x.wpm, defaultWpm(use, sys)) };
+      return { id: nid(), name: String(x.name ?? FLOOR_USES[use].name).slice(0, 40), use, sys, area: areaIn(num(x.area, '')), wpm: sys === 'mat' ? MAT_WPM : num(x.wpm, defaultWpm(use, sys)), ...(typeof x.app === 'string' && x.app ? { app: x.app.slice(0, 80) } : {}) };
     });
 }
 
@@ -145,10 +149,10 @@ export function floorCalc(r: FloorRoom): FloorResult {
   }
   const ok = watts > 0;
   const amps = watts / 230;
-  const contactor = amps > THERMO_A ? CONTACTORS.find(x => x >= amps * 1.1) ?? CONTACTORS[CONTACTORS.length - 1] : 0;
+  const contactor = amps > THERMO_A ? CONTACTORS.find(x => x >= amps * 1.1) ?? 0 : 0;
   if (ok) {
     notes.push({ k: 'ok', text: 'Защита УЗО обязательна, она уже есть у всех групп щитка.', ref: UZO_REF });
-    notes.push(amps > THERMO_A ? { k: 'warn', text: 'Ток ' + fmt(amps, 1) + ' А больше ' + THERMO_A + ' А терморегулятора: подключайте через контактор или разделите на два регулятора.', ref: 'паспорт терморегулятора' } : { k: 'ok', text: 'Терморегулятор с датчиком пола на ' + THERMO_A + ' А, ток ' + fmt(amps, 1) + ' А.', ref: 'паспорт терморегулятора' });
+    notes.push(amps > THERMO_A && !contactor ? { k: 'bad', text: 'Ток ' + fmt(amps, 1) + ' А: контактора на такой ток нет в ряду. Разделите пол на несколько помещений или регуляторов.', ref: 'практика' } : amps > THERMO_A ? { k: 'warn', text: 'Ток ' + fmt(amps, 1) + ' А больше ' + THERMO_A + ' А терморегулятора: подключайте через контактор или разделите на два регулятора.', ref: 'паспорт терморегулятора' } : { k: 'ok', text: 'Терморегулятор с датчиком пола на ' + THERMO_A + ' А, ток ' + fmt(amps, 1) + ' А.', ref: 'паспорт терморегулятора' });
     if (r.use === 'bath') notes.push({ k: r.sys === 'film' ? 'bad' : 'warn', text: r.sys === 'film' ? 'Плёнку в ванной не применяют, нужен мат или кабель с экраном.' : 'В полу ванной только кабель или мат с металлическим экраном, экран присоединяется к PE.', ref: BATH_REF });
     if (r.sys === 'film' && r.use !== 'bath') notes.push({ k: 'ok', text: 'Плёнку под мебелью без ножек не укладывают, площадь считайте только свободную.', ref: 'практика' });
   }
@@ -156,6 +160,14 @@ export function floorCalc(r: FloorRoom): FloorResult {
 }
 
 export const floorAppName = (r: FloorRoom): string => 'Тёплый пол (' + (r.name.trim() || FLOOR_USES[r.use].name) + ')';
+export const floorAppIn = (r: FloorRoom): string => r.app ?? floorAppName(r);
+
+export function floorKeep(lines: readonly Line[], was: FloorRoom, now: FloorRoom): FloorRoom {
+  const { app: _app, ...rest } = now;
+  void _app;
+  const old = floorAppIn(was);
+  return old !== floorAppName(now) && lines.some(l => l.apps.some(x => x.name === old)) ? { ...rest, app: old } : rest;
+}
 
 export function floorSpec(rooms: FloorRoom[]): SpecItem[] {
   const items: SpecItem[] = [];

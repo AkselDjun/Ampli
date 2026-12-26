@@ -6,6 +6,7 @@ import type { StageCtx } from './stage';
 import { STAGES, stageNext, stageOf } from './stage';
 import { recheckLabel, recheckState } from './recheck';
 import { ruDate } from './acts';
+import { plainText } from './roomkinds';
 import { dfmt } from './format';
 import { normImpact } from './normdiff';
 import { waitInfo, waitLabel } from './nudge';
@@ -68,9 +69,9 @@ export function filterCounts(list: readonly Project[], now: number): Record<Proj
 }
 
 export function matchQuery(p: Project, q: string): boolean {
-  const t = q.trim().toLowerCase();
+  const t = plainText(q.trim());
   if (!t) return true;
-  return [p.name, p.address, p.client, p.author].some(v => (v || '').toLowerCase().includes(t));
+  return [p.name, p.address, p.client, p.author].some(v => plainText(v || '').includes(t));
 }
 
 const byRecent = (a: Project, b: Project): number => b.updated - a.updated;

@@ -5,7 +5,7 @@ import { normDeal } from './deal';
 import { normOrders, ordersAfter } from './changes';
 import { STAGES, normStage } from './stage';
 import { ruDate, warrantyText } from './acts';
-import { dfmt, plural } from './format';
+import { dfmt, plural, round2 } from './format';
 
 export interface CabOrder {
   n: number;
@@ -98,19 +98,17 @@ export function cabSteps(stage: number, acts: Acts | undefined, deal: Deal | und
   });
 }
 
-const r2 = (v: number): number => Math.round(v * 100) / 100;
-
 export function cabPay(estTotal: number, cab: Cabinet): { rows: PayRow[]; total: number; agreed: number } {
   const orders = ordersAfter(cab.deal, cab.orders);
   const first = orders[0]?.base ?? (cab.deal && cab.deal.total > 0 ? cab.deal.total : estTotal);
-  const rows: PayRow[] = [{ label: 'Смета', sum: r2(first) }];
+  const rows: PayRow[] = [{ label: 'Смета', sum: round2(first) }];
   let prev = first;
   let agreed = first;
   for (const o of orders) {
     const from = o.base ?? prev;
-    rows.push({ label: 'Изменения №\u00a0' + o.n, sum: r2(o.total - from), ...(o.ok ? {} : { wait: true }) });
+    rows.push({ label: 'Изменения №\u00a0' + o.n, sum: round2(o.total - from), ...(o.ok ? {} : { wait: true }) });
     if (o.ok) agreed = o.total;
     prev = o.total;
   }
-  return { rows, total: r2(prev), agreed: r2(agreed) };
+  return { rows, total: round2(prev), agreed: round2(agreed) };
 }

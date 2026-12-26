@@ -1,3 +1,4 @@
+import { localDay } from '../core/acts';
 import type { Project } from '../core/types';
 import { APP_VERSION, normsEdition } from '../core/version';
 import { SCHEMA } from './storage';
@@ -69,7 +70,7 @@ export interface Archive {
 
 export function backupFile(list: Project[], now = Date.now(), mydata?: unknown): { name: string; text: string } {
   const data = { app: 'ampli', kind: 'backup', version: 1, schema: SCHEMA, appVersion: APP_VERSION, norms: normsEdition(), created: now, list: own(list), ...(mydata ? { mydata } : {}) };
-  return { name: 'ampli-backup-' + new Date(now).toISOString().slice(0, 10) + '.json', text: JSON.stringify(data) };
+  return { name: 'ampli-backup-' + localDay(now) + '.json', text: JSON.stringify(data) };
 }
 
 export async function backupArchive(list: Project[], now = Date.now(), mydata?: unknown, max = MAX_BACKUP_BYTES): Promise<Archive> {

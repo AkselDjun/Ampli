@@ -23,7 +23,7 @@ export const MEAS_KEYS = { zs: 1, ins: 1, leak: 1, rcd: 1 } satisfies Record<key
 export const PHOTO_KEYS = { id: 1, tag: 1, line: 1, note: 1, at: 1, traces: 1, ref: 1 } satisfies Record<keyof Photo, 1>;
 export const ROOM_KEYS = { id: 1, name: 1, kitchen: 1, apps: 1 } satisfies Record<keyof Room, 1>;
 export const ROOM_APP_KEYS = { id: 1, name: 1, w: 1, n: 1, tag: 1 } satisfies Record<keyof RoomApp, 1>;
-export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1 } satisfies Record<keyof FloorRoom, 1>;
+export const FLOOR_KEYS = { id: 1, name: 1, use: 1, sys: 1, area: 1, wpm: 1, app: 1 } satisfies Record<keyof FloorRoom, 1>;
 export const WEAK_PT_KEYS = { id: 1, room: 1, kind: 1, n: 1, len: 1 } satisfies Record<keyof WeakPt, 1>;
 
 export const PHOTO_BYTES: Record<string, string> = { 'ph-wall': 'wall photo bytes', 'ph-plate': 'plate photo bytes', 'ph-old': 'old wiring photo bytes', 'ph-plan': 'plan image bytes' };
@@ -108,7 +108,7 @@ function raw(): Project {
     deal: { tier: 'safe', drop: ['w:switch'], total: 4321.5, at: T + 2400_000, added: ['vr'] },
     market: { ref: true, region: 'center' },
     extras: [{ id: 'x1', name: 'Перенос розетки на кухне', qty: 2, unit: 'шт', price: 18 }],
-    orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['01 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
+    orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['Г1 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
     walk: { pts: { [ids[0] + ':0:x']: { s: 'move', note: 'на 30 см левее' } }, adds: ['Розетка у дивана'], checks: { tags: true, ins: true }, signs: { client: SIGN } },
     call: { sym: 'rcd', date: '2026-11-20', lines: { [ids[0]]: { m: 'app', app: 'Чайник', ins: '0.3', leak: '4' } }, causes: ['app', 'wet'], done: 'Заменён чайник, коробка просушена' },
     grid: { res: 'Минский РЭС', tuNo: '12/345', tuDate: '2026-10-01', tuKw: '15', cat: 'III', done: { ask: true, bal: true } },
@@ -124,7 +124,7 @@ function raw(): Project {
     show3d: true,
     old: { metal: 'al', sec: 2.5, pe: 'no', net: 'tnc', panel: 'fuse', ins: '0.4', age: '45', signs: ['heat', 'twist'], obs: [{ id: 'o1', where: 'Кухня', text: 'Скрутка меди с алюминием без переходной клеммы', lvl: 'fix' }] },
     floor: [
-      { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150 },
+      { id: 'f1', name: 'Санузел', use: 'bath', sys: 'mat', area: 3.5, wpm: 150, app: 'Тёплый пол (Ванная)' },
       { id: 'f2', name: 'Лоджия', use: 'loggia', sys: 'cable', area: 4, wpm: 180 }
     ],
     weak: {

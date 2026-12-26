@@ -4,8 +4,7 @@ import { buildSpec, estimate } from './spec';
 import { grandTotal, laborEstimate } from './labor';
 import { dropSet } from './deal';
 import { billExtras, extrasTotal } from './changes';
-
-const r2 = (v: number): number => Math.round(v * 100) / 100;
+import { round2 } from './format';
 
 export interface ProjectTotals {
   materials: number;
@@ -20,6 +19,6 @@ export function projectTotals(a: Calc, p: Project, prices: Record<string, number
   const materials = estimate(buildSpec(a), prices, skip).total;
   const le = laborEstimate(a, p.work, labor, skip);
   const extras = extrasTotal(billExtras(p));
-  const works = r2(le.total + extras);
+  const works = round2(le.total + extras);
   return { materials, works, extras, total: grandTotal(materials, works), le };
 }

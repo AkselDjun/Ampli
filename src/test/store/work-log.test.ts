@@ -18,10 +18,10 @@ describe('журнал работ и адрес паспорта в проект
     expect(log.map(e => e.text)).toEqual(['Заменён автомат', 'Протянуты клеммы']);
     const gone = reducer(s, { t: 'logDel', id: log[0].id });
     expect(gone.list[0].log).toEqual([log[1]]);
-    const back = reducer(gone, { t: 'logBack', entry: log[0] });
+    const back = reducer(gone, { t: 'logBack', id: s.cur, entry: log[0] });
     expect(back.list[0].log).toHaveLength(2);
     expect(back.list[0].log).toContainEqual(log[0]);
-    expect(reducer(back, { t: 'logBack', entry: log[0] }).list[0].log).toHaveLength(2);
+    expect(reducer(back, { t: 'logBack', id: s.cur, entry: log[0] }).list[0].log).toHaveLength(2);
   });
 
   it('последняя удалённая запись убирает журнал из проекта', () => {

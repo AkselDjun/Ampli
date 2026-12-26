@@ -1,3 +1,4 @@
+import { localDay } from '../core/acts';
 import { problemReport } from '../core/problem';
 import type { ProblemEnv } from '../core/problem';
 import { APP_VERSION, normsEdition } from '../core/version';
@@ -32,7 +33,7 @@ export async function problemEnv(): Promise<ProblemEnv> {
   };
 }
 
-export const problemName = (now: number): string => 'ampli-problem-' + new Date(now).toISOString().slice(0, 10) + '.txt';
+export const problemName = (now: number): string => 'ampli-problem-' + localDay(now) + '.txt';
 
 export async function problemFile(note: string, now = Date.now()): Promise<{ name: string; text: string }> {
   return { name: problemName(now), text: problemReport(readErrors(), await problemEnv(), now, note) };

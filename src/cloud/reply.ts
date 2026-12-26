@@ -22,8 +22,11 @@ export async function replyTo(port: Port, live: LiveAddress, next: (old: string[
 
 export type SignFail = ReplyFail | 'code' | 'locked' | { left: number };
 
+const TURNS = 4;
+
 export async function signTo(port: Port, live: LiveAddress, text: string, at: number, code: string | null): Promise<string[] | SignFail> {
-  for (let again = true; ; again = false) {
+  let again = true;
+  for (let turn = 1; ; turn++) {
     const look = await port.ask({ do: 'look', id: live.id });
     if (!look.ok) return 'offline';
     const page = look.value as LivePage | null;
@@ -41,11 +44,17 @@ export async function signTo(port: Port, live: LiveAddress, text: string, at: nu
     const n = page.tries + 1;
     const tried = await port.ask({ do: 'try', item: { id: live.id, n, turn: newLive().id, proof: await codeProof(live, code), reply, stamp: page.stamp } });
     if (!tried.ok) return 'offline';
-    if (tried.value === 'stale' && again) continue;
+    if (tried.value === 'stale' && again) {
+      again = false;
+      continue;
+    }
     if (tried.value !== 'ok') return 'offline';
     const sent = await port.ask({ do: 'reply', id: live.id, data: reply, n: page.n + 1, signed: true });
     if (sent.ok) return sent.value === 'ok' ? texts : 'offline';
     if (sent.code !== 'denied') return 'offline';
+    const after = turn < TURNS ? await port.ask({ do: 'look', id: live.id }) : null;
+    const now = after?.ok ? after.value as LivePage | null : null;
+    if (now && (now.tries !== n || now.n !== page.n)) continue;
     return n >= CODE_TRIES ? 'locked' : { left: CODE_TRIES - n };
   }
 }

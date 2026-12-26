@@ -17,7 +17,7 @@ const next = (lines: Line[], c: Cfg) => {
 describe('следующий шаг на этапе «Расчёт»', () => {
   it('при мощности больше выделенной называет разницу и ведёт в «Параметры сети»', () => {
     const r = next(stove(), cfg({ alloc: 5 }));
-    expect(r.next).toBe('Мощность больше выделенной на 2 кВт. Исправьте до отправки сметы');
+    expect(r.next).toBe('Мощность больше выделенной на 2 кВт. Исправьте до отправки сметы');
     expect(r.act).toEqual({ label: 'Параметры сети', sheet: 'network' });
   });
 
@@ -53,6 +53,6 @@ describe('следующий шаг на этапе «Расчёт»', () => {
 
   it('в списке проектов тоже видно превышение мощности', () => {
     const p = newProject({ sample: false, cfg: cfg({ alloc: 5 }), lines: stove() }, 'Кв. 5');
-    expect(projNext(p, Date.now())).toEqual({ text: 'Мощность больше выделенной на 2 кВт. Исправьте до отправки сметы', tone: 'bad' });
+    expect(projNext(p, Date.now())).toEqual({ text: 'Мощность больше выделенной на 2 кВт. Исправьте до отправки сметы', tone: 'bad' });
   });
 });

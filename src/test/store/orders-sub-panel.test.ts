@@ -24,6 +24,6 @@ const start = () => {
 
 it('записанные изменения и новый снимок сметы не теряют группы подщитка', () => {
   const { saved, rows } = start();
-  expect.soft(saved.orders?.[0].lines).toEqual(['01 Освещение: длина 14 → 20 м']);
+  expect.soft(saved.orders?.[0].lines).toEqual(['Г1 Освещение: длина 14 → 20 м']);
   expect(changeList(saved.sent, rows(saved))).toEqual([]);
 });

@@ -45,7 +45,7 @@ export function gridSteps(p: Project, a: Calc): GridStepState[] {
   });
 }
 
-export const COOK_RX = /плит|варочн|духов|жарочн/i;
+export const COOK_RX = /плит|(?<![а-яё])варочн|духов|жарочн/i;
 
 export interface Receiver {
   name: string;
@@ -93,7 +93,7 @@ export function gridLoad(a: Calc): GridLoad {
   const share = all > 0 ? Math.min(1, a.P / 1000 / all) : 0;
   const P = round1(a.P / 1000);
   const heatPart = Math.min(P, round1(heat * share));
-  const receivers = [...map.values()].map(r => ({ ...r, kw: round1(r.kw) })).sort((p, q) => q.kw - p.kw);
+  const receivers = [...map.values()].map(r => ({ ...r, kw: Math.round(r.kw * 1000) / 1000 })).sort((p, q) => q.kw - p.kw);
   return {
     P,
     inst: round1(a.sumInst / 1000),

@@ -1,5 +1,5 @@
 import type { CfgN, Line, LineResult } from './types';
-import { IZ, KZ_TIME, RHO, RHO_20, RHO_HOT_K, SECTIONS, TYPES } from './norms';
+import { IZ, KZ_TIME, RHO, RHO_20, RHO_HOT_K, SECTIONS, TRIP_MULT, TYPES, needsRcd } from './norms';
 import { NB, fmt, fs, round2 } from './format';
 import { cableName } from './protection';
 import { rcdTag } from './devset';
@@ -10,6 +10,12 @@ export interface WhyRow {
   formula: string;
   note: string;
 }
+
+const CURVE_SAY: Record<string, string> = {
+  B: 'Кривая B подходит для освещения и нагревателей без больших пусковых токов.',
+  C: 'Кривая C выдерживает пусковые токи приборов.',
+  D: 'Кривая D рассчитана на большие пусковые токи двигателей и трансформаторов.'
+};
 
 export function cableAmps(r: Pick<LineResult, 'S' | 'three'>, c: Pick<CfgN, 'method' | 'k'>): number | null {
   const v = r.S === null ? undefined : IZ[c.method][r.three ? 3 : 1][SECTIONS.indexOf(r.S)];
@@ -37,9 +43,9 @@ export function whyRows(l: Line, r: LineResult, c: CfgN): WhyRow[] {
     const note =
       (r.I <= t.minIn && c.margin === 1 ? 'Для такой группы берём номинал не меньше ' + t.minIn + NB + 'А. ' : 'Ближайший номинал не меньше ' + (c.margin > 1 ? 'тока ' + fmt(r.I, 1) + NB + 'А × запас ' + fs(c.margin) : 'тока ' + fmt(r.I, 1) + NB + 'А') + '. ') +
       'Загрузка автомата ' + fmt(r.load * 100, 0) + NB + '%. ' +
-      (l.type === 'light' ? 'Кривая B подходит для освещения.' : 'Кривая C выдерживает пусковые токи приборов.') +
+      (CURVE_SAY[r.curve] ?? '') +
       (r.rcd
-        ? (r.rcbo ? ' Дифавтомат ' + r.ma + ' мА: ' : ' Автомат стоит после УЗО ' + r.ma + ' мА помещения «' + r.zone + '»: ') + (l.type === 'power' ? 'для мощных приборов УЗО ставим по практике' : 'для розеток до 32 А и для светильников в жилых помещениях УЗО до 30 мА обязательно (ТКП 339-2022 с изм. № 1, п. 4.3.18.5)') +
+        ? (r.rcbo ? ' Дифавтомат ' + r.ma + ' мА: ' : ' Автомат стоит после УЗО ' + r.ma + ' мА помещения «' + r.zone + '»: ') + (l.type === 'power' ? (l.apps.some(a => needsRcd(a.name)) ? 'для линий электроплит и электроводонагревателей УЗО требует СН 4.04.01-2019, п. 16.3.4' : 'для остальных мощных приборов УЗО ставим по практике') : 'для розеток до 32 А и для светильников в жилых помещениях УЗО до 30 мА обязательно (ТКП 339-2022 с изм. № 1, п. 4.3.18.5)') +
           (r.ma === 10 ? '; для розеток вне помещений и в особо опасных помещениях УЗО до 10 мА (СН 4.04.01-2019, п. 16.3.13).' : '.')
         : '');
     rows.push({ title: 'Автомат', formula: r.curve + r.In + (r.rcd ? (r.rcbo ? ', ' : ', УЗО ') + r.ma + ' мА' + (rcdTag(r.rcdT) ? ', ' + rcdTag(r.rcdT) : '') : ''), note: note + (r.rcd && r.rcdA ? ' Тип A: в группе есть приборы с электроникой (стиральная машина, индукционная панель, инверторный кондиционер), их ток утечки пульсирующий, УЗО типа AC на него может не реагировать.' : '') });
@@ -67,7 +73,7 @@ export function whyRows(l: Line, r: LineResult, c: CfgN): WhyRow[] {
       rows.push({
         title: 'Короткое замыкание',
         formula: r.ikSrc === 'meas' && r.zsMeas !== null ? 'Iк = 230 / ' + fmt(r.zsMeas, 2) + ' (замер петли) = ' + fmt(r.ik, 0) + NB + 'А' : 'Iк = 230 / (' + fmt(c.zs, 2) + ' + ' + fmt(zl, 2) + ') = ' + fmt(r.ik, 0) + NB + 'А',
-        note: 'Нужно не меньше ' + fmt(r.ikNeed, 0) + NB + 'А (' + (r.curve === 'B' ? 5 : 10) + ' × ' + r.curve + r.In + '), чтобы автомат отключил линию за ' + fs(KZ_TIME) + NB + 'с при 230' + NB + 'В (ТКП 339-2022, п. 4.3.5.4, табл. 4.3.1). ' + (r.ikSrc === 'meas' ? 'Ток посчитан по замеренному сопротивлению петли в конце линии, расчётный был бы ' + fmt(230 / (c.zs + zl), 0) + NB + 'А.' : 'Петля фаза-нуль питающей сети ' + fmt(c.zs, 2) + NB + 'Ом задана в параметрах, сопротивление жил фазы и PE взято с коэффициентом ' + fs(RHO_HOT_K) + ' на нагрев к ' + fs(RHO_20) + NB + 'Ом·мм²/м при 20' + NB + '°C.')
+        note: 'Нужно не меньше ' + fmt(r.ikNeed, 0) + NB + 'А (' + (TRIP_MULT[r.curve] ?? TRIP_MULT.C) + ' × ' + r.curve + r.In + '), чтобы автомат отключил линию за ' + fs(KZ_TIME) + NB + 'с при 230' + NB + 'В (ТКП 339-2022, п. 4.3.5.4, табл. 4.3.1). ' + (r.ikSrc === 'meas' ? 'Ток посчитан по замеренному сопротивлению петли в конце линии, расчётный был бы ' + fmt(230 / (c.zs + zl), 0) + NB + 'А.' : 'Петля фаза-нуль питающей сети ' + fmt(c.zs, 2) + NB + 'Ом задана в параметрах, сопротивление жил фазы и PE взято с коэффициентом ' + fs(RHO_HOT_K) + ' на нагрев к ' + fs(RHO_20) + NB + 'Ом·мм²/м при 20' + NB + '°C.')
       });
     }
   }

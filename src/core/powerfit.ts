@@ -34,7 +34,7 @@ export const allocAmps = (a: Calc): number => a.c.alloc * 1000 / (a.c.supply ===
 
 export const isOver = (a: Calc): boolean => a.P > a.c.alloc * 1000;
 
-const name = (l: Line): string => '«' + (l.name || 'Без названия') + '»';
+const name = (l: Line): string => '«' + (l.name.trim() || 'Без названия') + '»';
 
 const sheddable = (l: Line): boolean => l.type === 'power' && l.apps.some(x => SHED_RX.test(x.name));
 
@@ -131,7 +131,7 @@ function evLimit(p: Project, a: Calc, fits: (b: Calc) => boolean): FitOption | n
 
 export function prioNames(p: Project): { p: string[]; s: string[] } {
   return {
-    p: p.lines.filter(l => l.prio === 'p').map(l => l.name || 'Без названия'),
-    s: p.lines.filter(l => l.prio === 's').map(l => l.name || 'Без названия')
+    p: p.lines.filter(l => l.prio === 'p').map(l => l.name.trim() || 'Без названия'),
+    s: p.lines.filter(l => l.prio === 's').map(l => l.name.trim() || 'Без названия')
   };
 }

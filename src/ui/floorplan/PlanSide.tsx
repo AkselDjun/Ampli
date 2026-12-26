@@ -171,7 +171,7 @@ export function LineBox({ l, no, r, plan, loop, onLoop, onWay, onWalls, onTake }
   const br = isRoute(r) ? r.run.br.reduce((s, m) => s + m, 0) : 0;
   return (
     <section className="fp-sec" aria-label="Выбранная группа">
-      <h3><span className="no" data-t={l.type}>{no.replace(/^.* /, '')}</span><span className="fp-ln">{l.name || 'Без названия'}</span></h3>
+      <h3><span className="no" data-t={l.type}>{no.replace(/^.* /, '')}</span><span className="fp-ln">{l.name.trim() || 'Без названия'}</span></h3>
       {isRoute(r) ? (
         <dl className="fp-len" aria-live="polite" aria-atomic="true">
           <div><dt>{r.box ? 'До коробки' : loop && many ? 'Шлейф целиком' : 'До точки'}</dt><dd>{metresText(r.len)}</dd></div>
@@ -222,7 +222,7 @@ export function LineList({ rows, routes, plan, active, onPick, onTake, onAdd }: 
             <li key={l.id}>
               <button type="button" className={'fp-row' + (l.id === active ? ' on' : '')} aria-current={l.id === active || undefined} onClick={() => onPick(l.id)}>
                 <span className="no" data-t={l.type}>{no.replace(/^.* /, '')}</span>
-                <span className="fp-row-t"><b>{l.feed ? 'Питание: ' + boardName(l) : l.name || 'Без названия'}</b>{l.zone && <small>{l.zone}</small>}</span>
+                <span className="fp-row-t"><b>{l.feed ? 'Питание: ' + boardName(l) : l.name.trim() || 'Без названия'}</b>{l.zone && <small>{l.zone}</small>}</span>
                 <span className="fp-row-v">
                   {isRoute(r) ? <b>{metresText(cableOf(l))}</b> : <span className="fp-gap">{gapText(r, plan)}</span>}
                   {isManual(l, r) && <small>вручную</small>}

@@ -1,6 +1,6 @@
 import type { Line } from './types';
 import type { CableWay, PlanBox, PlanLevel, PlanMark, PlanPoint, PlanRun, SitePlan } from './planpoints';
-import { CEIL_DEF, PLAN_GRID } from './planpoints';
+import { CEIL_DEF, PLAN_GRID, normPlan } from './planpoints';
 import { pn } from './format';
 import { unitMm } from './planscale';
 import { wallNet } from './wallnet';
@@ -202,7 +202,8 @@ export const sameRun = (a: PlanRun | undefined, b: PlanRun): boolean =>
 export function planLens(was: SitePlan | undefined, now: SitePlan | undefined, lines: Line[]): Record<string, LineLen | null> {
   const out: Record<string, LineLen | null> = {};
   const before = planRoutes(was, lines);
-  const after = planRoutes(now, lines);
+  const ids = new Set(lines.map(l => l.id));
+  const after = planRoutes(now && normPlan(now, id => (typeof id === 'string' && ids.has(id) ? id : undefined)), lines);
   lines.forEach(l => {
     const r = after.get(l.id);
     if (!isRoute(r)) {

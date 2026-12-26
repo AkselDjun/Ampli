@@ -182,8 +182,9 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
   const far: PlanPoint[] = [];
   lv.pts.forEach(p => {
     const l = byId.get(p.line);
-    const h = pointH(p);
-    if (!l || h === null) return;
+    const high = pointH(p);
+    if (!l || high === null) return;
+    const h = Math.min(high, lv.ceil);
     const f = faceOf(p.x, p.y);
     if (!f) {
       far.push(p);
@@ -200,7 +201,7 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
     const f = faceOf(q.x, q.y);
     if (!f || (q.board && !byId.has(q.board))) return;
     const x = placeOn(f, q.x, q.y);
-    const h = q.h ?? PANEL_H;
+    const h = Math.min(q.h ?? PANEL_H, lv.ceil);
     f.view.marks.push({ id: 'panel:' + q.board, k: 'panel', line: q.board, x, h, n: 1 });
     lines.filter(l => isRoute(routes.get(l.id)) && (homeOf(l) === q.board || l.id === q.board)).forEach(l => drop(f, x, h, l));
   });

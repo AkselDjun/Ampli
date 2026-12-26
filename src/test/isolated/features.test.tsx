@@ -93,13 +93,13 @@ describe('photos', () => {
     fireEvent.keyDown(document, { key: 'z', ctrlKey: true });
     expect(stored().list[0].photos).toEqual([]);
   });
-  it('ignores an empty file selection and reports storage failures', async () => {
+  it('ignores an empty file selection and reports an unreadable picture', async () => {
     vi.mocked(scalePhoto).mockRejectedValueOnce(new Error('bad'));
     boot();
     await act(async () => { fireEvent.change(input(), { target: { files: [] } }); });
     expect(scalePhoto).not.toHaveBeenCalled();
     await attach(jpg());
-    await waitFor(() => expect(toastText()).toContain('Не удалось сохранить фото'));
+    await waitFor(() => expect(toastText()).toContain('Не получилось открыть снимок'));
     expect(stored().list[0].photos ?? []).toEqual([]);
     vi.mocked(scalePhoto).mockResolvedValue(blob());
     await attach(jpg());
@@ -110,7 +110,7 @@ describe('photos', () => {
     (globalThis as { indexedDB?: unknown }).indexedDB = undefined;
     boot();
     await attach(jpg());
-    await waitFor(() => expect(toastText()).not.toBe(''));
+    await waitFor(() => expect(toastText()).toContain('не хватает места'));
     expect(stored().list[0].photos ?? []).toEqual([]);
   });
   it('disables the add button at the limit', () => {

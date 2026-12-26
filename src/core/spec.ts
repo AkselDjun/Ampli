@@ -1,5 +1,5 @@
 import type { Calc, SpecItem } from './types';
-import { fmt, fmtQty, plural, plusTenth } from './format';
+import { fmt, fmtQty, plural, plusTenth, round2 } from './format';
 import { cableName, inCableName, inName, inPoles, protFull, spdName, uzoName } from './protection';
 import { BOX_NAME } from './norms';
 import { contactorIn, has, needMods, shieldCount, vrRating } from './calc';
@@ -128,7 +128,7 @@ export function estimate(items: SpecItem[], prices: Record<string, number>, skip
   let missing = 0;
   const rows = items.map(item => {
     const price = prices[item.name] ?? null;
-    const sum = price !== null && item.n !== null ? Math.round(price * item.n * 100) / 100 : null;
+    const sum = price !== null && item.n !== null ? round2(price * item.n) : null;
     const off = !!skip?.has(item.name);
     if (!off) {
       if (sum !== null) total += sum;
@@ -136,5 +136,5 @@ export function estimate(items: SpecItem[], prices: Record<string, number>, skip
     }
     return { item, price, sum, off };
   });
-  return { rows, total: Math.round(total * 100) / 100, missing };
+  return { rows, total: round2(total), missing };
 }

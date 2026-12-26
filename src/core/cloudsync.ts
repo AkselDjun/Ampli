@@ -2,6 +2,7 @@ import type { Project } from './types';
 import { isNewer } from './migrate';
 import { normProject, uniqName } from './project';
 import { pid } from './ids';
+import { liveMark } from './live';
 import type { CloudDoc, CloudState, PushItem } from './cloudtypes';
 
 export interface PullPlan {
@@ -47,7 +48,7 @@ const drop = <T>(o: Record<string, T>, id: string): void => {
 export type JoinVersions = (mine: Project, theirs: Project) => Project | null;
 
 export function planPull(list: Project[], docs: CloudDoc[], from: CloudState, join?: JoinVersions): PullPlan {
-  const state: CloudState = { ...from, base: { ...from.base }, sent: { ...from.sent }, del: [...from.del] };
+  const state: CloudState = { ...from, base: { ...from.base }, sent: { ...from.sent }, sum: { ...from.sum }, del: [...from.del] };
   const plan: PullPlan = { put: [], del: [], clash: [], held: [], state };
   const names = list.map(p => p.name);
   const copy = (p: Project): Project => {
@@ -61,21 +62,26 @@ export function planPull(list: Project[], docs: CloudDoc[], from: CloudState, jo
     void team;
     return { ...rest, id: pid(), name };
   };
+  const heard = (id: string): void => {
+    drop(state.sent, id);
+    if (state.sum) drop(state.sum, id);
+  };
   for (const d of docs) {
     const mine = list.find(p => p.id === d.id);
-    const base = state.sent[d.id] === d.updated ? d.updated : state.base[d.id];
+    const sum = state.sum?.[d.id];
+    const base = state.sent[d.id] === d.updated && (sum === undefined || sum === liveMark(d.data)) ? d.updated : state.base[d.id];
     if (d.gone) {
       if (mine && mine.updated === base) plan.del.push(d.id);
       if (mine && mine.updated !== base && mine.updated <= d.updated) plan.put.push({ ...mine, updated: d.updated + 1 });
       if (mine && mine.updated !== base) state.base[d.id] = d.updated;
       else drop(state.base, d.id);
-      drop(state.sent, d.id);
+      heard(d.id);
       state.del = state.del.filter(id => id !== d.id);
       continue;
     }
     if (base === d.updated && (mine ? mine.updated >= base : state.del.includes(d.id))) {
       state.base[d.id] = base;
-      drop(state.sent, d.id);
+      heard(d.id);
       continue;
     }
     const theirs = read(d);
@@ -83,7 +89,7 @@ export function planPull(list: Project[], docs: CloudDoc[], from: CloudState, jo
       plan.held.push(d.id);
       continue;
     }
-    drop(state.sent, d.id);
+    heard(d.id);
     state.del = state.del.filter(id => id !== d.id);
     state.base[d.id] = d.updated;
     if (!mine) {

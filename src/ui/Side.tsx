@@ -206,7 +206,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const nameOf: Record<string, string> = {};
   const typeOf = new Map<string, LineType>();
   a.rows.forEach((x, i) => {
-    nameOf[groupNo(i)] = x.l.name || 'Без названия';
+    nameOf[groupNo(i)] = x.l.name.trim() || 'Без названия';
     typeOf.set(x.l.id, x.l.type);
   });
   const rowLids = a.rows.map(x => x.l.id);
@@ -257,7 +257,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     if (onZone && zkey(zoneOfLid(id)) !== zkey(zt)) {
       const src = a.rows.find(x => x.l.id === id);
       const tr = a.rows.find(x => x.l.id === to);
-      setAsk({ id, to, zone: zt.trim(), name: src?.l.name || 'Без названия', uzo: !!(tr?.r.rcd && !tr.r.rcbo) });
+      setAsk({ id, to, zone: zt.trim(), name: src?.l.name.trim() || 'Без названия', uzo: !!(tr?.r.rcd && !tr.r.rcbo && src?.r.rcd && !src.r.rcbo) });
       return;
     }
     onMove(id, to);
@@ -400,7 +400,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const dragDev = drag ? a.devs[devAt(drag)] : undefined;
   const peekDev = peek ? a.devs[peek.i] : undefined;
   const peekRow = peekDev?.lid ? a.rows.findIndex(x => x.l.id === peekDev.lid) : -1;
-  const groupsTxt = out.groups.map(k => groupNo(k) + ' ' + (a.rows[k].l.name || 'Без названия')).join(', ');
+  const groupsTxt = out.groups.map(k => groupNo(k) + ' ' + (a.rows[k].l.name.trim() || 'Без названия')).join(', ');
   const toggleMode = (to: Mode = 'off'): void => {
     setMode(mode !== 'pick' ? 'pick' : to);
     if (to === 'kz' && mode === 'pick') {

@@ -28,7 +28,8 @@ describe('A3 drawing helpers', () => {
   it('wraps words and cuts with an ellipsis', () => {
     expect(wrap('Розетки кухня рабочая зона', 12, 3)).toEqual(['Розетки', 'кухня', 'рабочая зона']);
     expect(wrap('Розетки кухня рабочая зона', 12, 2)).toEqual(['Розетки', 'кухня…']);
-    expect(wrap('Сверхдлинноеслово', 5, 2)).toEqual(['Сверхдлинноеслово']);
+    expect(wrap('Электроводонагреватель', 14, 3)).toEqual(['Электроводона-', 'греватель']);
+    expect(wrap('Розетки посудомоечная', 9, 3).every(x => x.length <= 9)).toBe(true);
     expect(wrap('   ', 5)).toEqual([]);
   });
 });

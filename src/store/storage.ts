@@ -32,12 +32,17 @@ export interface BootRecord {
   project: unknown;
 }
 
+const idIn = (p: unknown): unknown => (p && typeof p === 'object' && 'id' in p ? p.id : undefined);
+
 export function keepPremigration(raw: unknown[]): void {
   const old = raw.filter(needsMigration);
   if (!old.length) return;
   try {
-    if (localStorage.getItem(PREMIGRATE_KEY)) return;
-    localStorage.setItem(PREMIGRATE_KEY, JSON.stringify({ at: Date.now(), schema: SCHEMA, list: old }));
+    const was = JSON.parse(localStorage.getItem(PREMIGRATE_KEY) ?? 'null') as { at: number; list: unknown[] } | null;
+    const kept = was && Array.isArray(was.list) ? was.list : [];
+    const ids = new Set(kept.map(idIn));
+    const list = [...kept, ...old.filter(p => !ids.has(idIn(p)))];
+    if (list.length > kept.length) localStorage.setItem(PREMIGRATE_KEY, JSON.stringify({ at: was?.at ?? Date.now(), schema: SCHEMA, list }));
   } catch (e) {
     void e;
   }

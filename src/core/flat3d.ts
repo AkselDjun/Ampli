@@ -74,6 +74,8 @@ export interface Pass3 {
   dir: V2;
   half: number;
   deep: number;
+  thick: number;
+  rooms: number[];
 }
 
 export interface Flat3 {
@@ -241,7 +243,7 @@ export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
   const passes = (lv.gaps ?? []).filter(g => g.k === 'door').flatMap((g): Pass3[] => {
     const own = walls.filter(w => w.holes.some(q => q.id === g.id));
     if (!own.length) return [];
-    return [{ at: put(g.x, g.y), dir: gapWay(g), half: (g.w * mm) / M / 2, deep: Math.max(...own.map(w => w.thick)) + PASS_MORE }];
+    return [{ at: put(g.x, g.y), dir: gapWay(g), half: (g.w * mm) / M / 2, deep: Math.max(...own.map(w => w.thick)) + PASS_MORE, thick: Math.max(...own.map(w => w.thick)), rooms: own.map(w => w.room) }];
   });
   return { h, rooms, walls, marks, cables, passes, risers: lv.riser ? [put(...lv.riser)] : [], size: [((x1 - x0) * mm) / M, ((y1 - y0) * mm) / M] };
 }
