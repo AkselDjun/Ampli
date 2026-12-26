@@ -252,11 +252,16 @@ function NameField({ id, name, onName }: { id: string; name: string; onName: (v:
   );
 }
 
-export function PlanSettings({ plan, lv, house, busy, onLevel, onWay, onAdd, onReplace, onTurn, onDropLevel, onDropPlan }: {
+export const CeilField = ({ lv, onLevel }: { lv: PlanLevel; onLevel: (v: Partial<PlanLevel>) => void }) => (
+  <NumField label="Высота потолка, см" start={inCm(lv.ceil)} bound={CEIL} need onValue={v => { if (v) onLevel({ ceil: Math.round(v * CM), ceilOk: true }); }} />
+);
+
+export function PlanSettings({ plan, lv, house, busy, ceil = true, onLevel, onWay, onAdd, onReplace, onTurn, onDropLevel, onDropPlan }: {
   plan: SitePlan;
   lv: PlanLevel;
   house: boolean;
   busy: boolean;
+  ceil?: boolean;
   onLevel: (v: Partial<PlanLevel>) => void;
   onWay: (way: CableWay) => void;
   onAdd: () => void;
@@ -271,11 +276,11 @@ export function PlanSettings({ plan, lv, house, busy, onLevel, onWay, onAdd, onR
   return (
     <details className="fp-sec fp-set">
       <summary>Настройки плана</summary>
-      <div className="fp-two">
+      <div className={ceil ? 'fp-two' : undefined}>
         <Field id={id + 'n'} label={many || house ? 'Название этажа' : 'Название плана'}>
           <NameField key={lv.id} id={id + 'n'} name={lv.name} onName={name => onLevel({ name })} />
         </Field>
-        <NumField key={lv.id} label="Высота потолка, см" start={inCm(lv.ceil)} bound={CEIL} need onValue={v => { if (v) onLevel({ ceil: Math.round(v * CM) }); }} />
+        {ceil && <CeilField key={lv.id} lv={lv} onLevel={onLevel} />}
       </div>
       <div className="fp-way">
         <ChoiceField<CableWay> name="fp-way" label="Розеточные и силовые кабели" tipLabel="Как считаются трассы" tip="По потолку: через комнату со спусками к точкам. Вдоль стен: под потолком в обход комнаты. По полу: с подъёмами к точкам. Свет всегда идёт по потолку. У отдельной группы способ меняется в её карточке." value={plan.way ?? 'ceil'} items={WAYS} onChange={onWay} />

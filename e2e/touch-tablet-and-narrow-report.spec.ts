@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 const ready = async (page: Page, hash = '') => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '10');
+    localStorage.setItem('ampli-onboarding-fresh', '11');
   });
   await page.goto('/' + hash);
 };

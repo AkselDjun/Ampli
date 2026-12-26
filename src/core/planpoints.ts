@@ -31,7 +31,37 @@ export interface PlanRoom {
   id: string;
   name: string;
   at: number[];
+  sz?: number[];
+  area?: number;
+  ceil?: number;
+  rail?: number;
+  f?: FloorKind;
+  c?: WallKind;
 }
+
+export const FLOORS = ['oak', 'walnut', 'ash', 'tile', 'slate', 'marble'] as const;
+export const WALLS = ['white', 'cream', 'grey', 'sage', 'blue', 'tiles'] as const;
+export type FloorKind = (typeof FLOORS)[number];
+export type WallKind = (typeof WALLS)[number];
+
+export const ITEMS = [
+  'bed', 'cot', 'night', 'wardrobe', 'dresser', 'sofa', 'chair', 'seat', 'tv', 'coffee', 'table', 'desk', 'shelf',
+  'kit', 'sink', 'stove', 'fridge', 'washer', 'bath', 'shower', 'toilet', 'basin', 'shoe', 'rug', 'plant', 'rad', 'vent', 'post'
+] as const;
+export type ItemKind = (typeof ITEMS)[number];
+
+export interface PlanItem {
+  id: string;
+  k: ItemKind;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
+  a?: number;
+}
+
+export type Swing = 0 | 1 | 2 | 3 | 4;
 
 export type GapKind = 'door' | 'win';
 
@@ -45,6 +75,7 @@ export interface PlanGap {
   a?: number;
   h?: number;
   b?: number;
+  o?: Swing;
 }
 
 export interface PlanLevel {
@@ -60,6 +91,10 @@ export interface PlanLevel {
   boxes: PlanBox[];
   rooms?: PlanRoom[];
   gaps?: PlanGap[];
+  out?: number;
+  ceilOk?: true;
+  north?: number;
+  items?: PlanItem[];
 }
 
 export type CableWay = 'ceil' | 'wall' | 'floor';
@@ -91,6 +126,14 @@ export const PLAN_LAMPS = 50;
 export const PLAN_T_MAX = 40;
 export const PLAN_ROOMS = 40;
 export const PLAN_GAPS = 80;
+export const PLAN_ITEMS = 160;
+export const ITEM_MIN = 10;
+export const ITEM_MAX = 6000;
+export const OUT_MIN = 80;
+export const OUT_MAX = 1000;
+export const RAIL_MIN = 600;
+export const RAIL_MAX = 1800;
+export const AREA_MAX = 1000;
 export const ROOM_CORNERS = 24;
 export const CEIL_DEF = 2700;
 export const CEIL_MIN = 2000;
@@ -158,7 +201,27 @@ const tall = (g: Raw): { h?: number; b?: number } => ({
   ...(g.k === 'win' && typeof g.b === 'number' && Number.isFinite(g.b) ? { b: Math.round(between(g.b, 0, CEIL_MAX, 0)) } : {})
 });
 
+const known = <T extends string>(all: readonly T[], v: unknown): T | undefined => all.find(x => x === v);
+const num = (v: unknown, lo: number, hi: number, fit: (x: number) => number = Math.round): number | undefined =>
+  (typeof v === 'number' && Number.isFinite(v) ? fit(between(v, lo, hi, lo)) : undefined);
+const some = <K extends string, T>(k: K, v: T | undefined): Partial<Record<K, T>> => (v === undefined ? {} : { [k]: v } as Record<K, T>);
+export const turned = (v: number): number => ((Math.round(v * 10) / 10) % 360 + 360) % 360;
+
+const roomMore = (r: Raw, sides: number): Partial<PlanRoom> => {
+  const sz = Array.isArray(r.sz) && r.sz.length === sides ? r.sz.map(v => num(v, 0, 200000) ?? 0) : [];
+  return {
+    ...(sz.some(Boolean) ? { sz } : {}),
+    ...some('area', num(r.area, 0.1, AREA_MAX, v => Math.round(v * 100) / 100)),
+    ...some('ceil', num(r.ceil, CEIL_MIN, CEIL_MAX)),
+    ...some('rail', num(r.rail, RAIL_MIN, RAIL_MAX)),
+    ...some('f', known(FLOORS, r.f)),
+    ...some('c', known(WALLS, r.c))
+  };
+};
+
 const slope = (v: unknown): { a?: number } => (typeof v === 'number' && Math.abs(v) < 90 && tenth(v) ? { a: tenth(v) } : {});
+
+const swingOf = (v: unknown): Swing | undefined => ([0, 1, 2, 3, 4] as const).find(x => x === v);
 
 function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   const ratio = between(o.ratio, 0.2, 5, 0.75);
@@ -177,11 +240,17 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
   };
   const rooms = rows(o.rooms, PLAN_ROOMS).flatMap((r): PlanRoom[] => {
     const all = (Array.isArray(r.at) ? r.at : []).map((v, k) => tenth(between(v, 0, k % 2 ? PLAN_GRID * ratio : PLAN_GRID, 0)));
-    return isSquare(all) || isSimple(all) ? [{ id: own(r.id), name: typeof r.name === 'string' ? r.name.slice(0, PLAN_T_MAX) : '', at: all }] : [];
+    return isSquare(all) || isSimple(all) ? [{ id: own(r.id), name: typeof r.name === 'string' ? r.name.slice(0, PLAN_T_MAX) : '', at: all, ...roomMore(r, all.length / 2) }] : [];
   });
   const gaps = rows(o.gaps, PLAN_GAPS).flatMap((g): PlanGap[] => {
     const w = tenth(between(g.w, 0, PLAN_GRID * Math.max(1, ratio), 0));
-    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : slope(g.a)), ...tall(g) }] : [];
+    return w && (g.k === 'door' || g.k === 'win') ? [{ id: own(g.id), k: g.k, ...at(g), w, ...(g.v === true ? { v: true as const } : slope(g.a)), ...tall(g), ...(g.k === 'door' ? some('o', swingOf(g.o)) : {}) }] : [];
+  });
+  const items = rows(o.items, PLAN_ITEMS).flatMap((q): PlanItem[] => {
+    const k = known(ITEMS, q.k);
+    const [w, d, tallness] = [q.w, q.d, q.h].map(v => num(v, ITEM_MIN, ITEM_MAX));
+    const a = num(q.a, -3600, 3600, turned);
+    return k && w && d && tallness ? [{ id: own(q.id), k, ...at(q), w, d, h: tallness, ...(a ? { a } : {}) }] : [];
   });
   return {
     id: keepId(typeof o.id === 'string' ? o.id.slice(0, 64) : undefined),
@@ -208,7 +277,11 @@ function normLevel(o: Raw, line: Find, i: number): PlanLevel {
       return l && once('b' + l) ? [{ line: l, ...at(b) }] : [];
     }),
     ...(rooms.length ? { rooms } : {}),
-    ...(gaps.length ? { gaps } : {})
+    ...(gaps.length ? { gaps } : {}),
+    ...some('out', num(o.out, OUT_MIN, OUT_MAX)),
+    ...(o.ceilOk === true ? { ceilOk: true as const } : {}),
+    ...some('north', num(o.north, -3600, 3600, turned)),
+    ...(items.length ? { items } : {})
   };
 }
 

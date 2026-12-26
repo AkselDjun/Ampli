@@ -18,7 +18,7 @@ export function CabFlat({ p, a }: { p: Project; a: Calc }) {
   return (
     <div className="cab-sec v3-cab">
       <h2>{p.cfg.obj === 'house' ? 'Дом в 3D' : 'Квартира в 3D'}</h2>
-      <p className="pp-note">Комнаты, розетки, выключатели, свет и кабель по плану мастера. Мебели и отделки здесь нет. Если точка нужна в другом месте, скажите мастеру до начала работ.</p>
+      <p className="pp-note">Комнаты, розетки, выключатели, свет и кабель по плану мастера. Мебель, отделка и свет из окон показаны для примера. Если точка нужна в другом месте, скажите мастеру до начала работ.</p>
       {levels.length > 1 && (
         <div className="v3-floors" role="group" aria-label="Этажи">
           {levels.map(i => <button key={i} type="button" className="chip" aria-pressed={i === at} onClick={() => go(i)}>{plan.levels[i].name}</button>)}

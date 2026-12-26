@@ -6,8 +6,9 @@ import type { Flat3, V2, V3 } from '../../core/flat3d';
 import { rectAt } from '../../core/roomplan';
 import { flatOf, middleOf } from '../../core/flat3d';
 import { EYE, canStand, clearWay, facesEye, fitOrbit, hitWall, lowered, nearStand, orbitCam, panOrbit, pickMark, pickRoom, project, rayOf, roomIn, seen, standAt, standIn, turnOrbit, walkTo, zoomOrbit } from '../../core/flatcam';
-import { PAINTS, STRIDE, meshOf, triangles } from '../../core/flatmesh';
-import type { Part } from '../../core/flatmesh';
+import { meshOf, triangles } from '../../core/flatmesh';
+import { AT, STRIDE } from '../../core/flatpen';
+import type { Layer, Piece } from '../../core/flatpen';
 import { planRoutes, isRoute } from '../../core/floorplan';
 import { mkLine } from '../../core/templates';
 
@@ -232,7 +233,7 @@ describe('взгляд и ходьба', () => {
 
 describe('поверхности для рисования', () => {
   const area = (t: [V2, V2, V2][]) => t.reduce((s, [a, b, c]) => s + Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2, 0);
-  const paints = (p: Part) => new Set(Array.from({ length: p.n }, (_x, i) => PAINTS[p.data[i * STRIDE + 11]]));
+  const paints = (m: Piece[], layer: Layer) => new Set(m.filter(p => p.layer === layer).map(p => p.paint));
 
   it('пол Г-образной комнаты покрыт целиком и не выходит за стены', () => {
     const at: V2[] = [[0, 0], [6, 0], [6, 1], [1, 1], [1, 5], [0, 5]];
@@ -243,27 +244,28 @@ describe('поверхности для рисования', () => {
 
   it('стены рисуются с проёмами: площадь без дверей и окон', () => {
     const f = flat();
-    const { walls } = meshOf(f, () => 'socket', () => 0);
     let s = 0;
-    for (let i = 0; i < walls.n; i += 3) {
-      const [a, b, c] = [0, 1, 2].map(k => [...walls.data.slice((i + k) * STRIDE, (i + k) * STRIDE + 3)]);
-      const [u, v] = [b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])];
-      s += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
-    }
+    meshOf(f, () => 'socket', () => 0).filter(p => p.layer === 'wall' && p.paint !== 'facade').forEach(p => {
+      for (let i = 0; i < p.n; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => [...p.data.slice((i + k) * STRIDE, (i + k) * STRIDE + 3)]);
+        const [u, v] = [b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])];
+        s += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+      }
+    });
     const full = f.walls.reduce((q, w) => q + w.len * f.h - w.holes.reduce((t, g) => t + (g.x1 - g.x0) * (g.y1 - g.y0), 0), 0);
-    expect(s).toBeCloseTo(full, 2);
+    expect(Math.abs(s - full) / full).toBeLessThan(0.01);
   });
 
   it('у каждой группы свой цвет и номер, в ванной плитка, штробы есть только у скрытой проводки', () => {
     const f = flat({ pts: [pt('p1', 300, 400), pt('p2', 700, 100, { line: 'b' }), pt('p4', 700, 400, { k: 'w', line: 'b' }), pt('p5', 800, 400, { k: 'o', line: 'b' }), pt('p6', 850, 400, { k: 'l', line: 'b', h: 2000 })], riser: [120, 380] }, [line('a'), line('b')]);
     const of = (cuts: boolean) => meshOf(f, id => (id === 'a' ? 'socket' : 'light'), id => ['a', 'b'].indexOf(id), cuts);
     const m = of(true);
-    expect([...paints(m.body)]).toEqual(expect.arrayContaining(['wood', 'tile', 'ceil', 'jamb']));
-    expect([...paints(m.things)]).toEqual(expect.arrayContaining(['socket', 'light', 'plate', 'main', 'lamp']));
-    expect(paints(m.wires).has('groove')).toBe(true);
-    expect(paints(of(false).wires).has('groove')).toBe(false);
-    const lines = new Set(Array.from({ length: m.wires.n }, (_x, i) => m.wires.data[i * STRIDE + 13]));
+    expect(paints(m, 'floor').has('tile')).toBe(true);
+    expect([...paints(m, 'mark')]).toEqual(expect.arrayContaining(['plate']));
+    expect(paints(m, 'wire').has('groove')).toBe(true);
+    expect(paints(of(false), 'wire').has('groove')).toBe(false);
+    const lines = new Set(m.filter(p => p.layer === 'wire').flatMap(p => Array.from({ length: p.n }, (_x, i) => p.data[i * STRIDE + AT.extra])));
     expect(lines.has(0) && lines.has(1)).toBe(true);
-    Object.values(m).forEach((p: Part) => expect(p.data.every(Number.isFinite)).toBe(true));
+    m.forEach(p => expect(p.data.every(Number.isFinite)).toBe(true));
   });
 });

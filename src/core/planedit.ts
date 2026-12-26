@@ -1,6 +1,7 @@
-import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
-import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax } from './planpoints';
+import type { CableWay, PlanLevel, PlanMark, PlanPoint, SitePlan, Swing } from './planpoints';
+import { PLAN_GRID, PLAN_LEVELS, PLAN_LINE_POINTS, PLAN_POINTS, gangMax, turned } from './planpoints';
 import { blankLevel, unitMm } from './floorplan';
+import { resolveSizes } from './plansize';
 import { addCorner, dropCorner, dropGap, dropRoom, moveCorner, moveFree, moveGap, reshapeRoom } from './roomplan';
 
 export type Target =
@@ -85,7 +86,7 @@ export function putPanel(plan: SitePlan, i: number, board: string, x: number, y:
 export const setRiser = (plan: SitePlan, i: number, x: number, y: number): SitePlan => at(plan, i, lv => ({ ...lv, riser: inside(lv, x, y) }));
 
 export const setCal = (plan: SitePlan, i: number, cal: NonNullable<PlanLevel['cal']>): SitePlan =>
-  at(plan, i, lv => ({ ...lv, cal: [...inside(lv, cal[0], cal[1]), ...inside(lv, cal[2], cal[3]), cal[4]] }));
+  at(plan, i, lv => resolveSizes({ ...lv, cal: [...inside(lv, cal[0], cal[1]), ...inside(lv, cal[2], cal[3]), cal[4]] }));
 
 export function setLoop(plan: SitePlan, line: string, on: boolean): SitePlan {
   const { loops, ...rest } = plan;
@@ -143,6 +144,8 @@ export const dropTarget = (plan: SitePlan, i: number, t: Target): SitePlan =>
     return { ...lv, pts: lv.pts.filter(p => p.id !== t.id) };
   });
 
+const flipSwing = (o: Swing): Swing => ([0, 4, 3, 2, 1] as const)[o];
+
 export function turnLevel(lv: PlanLevel): PlanLevel {
   const s = 1 / lv.ratio;
   const turn = (x: number, y: number): [number, number] => [(PLAN_GRID * lv.ratio - y) * s, x * s];
@@ -159,7 +162,9 @@ export function turnLevel(lv: PlanLevel): PlanLevel {
     pts: lv.pts.map(move),
     boxes: lv.boxes.map(move),
     ...(lv.rooms ? { rooms: lv.rooms.map(r => ({ ...r, at: r.at.flatMap((v, k) => (k % 2 ? [] : turn(v, r.at[k + 1]))) })) } : {}),
-    ...(lv.gaps ? { gaps: lv.gaps.map(({ v, a, ...g }) => ({ ...move(g), w: g.w * s, ...(v ? {} : a ? { a: a > 0 ? a - 90 : a + 90 } : { v: true as const }) })) } : {})
+    ...(lv.gaps ? { gaps: lv.gaps.map(({ v, a, ...g }) => ({ ...move(g), w: g.w * s, ...(v ? {} : a ? { a: a > 0 ? a - 90 : a + 90 } : { v: true as const }), ...(g.o && (v || (a && a > 0)) ? { o: flipSwing(g.o) } : {}) })) } : {}),
+    ...(lv.items ? { items: lv.items.map(q => ({ ...move(q), a: turned((q.a ?? 0) + 90) })) } : {}),
+    ...(lv.north === undefined ? {} : { north: turned(lv.north + 90) })
   };
 }
 
@@ -220,7 +225,8 @@ function resize(lv: PlanLevel, ratio: number, k: number, dx = 0, dy = 0): PlanLe
     pts: lv.pts.map(move),
     boxes: lv.boxes.map(move),
     ...(lv.rooms ? { rooms: lv.rooms.map(r => ({ ...r, at: cornersOf(r.at).flatMap(([x, y]) => go(x, y)) })) } : {}),
-    ...(lv.gaps ? { gaps: lv.gaps.map(g => ({ ...move(g), w: g.w * k })) } : {})
+    ...(lv.gaps ? { gaps: lv.gaps.map(g => ({ ...move(g), w: g.w * k })) } : {}),
+    ...(lv.items ? { items: lv.items.map(move) } : {})
   };
 }
 

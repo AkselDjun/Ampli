@@ -209,7 +209,7 @@ describe('карточки режима «Стены»', () => {
 
   it('размер в метрах меняет комнату, список показывает сумму площадей', () => {
     const size = vi.fn();
-    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} bent={false} corner={false} onBent={vi.fn()} onCorner={vi.fn()} onName={vi.fn()} onTake={vi.fn()} onSize={size} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
+    render(<><RoomBox r={base.rooms![0]} lv={base} zones={['Кухня']} joining={false} bent={false} corner={false} onBent={vi.fn()} onCorner={vi.fn()} onName={vi.fn()} onTake={vi.fn()} onSize={size} onLevel={vi.fn()} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} /><RoomList lv={base} on="r" onPick={vi.fn()} /></>);
     fireEvent.change(screen.getByLabelText('Ширина, м'), { target: { value: '3,5' } });
     expect(size).toHaveBeenLastCalledWith(350, null, base);
     fireEvent.change(screen.getByLabelText('Длина, м'), { target: { value: '5' } });
@@ -219,14 +219,17 @@ describe('карточки режима «Стены»', () => {
   });
 
   it('у косой комнаты видны длины стен, угол удаляется, а прямоугольник не добавляется', () => {
-    const [bent, corner] = [vi.fn(), vi.fn()];
+    const [bent, corner, sized] = [vi.fn(), vi.fn(), vi.fn()];
     const at = [100, 100, 400, 100, 600, 300, 600, 500, 100, 500];
-    const box = (shape: number[], on = false) => <RoomBox r={{ id: 'r', name: 'Кухня', at: shape }} lv={base} zones={[]} joining={false} bent={on} corner={on} onBent={bent} onCorner={corner} onName={vi.fn()} onTake={vi.fn()} onSize={vi.fn()} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} />;
+    const box = (shape: number[], on = false) => <RoomBox r={{ id: 'r', name: 'Кухня', at: shape }} lv={{ ...base, rooms: [{ id: 'r', name: 'Кухня', at: shape }] }} zones={[]} joining={false} bent={on} corner={on} onBent={bent} onCorner={corner} onName={vi.fn()} onTake={vi.fn()} onSize={vi.fn()} onLevel={sized} onJoin={vi.fn()} onDrop={vi.fn()} onDone={vi.fn()} />;
     const { rerender } = render(box(rectAt(LIVING)));
     fireEvent.click(screen.getByRole('button', { name: 'Косые стены' }));
     expect(bent).toHaveBeenCalled();
     rerender(box(at, true));
-    expect(screen.getByText(/Стены по порядку углов: 3,00, 2,83, 2,00, 5,00, 4,00/)).toBeInTheDocument();
+    const sides = [1, 2, 3, 4, 5].map(n => screen.getByLabelText('Стена ' + n + ', м'));
+    expect(sides.map(q => q.getAttribute('placeholder'))).toEqual(['3,00', '2,83', '2,00', '5,00', '4,00']);
+    fireEvent.change(sides[2], { target: { value: '2,2' } });
+    expect((sized.mock.lastCall![0] as PlanLevel).rooms![0].sz![2]).toBe(2200);
     fireEvent.click(screen.getByRole('button', { name: 'Удалить угол' }));
     expect(corner).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Добавить часть' })).toBeNull();
@@ -235,7 +238,11 @@ describe('карточки режима «Стены»', () => {
 
   it('проём меняет вид и ширину', () => {
     const set = vi.fn();
-    render(<GapBox g={base.gaps![0]} mm={10} onSet={set} onDrop={vi.fn()} onDone={vi.fn()} />);
+    render(<GapBox g={base.gaps![0]} lv={base} onSet={set} onDrop={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Куда открывается'), { target: { value: 'none' } });
+    expect(set).toHaveBeenLastCalledWith({ o: 0 });
+    fireEvent.change(screen.getByLabelText('Куда открывается'), { target: { value: 'b' } });
+    expect((set.mock.lastCall![0] as { o: number }).o).toBeGreaterThan(2);
     fireEvent.click(screen.getByRole('radio', { name: 'Окно' }));
     expect(set).toHaveBeenLastCalledWith({ k: 'win' });
     fireEvent.change(screen.getByLabelText('Ширина, м'), { target: { value: '0,9' } });

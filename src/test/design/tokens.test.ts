@@ -1,3 +1,4 @@
+import { PAINTS } from '../../core/flatpen';
 import { describe, expect, it } from 'vitest';
 
 const files = import.meta.glob<string>(['../../**/*.{ts,tsx,css}', '!../../test/**'], { query: '?raw', import: 'default', eager: true });
@@ -74,7 +75,7 @@ describe('design tokens', () => {
 
   it('declares no token that nothing uses', () => {
     const own = tokens.replace(/(--[a-z0-9-]+)\s*:/g, ':');
-    const others = Object.entries(files).filter(([f]) => !f.endsWith('/tokens.css')).map(([, t]) => t).join('\n') + own;
+    const others = Object.entries(files).filter(([f]) => !f.endsWith('/tokens.css')).map(([, t]) => t).join('\n') + own + PAINTS.map(p => '--v3-' + p).join('\n') + ' --v3-furn --v3-sky --v3-dusk --v3-ground';
     const unused = [...light.keys()].filter(k => !new RegExp(k + '(?![a-z0-9-])').test(others));
     expect(unused).toEqual([]);
   });

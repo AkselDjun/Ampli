@@ -17,7 +17,7 @@ import { Show3d } from '../../ui/flat3d/Show3d';
 import { groupTags } from '../../ui/flat3d/groups';
 import type { Look } from '../../ui/flat3d/painter';
 
-const gl = vi.hoisted(() => ({ make: vi.fn(), load: vi.fn(), draw: vi.fn(), free: vi.fn(), calm: { on: true } }));
+const gl = vi.hoisted(() => ({ make: vi.fn(), load: vi.fn(), dress: vi.fn(), hold: vi.fn(), place: vi.fn(), ease: vi.fn(), draw: vi.fn(), free: vi.fn(), calm: { on: true } }));
 vi.mock('../../ui/flat3d/painter', () => ({ colorsOf: () => ({}), makePainter: gl.make }));
 vi.mock('../../ui/media', async load => ({ ...await load<object>(), mediaMatches: () => gl.calm.on }));
 
@@ -39,8 +39,8 @@ beforeEach(() => {
   frames = [];
   clock = 1000;
   gl.calm.on = true;
-  for (const f of [gl.make, gl.load, gl.draw, gl.free]) f.mockReset();
-  gl.make.mockReturnValue({ load: gl.load, draw: gl.draw, free: gl.free });
+  for (const f of [gl.make, gl.load, gl.dress, gl.hold, gl.place, gl.ease, gl.draw, gl.free]) f.mockReset();
+  gl.make.mockReturnValue({ load: gl.load, dress: gl.dress, hold: gl.hold, place: gl.place, ease: gl.ease, draw: gl.draw, free: gl.free });
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
   vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
@@ -75,16 +75,20 @@ function Host({ p, act: run }: { p: Project; act?: (id: string) => void }) {
   const same = { plan: p.plan!, i: 0, lines: p.lines, groups, sel, onSel: on };
   return <><FlatView {...same} act={run && { label: 'Изменить', run }} spare={<button type="button">Чертежи</button>} /><FlatList {...same} /></>;
 }
-const show = (p = project(), run?: (id: string) => void) => {
-  const r = render(<Host p={p} act={run} />);
+const settled = async () => {
+  await act(async () => { await vi.dynamicImportSettled(); await new Promise(done => setTimeout(done, 5)); });
   tick();
+};
+const show = async (p = project(), run?: (id: string) => void) => {
+  const r = render(<Host p={p} act={run} />);
+  await settled();
   return r;
 };
 const last = (): { cam: Cam; look: Look } => {
   const [cam, , , look] = gl.draw.mock.lastCall as [Cam, number, number, Look];
   return { cam, look };
 };
-const stage = () => screen.getByRole('group', { name: /^(Квартира сверху|Вы внутри)/ });
+const stage = () => screen.getByRole('group', { name: /^(План сверху|Макет квартиры|Вы внутри)/ });
 const cv = () => stage().querySelector('canvas') as HTMLCanvasElement;
 const ptr = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number, id = 1, more = {}) => fireEvent[type](cv(), { pointerId: id, clientX: x, clientY: y, button: 0, ...more });
 const tapAt = (x: number, y: number) => { ptr('pointerDown', x, y); ptr('pointerUp', x, y); tick(); };
@@ -94,14 +98,14 @@ const spot = (at: [number, number, number]): [number, number] => {
 };
 
 describe('квартира в 3D', () => {
-  it('открывается сверху, вход в комнату кнопкой с названием, «Сверху» возвращает обратно', () => {
-    show();
+  it('открывается макетом, вход в комнату кнопкой с названием, «Сверху» возвращает обратно', async () => {
+    await show();
     expect(gl.load).toHaveBeenCalledTimes(1);
-    expect(last().look.inside).toBe(false);
+    expect(last().look.view).not.toBe('walk');
     expect(last().cam.eye[1]).toBeGreaterThan(4);
-    fireEvent.click(screen.getByRole('button', { name: 'Войти: Спальня' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Войти: Спальня/ }));
     tick();
-    expect(last().look.inside).toBe(true);
+    expect(last().look.view).toBe('walk');
     expect(last().cam.eye[1]).toBeCloseTo(1.6);
     expect(stage().getAttribute('aria-label')).toContain('Вы внутри: Спальня');
     expect((screen.getByLabelText('Помещение') as HTMLSelectElement).selectedOptions[0].text).toBe('Спальня');
@@ -110,15 +114,15 @@ describe('квартира в 3D', () => {
     expect(stage().getAttribute('aria-label')).toContain('Кухня');
     fireEvent.click(screen.getByRole('radio', { name: 'Сверху' }));
     tick();
-    expect(last().look.inside).toBe(false);
-    fireEvent.click(screen.getByRole('radio', { name: 'Внутри' }));
+    expect(last().look.view).not.toBe('walk');
+    fireEvent.click(screen.getByRole('radio', { name: 'Прогулка' }));
     tick();
-    expect(last().look.inside).toBe(true);
+    expect(last().look.view).toBe('walk');
   });
 
-  it('нажатие на пол комнаты сверху входит в неё, внутри нажатие на пол подводит ближе', () => {
+  it('нажатие на пол комнаты сверху входит в неё, внутри нажатие на пол подводит ближе', async () => {
     const p = project();
-    show(p);
+    await show(p);
     const f = flatOf(p.plan!, 0, p.lines)!;
     tapAt(...spot([f.rooms[1].mid[0], 0, f.rooms[1].mid[1]]));
     expect(stage().getAttribute('aria-label')).toContain('Спальня');
@@ -134,8 +138,8 @@ describe('квартира в 3D', () => {
     expect(Math.hypot(last().cam.eye[0] - goal[0], last().cam.eye[2] - goal[2])).toBeLessThan(0.05);
   });
 
-  it('клавиши и кнопки двигают, пока их держат', () => {
-    show();
+  it('клавиши и кнопки двигают, пока их держат', async () => {
+    await show();
     const yaw = last().cam.yaw;
     fireEvent.keyDown(stage(), { code: 'ArrowRight' });
     tick(20, 5);
@@ -149,7 +153,7 @@ describe('квартира в 3D', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Приблизить' }));
     tick();
     expect(last().cam.eye[1]).toBeLessThan(high);
-    fireEvent.click(screen.getByRole('button', { name: 'Войти: Кухня' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Войти: Кухня/ }));
     tick();
     const from = last().cam.eye;
     const go = screen.getByRole('button', { name: 'Шаг вправо' });
@@ -170,8 +174,8 @@ describe('квартира в 3D', () => {
     expect(last().cam).toEqual(still);
   });
 
-  it('палец поворачивает, два пальца приближают, колесо меняет масштаб', () => {
-    show();
+  it('палец поворачивает, два пальца приближают, колесо меняет масштаб', async () => {
+    await show();
     const a = last().cam;
     ptr('pointerDown', 400, 300);
     ptr('pointerMove', 403, 300);
@@ -190,7 +194,7 @@ describe('квартира в 3D', () => {
     tick();
     expect(last().cam.eye[1]).toBeGreaterThan(c.eye[1]);
     expect(picked).not.toHaveBeenCalledWith('p1');
-    fireEvent.click(screen.getByRole('button', { name: 'Войти: Кухня' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Войти: Кухня/ }));
     tick();
     const d = last().cam;
     ptr('pointerDown', 400, 300);
@@ -201,9 +205,9 @@ describe('квартира в 3D', () => {
     expect(last().cam.eye).not.toEqual(d.eye);
   });
 
-  it('точка из списка показывает помещение, высоту, группу и аппарат, к ней можно подойти и изменить', () => {
+  it('точка из списка показывает помещение, высоту, группу и аппарат, к ней можно подойти и изменить', async () => {
     const edit = vi.fn();
-    show(project(), edit);
+    await show(project(), edit);
     const list = within(screen.getByRole('region', { name: 'Точки по комнатам' }));
     fireEvent.click(list.getByRole('button', { name: /Розетка ×2.*30.см от пола/, hidden: true }));
     tick();
@@ -226,38 +230,40 @@ describe('квартира в 3D', () => {
     expect(picked).toHaveBeenLastCalledWith('p1');
   });
 
-  it('стены насквозь, скрытый кабель и одна группа меняют рисунок', () => {
-    show();
-    fireEvent.click(screen.getByRole('button', { name: 'Сквозь стены' }));
+  it('стены насквозь, скрытый кабель и одна группа меняют рисунок', async () => {
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: /^Свет и вид/ }));
+    fireEvent.click(screen.getByLabelText('Сквозь стены'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Вечер' }));
     fireEvent.click(screen.getByRole('button', { name: 'Кабель и штробы' }));
     fireEvent.change(screen.getByLabelText('Какую группу выделить'), { target: { value: 'b' } });
     tick();
-    expect(last().look).toMatchObject({ through: true, cable: false, active: 1 });
+    expect(last().look).toMatchObject({ through: true, cable: true, active: 1, time: 'evening' });
     fireEvent.change(screen.getByLabelText('Какую группу выделить'), { target: { value: '' } });
     tick();
     expect(last().look.active).toBe(-1);
   });
 
-  it('с анимацией камера летит, а при уменьшении движения встаёт сразу', () => {
+  it('с анимацией камера летит, а при уменьшении движения встаёт сразу', async () => {
     gl.calm.on = false;
-    show();
+    await show();
     const top = last().cam.eye[1];
-    fireEvent.click(screen.getByRole('button', { name: 'Войти: Кухня' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Войти: Кухня/ }));
     tick(200);
     expect(last().cam.eye[1]).toBeLessThan(top);
     expect(last().cam.eye[1]).toBeGreaterThan(1.7);
     tick(700);
     tick();
     expect(last().cam.eye[1]).toBeCloseTo(1.6);
-    fireEvent.click(screen.getByRole('radio', { name: 'Сверху' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Макет' }));
     tick(100);
     expect(last().cam.eye[1]).toBeLessThan(top);
     tick(700, 2);
     expect(last().cam.eye[1]).toBeCloseTo(top);
   });
 
-  it('без движения кадры не рисуются, после закрытия память освобождается', () => {
-    const { unmount } = show();
+  it('без движения кадры не рисуются, после закрытия память освобождается', async () => {
+    const { unmount } = await show();
     tick(20, 3);
     const n = gl.draw.mock.calls.length;
     tick(20, 10);
@@ -266,21 +272,21 @@ describe('квартира в 3D', () => {
     expect(gl.free).toHaveBeenCalledTimes(1);
   });
 
-  it('правка плана остаётся на экране, взгляд не сбрасывается', () => {
+  it('правка плана остаётся на экране, взгляд не сбрасывается', async () => {
     const p = project();
-    const { rerender } = show(p);
-    fireEvent.click(screen.getByRole('button', { name: 'Войти: Спальня' }));
+    const { rerender } = await show(p);
+    fireEvent.click(screen.getByRole('button', { name: /^Войти: Спальня/ }));
     tick();
     const { cam } = last();
     rerender(<Host p={{ ...p, plan: { levels: [level({ ceil: 3000 })] } }} />);
-    tick();
+    await settled();
     expect(gl.load).toHaveBeenCalledTimes(2);
     expect(last().cam.eye).toEqual(cam.eye);
   });
 
-  it('если браузер не рисует 3D, вместо рисунка подсказка, а список точек работает', () => {
+  it('если браузер не рисует 3D, вместо рисунка подсказка, а список точек работает', async () => {
     gl.make.mockReturnValue(null);
-    show();
+    await show();
     expect(screen.getByText(/Этот браузер не показывает 3D/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Чертежи' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Приблизить' })).toBeNull();
@@ -289,14 +295,14 @@ describe('квартира в 3D', () => {
     expect(within(screen.getByRole('region', { name: 'Выбранная точка' })).queryByRole('button', { name: 'Подойти' })).toBeNull();
   });
 
-  it('рисунок возвращается, если браузер забирал видеопамять', () => {
-    show();
+  it('рисунок возвращается, если браузер забирал видеопамять', async () => {
+    await show();
     fireEvent(cv(), new Event('webglcontextlost', { cancelable: true }));
     const n = gl.draw.mock.calls.length;
     tick(20, 2);
     expect(gl.draw).toHaveBeenCalledTimes(n);
     fireEvent(cv(), new Event('webglcontextrestored'));
-    tick();
+    await settled();
     expect(gl.make).toHaveBeenCalledTimes(2);
     expect(gl.draw.mock.calls.length).toBeGreaterThan(n);
   });
@@ -321,7 +327,7 @@ describe('3D у заказчика', () => {
     expect(floors.getAllByRole('button').map(b => b.textContent)).toEqual(['Первый этаж', 'Мансарда']);
     fireEvent.click(floors.getByRole('button', { name: 'Мансарда' }));
     tick();
-    expect(screen.getByRole('button', { name: 'Войти: Детская' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Войти: Детская/ })).toBeTruthy();
     expect(screen.getByText('Точек на плане ещё нет.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Изменить' })).toBeNull();
   });

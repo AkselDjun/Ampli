@@ -4,13 +4,14 @@ import { CEIL_MAX, HOLE_MIN, PLAN_GRID, PLAN_T_MAX, isSquare } from '../../core/
 import type { Bound } from '../../core/limits';
 import { unitMm } from '../../core/floorplan';
 import type { GapEdit } from '../../core/roomplan';
-import { DOOR_H, GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, WIN_H, WIN_LOW, boxOf, edgesOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
+import { DOOR_H, GAP_MAX, GAP_MIN, GAP_NAME, ROOM_MIN, WIN_H, WIN_LOW, boxOf, isFreeName, isRect, roomArea, roomGaps, roomsArea } from '../../core/roomplan';
 import { ROOM_CHOICES } from '../../core/roomkinds';
 import { NB, fmt, plural } from '../../core/format';
 import { ChoiceField } from '../fields';
 import { Button, Field } from '../kit';
 import { NeedNet } from '../NeedNet';
 import { NumField } from './PlanSide';
+import { RoomMore, SideFields, SwingFields } from './SizeBox';
 import type { RoomLabel, RoomLabels } from './useRoomLabels';
 
 const M = 1000;
@@ -56,7 +57,7 @@ export function PathBox({ n, onClose, onBack, onCancel }: { n: number; onClose: 
   );
 }
 
-export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, onCorner, onName, onTake, onSize, onJoin, onDrop, onDone }: {
+export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, onCorner, onName, onTake, onSize, onLevel, onJoin, onDrop, onDone }: {
   r: PlanRoom;
   lv: PlanLevel;
   zones: string[];
@@ -69,6 +70,7 @@ export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, on
   onName: (v: string) => void;
   onTake: (v: string) => void;
   onSize: (w: number | null, h: number | null, from: PlanLevel) => void;
+  onLevel: (v: PlanLevel) => void;
   onJoin: () => void;
   onDrop: () => void;
   onDone: () => void;
@@ -94,7 +96,8 @@ export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, on
           <NumField label="Длина, м" start={inM((b - t) * mm)} bound={sideBound((PLAN_GRID * lv.ratio - t) * mm)} need onValue={v => { if (v) onSize(null, (v * M) / mm, from); }} />
         </div>
       )}
-      {mm > 0 && !isRect(r.at) && <p className="fp-note">Стены по порядку углов: {edgesOf(r.at).map(e => inM(e.len * mm)).join(', ')}{NB}м.</p>}
+      {mm > 0 && !isRect(r.at) && <SideFields r={r} lv={lv} onLevel={onLevel} />}
+      {mm > 0 && <RoomMore r={r} lv={lv} onLevel={onLevel} />}
       {(bent || !square) && <p className="fp-note">Угол можно тянуть в любую сторону. Чтобы добавить угол, нажмите «+» в середине стены.</p>}
       <p className="fp-note">{gaps.length ? 'Проёмы: ' + gapsText(gaps, mm) + '.' : 'Дверей и окон пока нет: выберите «Дверь» или «Окно» и нажмите на стену.'}</p>
       <div className="fp-acts">
@@ -108,7 +111,8 @@ export function RoomBox({ r, lv, zones, label, joining, bent, corner, onBent, on
   );
 }
 
-export function GapBox({ g, mm, onSet, onDrop, onDone }: { g: PlanGap; mm: number; onSet: (v: GapEdit) => void; onDrop: () => void; onDone: () => void }) {
+export function GapBox({ g, lv, onSet, onDrop, onDone }: { g: PlanGap; lv: PlanLevel; onSet: (v: GapEdit) => void; onDrop: () => void; onDone: () => void }) {
+  const mm = unitMm(lv);
   return (
     <section className="fp-sec fp-sel" aria-label="Выбранный проём">
       <h3>{GAP_NAME[g.k]}</h3>
@@ -118,6 +122,7 @@ export function GapBox({ g, mm, onSet, onDrop, onDone }: { g: PlanGap; mm: numbe
         <NumField key={g.id + g.k + 'h'} label="Высота, м" start={g.h === undefined ? '' : inM(g.h)} bound={TALL} hint={'обычно ' + inM(g.k === 'door' ? DOOR_H : WIN_H)} onValue={v => onSet({ h: v === undefined ? null : Math.round(v * M) })} />
         {g.k === 'win' && <NumField key={g.id + 'b'} label="От пола, м" start={g.b === undefined ? '' : inM(g.b)} bound={SILL} hint={'обычно ' + inM(WIN_LOW)} onValue={v => onSet({ b: v === undefined ? null : Math.round(v * M) })} />}
       </div>
+      {g.k === 'door' && mm > 0 && <SwingFields g={g} lv={lv} onSwing={o => onSet({ o })} />}
       <div className="fp-acts">
         <Button size="sm" variant="danger" onClick={onDrop}>{g.k === 'door' ? 'Удалить дверь' : 'Удалить окно'}</Button>
         <Button size="sm" variant="ghost" onClick={onDone}>Готово</Button>

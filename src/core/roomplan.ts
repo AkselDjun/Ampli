@@ -1,4 +1,4 @@
-import type { GapKind, PlanGap, PlanLevel, PlanRoom, SitePlan } from './planpoints';
+import type { GapKind, PlanGap, PlanLevel, PlanRoom, SitePlan, Swing } from './planpoints';
 import { HOLE_MIN, PLAN_GAPS, PLAN_GRID, PLAN_ROOMS, ROOM_CORNERS, isSimple, isSquare } from './planpoints';
 import { unitMm } from './planscale';
 
@@ -27,6 +27,7 @@ const ON_LINE = 0.5;
 const JOIN_MM = 250;
 const SAME_WAY = Math.sin((8 * Math.PI) / 180);
 const EDGE_MIN = 2;
+const SIDE_SAME = 0.25;
 
 const tenth = (v: number): number => Math.round(v * 10) / 10;
 const uniq = (v: number[]): number[] => [...new Set(v)].sort((a, b) => a - b);
@@ -83,6 +84,16 @@ export function edgesOf(at: number[]): Edge[] {
   });
 }
 
+export function clockOrder(at: number[]): number[] {
+  const edges = edgesOf(at);
+  const all = signed(at) > 0 ? edges.map((_e, i) => i) : edges.map((_e, i) => edges.length - 1 - i);
+  const top = all.reduce((best, k, i) => {
+    const [e, b] = [edges[k], edges[all[best]]];
+    return e.ny < b.ny - 1e-6 || (Math.abs(e.ny - b.ny) < 1e-6 && e.y < b.y) ? i : best;
+  }, 0);
+  return [...all.slice(top), ...all.slice(0, top)];
+}
+
 export const alongOf = (e: Edge, x: number, y: number): number => (x - e.x) * e.ux + (y - e.y) * e.uy;
 export const offOf = (e: Edge, x: number, y: number): number => (x - e.x) * e.nx + (y - e.y) * e.ny;
 export const spotOn = (e: Edge, t: number, off = 0): [number, number] => [e.x + e.ux * t + e.nx * off, e.y + e.uy * t + e.ny * off];
@@ -95,7 +106,7 @@ export function gapSpan(g: Pick<PlanGap, 'k' | 'h' | 'b'>, ceil: number): [numbe
 
 export const isTall = (g: Pick<PlanGap, 'k' | 'h' | 'b'>): boolean => g.h !== undefined && (g.k === 'door' || g.b !== undefined);
 
-const heights = ({ h, b }: PlanGap): { h?: number; b?: number } => ({ ...(h === undefined ? {} : { h }), ...(b === undefined ? {} : { b }) });
+const heights = ({ h, b, o }: PlanGap): Pick<PlanGap, 'h' | 'b' | 'o'> => ({ ...(h === undefined ? {} : { h }), ...(b === undefined ? {} : { b }), ...(o === undefined ? {} : { o }) });
 
 export function gapWay(g: PlanGap): [number, number] {
   if (g.v) return [0, 1];
@@ -112,6 +123,24 @@ const sameWay = (e: Edge, g: PlanGap): boolean => {
   const [x, y] = gapWay(g);
   return Math.abs(e.ux * y - e.uy * x) < SAME_WAY;
 };
+
+export interface GapFace {
+  room: number;
+  side: number;
+  edge: Edge;
+  off: number;
+}
+
+export function gapFaces(lv: PlanLevel, g: PlanGap): GapFace[] {
+  const reach = wallReach(lv);
+  const all = (lv.rooms ?? []).flatMap((r, room) => edgesOf(r.at).map((edge, side): GapFace => ({ room, side, edge, off: offOf(edge, g.x, g.y) })))
+    .filter(f => holdsGap(f.edge, g, -ON_LINE, reach))
+    .sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
+  const [one] = all;
+  if (!one) return [];
+  const two = all.filter(f => f.room !== one.room && facing(f.edge, one.edge) < -0.9).sort((a, b) => a.off - b.off)[0];
+  return two ? [one, two] : [one];
+}
 
 export const holdsGap = (e: Edge, g: PlanGap, lo: number, hi: number): boolean => {
   const along = alongOf(e, g.x, g.y);
@@ -229,8 +258,10 @@ const putGaps = (lv: PlanLevel, gaps: PlanGap[]): PlanLevel => {
   return gaps.length ? { ...rest, gaps } : rest;
 };
 
+const tidyRoom = (r: PlanRoom): PlanRoom => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) as unknown as PlanRoom;
+
 export const addRoom = (lv: PlanLevel, r: PlanRoom): PlanLevel => ((lv.rooms?.length ?? 0) < PLAN_ROOMS ? putRooms(lv, [...(lv.rooms ?? []), r]) : lv);
-export const setRoom = (lv: PlanLevel, id: string, v: Partial<Pick<PlanRoom, 'name' | 'at'>>): PlanLevel => putRooms(lv, (lv.rooms ?? []).map(r => (r.id === id ? { ...r, ...v } : r)));
+export const setRoom = (lv: PlanLevel, id: string, v: Partial<Omit<PlanRoom, 'id'>>): PlanLevel => putRooms(lv, (lv.rooms ?? []).map(r => (r.id === id ? tidyRoom({ ...r, ...v }) : r)));
 
 export interface WallSpot {
   x: number;
@@ -279,6 +310,7 @@ export interface GapEdit {
   w?: number;
   h?: number | null;
   b?: number | null;
+  o?: Swing;
 }
 
 export function setGap(lv: PlanLevel, id: string, v: GapEdit): PlanLevel {
@@ -287,16 +319,17 @@ export function setGap(lv: PlanLevel, id: string, v: GapEdit): PlanLevel {
     const s = v.w === undefined ? null : nearWall(lv, g.x, g.y, wallReach(lv));
     const next = s && v.w !== undefined ? { ...gapFrom(id, g.k, s, s.t, v.w), ...heights(g) } : g;
     if (v.k && v.k !== g.k) {
-      const { h: _h, b: _b, ...rest } = next;
+      const { h: _h, b: _b, o: _o, ...rest } = next;
       void _h;
       void _b;
+      void _o;
       return { ...rest, k: v.k };
     }
     const { h = next.h, b = next.b } = v;
     const { h: _h, b: _b, ...rest } = next;
     void _h;
     void _b;
-    return { ...rest, ...(h == null ? {} : { h }), ...(b == null ? {} : { b }) };
+    return { ...rest, ...(h == null ? {} : { h }), ...(b == null ? {} : { b }), ...(v.o === undefined ? {} : { o: v.o }) };
   }));
 }
 
@@ -308,16 +341,36 @@ export function moveGap(lv: PlanLevel, id: string, x: number, y: number): PlanLe
 export const dropGap = (lv: PlanLevel, id: string): PlanLevel => putGaps(lv, (lv.gaps ?? []).filter(g => g.id !== id));
 
 export function roomGaps(lv: PlanLevel, r: PlanRoom): PlanGap[] {
-  const reach = wallReach(lv);
-  const edges = edgesOf(r.at);
-  return (lv.gaps ?? []).filter(g => edges.some(e => holdsGap(e, g, -ON_LINE, reach)));
+  const i = (lv.rooms ?? []).findIndex(q => q.id === r.id);
+  return (lv.gaps ?? []).filter(g => gapFaces(lv, g).some(f => f.room === i));
+}
+
+const vecOf = (at: number[], i: number): [number, number] => {
+  const j = (i * 2 + 2) % at.length;
+  return [at[j] - at[i * 2], at[j + 1] - at[i * 2 + 1]];
+};
+
+function keptSizes(was: PlanRoom, at: number[]): number[] | undefined {
+  if (!was.sz) return undefined;
+  const free = new Set(was.sz.flatMap((v, i) => (v ? [i] : [])));
+  const out = Array.from({ length: at.length / 2 }, (_x, k) => {
+    const [dx, dy] = vecOf(at, k);
+    const same = [...free].filter(i => {
+      const [ox, oy] = vecOf(was.at, i);
+      return Math.hypot(dx - ox, dy - oy) < SIDE_SAME;
+    }).sort((a, b) => Math.abs(a - k) - Math.abs(b - k))[0];
+    if (same === undefined) return 0;
+    free.delete(same);
+    return was.sz?.[same] ?? 0;
+  });
+  return out.some(Boolean) ? out : undefined;
 }
 
 export function reshapeRoom(lv: PlanLevel, id: string, shape: number[], { from = lv, join = false }: { from?: PlanLevel; join?: boolean } = {}): PlanLevel {
   const was = from.rooms?.find(r => r.id === id);
   if (!was) return lv;
   const at = shape.map((v, i) => tenth(Math.min(i % 2 ? PLAN_GRID * lv.ratio : PLAN_GRID, Math.max(0, v))));
-  const next = setRoom(lv, id, { at });
+  const next = setRoom(lv, id, { at, sz: keptSizes(was, at) });
   if (!from.gaps) return next;
   const old = edgesOf(was.at);
   const now = edgesOf(at);
