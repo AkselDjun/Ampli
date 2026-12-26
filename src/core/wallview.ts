@@ -1,7 +1,7 @@
 import type { Line } from './types';
 import type { GapKind, PlanLevel, PlanMark, PlanPoint, SitePlan } from './planpoints';
 import type { Edge } from './roomplan';
-import { alongOf, edgesOf, holdsGap, insideRoom, offOf, gapSpan, isTall, roomGaps, signed, wallReach } from './roomplan';
+import { alongOf, edgesOf, facing, gapFaces, insideRoom, offOf, gapSpan, isTall, signed } from './roomplan';
 import type { Route } from './floorplan';
 import { PANEL_H, isRoute, planRoutes, pointH, wayOf } from './floorplan';
 import { unitMm } from './planscale';
@@ -71,7 +71,7 @@ export const wallName = (w: Pick<WallView, 'edge'>): string => SIDES[(Math.round
 
 export const isBare = (w: WallView): boolean => !w.marks.length && !w.cuts.length;
 
-function clockwise(at: number[]): Edge[] {
+export function clockwise(at: number[]): Edge[] {
   const all = signed(at) > 0 ? edgesOf(at) : edgesOf(at).reverse();
   const top = all.reduce((best, e, i) => (e.ny < all[best].ny - 1e-6 || (Math.abs(e.ny - all[best].ny) < 1e-6 && e.y < all[best].y) ? i : best), 0);
   return [...all.slice(top), ...all.slice(0, top)];
@@ -148,7 +148,7 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
   if (!lv || !mm) return { rooms: [], away: [] };
   const byId = new Map(lines.map(l => [l.id, l]));
   const routes = planRoutes(plan, lines);
-  const reach = wallReach(lv);
+  const held = (lv.gaps ?? []).map(g => ({ g, on: gapFaces(lv, g) }));
   const rooms = (lv.rooms ?? []).map((r): RoomView => ({
     id: r.id,
     name: r.name,
@@ -157,9 +157,7 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
   }));
   const faces: Face[] = rooms.flatMap((r, room) => r.walls.map(view => ({ room, view, mm })));
   faces.forEach(f => {
-    const r = lv.rooms?.[f.room];
-    if (!r) return;
-    f.view.gaps = roomGaps(lv, r).filter(g => holdsGap(f.view.edge, g, -0.5, reach)).map(g => {
+    f.view.gaps = held.filter(q => q.on.some(o => o.room === f.room && o.edge.x === f.view.edge.x && o.edge.y === f.view.edge.y && facing(o.edge, f.view.edge) > 0.999)).map(({ g }) => {
       const mid = placeOn(f, g.x, g.y);
       const half = (g.w * mm) / 2;
       const x = Math.max(0, mid - half);

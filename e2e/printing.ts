@@ -12,7 +12,7 @@ const app = (id: string, name: string, w: number, n = 1) => ({ id, name, w, n, b
 export const line = (i: number, name: string, zone: string, w: number) => ({ id: 'q' + i, name, type: 'power', phase: 'L1', len: 12, zone, wet: false, apps: [app('a' + i, name, w)] });
 
 const project = ({ lines, photos = [], extra = {} }: Seed) => ({
-  schema: 24,
+  schema: 25,
   id: 'print',
   name: 'Проверка печати',
   address: 'Минск, Сурганова 24',
