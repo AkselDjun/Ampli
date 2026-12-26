@@ -212,7 +212,7 @@ describe('changes of the whole project after sending', () => {
     tab(x);
     expect(screen.getByRole('button', { name: 'Записать изменения № 1' })).toHaveProperty('disabled', false);
     expect(text()).toContain('изменились цены, наценка или количество');
-    expect(makeOrder(x, calc(x).rows, total(x), 2).lines).toEqual(['Пересчитана сумма: цены, наценка или количество']);
+    expect(makeOrder(x, calc(x).rows, total(x), 2).lines).toEqual(['Пересчитана сумма: цены или количество']);
   });
 
   it('has nothing to record when neither the project nor the sum changed', () => {

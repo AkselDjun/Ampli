@@ -15,7 +15,10 @@ export class CloudError extends Error {
 export interface Who {
   uid: string;
   token: string;
+  renew?: () => Promise<string>;
 }
+
+export const alive = async (who: Who): Promise<Who> => (who.renew ? { ...who, token: await who.renew() } : who);
 
 export interface Pulled {
   docs: CloudDoc[];
@@ -114,7 +117,7 @@ export async function push(who: Who, item: PushItem, at: Shelf = 'projects'): Pr
   const updated = now ? Number(now.fields?.updated?.integerValue) : null;
   if (updated === item.updated) return 'ok';
   if (now && updated !== item.base) return 'stale';
-  const { status, json } = await call(who, root() + ':commit', {
+  const { status, json } = await call(now ? who : await alive(who), root() + ':commit', {
     writes: [{
       update: { name, fields: { updated: { integerValue: String(item.updated) }, gone: { booleanValue: item.gone }, data: { stringValue: item.data }, schema: { integerValue: String(SCHEMA) } } },
       updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],

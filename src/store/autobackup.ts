@@ -2,6 +2,7 @@ import type { Project } from '../core/types';
 import { referencedPhotoIds } from '../core/photos';
 import { autoDay, autoDue, autoFileName, autoPrune, isAutoFile } from '../core/autobackup';
 import { backupArchive, markBackup } from './backup';
+import { AUTO_OF, readCloud } from './cloudstate';
 import { loadLib } from './lib';
 import { libData } from './libfile';
 import { storeClosed } from './storage';
@@ -26,6 +27,20 @@ export interface AutoCopy {
 interface Stored extends AutoCopy {
   text: string;
 }
+
+const lastOwner = (): string => {
+  try {
+    return localStorage.getItem(AUTO_OF) ?? '';
+  } catch (e) {
+    void e;
+    return '';
+  }
+};
+
+const owner = (): string => readCloud()?.uid ?? lastOwner();
+const keyOf = (day: string, uid: string): string => (uid ? day + '|' + uid : day);
+const dayOf = (key: string): string => key.slice(0, 10);
+const isOf = (key: string, uid: string): boolean => key === keyOf(dayOf(key), uid);
 
 interface Writable {
   write: (data: string) => Promise<void>;
@@ -195,7 +210,8 @@ async function toFolder(day: string, text: string): Promise<FolderResult> {
 export async function autoCopies(): Promise<AutoCopy[]> {
   try {
     const all = await run<Stored[]>(COPIES, 'readonly', s => s.getAll());
-    return all.map(({ day, at, projects, photos, size }) => ({ day, at, projects, photos, size })).sort((a, b) => b.at - a.at);
+    const uid = owner();
+    return all.filter(c => isOf(c.day, uid)).map(({ day, at, projects, photos, size }) => ({ day: dayOf(day), at, projects, photos, size })).sort((a, b) => b.at - a.at);
   } catch (e) {
     void e;
     return [];
@@ -204,11 +220,28 @@ export async function autoCopies(): Promise<AutoCopy[]> {
 
 export async function autoCopyText(day: string): Promise<string | null> {
   try {
-    const r = await run<Stored | undefined>(COPIES, 'readonly', s => s.get(day));
+    const r = await run<Stored | undefined>(COPIES, 'readonly', s => s.get(keyOf(day, owner())));
     return r ? r.text : null;
   } catch (e) {
     void e;
     return null;
+  }
+}
+
+export async function claimCopies(uid: string): Promise<void> {
+  try {
+    const free = lastOwner();
+    const have = (await run<IDBValidKey[]>(COPIES, 'readonly', s => s.getAllKeys())).map(String);
+    for (const key of have) {
+      const day = keyOf(dayOf(key), uid);
+      if (day === key || (!isOf(key, '') && !isOf(key, free))) continue;
+      const c = await run<Stored | undefined>(COPIES, 'readonly', s => s.get(key));
+      if (c && !have.includes(day)) await run(COPIES, 'readwrite', s => s.put({ ...c, day }));
+      await run(COPIES, 'readwrite', s => s.delete(key));
+    }
+    localStorage.removeItem(AUTO_OF);
+  } catch (e) {
+    void e;
   }
 }
 
@@ -217,19 +250,21 @@ export async function dropAutoCopies(): Promise<void> {
   await run(COPIES, 'readwrite', s => s.clear());
   await run(META, 'readwrite', s => s.clear());
   localStorage.removeItem(AUTO_AT);
+  localStorage.removeItem(AUTO_OF);
 }
 
 export async function autoBackup(list: Project[], now = Date.now(), force = false): Promise<{ day: string; folder: FolderResult } | null> {
   if (force ? !list.some(p => !p.sample) : !autoDue(list, lastAuto(), now)) return null;
   const own = list.filter(p => !p.sample);
+  const uid = owner();
   try {
     const { text } = await backupArchive(list, now, libData(loadLib()));
     if (storeClosed()) return null;
     const day = autoDay(now);
-    const rec: Stored = { day, at: now, projects: own.length, photos: referencedPhotoIds(own).size, size: new Blob([text]).size, text };
+    const rec: Stored = { day: keyOf(day, uid), at: now, projects: own.length, photos: referencedPhotoIds(own).size, size: new Blob([text]).size, text };
     await run(COPIES, 'readwrite', s => s.put(rec));
     const keys = (await run<IDBValidKey[]>(COPIES, 'readonly', s => s.getAllKeys())).map(String);
-    for (const d of autoPrune(keys)) await run(COPIES, 'readwrite', s => s.delete(d));
+    for (const d of autoPrune(keys.filter(k => isOf(k, uid)))) await run(COPIES, 'readwrite', s => s.delete(d));
     markAuto(now);
     const folder = await toFolder(day, text);
     if (folder === 'written') markBackup(now);

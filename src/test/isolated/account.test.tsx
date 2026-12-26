@@ -169,7 +169,7 @@ describe('a forgotten password', () => {
 describe('the account itself', () => {
   it('remembers only the contacts for the application', () => {
     start(MAIL);
-    expect(JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? '')).toEqual({ email: 'ivan@mail.by', name: '', phone: '' });
+    expect(JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? '')).toEqual({ id: 'u1', email: 'ivan@mail.by', name: '', phone: '' });
     act(() => tell(null));
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
   });

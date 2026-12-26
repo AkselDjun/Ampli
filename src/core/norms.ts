@@ -25,9 +25,13 @@ export const RCD_STD_REF = 'ГОСТ IEC 61008-1 и ГОСТ IEC 61009-1, таб
 export const LEAK_PER_M_MA = 0.01;
 export const LEAK_PER_A_MA = 0.4;
 export const SIZES = [12, 18, 24, 36, 48, 72];
-export const HEAT_RX = /водонагрев|бойлер|кот[её]л|т[её]плый пол|конвектор|электроотоп|полотенцесуш|проточн/i;
+const HEAT_RX = /водонагрев|бойлер|кот[её]л|т[её]плый пол|конвектор|электроотоп|полотенцесуш|проточн/i;
+const FUEL_RX = /газов|твердотоплив|твёрдотоплив|пеллет|дизель/i;
+export const isHeat = (name: string): boolean => HEAT_RX.test(name) && !FUEL_RX.test(name);
 export const HEAT_PLUG_KW = 5;
-export const TYPE_A_RX = /стиральн|сушильн|посудомо|индукц|варочн|электроплит|кондицион|тепловой насос|электромобил|зарядная станц|wallbox/i;
+export const EV_RX = /электромобил|зарядн\S* станц|станц\S* зарядн|wallbox/i;
+const TYPE_A_RX = /стиральн|сушильн|посудомо|индукц|варочн|электроплит|кондицион|тепловой насос/i;
+export const isTypeA = (name: string): boolean => TYPE_A_RX.test(name) || EV_RX.test(name) || isStove(name);
 export const VR_STD = [40, 50, 63];
 export const SN_CH2_DATE = '07.12.2026';
 export const SN_CH2_AT = Date.UTC(2026, 11, 6, 21, 0);

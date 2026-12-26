@@ -25,7 +25,7 @@ const clearFirst = () => {
   const d = dlg('Проекты');
   cardGo(d, 'Заменить группы…');
   click(d, 'Начать с нуля');
-  click(d, 'Удалить все группы?');
+  click(d, 'Удалить группы и смету?');
 };
 
 const undo = () => fireEvent.click(within(document.querySelector('.toast') as HTMLElement).getByRole('button', { name: 'Отменить' }));

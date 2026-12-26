@@ -16,6 +16,9 @@ import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFi
 import type { ProjFilter, ProjSort } from '../core/projlist';
 import { normImpact } from '../core/normdiff';
 import { waitInfo } from '../core/nudge';
+import { referencedPhotoIds } from '../core/photos';
+import { copyPhotos } from '../store/photos';
+import { toastBad } from './toast';
 import type { TeamPlace } from './CloudSync';
 import { ArmButton, Sheet } from './common';
 import { canShareProject, shareProjectFile } from './projectFile';
@@ -98,6 +101,22 @@ function Sum({ p, now }: { p: Project; now: number }) {
 
 const crewLabel = (p: Project): string => (p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде');
 
+async function copyProject(p: Project, dispatch: (a: Action) => void): Promise<void> {
+  const ids = referencedPhotoIds([p]);
+  if (!ids.size) {
+    dispatch({ t: 'dupProject', id: p.id });
+    return;
+  }
+  try {
+    const photos = await copyPhotos(ids);
+    dispatch({ t: 'dupProject', id: p.id, photos });
+  } catch (e) {
+    void e;
+    dispatch({ t: 'dupProject', id: p.id });
+    toastBad('Проект скопирован без фото: на устройстве не хватило места');
+  }
+}
+
 function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: (a: Action) => void, onDel: (p: Project) => void, onCard?: (id: string) => void): MenuGroup[] {
   const arch = isArchived(p);
   return [
@@ -110,7 +129,7 @@ function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: 
         ...(waitInfo(p, now) ? [{ id: 'nudge', label: 'Напомнить о смете', hint: 'Готовый текст для Viber или Telegram', icon: <IconSend />, run: () => go.nudge(p.id) }] : []),
         ...(go.team && !p.sample && !arch ? [{ id: 'team', label: crewLabel(p), hint: 'Кто работает, задачи и отметки с объекта', icon: <IconUser />, run: () => go.team?.({ id: p.id }) }] : []),
         { id: 'save', label: 'Сохранить файлом', icon: <IconDownload />, run: () => go.save(p) },
-        { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => dispatch({ t: 'dupProject', id: p.id }) },
+        { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => void copyProject(p, dispatch) },
         { id: 'tpl', label: 'Сохранить как шаблон', icon: <IconGrid />, run: () => go.tpl(p) }
       ]
     },
@@ -206,7 +225,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
             <h4 id={'pjh-swap-' + p.id}>Заменить группы этого проекта</h4>
             <div className="data-row">
               <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={go.sample} />
-              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={go.blank} />
+              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить группы и смету?" onRun={go.blank} />
               <Button size="sm" variant="quiet" onClick={() => setSwap(false)}>Отмена</Button>
             </div>
           </section>
@@ -302,7 +321,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
         {list.some(p => !p.sample) && <KpiStrip label="Сводка по объектам" className="pjh-kpis">
           <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
           <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
-          <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'} />
+          <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />
           <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
           <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
         </KpiStrip>}

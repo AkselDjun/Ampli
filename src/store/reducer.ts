@@ -16,7 +16,8 @@ import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS, koDefault } from '../core/norms';
 import { balanceLines, calcAll, cfgN, phaseNew, zoneOf } from '../core/calc';
-import { blank, mkLine } from '../core/templates';
+import { blank, mkLine, typical } from '../core/templates';
+import { startOver, withLines } from '../core/swaplines';
 import { GEN_LEN, generalSockets } from '../core/gensock';
 import { autoName, newLineFrom } from '../core/autofill';
 import type { AddKind } from '../core/gensock';
@@ -35,12 +36,13 @@ import type { Removed } from './removed';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
-import { makeOrder, normExtras, normOrders } from '../core/changes';
+import { EXTRA_MAX, ORDER_MAX, makeOrder, normExtras, normOrders } from '../core/changes';
 import type { Walk, WalkCheck, WalkMark } from '../core/walk';
 import { followApps, normWalk, setWalkPoint } from '../core/walk';
 import type { Call, CallLine, CallSym, Grid, GridStep, GridText } from '../core/svcdata';
 import { callSetCause, callSetLine, callSetSym, gridSetStep, gridSetText, normCall } from '../core/svcdata';
 import { NOTE_MAX, NOTES_MAX } from '../core/notes';
+import { withPhotos } from '../core/photos';
 import { normStage } from '../core/stage';
 import { mergeLists } from './storage';
 import { FEED_LEN, allRows, boardLines, boardOf } from '../core/boards';
@@ -65,7 +67,7 @@ export interface Train {
   sel: string | null;
 }
 
-export type FullKind = 'projects' | 'lines' | 'apps' | 'rooms';
+export type FullKind = 'projects' | 'lines' | 'apps' | 'rooms' | 'orders' | 'extras';
 
 export interface Full {
   what: FullKind;
@@ -185,7 +187,7 @@ export type Action =
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
-  | { t: 'dupProject'; id: string }
+  | { t: 'dupProject'; id: string; photos?: Record<string, string> }
   | { t: 'delProject'; id: string }
   | { t: 'trainOn'; project: Project }
   | { t: 'trainOff' }
@@ -384,13 +386,13 @@ function reduce(s: State, a: Action): State {
       return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: r.apps.filter(x => x.id !== a.aid) } : r)) }));
     case 'planApply': {
       if (!a.lines.length) return s;
-      const next = patch(s, q => ({ ...q, lines: a.lines, rooms: a.rooms }));
+      const next = patch(s, q => ({ ...withLines(q, a.lines), rooms: a.rooms }));
       return { ...next, sel: a.lines[0].id };
     }
     case 'assemble': {
       const lines = assemble(p.rooms ?? []);
       if (!lines.length) return s;
-      const next = patch(s, q => ({ ...q, lines }));
+      const next = patch(s, q => withLines(q, lines));
       return { ...next, sel: lines[0].id };
     }
     case 'splitLine': {
@@ -402,6 +404,7 @@ function reduce(s: State, a: Action): State {
       const moved: Line = {
         ...mkLine(a.mode === 'largest' ? (parts.move[0].name || 'Силовая') : (src.name || 'Без названия') + ' (2)', a.mode === 'largest' ? 'power' : src.type, pn(src.len, 15), [], src.phase),
         wet: src.wet,
+        ...(src.zone ? { zone: src.zone } : {}),
         ...(src.out ? { out: true } : {}),
         ...(src.board ? { board: src.board } : {}),
         ...(src.prot ? { prot: src.prot } : {}),
@@ -750,7 +753,7 @@ function reduce(s: State, a: Action): State {
       const name = floorAppName(room);
       const where = room.name.trim();
       if (a.line === 'new') {
-        const nl = { ...mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]]), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
+        const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
         return patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
       }
       return patch(s, q => ({
@@ -906,7 +909,7 @@ function reduce(s: State, a: Action): State {
     case 'nudged':
       return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {
-      const next = patch(s, q => ({ ...q, cfg: a.content.cfg, lines: a.content.lines, ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
+      const next = patch(s, q => ({ ...startOver(q, a.content), ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
       const np = cur(next);
       return { ...next, list: next.list.map(x => (x.id === np.id ? { ...x, sample: a.content.sample } : x)), sel: firstId(np) };
     }
@@ -926,7 +929,7 @@ function reduce(s: State, a: Action): State {
     case 'dupProject': {
       const src = s.list.find(x => x.id === a.id);
       if (!src) return s;
-      const cp = newProject({ ...src, sample: false }, uniqName(s.list.map(x => x.name), (src.name || 'Без названия') + ' (копия)'));
+      const cp = newProject(withPhotos({ ...src, sample: false }, a.photos ?? {}), uniqName(s.list.map(x => x.name), (src.name || 'Без названия') + ' (копия)'), true);
       const list = [...s.list];
       list.splice(list.indexOf(src) + 1, 0, cp);
       return { ...s, list, cur: cp.id, sel: firstId(cp) };
@@ -1001,6 +1004,12 @@ function overflow(was: State, now: State): FullKind | null {
   return appsGrew(b.lines, a.lines) || appsGrew(b.rooms, a.rooms) ? 'apps' : null;
 }
 
+function noRoom(s: State, a: Action): FullKind | null {
+  const p = s.list.find(x => x.id === s.cur);
+  if (a.t === 'orderAdd' && (p?.orders?.length ?? 0) >= ORDER_MAX) return 'orders';
+  return a.t === 'extraAdd' && (p?.extras?.length ?? 0) + a.items.length > EXTRA_MAX ? 'extras' : null;
+}
+
 function settle(s: State): State {
   const lines = s.list.find(x => x.id === s.cur)?.lines ?? [];
   const has = (id: string): boolean => lines.some(l => l.id === id && l.feed);
@@ -1012,6 +1021,6 @@ function settle(s: State): State {
 export function reducer(s: State, a: Action): State {
   const next = settle(reduce(s, a));
   if (a.t === 'hydrate' || a.t === 'sync' || a.t === 'trainOn') return next;
-  const what = overflow(s, next);
+  const what = noRoom(s, a) ?? overflow(s, next);
   return what ? { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } } : next;
 }

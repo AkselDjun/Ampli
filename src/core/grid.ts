@@ -1,5 +1,5 @@
 import type { Calc, Project } from './types';
-import { HEAT_RX } from './norms';
+import { isHeat } from './norms';
 import { appW } from './calc';
 import { GEN_NAME } from './gensock';
 import { protocolRows } from './protocol';
@@ -85,17 +85,21 @@ export function gridLoad(a: Calc): GridLoad {
       if (w <= 0) return;
       const name = app.name.trim() || 'Прибор';
       add(name, Math.max(1, Math.round(Number(app.n) || 1)), w);
-      if (HEAT_RX.test(name)) heat += w / 1000;
+      if (isHeat(name)) heat += w / 1000;
       else if (COOK_RX.test(name)) cook += w / 1000;
     });
   });
+  const all = [...map.values()].reduce((s, r) => s + r.kw, 0);
+  const share = all > 0 ? Math.min(1, a.P / 1000 / all) : 0;
+  const P = round1(a.P / 1000);
+  const heatPart = Math.min(P, round1(heat * share));
   const receivers = [...map.values()].map(r => ({ ...r, kw: round1(r.kw) })).sort((p, q) => q.kw - p.kw);
   return {
-    P: round1(a.P / 1000),
+    P,
     inst: round1(a.sumInst / 1000),
-    heat: round1(heat),
-    cook: round1(cook),
-    ask: Math.ceil(round1(a.P / 1000)),
+    heat: heatPart,
+    cook: Math.min(round1(P - heatPart), round1(cook * share)),
+    ask: Math.ceil(P),
     phases: a.c.supply,
     receivers
   };

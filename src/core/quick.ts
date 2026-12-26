@@ -1,5 +1,6 @@
 import { PRESETS } from './norms';
 import { pn } from './format';
+import { APP_MAX } from './limits';
 
 export interface ParsedApp {
   name: string;
@@ -14,8 +15,20 @@ export interface ParseResult {
   skipped: string[];
 }
 
-const COUNT_RE = /(?:^|\s)(?:[x×*]\s*(\d{1,2})|(\d{1,2})\s*(?:шт\.?|штук[и]?))(?=\s|$)/i;
-const POWER_RE = /(\d+(?:[.,]\d+)?)\s*(квт|kw|вт|w)?(?:\s*\/\s*м)?(?![\p{L}\d])/iu;
+const COUNT_RE = /(?:^|\s)(?:[xх×*]\s*(\d{1,3})(?=\s|$)|(\d{1,3})\s*(?:шт\.?|штук[и]?)(?=\s|$)|(\d{1,3})\s*[xх×*]\s*(?=\d+(?:[.,]\d+)?\s*(?:к?вт|k?w)\s*$))/i;
+const NUMBER = '(?<![\\p{L}\\d.,])(\\d{1,3}(?:[ \\u00a0]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)';
+const WATTS_RE = new RegExp(NUMBER + '\\s*(квт|kw|вт|w)(?:\\s*\\/\\s*м)?(?![\\p{L}\\d])', 'iu');
+const PLAIN_RE = new RegExp(NUMBER + '(?!\\s*(?:["″”%°]|(?:л|литр\\S*|м|см|мм|кг|дюйм\\S*|конфор\\S*|камер\\S*|а|ма|мм²)(?![\\p{L}\\d])))(?:\\s*\\/\\s*м)?(?![\\p{L}\\d.,])', 'giu');
+const VOLTS_RE = /^(?:12|24|220|230|380|400)$/;
+
+function powerOf(part: string): RegExpMatchArray | null {
+  const exact = part.match(WATTS_RE);
+  if (exact) return exact;
+  const plain = [...part.matchAll(PLAIN_RE)].filter(m => !(VOLTS_RE.test(m[1]) && /^\s*[вv](?![\p{L}\d])/iu.test(part.slice(m.index + m[0].length))));
+  return plain.reduce<RegExpMatchArray | null>((best, m) => (best && num(best[1]) >= num(m[1]) ? best : m), null);
+}
+
+const num = (s: string): number => pn(s.replace(/[ \u00a0]/g, ''), 0);
 const METER_RE = /(\d+(?:[.,]\d+)?)\s*м(?![\p{L}\d])/iu;
 const STRIP_RE = /лент/i;
 
@@ -36,14 +49,14 @@ export function parseApps(text: string): ParseResult {
     }
     const cm = part.match(COUNT_RE);
     if (cm) {
-      n = Math.max(1, Math.min(99, Number(cm[1] || cm[2])));
+      n = Math.max(1, Math.min(APP_MAX.n, Number(cm[1] || cm[2] || cm[3])));
       part = (part.slice(0, cm.index) + ' ' + part.slice((cm.index ?? 0) + cm[0].length)).trim();
     }
-    const pm = part.match(POWER_RE);
+    const pm = powerOf(part);
     let w = 0;
     let name = part;
     if (pm) {
-      const v = pn(pm[1], 0);
+      const v = num(pm[1]);
       const u = (pm[2] || '').toLowerCase();
       w = u === 'квт' || u === 'kw' ? v * 1000 : v;
       name = (part.slice(0, pm.index) + ' ' + part.slice((pm.index ?? 0) + pm[0].length)).replace(/[—–-]\s*$/, '').replace(/^\s*[—–-]/, '').replace(/\s+/g, ' ').trim();

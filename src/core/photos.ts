@@ -54,6 +54,19 @@ export function referencedPhotoIds(list: { photos?: Photo[]; plan?: SitePlan }[]
   return s;
 }
 
+export function withPhotos<T extends { photos?: Photo[]; plan?: SitePlan }>(p: T, ids: Record<string, string>, keep = false): T {
+  const next = (id: string): string | undefined => (Object.prototype.hasOwnProperty.call(ids, id) ? ids[id] : keep ? id : undefined);
+  const photos = (p.photos ?? []).flatMap(ph => {
+    const id = next(ph.id);
+    return id ? [{ ...ph, id }] : [];
+  });
+  const levels = p.plan?.levels.map(({ img, ...l }) => {
+    const id = img ? next(img) : undefined;
+    return id ? { ...l, img: id } : l;
+  });
+  return { ...p, ...(p.photos ? { photos } : {}), ...(p.plan && levels ? { plan: { ...p.plan, levels } } : {}) };
+}
+
 export interface ActPhoto {
   ph: Photo;
   room: string;

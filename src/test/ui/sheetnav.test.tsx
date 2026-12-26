@@ -52,7 +52,7 @@ describe('back arrow between sheets', () => {
     fireEvent.click(screen.getByRole('tab', { name: /^Замеры/ }));
     expect(dlg('Щиток').querySelector('.pmb-box')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ввести на щитке' })).toBeNull();
-    fireEvent.click(within(dlg('Щиток')).getByRole('button', { name: 'Закрыть' }));
+    fireEvent.click(nav().getByRole('button', { name: /Группы/ }));
     expect(isOpen('Щиток')).toBe(false);
     fireEvent.click(nav().getByRole('button', { name: /Приёмка/ }));
     expect(within(dlg('Приёмка')).queryByRole('tab', { name: /^Замеры/ })).toBeNull();

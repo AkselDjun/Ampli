@@ -82,6 +82,16 @@ const away = (e: Edge, x: number, y: number): number => {
   return Math.hypot(offOf(e, x, y), t - Math.min(e.len, Math.max(0, t)));
 };
 
+function sharedPart(e: Edge, x1: number, y1: number, x2: number, y2: number): [number, number] | null {
+  if (Math.abs(offOf(e, x1, y1)) >= ON || Math.abs(offOf(e, x2, y2)) >= ON) return null;
+  const [t1, t2] = [alongOf(e, x1, y1), alongOf(e, x2, y2)];
+  const at = (t: number): number => (t - t1) / (t2 - t1);
+  if (Math.abs(t2 - t1) < ON) return null;
+  const [p, q] = [at(0), at(e.len)].sort((a, b) => a - b);
+  const [from, to] = [Math.max(0, p), Math.min(1, q)];
+  return (to - from) * Math.abs(t2 - t1) >= ON ? [from, to] : null;
+}
+
 interface Face {
   room: number;
   view: WallView;
@@ -208,10 +218,19 @@ export function roomViews(plan: SitePlan, i: number, lines: Line[]): RoomViews {
       for (let k = 2; k < g.pts.length; k += 2) {
         const [x1, y1, x2, y2] = g.pts.slice(k - 2, k + 2);
         if (Math.hypot(x2 - x1, y2 - y1) < ON) continue;
-        const f = faces.find(q => away(q.view.edge, x1, y1) < ON && away(q.view.edge, x2, y2) < ON);
-        if (!f) continue;
-        const [a, b] = [placeOn(f, x1, y1), placeOn(f, x2, y2)].sort((p, q) => p - q);
-        runs.set(f, [...(runs.get(f) ?? []), { a, b, line: l.id }]);
+        let open: [number, number][] = [[0, 1]];
+        faces.forEach(f => {
+          const on = sharedPart(f.view.edge, x1, y1, x2, y2);
+          if (!on) return;
+          open.forEach(([s, t]) => {
+            const [from, to] = [Math.max(s, on[0]), Math.min(t, on[1])];
+            if (to <= from) return;
+            const at = (k: number): number => placeOn(f, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k);
+            const [a, b] = [at(from), at(to)].sort((p, q) => p - q);
+            runs.set(f, [...(runs.get(f) ?? []), { a, b, line: l.id }]);
+          });
+          open = open.flatMap(([s, t]): [number, number][] => (on[1] <= s || on[0] >= t ? [[s, t]] : [[s, Math.max(s, on[0])], [Math.min(t, on[1]), t]])).filter(([s, t]) => t - s > 1e-6);
+        });
       }
     });
   });

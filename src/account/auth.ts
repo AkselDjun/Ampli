@@ -83,11 +83,13 @@ export const refresh = async (): Promise<Account | null> => {
 
 export const leave = (): Promise<void> => signOut(auth());
 
-export const remove = async (password: string): Promise<void> => {
+export const remove = async (password: string, begun: () => void): Promise<void> => {
   const u = user();
   if (view(u).password) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email ?? '', password));
   else await reauthenticateWithPopup(u, google(), browserPopupRedirectResolver);
-  await wipe(await who()).catch((e: unknown) => {
+  const me = await who();
+  begun();
+  await wipe(me).catch((e: unknown) => {
     if (!(e instanceof CloudError) || e.code !== 'missing') throw e;
   });
   await deleteUser(u);

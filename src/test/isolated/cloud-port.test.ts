@@ -32,7 +32,7 @@ it('answers only the application itself and only for the signed-in person', asyn
   say({ n: 2, ask: { do: 'pull', uid: 'u1', since: '' } }, {});
   say({ n: 3, ask: { do: 'pull', uid: 'u1', since: 'x' } });
   await vi.waitFor(() => expect(parent.postMessage).toHaveBeenCalledWith({ ok: true, value: { docs: [], at: '' }, n: 3 }, origin));
-  expect(api.pull.mock.calls).toEqual([[{ uid: 'u1', token: 't' }, 'x']]);
+  expect(api.pull.mock.calls).toEqual([[{ uid: 'u1', token: 't', renew: expect.any(Function) }, 'x']]);
   const code = async (n: number, want: string) => vi.waitFor(() => expect(parent.postMessage).toHaveBeenCalledWith({ ok: false, code: want, n }, origin));
   say({ n: 4, ask: { do: 'pull', uid: 'u2', since: '' } });
   await code(4, 'signed-out');
@@ -54,7 +54,7 @@ it('answers only the application itself and only for the signed-in person', asyn
   await code(9, 'unverified');
   u.reload.mockImplementation(async () => { u.emailVerified = true; });
   say({ n: 10, ask: { do: 'pull', uid: 'u1', since: 'y' } });
-  await vi.waitFor(() => expect(api.pull).toHaveBeenLastCalledWith({ uid: 'u1', token: 'new' }, 'y'));
+  await vi.waitFor(() => expect(api.pull).toHaveBeenLastCalledWith({ uid: 'u1', token: 'new', renew: expect.any(Function) }, 'y'));
   expect(u.getIdToken).toHaveBeenCalledWith(true);
   say({ n: 11, ask: { do: 'leave' } });
   await vi.waitFor(() => expect(parent.postMessage).toHaveBeenCalledWith({ ok: true, value: 'ok', n: 11 }, origin));

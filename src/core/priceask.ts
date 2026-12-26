@@ -96,9 +96,13 @@ export function quotePrice(raw: string): number | null {
   return x > 0 && x <= PRICE_MAX ? x : null;
 }
 
+const COLUMN_HEAD = /^[^\d]*(?:цен|стоим|сумм|price|byn|руб)[^\d]*$/i;
+
 export function splitColumn(raw: string): string[] | null {
   const lines = raw.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
-  return lines.length > 1 ? lines.map(l => (l.split('\t').pop() ?? '').trim()) : null;
+  if (lines.length < 2) return null;
+  const cells = lines.map(l => (l.split('\t').pop() ?? '').trim());
+  return COLUMN_HEAD.test(cells[0]) ? cells.slice(1) : cells;
 }
 
 export const packQuote = (q: Quote): string => packJson({ k: 'quote', ...q });

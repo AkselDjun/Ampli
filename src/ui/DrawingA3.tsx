@@ -1,6 +1,6 @@
 import type { Calc, Project, Row } from '../core/types';
 import { fmt, fs, plural, pn } from '../core/format';
-import { HEAT_RX, IN_CABLE } from '../core/norms';
+import { HEAT_PLUG_KW, isHeat, IN_CABLE } from '../core/norms';
 import { inCableName, inOf, inPoles, spdType, uzoTag } from '../core/protection';
 import { rcdTag } from '../core/devset';
 import { contactorIn, phaseKey, vrRating } from '../core/calc';
@@ -117,7 +117,8 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
   const busY = BUS;
   const brY = a.uzos.length ? 74 : 60;
   const brH = 16;
-  const heatNo = a.rows.map((x, i) => (x.l.apps.some(ap => pn(ap.w, 0) > 0 && HEAT_RX.test(ap.name)) ? 'Г' + (i + 1) : '')).filter(Boolean);
+  const heaters = a.rows.map((x, i) => ({ no: 'Г' + (i + 1), w: x.l.apps.filter(ap => isHeat(ap.name)).reduce((m, ap) => Math.max(m, pn(ap.w, 0) * (ap.m !== undefined ? pn(ap.m, 0) : 1)), 0) })).filter(x => x.w > 0);
+  const wired = heaters.filter(x => c.sn2 || x.w > HEAT_PLUG_KW * 1000);
   const vr = a.devs.some(d => d.kind === 'vr');
   const spd = a.devs.some(d => d.kind === 'spd');
   const vrA = a.inIn ? vrRating(a.inIn) : null;
@@ -231,7 +232,7 @@ export function DrawingA3({ p, a, company }: { p: Project; a: Calc; company: str
           '2. Групповые линии выполнить кабелем ' + IN_CABLE[c.grpCable] + ' с медными жилами, прокладка ' + (c.method === 'wall' ? 'скрытая.' : 'открытая.'),
           '3. Шины N и PE в щитке раздельные' + (a.uzos.length ? ', у каждого УЗО своя шина N.' : '.') + ' Объединять N и PE после разделения не допускается.',
           '4. Длины кабелей указаны с учётом отводов от распределительных коробок, уточняются по месту.',
-          ...(heatNo.length ? ['5. Водонагреватели и приборы отопления (' + heatNo.join(', ') + ') подключить отдельными линиями, неразъёмно, без вилки и розетки (СН 4.04.01-2019, п. 14.4).'] : [])
+          ...(heaters.length ? ['5. Водонагреватели и приборы отопления (' + heaters.map(x => x.no).join(', ') + ') подключить отдельными линиями' + (wired.length ? ', ' + (wired.length < heaters.length ? wired.map(x => x.no).join(', ') + ' ' : '') + 'неразъёмно, без вилки и розетки' : '') + ' (СН 4.04.01-2019, п. 14.4).'] : [])
         ].map((ln, j) => <text key={j} x={TX0} y={tableBottom + 30 + j * 4.2} {...t} fontSize="2.4">{ln}</text>)}
       </g>}
       <g strokeWidth="0.5">

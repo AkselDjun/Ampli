@@ -67,7 +67,7 @@ describe('a project with every feature keeps its calculation and documents', () 
     expect(() => validateBackup(data)).not.toThrow();
     const list = (data.list as unknown[]).map(x => normProject(x, true) as Project);
     expect(list.map(kept)).toEqual([kept(p)]);
-    await restorePhotos(data);
+    await restorePhotos(data, list);
     for (const [id, text] of Object.entries(PHOTO_BYTES)) expect(await (await getPhoto(id))?.text()).toBe(text);
     const q = list[0];
     expect(q.photos?.map(ph => q.lines.findIndex(l => l.id === ph.line))).toEqual([0, 2, -1]);

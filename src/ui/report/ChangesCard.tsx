@@ -6,7 +6,7 @@ import type { SaleBook } from '../priceBook';
 import type { PrintMode } from '../WorkSheet';
 import type { SignRole } from '../../core/signs';
 import { SIGN_LABEL } from '../../core/signs';
-import { baseTotal, changeList, extraSum, newExtra, sumMoved } from '../../core/changes';
+import { ORDER_MAX, baseTotal, changeList, extraSum, newExtra, sumMoved } from '../../core/changes';
 import { dfmt, fmt, plural } from '../../core/format';
 import { Err, Tip, errAttrs } from '../common';
 import { fieldErr, isNumText } from '../../core/limits';
@@ -54,7 +54,7 @@ export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: 
   const nextN = (orders[orders.length - 1]?.n ?? 0) + 1;
   const record = () => {
     dispatch({ t: 'orderAdd', total: sum.total });
-    toastOk('Изменения № ' + nextN + ' записаны. Дайте заказчику их подписать');
+    if (orders.length < ORDER_MAX) toastOk('Изменения № ' + nextN + ' записаны. Дайте заказчику их подписать');
   };
   const pending = changes.length + extras.length + (moved ? 1 : 0);
   return (

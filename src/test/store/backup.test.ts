@@ -59,9 +59,10 @@ describe('backup file', () => {
     const archive = await backupArchive([p]);
     const data = JSON.parse(archive.text);
     expect(data.photos['archive-photo'].type).toBe('image/jpeg');
-    await putPhoto('archive-photo', new Blob(['overwritten']));
-    await restorePhotos(data);
-    expect(await (await getPhoto('archive-photo'))?.text()).toBe('photo bytes');
+    await putPhoto('archive-photo', new Blob(['taken']));
+    const [back] = await restorePhotos(data, [p]);
+    expect(await (await getPhoto('archive-photo'))?.text()).toBe('taken');
+    expect(await (await getPhoto(back.photos?.[0].id ?? ''))?.text()).toBe('photo bytes');
   });
   it('rejects a damaged archive before replacing any photo', async () => {
     const p = { ...project(now), photos: [{ id: 'archive-photo', line: 'x', note: '', tag: 'before' as const, at: now }] };
@@ -69,7 +70,7 @@ describe('backup file', () => {
     const archive = JSON.parse((await backupArchive([p])).text);
     archive.photos['archive-photo'].data = 'broken!';
     expect(() => validateBackup(archive)).toThrow('invalid photo');
-    await expect(restorePhotos(archive)).rejects.toThrow();
+    await expect(restorePhotos(archive, [p])).rejects.toThrow();
     expect(await (await getPhoto('archive-photo'))?.text()).toBe('original');
     archive.photos = {};
     expect(() => validateBackup(archive)).toThrow('photo count mismatch');

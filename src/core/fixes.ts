@@ -59,6 +59,9 @@ export function fixFor(l: Line, r: LineResult, c: CfgN): Fix | null {
     return { text: 'Петля сети велика: замерьте её на вводе, оставьте УЗО или дифавтомат и возьмите автомат с кривой B или меньший номинал.', label: null, act: null };
   }
   if (r.status === 'bad') {
+    const own = calcLine(l, c);
+    if (own.drop <= own.limit + 1e-9 && own.ik >= own.ikNeed) return null;
+    if (own.limit < 0.5) return { text: 'Почти весь предел потери напряжения уходит на линию до щитка: увеличьте её сечение и уточните «Потерю до щитка» в «Параметрах сети».', label: null, act: null };
     const L = maxLenFor(l, c);
     if (L !== null) return { text: 'Сократите линию до ' + L + ' м.', label: 'Сократить до ' + L + ' м', act: { k: 'len', len: L } };
     if (canSplit(l)) return { text: 'Линия слишком длинная для такой нагрузки: разделите её на две.', label: 'Разделить', act: { k: 'half' } };
@@ -67,7 +70,7 @@ export function fixFor(l: Line, r: LineResult, c: CfgN): Fix | null {
   if (r.rcd && r.ma > 10 && !l.wet && !l.out && (c.house || l.type !== 'light') && isWetRoom(l.zone)) {
     return { text: 'Помещение похоже на мокрое: УЗО 10 мА (' + WET_REF + '), а сейчас ' + r.ma + ' мА.', label: 'Отметить как мокрое', act: { k: 'wet' } };
   }
-  if (r.curve === 'B' && l.apps.some(a => appW(a) > 0 && INRUSH_RX.test(a.name))) {
+  if (r.curve === 'B' && l.apps.some(a => appW(a) > 0 && INRUSH_RX.test(a.name)) && calcLine({ ...l, dev: { ...l.dev, curve: 'C' } }, c).status !== 'bad') {
     return { text: 'Пусковой ток может отключить автомат с кривой B: возьмите кривую C.', label: 'Поставить кривую C', act: { k: 'curve', curve: 'C' } };
   }
   if (l.type === 'socket' && r.In > 16 && canSplit(l)) {

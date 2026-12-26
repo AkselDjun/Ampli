@@ -22,7 +22,7 @@ describe('calculator pages', () => {
     expect(out().textContent).toContain('Введите мощность и длину');
     fireEvent.change(field(/Мощность/), { target: { value: '7' } });
     fireEvent.click(within(document.body).getByRole('radio', { name: 'Силовая' }));
-    const loc = { href: 'https://x.test/Ampli/calc/cable.html' };
+    const loc = { href: 'https://x.test/Ampli/calc/cable.html', assign: (to: string) => { loc.href = to; } };
     vi.stubGlobal('location', loc);
     Object.defineProperty(window, 'location', { value: loc, configurable: true });
     await act(async () => { fireEvent.click(within(out()).getByRole('button', { name: 'Собрать щиток по этому расчёту' })); await new Promise(r => setTimeout(r, 50)); });

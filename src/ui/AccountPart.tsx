@@ -7,6 +7,7 @@ import { FILLED_KEY, readAccount, useAccount } from './account';
 import { closeAccount, openAccount, useAccountDialog } from './accountDialog';
 import { AccountSheet } from './AccountSheet';
 import { ClearSheet, takeClearedNote } from './ClearSheet';
+import { useLibOwner } from '../store/cloudstate';
 import { toastOk } from './toast';
 
 const filledBefore = (stamp: string): boolean => {
@@ -26,6 +27,7 @@ export function AccountPart({ list, onEntered }: { list: Project[]; onEntered: (
   const mode = useAccountDialog();
   const account = useAccount();
   const { dispatch } = useLib();
+  const owner = useLibOwner();
 
   useEffect(() => {
     const look = (l: AppLocation) => {
@@ -38,8 +40,10 @@ export function AccountPart({ list, onEntered }: { list: Project[]; onEntered: (
   }, []);
 
   useEffect(() => {
-    if (account && !filledBefore(JSON.stringify(account))) dispatch({ t: 'fromAccount', ...account });
-  }, [account, dispatch]);
+    if (!account || (owner && owner !== account.id)) return;
+    const { email, name, phone } = account;
+    if (!filledBefore(JSON.stringify({ email, name, phone }))) dispatch({ t: 'fromAccount', email, name, phone });
+  }, [account, owner, dispatch]);
 
   useEffect(() => {
     const note = takeClearedNote();

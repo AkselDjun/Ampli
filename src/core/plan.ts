@@ -1,6 +1,6 @@
 import type { Cfg, Content, Line, Room, RoomApp } from './types';
 import { assemble } from './rooms';
-import { parseRooms } from './roomtext';
+import { HEAD_LINE, parseRooms } from './roomtext';
 import { defaultCfg } from './templates';
 import { KO_FLAT, KO_HOUSE } from './norms';
 import { balanceLines } from './calc';
@@ -37,6 +37,7 @@ export interface PlanFound {
   name: string;
   where: PlanWhere[];
   n: number;
+  total?: boolean;
 }
 
 export interface PlanText {
@@ -110,7 +111,7 @@ const WHERE: [PlanWhere, RegExp][] = [
   ['laundry', /постироч|прачеч/],
   ['boiler', /котельн|топочн/],
   ['garage', /гараж/],
-  ['rooms', /комнат|кажд|везде|всех/]
+  ['rooms', /(?<!(?:ванн|душев|туалетн|детск|гостин|гардеробн|постирочн|котельн)[а-я]*\s+)комнат|кажд|везде|всех/]
 ];
 
 const WORD_N: [RegExp, number][] = [[/^одн/, 1], [/^дв/, 2], [/^тр/, 3], [/^четыр/, 4], [/^пят/, 5]];
@@ -127,7 +128,6 @@ const ROOMS_RX = [
   new RegExp('(одн|дв|тр[её]|четыр[её]|пят)[а-яё]*\\s*-?\\s*комнатн'),
   /(одн|дв|тр|четыр)[её]?у?шк/
 ];
-const HEAD_LINE = /^\s*[^:\d]{2,40}:/;
 
 const clamp = (k: PlanKey, n: number): number => Math.min(COUNT_MAX[k], Math.max(0, Math.round(n)));
 
@@ -163,6 +163,8 @@ function readCounts(t: string): Partial<PlanCounts> {
 const TEXT_KINDS: RoomKind[] = ['dining', 'laundry', 'stairs', 'wardrobe', 'storage', 'terrace', 'boiler', 'garage', 'workshop', 'gym', 'pool'];
 const WITHOUT = /(?<![а-яё])без\s+[а-яё/]+/g;
 
+const PER_ROOM = /кажд|везде|(?<![а-я])по\s+(?:\d|одн|дв|тр)/;
+
 const clauses = (t: string): string[] => t.split(/[,;.\n]+/).map(x => x.trim()).filter(Boolean);
 
 export function readPlanText(text: string): PlanText {
@@ -179,18 +181,20 @@ export function readPlanText(text: string): PlanText {
       if (!m) continue;
       const before = cl.slice(0, m.index).match(new RegExp(NUM + '\\s*(?:шт\\S*\\s*)?$'));
       const n = Math.min(4, Math.max(1, before ? toN(before[1]) || 1 : 1));
+      const total = !!before && toN(before[1]) > 0 && !PER_ROOM.test(cl);
       const have = found.find(f => f.id === ex.id);
       if (have) {
         where.forEach(w => { if (!have.where.includes(w)) have.where.push(w); });
         have.n = Math.max(have.n, n);
-      } else found.push({ id: ex.id, name: ex.name, where: [...where], n, at: at + (m.index ?? 0) });
+        have.total = have.total || total;
+      } else found.push({ id: ex.id, name: ex.name, where: [...where], n, total, at: at + (m.index ?? 0) });
     }
     at += cl.length + 1;
   }
   const out = found.some(f => f.id === 'induction') ? found.filter(f => f.id !== 'hob') : found;
   return {
     counts: readCounts(raw),
-    found: out.sort((a, b) => a.at - b.at).map(f => ({ id: f.id, name: f.name, where: f.where, n: f.n })),
+    found: out.sort((a, b) => a.at - b.at).map(f => ({ id: f.id, name: f.name, where: f.where, n: f.n, ...(f.total ? { total: true } : {}) })),
     child: /детск/.test(raw),
     study: /кабинет/.test(raw),
     extra: TEXT_KINDS.filter(k => words.includes(k))
@@ -391,7 +395,12 @@ export function planDraft(input: PlanInput): PlanDraft {
       const h = homeOf(ex.home);
       targets = h ? [h] : [];
     }
-    targets.forEach(r => pushApp(r, ex.name, ex.w, f.n, ex.tag));
+    const share = (i: number): number => (f.total ? Math.floor(f.n / targets.length) + (i < f.n % targets.length ? 1 : 0) : f.n);
+    targets = targets.filter((r, i) => {
+      const n = share(i);
+      if (n) pushApp(r, ex.name, ex.w, n, ex.tag);
+      return n > 0;
+    });
     if (targets.length) placed.push({ name: ex.name + (f.n > 1 ? ' × ' + f.n : ''), rooms: targets.map(r => r.name) });
   });
   const listed = parseRooms(input.text.slice(0, PLAN_NOTE_MAX).split('\n').filter(l => HEAD_LINE.test(l)).join('\n'));
@@ -421,3 +430,5 @@ export function planDraft(input: PlanInput): PlanDraft {
     skipped: listed.skipped
   };
 }
+
+export const cooksOnGas = (text: string): boolean => /газ(?!он|об[её]т|ет)/i.test(text.replace(/газ[а-яё]*\s+(?:кот[её]л|колонк|бойлер|отоплен|конвектор)[а-яё]*|(?:кот[её]л|колонк|бойлер|отоплен|конвектор)[а-яё]*\s+(?:на\s+)?газ[а-яё]*/gi, ' '));

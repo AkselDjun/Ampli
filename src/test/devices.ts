@@ -61,6 +61,7 @@ export class Device {
   view: Partial<CloudView> = {};
   clash: string[] = [];
   e!: Engine;
+  gone = false;
   constructor(list: Project[], public who: string | null = 'u1', public skew = 0) {
     this.state = { list, cur: list[0].id, sel: null };
     this.boot();
@@ -73,7 +74,7 @@ export class Device {
           if (m.do === 'who') return { ok: true, value: this.who === null ? null : { id: this.who, email: this.who + '@mail.by', name: '', phone: '' } };
           if (m.do !== 'pull' && m.do !== 'push') return { ok: false, code: 'failed' };
           if (m.uid !== this.who) return { ok: false, code: 'signed-out' };
-          const who = { uid: m.uid, token: m.uid };
+          const who = { uid: m.uid, token: m.uid, renew: () => (this.gone ? Promise.reject(new CloudError('signed-out')) : Promise.resolve(m.uid)) };
           return { ok: true, value: m.do === 'pull' ? await pull(who, m.since) : await push(who, m.item) };
         } catch (e) {
           return { ok: false, code: e instanceof CloudError ? e.code : 'failed' };

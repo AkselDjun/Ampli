@@ -105,7 +105,7 @@ export function ProjectsSheet({
     }
     const parsed = arr.map(x => { try { return normProject(x, restore); } catch (e) { void e; return null; } }).filter((x): x is Project => !!x);
     const have = new Set(state.list.map(x => x.id));
-    const added = restore ? parsed.filter(x => !have.has(x.id)) : parsed;
+    let added = restore ? parsed.filter(x => !have.has(x.id)) : parsed;
     if (!parsed.length) {
       note('В файле нет проекта Ampli', true);
       return;
@@ -122,7 +122,7 @@ export function ProjectsSheet({
       return;
     }
     try {
-      if (restore) await restorePhotos(o);
+      if (restore) added = await restorePhotos(o, added);
     } catch (e) {
       void e;
       note('Фотографии из архива не удалось восстановить. Проекты не добавлены', true);

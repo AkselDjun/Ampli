@@ -93,6 +93,8 @@ export function fakeFirestore(): FakeFirestore {
           if (seat && !name.includes('/users/') && code && docs.get(seat[1] + '/invites/' + code)?.fields.role.stringValue !== w.update?.fields.role.stringValue) return no(403, 'PERMISSION_DENIED');
           if (!inTeam(name, uid)) return no(403, 'PERMISSION_DENIED');
           const was = docs.get(name);
+          const address = /^(.*)\/(?:links|passports)\/([^/]+)$/.exec(name);
+          if (w.update && !was && address && docs.has(address[1] + '/closed/' + address[2])) return no(403, 'PERMISSION_DENIED');
           if (w.currentDocument?.exists === false && was) return no(409, 'ALREADY_EXISTS');
           if (w.currentDocument?.exists === true && !was) return no(404, 'NOT_FOUND');
           if (w.currentDocument?.updateTime && was?.updateTime !== w.currentDocument.updateTime) return no(400, 'FAILED_PRECONDITION');

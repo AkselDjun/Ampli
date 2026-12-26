@@ -77,25 +77,29 @@ describe('sign-in service', () => {
   });
 
   it('confirms the person before deleting the account', async () => {
+    const begun = vi.fn();
     state.auth.currentUser = person('password');
     fb.reauthenticateWithCredential.mockRejectedValueOnce(new Error('wrong'));
-    await expect(api.remove('bad')).rejects.toThrow('wrong');
+    await expect(api.remove('bad', begun)).rejects.toThrow('wrong');
     expect(fb.deleteUser).not.toHaveBeenCalled();
-    await api.remove('good');
+    expect(begun).not.toHaveBeenCalled();
+    await api.remove('good', begun);
+    expect(begun).toHaveBeenCalledOnce();
     expect(fb.deleteUser).toHaveBeenCalledOnce();
     state.auth.currentUser = person('google.com');
-    await api.remove('');
+    await api.remove('', begun);
     expect(fb.reauthenticateWithPopup).toHaveBeenCalledOnce();
     expect(fb.deleteUser).toHaveBeenCalledTimes(2);
   });
 
   it('empties the cloud before the account is gone', async () => {
+    const begun = vi.fn(() => expect(cloud.wipe).toHaveBeenCalledTimes(begun.mock.calls.length - 1));
     state.auth.currentUser = person('password');
     cloud.wipe.mockRejectedValueOnce(new CloudError('offline'));
-    await expect(api.remove('good')).rejects.toMatchObject({ code: 'offline' });
+    await expect(api.remove('good', begun)).rejects.toMatchObject({ code: 'offline' });
     expect(fb.deleteUser).not.toHaveBeenCalled();
     cloud.wipe.mockRejectedValueOnce(new CloudError('missing'));
-    await api.remove('good');
+    await api.remove('good', begun);
     expect(cloud.wipe).toHaveBeenCalledWith({ uid: 'u1', token: 't' });
     expect(fb.deleteUser).toHaveBeenCalledOnce();
   });

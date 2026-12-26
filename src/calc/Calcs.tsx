@@ -75,6 +75,7 @@ function CableCalc() {
   const [ph, setPh] = useState('1');
   const [method, setMethod] = useState<'wall' | 'open'>('wall');
   const [busy, setBusy] = useState(false);
+  const [lost, setLost] = useState(false);
   const x = { kw: num(kw), len: num(len), kind, three: ph === '3', method, cos: 1 };
   const valid = x.kw > 0 && x.len > 0;
   const r = valid ? cableCalc(x) : null;
@@ -82,7 +83,10 @@ function CableCalc() {
     setBusy(true);
     try {
       const m = await import('../core/share');
-      window.location.href = new URL('../', window.location.href).href + '#p=' + m.packProject(cableProject(x));
+      window.location.assign(new URL('../', window.location.href).href + '#p=' + m.packProject(cableProject(x)));
+    } catch (e) {
+      void e;
+      setLost(true);
     } finally {
       setBusy(false);
     }
@@ -108,6 +112,7 @@ function CableCalc() {
             ]} />
             {r.notes.length > 0 && <ul className="cp-notes">{r.notes.map(n => <li key={n}>{n}</li>)}</ul>}
             <button className="btn primary" type="button" disabled={busy} onClick={open}>{busy ? 'Открываем…' : 'Собрать щиток по этому расчёту'}</button>
+            {lost && <p role="alert">Не удалось передать расчёт в Ampli. Проверьте интернет и обновите страницу.</p>}
             <p className="cp-small">Откроется Ampli с этой группой: добавите остальные группы и получите щиток, схему и смету.</p>
           </>
         ) : r ? <p>{r.notes[0] ?? 'Не удалось подобрать автомат и кабель. Уменьшите мощность или разделите нагрузку на несколько групп.'}</p> : null}

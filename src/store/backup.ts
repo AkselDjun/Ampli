@@ -1,8 +1,9 @@
 import type { Project } from '../core/types';
 import { APP_VERSION, normsEdition } from '../core/version';
 import { SCHEMA } from './storage';
-import { getPhoto, putPhotos } from './photos';
-import { referencedPhotoIds } from '../core/photos';
+import { getPhoto, photoKeys, putPhotos } from './photos';
+import { nid } from '../core/ids';
+import { referencedPhotoIds, withPhotos } from '../core/photos';
 import { normProject } from '../core/project';
 import { MAX_PROJECTS } from '../core/limits';
 
@@ -125,8 +126,19 @@ export function validateBackup(data: unknown): Map<string, Blob> {
   return decoded;
 }
 
-export async function restorePhotos(data: unknown): Promise<void> {
-  await putPhotos(validateBackup(data));
+export async function restorePhotos(data: unknown, list: Project[]): Promise<Project[]> {
+  const all = validateBackup(data);
+  const taken = new Set(await photoKeys());
+  const ids: Record<string, string> = {};
+  const blobs = new Map<string, Blob>();
+  for (const id of referencedPhotoIds(list)) {
+    const blob = all.get(id);
+    if (!blob) continue;
+    ids[id] = taken.has(id) ? nid() : id;
+    blobs.set(ids[id], blob);
+  }
+  await putPhotos(blobs);
+  return list.map(p => withPhotos(p, ids, true));
 }
 
 export async function keepData(): Promise<boolean> {

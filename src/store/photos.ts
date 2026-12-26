@@ -1,3 +1,4 @@
+import { nid } from '../core/ids';
 const DB_NAME = 'ampli-photos';
 const STORE = 'p';
 
@@ -57,6 +58,19 @@ export async function putPhotos(items: Map<string, Blob>): Promise<void> {
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error ?? new Error('photo restore aborted'));
   });
+}
+
+export async function copyPhotos(ids: Iterable<string>): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const blobs = new Map<string, Blob>();
+  for (const id of ids) {
+    const blob = await getPhoto(id);
+    if (!blob) continue;
+    out[id] = nid();
+    blobs.set(out[id], blob);
+  }
+  await putPhotos(blobs);
+  return out;
 }
 
 export async function getPhoto(id: string): Promise<Blob | null> {

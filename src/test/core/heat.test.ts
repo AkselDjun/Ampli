@@ -3,7 +3,7 @@ import { calcAll } from '../../core/calc';
 import { assumptions } from '../../core/assumptions';
 import { cfgN } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
-import { HEAT_RX } from '../../core/norms';
+import { isHeat } from '../../core/norms';
 
 const BEFORE = Date.UTC(2026, 11, 6, 20, 59);
 const AFTER = Date.UTC(2026, 11, 6, 21, 0);
@@ -11,8 +11,9 @@ const row = (apps: [string, number, number][], type: 'power' | 'socket' = 'power
 
 describe('water heaters and heating (СН 4.04.01-2019, п. 14.4)', () => {
   it('recognises stationary heating appliances but not portable heaters', () => {
-    expect(['Водонагреватель', 'Бойлер 80 л', 'Электрокотёл', 'Теплый пол', 'Конвектор', 'Полотенцесушитель', 'Проточный нагреватель'].every(n => HEAT_RX.test(n))).toBe(true);
-    expect(['Обогреватель', 'Чайник', 'Стиральная машина'].some(n => HEAT_RX.test(n))).toBe(false);
+    expect(['Водонагреватель', 'Бойлер 80 л', 'Электрокотёл', 'Теплый пол', 'Конвектор', 'Полотенцесушитель', 'Проточный нагреватель'].every(isHeat)).toBe(true);
+    expect(['Обогреватель', 'Чайник', 'Стиральная машина'].some(isHeat)).toBe(false);
+    expect(['Газовый котёл с насосом', 'Твердотопливный котёл', 'Пеллетный котёл'].some(isHeat)).toBe(false);
   });
 
   it('notes the plug-free connection from 07.12.2026 without a warning for a separate line', () => {

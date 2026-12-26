@@ -1,5 +1,6 @@
 import type { Project } from './types';
 import { calcAll } from './calc';
+import { baseTotal } from './changes';
 import { stageCtx } from './todo';
 import type { StageCtx } from './stage';
 import { STAGES, stageNext, stageOf } from './stage';
@@ -38,15 +39,9 @@ export interface ProjSummary {
 
 export const isArchived = (p: Pick<Project, 'archived'>): boolean => typeof p.archived === 'number' && p.archived > 0;
 
-
-const lastOrder = (p: Project): number | null => {
-  const o = p.orders;
-  return o?.length ? o[o.length - 1].total : null;
-};
-
 export function projMoney(p: Project): ProjMoney | null {
-  if (p.deal && p.deal.total > 0) return { total: lastOrder(p) ?? p.deal.total, agreed: true };
-  if (p.sent?.total && p.sent.total > 0) return { total: lastOrder(p) ?? p.sent.total, agreed: false, at: p.sent.at };
+  if (p.deal && p.deal.total > 0) return { total: baseTotal(p) ?? p.deal.total, agreed: true };
+  if (p.sent?.total && p.sent.total > 0) return { total: baseTotal(p) ?? p.sent.total, agreed: false, at: p.sent.at };
   return null;
 }
 
@@ -99,12 +94,12 @@ export function projSummary(list: readonly Project[], now: number): ProjSummary 
     const n = stageOf(p);
     if (n < byStage.length) byStage[n] += 1;
     const m = projMoney(p);
-    if (n === 1 && m) {
+    if (n === 1 && m && !m.agreed) {
       waiting.n += 1;
       waiting.total += m.total;
       if (m.at && (waiting.since === undefined || m.at < waiting.since)) waiting.since = m.at;
     }
-    if ((n === 2 || n === 3) && m) {
+    if ((n === 2 || n === 3 || (n === 1 && m?.agreed)) && m) {
       agreed.n += 1;
       agreed.total += m.total;
     }

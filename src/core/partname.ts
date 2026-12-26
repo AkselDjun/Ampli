@@ -57,7 +57,7 @@ const AMP = new RegExp(`(?<![\\d.,/])(\\d{1,3})\\s?a(?![${WORD}])`);
 const LEAK = new RegExp(`(\\d{1,3})\\s?ma(?![${WORD}])`);
 const AMP_LEAK = /(?<![\d.,/-])(\d{2,3})\s?a?\s?\/\s?(\d{2,3})(?![\d/])/;
 const CODE = /-([24])-(\d{2,3})-(\d{2,3})(?!\d)/;
-const POLES = new RegExp(`(?<![${WORD}.,])([1-4])\\s?-?\\s?(?:p|п(?:oлюc[a-zа-я]*)?)(\\s?\\+\\s?[nh])?(?![${WORD}])`);
+const POLES = new RegExp(`(?<![${WORD}.,])([1-4])(?:\\s?-?x(?=\\s?-?\\s?п))?\\s?-?\\s?(?:p|п(?:oлюc[a-zа-я]*)?)(\\s?\\+\\s?[nh])?(?![${WORD}])`);
 const ICU = new RegExp(`(?<![\\d.,])(\\d{1,2}(?:[.,]\\d)?)\\s?ka(?![${WORD}])`);
 const LEAK_TYPE = new RegExp(`tип[aы]?\\s*[-:«"(]?\\s*(ac|a|f|b)(?![${WORD}])`);
 const SELECTIVE = new RegExp(`ceлektиbh|(?:tип|,)\\s*s(?![${WORD}])`);
@@ -75,9 +75,15 @@ const COLORS: [string, RegExp][] = [
   ['серый', /сер(?:ый|ая|ого)/]
 ];
 
+const POLE_WORDS: [RegExp, string][] = (['одно', 'двух', 'трех', 'четырех'] as const).map((w, i) => [new RegExp(fold(w) + '[-\\s]?' + fold('полюс')), String(i + 1)]);
+
 const readPoles = (a: Attrs, f: string): void => {
   const m = f.match(POLES);
-  if (!m) return;
+  if (!m) {
+    const word = POLE_WORDS.find(([rx]) => rx.test(f));
+    if (word) a.poles = word[1];
+    return;
+  }
   a.poles = m[1];
   if (m[2]) a.neutral = true;
 };

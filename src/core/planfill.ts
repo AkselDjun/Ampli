@@ -45,6 +45,7 @@ const WALL = 120;
 const SAME = 400;
 const IN_WALL = 150;
 const WORK_POSTS = 4;
+const BY_NAME = 4;
 
 const RULES: Partial<Record<RoomKind, Rule>> = {
   kl: { s: 4, max: 6, n: 2 },
@@ -263,7 +264,13 @@ function lampsIn(l: Line, at: Site[]): { got: number[]; lost: string[] } | null 
 
 const onSheet = (v: number, max: number): number => Math.round(Math.min(max, Math.max(0, v)) * 10) / 10;
 
-export function fillPlan(plan: SitePlan, i: number, lines: Line[]): Filled {
+function ownPoints(plan: SitePlan, lines: Line[]): SitePlan {
+  const ids = new Set(lines.map(l => l.id));
+  return plan.levels.every(q => q.pts.every(p => ids.has(p.line))) ? plan : { ...plan, levels: plan.levels.map(q => ({ ...q, pts: q.pts.filter(p => ids.has(p.line)) })) };
+}
+
+export function fillPlan(drawn: SitePlan, i: number, lines: Line[]): Filled {
+  const plan = ownPoints(drawn, lines);
   const lv = plan.levels[i];
   const mm = unitMm(lv);
   const rooms = lv?.rooms ?? [];
@@ -279,7 +286,13 @@ export function fillPlan(plan: SitePlan, i: number, lines: Line[]): Filled {
   const wet = new Set<string>();
   let full = false;
 
-  const scores = new Map(own.map(l => [l.id, new Map(sites.map(s => [s.r.id, fitScore(l, s.r.name, s.kind)]))]));
+  const away = new Set(lines.filter(l => l.feed?.away).map(l => l.id));
+  const apart = (l: Line): boolean => !!l.board && away.has(l.board);
+  const fit = (l: Line, s: Site): number => {
+    const v = fitScore(l, s.r.name, s.kind);
+    return apart(l) && v < BY_NAME ? 0 : v;
+  };
+  const scores = new Map(own.map(l => [l.id, new Map(sites.map(s => [s.r.id, fit(l, s)]))]));
   const score = (l: Line, s: Site): number => scores.get(l.id)?.get(s.r.id) ?? 0;
   const peak = new Map(own.map(l => [l.id, Math.max(0, ...sites.map(s => score(l, s)))]));
   const best = (type: Line['type'], s: Site): Line[] => {
@@ -313,6 +326,7 @@ export function fillPlan(plan: SitePlan, i: number, lines: Line[]): Filled {
   const absent = (names: string[]): void => {
     if (names.length) miss.push({ room: [...new Set(names)].join(', '), what: 'place', n: names.length });
   };
+  absent([...new Set(own.filter(l => apart(l) && !peak.get(l.id)).map(l => l.zone?.trim() || l.name.trim()).filter(Boolean))]);
   const lamps = new Map<string, number>();
   own.filter(l => l.type === 'light').forEach(l => {
     const at = sites.filter(s => lights.get(s.r.id)?.includes(l));

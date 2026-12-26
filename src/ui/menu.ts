@@ -78,6 +78,7 @@ const placeLayer = (el: HTMLElement, a: HTMLElement | null, side: PopSide) => {
     delete el.dataset.side;
     return;
   }
+  const at = el.scrollTop;
   s.removeProperty('max-height');
   const p = popPosition(a.getBoundingClientRect(), { w: el.offsetWidth, h: el.offsetHeight }, { w: document.documentElement.clientWidth, h: window.innerHeight }, side);
   s.position = 'fixed';
@@ -86,6 +87,7 @@ const placeLayer = (el: HTMLElement, a: HTMLElement | null, side: PopSide) => {
   s.top = p.top + 'px';
   s.maxHeight = p.maxHeight + 'px';
   el.dataset.side = p.up ? 'up' : 'down';
+  if (el.scrollTop !== at) el.scrollTop = at;
 };
 
 export function usePopLayer(open: boolean, anchor: RefObject<HTMLElement | null>, pop: RefObject<HTMLElement | null>, side: PopSide = {}) {
@@ -95,15 +97,16 @@ export function usePopLayer(open: boolean, anchor: RefObject<HTMLElement | null>
     if (!open || !el) return;
     openPop(el);
     const place = () => placeLayer(el, anchor.current, { up, end });
+    const follow = (e: Event) => { if (!(e.target instanceof Node && el.contains(e.target))) place(); };
     place();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
     ro?.observe(el);
     window.addEventListener('resize', place);
-    document.addEventListener('scroll', place, true);
+    document.addEventListener('scroll', follow, true);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', place);
-      document.removeEventListener('scroll', place, true);
+      document.removeEventListener('scroll', follow, true);
     };
   }, [open, anchor, pop, up, end]);
 }

@@ -1,7 +1,7 @@
 import type { PassDoc, PassPush } from '../core/cloudtypes';
-import { ask, root } from './rest';
+import { alive, root } from './rest';
 import type { Who } from './rest';
-import { commit, get, time } from './liverest';
+import { commit, drop, get, time } from './liverest';
 
 const nameOf = (id: string): string => root() + '/passports/' + id;
 
@@ -13,7 +13,7 @@ export async function lookPass(id: string): Promise<PassDoc | null> {
 export async function keepPass(who: Who, item: PassPush): Promise<'ok' | 'stale'> {
   const now = await get(who, nameOf(item.id) + '?mask.fieldPaths=at');
   if (!now && !item.first) return 'stale';
-  return commit(who, {
+  return commit(now ? who : await alive(who), {
     update: { name: nameOf(item.id), fields: { owner: { stringValue: who.uid }, data: { stringValue: item.data } } },
     updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
     currentDocument: { exists: !!now }
@@ -21,6 +21,6 @@ export async function keepPass(who: Who, item: PassPush): Promise<'ok' | 'stale'
 }
 
 export async function closePass(who: Who, id: string): Promise<'ok'> {
-  await ask(who, root() + ':commit', { writes: [{ delete: nameOf(id) }] });
+  await drop(who, [nameOf(id)]);
   return 'ok';
 }

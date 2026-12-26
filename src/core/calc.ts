@@ -3,7 +3,7 @@ import { NO_ZONE } from './zonelist';
 import type { Appliance, BoxType, Calc, Cfg, CfgN, Device, InCable, Line, LineResult, Phase, Poles, RcdType, Row, SubInput, Uzo, UzoSet } from './types';
 import { autoIcu, normUzoSet, poleMod, polesFor } from './devset';
 import { isWalls } from './walls';
-import { isBox, ALL_STEPS, HEAT_RX, TYPE_A_RX, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, OUT10_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
+import { isBox, ALL_STEPS, isHeat, isTypeA, VR_STD, HEAT_PLUG_KW, SN_CH2_DATE, SN_CH2_AT, OUT10_AT, INS_MIN_MOHM, rcdTripMs, IZ, KO_LEGACY, koDefault, KZ_TIME, LEAK_FRACTION, LEAK_PER_A_MA, LOAD_WARN, INRUSH_RX, LONG_MIN_IN, LONG_RX, STOVE_MIN_IN, isStove, MARGIN_MAX, MOTOR_COS, MOTOR_RX, RCD10_MAX_IN, RCD_STD_REF, IN_CABLE, LEAK_PER_M_MA, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, RCD_STD, ROWLEN, SECTIONS, SINGLE_INPUT_KW, SIZES, STD, STD_IN, TRIP_MULT, TYPES } from './norms';
 import { fmt, fs, pn } from './format';
 import type { Weak } from './weak';
 import { weakCalc, weakStarted } from './weak';
@@ -20,7 +20,7 @@ export function cfgN(c: Cfg, at: number = Date.now()): CfgN {
     supply: Number(c.supply) === 3 ? 3 : 1,
     method: c.method === 'open' ? 'open' : 'wall',
     drop: 0,
-    ko: Math.min(1, Math.max(0.3, pn(c.ko, KO_LEGACY))),
+    ko: Math.min(1, Math.max(0.3, c.ko === '' ? koDefault(c.obj === 'house') : pn(c.ko, KO_LEGACY))),
     k: Math.min(1, Math.max(0.5, pn(c.k, 0.9))),
     alloc: Math.max(0.5, pn(c.alloc, 15)),
     safe: c.minS !== 'norm',
@@ -129,12 +129,13 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
   const va = dm.va + sockW;
   const cos = va > 0 ? pd / va : 1;
   const I = feed ? feed.I : three ? va / (Math.sqrt(3) * 400) : va / 230;
-  const lim0 = l.feed ? FEED_DROP_MAX : (l.type === 'light' ? 3 : 5) + Math.min(0.5, Math.max(0, len - 100) * 0.005);
+  const lim0 = l.feed ? FEED_DROP_MAX : (l.type === 'light' || c.light ? 3 : 5) + Math.min(0.5, Math.max(0, len - 100) * 0.005);
   const lim = Math.max(0.5, lim0 - c.feeder);
+  const own = l.feed ? lim : Math.max(0, lim0 - c.feeder);
   const underUzo = lineRcd(l, c);
   const rcbo = t.rcd && !underUzo;
   const ma = !t.rcd ? 0 : (zoneMa ?? (needs10(l, c) ? 10 : 30));
-  const aApps = live.filter(a => TYPE_A_RX.test(a.name));
+  const aApps = live.filter(a => isTypeA(a.name));
   const rcdA = t.rcd && aApps.length > 0;
   const arc = !three && (c.afdd === 'all' || (c.afdd === 'sock' && l.type === 'socket'));
   const arcSkip = three && c.afdd === 'all';
@@ -145,7 +146,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
   const mod = Math.max(poleMod(pls), arc ? 2 : 1);
   const rcdT: RcdType = rcbo && d.rt ? d.rt : (rcdA ? 'A' : 'AC');
   const r: LineResult = {
-    limit: lim, pInst, pd, I, three, len, cos, load: 0, cab: IN_CABLE[c.grpCable], notes: [], tips: [], status: 'ok', rcd: t.rcd, rcbo, rcdA, rcdT, poles: pls, icu: d.icu ?? null, brand: d.brand ?? '', arc, zone: underUzo ? zoneOf(l) : '', uzo: null, cable, sockets: nSock,
+    limit: own, pInst, pd, I, three, len, cos, load: 0, cab: IN_CABLE[c.grpCable], notes: [], tips: [], status: 'ok', rcd: t.rcd, rcbo, rcdA, rcdT, poles: pls, icu: d.icu ?? null, brand: d.brand ?? '', arc, zone: underUzo ? zoneOf(l) : '', uzo: null, cable, sockets: nSock,
     ma, curve, In: null, S: null, drop: 0, empty: false,
     mod, ik: 0, ikNeed: 0, ikSrc: 'calc',
     zsMeas: null, insMeas: null, leakMeas: null, leakLim: 0, leakEst: 0, rcdMeas: null, rcdLim: 0
@@ -169,11 +170,17 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
       r.tips.push('Автомат ' + curve + d.In + ', заданный вами, меньше подобранного ' + curve + autoIn + ' с учётом запаса и наименьшего тока для этого типа группы.');
     }
   } else if (!r.In && I <= STD[STD.length - 1]) {
-    r.In = STD.find(x => x >= Math.max(I, t.minIn, longMin)) ?? null;
-    if (r.In && c.margin > 1) r.tips.push('Запас по автомату ×' + fs(c.margin) + ' не помещается в ряд до ' + STD[STD.length - 1] + ' А: автомат ' + curve + r.In + ' подобран по току группы без запаса. Разделите нагрузку, если запас нужен.');
+    r.In = STD.find(x => x >= Math.max(I, t.minIn, longMin, Math.min(STD[STD.length - 1], feed?.In ?? 0))) ?? null;
+    if (r.In && c.margin > 1 && I * c.margin > STD[STD.length - 1]) r.tips.push('Запас по автомату ×' + fs(c.margin) + ' не помещается в ряд до ' + STD[STD.length - 1] + ' А: автомат ' + curve + r.In + ' подобран по току группы без запаса. Разделите нагрузку, если запас нужен.');
+  }
+  if (feed?.In && r.In && r.In < feed.In) {
+    if (r.status !== 'bad') r.status = 'warn';
+    r.notes.push('Автомат питания ' + curve + r.In + ' меньше вводного автомата подщитка C' + feed.In + ': при перегрузке он отключит подщиток целиком раньше вводного. Разделите самую мощную группу подщитка' + (three ? '' : ' или питайте его тремя фазами') + '.');
   }
   const inrush = live.filter(a => INRUSH_RX.test(a.name));
-  if (curve === 'B' && inrush.length) r.tips.push('Пусковой ток ' + inrush.map(a => '«' + a.name.trim() + '»').join(', ') + ' в 5–7 раз больше рабочего и может отключить автомат с кривой B при пуске: возьмите кривую C (ГОСТ IEC 60898-1: B отключает мгновенно от 3–5 In, C от 5–10 In).');
+  if (curve === 'B' && inrush.length) r.tips.push('Пусковой ток ' + inrush.map(a => '«' + a.name.trim() + '»').join(', ') + ' в 5–7 раз больше рабочего и может отключить автомат с кривой B при пуске' + (r.In && 230 / (pn(l.meas?.zs, 0) || c.zs) < TRIP_MULT.C * r.In
+    ? '. Кривая C здесь не подходит: тока короткого замыкания для неё не хватит. Поставьте плавный пуск или меньший автомат, если хватает по току.'
+    : ': возьмите кривую C (ГОСТ IEC 60898-1: B отключает мгновенно от 3–5 In, C от 5–10 In).'));
   if (!r.In) {
     r.status = 'bad';
     r.notes.push('Ток линии больше 63 А. Разделите нагрузку на несколько групп.');
@@ -262,9 +269,11 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
       r.notes.push('Сопротивление изоляции ' + fmt(im, 2) + ' МОм меньше ' + fs(INS_MIN_MOHM) + ' МОм (ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46).');
     }
   }
-  if (r.drop > lim) {
+  if (r.drop > own + 1e-9) {
     r.status = 'bad';
-    r.notes.push('Падение напряжения выше допустимого даже на сечении 35 мм². Сократите линию.');
+    r.notes.push(own < lim
+      ? 'Потеря напряжения до щитка ' + fmt(c.feeder, 1) + ' % и в группе ' + fmt(r.drop, 1) + ' % вместе больше ' + fmt(lim0, 1) + ' % (СН 4.04.01-2019, п. 9.14). Уменьшите потерю до щитка: увеличьте сечение питающей линии.'
+      : 'Падение напряжения выше допустимого даже на сечении 35 мм². Сократите линию.');
   }
   const plug = l.type === 'socket' && plugNote(live, a => appVA(a) / Math.max(1, Math.round(pn(a.n, 1))) / 230);
   if (plug) {
@@ -297,7 +306,7 @@ export function calcLine(l: Line, c: CfgN, zoneMa?: number, feed?: Feed): LineRe
   if (arcSkip) r.tips.push('УЗДП не ставится: трёхфазная линия, защита от дугового пробоя в расчёте только для однофазных групп.');
   evNotes(l, live, three, r);
   cosTips(live, r.tips);
-  const heat = live.filter(a => HEAT_RX.test(a.name));
+  const heat = live.filter(a => isHeat(a.name));
   if (heat.length) {
     if (live.length > heat.length) {
       r.status = r.status === 'bad' ? 'bad' : 'warn';
@@ -465,7 +474,7 @@ function planUzos(lines: Line[], c: CfgN, subs?: Map<string, Calc>): { rows: Row
       r.rcdT = rt;
       if (rt === 'AC' && r.rcdA) {
         r.status = r.status === 'bad' ? 'bad' : 'warn';
-        r.notes.push(acNote('УЗО «' + z + '»', lines[i].apps.filter(a => appW(a) > 0 && TYPE_A_RX.test(a.name))));
+        r.notes.push(acNote('УЗО «' + z + '»', lines[i].apps.filter(a => appW(a) > 0 && isTypeA(a.name))));
       }
       if (sel && ma <= 30) {
         r.status = r.status === 'bad' ? 'bad' : 'warn';
@@ -695,6 +704,9 @@ export function balanceLines(lines: Line[], cfg: Cfg): Line[] {
   return lines.map(l => next.get(l.id) ?? l);
 }
 
+type Phase1 = 'L1' | 'L2' | 'L3';
+const spread = (x: Record<string, number>): number => Math.max(...Object.values(x)) - Math.min(...Object.values(x));
+
 function balancePanel(lines: Line[], cfg: Cfg, amps?: Map<string, number>): Line[] {
   const c = cfgN(cfg);
   const items = lines.map(l => ({ l, r: calcLine(l, c) })).filter(x => !x.r.three).map(({ l, r }) => ({ l, I: amps?.get(l.id) ?? r.I }));
@@ -706,5 +718,11 @@ function balancePanel(lines: Line[], cfg: Cfg, amps?: Map<string, number>): Line
     next.set(x.l.id, p);
     load[p] += x.I;
   });
+  const was = { L1: 0, L2: 0, L3: 0 };
+  lines.forEach(l => {
+    const x = items.find(q => q.l.id === l.id);
+    if (x) was[phaseKey(l, false) as Phase1] += x.I;
+  });
+  if (spread(load) >= spread(was) - 1e-9) return lines;
   return lines.map(l => (next.has(l.id) ? { ...l, phase: next.get(l.id) as Phase } : l));
 }

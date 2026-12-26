@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { numbered } from '../../core/boards';
 import type { Calc, LineType } from '../../core/types';
+import { pulse } from '../../core/todo';
 import { fmt, plural } from '../../core/format';
 import { LOAD_WARN, STATUS, TYPES } from '../../core/norms';
 import { cableName, inOf, protName } from '../../core/protection';
@@ -38,9 +39,7 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const [chart, setChart] = useState(false);
   const three = a.c.supply === 3;
   const nums = numbered(a);
-  const live = nums.map(n => n.x).filter(x => !x.r.empty);
-  const nBad = live.filter(x => x.r.status === 'bad').length;
-  const nWarn = live.filter(x => x.r.status === 'warn').length;
+  const { bad: nBad, warn: nWarn } = pulse(a);
   const brands = new Set(nums.map(n => n.x).filter(x => x.r.In).map(x => x.r.cab || 'ВВГнг(А)-LS'));
   const brand = brands.size === 1 ? [...brands][0] : '';
   const use = inputUse(a);
@@ -72,7 +71,7 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
   const status = (
     <>
       {nBad > 0 && <span className="pill bad">{nBad} {plural(nBad, ['нарушение', 'нарушения', 'нарушений'])}</span>}
-      {nWarn > 0 && <span className="pill warn">{nWarn} {plural(nWarn, ['совет', 'совета', 'советов'])}</span>}
+      {nWarn > 0 && <span className="pill warn">{nWarn} {plural(nWarn, ['замечание', 'замечания', 'замечаний'])}</span>}
       {!nBad && !nWarn && <span className="pill ok">Нарушений нет</span>}
     </>
   );

@@ -8,6 +8,7 @@ import { cur, init, reducer, withoutTraining } from '../store/reducer';
 import { TYPES } from '../core/norms';
 import { HoverTips, Toaster } from './common';
 import { toast, toastBad, toastOk, toastUndo } from './toast';
+import { EXTRA_MAX, ORDER_MAX } from '../core/changes';
 import { MAX_APPS, MAX_LINES, MAX_PROJECTS, MAX_ROOMS } from '../core/limits';
 import type { FullKind } from '../store/reducer';
 import { loadBoot } from '../store/storage';
@@ -64,7 +65,9 @@ const FULL_TEXT: Record<FullKind, string> = {
   projects: 'Больше ' + MAX_PROJECTS + ' проектов хранить нельзя. Сохраните старые в файл и удалите их',
   lines: 'В проекте не больше ' + MAX_LINES + ' групп. Удалите лишние или создайте второй проект',
   apps: 'Не больше ' + MAX_APPS + ' приборов в одном списке. Одинаковые укажите одной строкой с количеством',
-  rooms: 'В проекте не больше ' + MAX_ROOMS + ' помещений'
+  rooms: 'В проекте не больше ' + MAX_ROOMS + ' помещений',
+  orders: 'В проекте не больше ' + ORDER_MAX + ' записанных изменений. Дополнительные работы остались в списке',
+  extras: 'Не больше ' + EXTRA_MAX + ' дополнительных работ сразу. Запишите изменения или удалите лишние работы'
 };
 
 export function App() {

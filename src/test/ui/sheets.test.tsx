@@ -123,7 +123,7 @@ describe('NetCard', () => {
     let d = open('Проекты');
     cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
-    click(d, 'Удалить все группы?');
+    click(d, 'Удалить группы и смету?');
     expect(isOpen('Проекты')).toBe(false);
     expect(document.querySelectorAll('.rows .row').length).toBe(0);
     d = open('Проекты');
@@ -140,7 +140,7 @@ describe('NetCard', () => {
     const d = open('Проекты');
     cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
-    expect(btn(d, 'Удалить все группы?')).toBeTruthy();
+    expect(btn(d, 'Удалить группы и смету?')).toBeTruthy();
     act(() => { vi.advanceTimersByTime(3100); });
     expect(btn(d, 'Начать с нуля')).toBeTruthy();
   });
@@ -407,7 +407,7 @@ describe('estimate and calculation', () => {
     let d = open('Проекты');
     cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
-    click(d, 'Удалить все группы?');
+    click(d, 'Удалить группы и смету?');
     fireEvent.click(document.querySelector('.start-ty[data-t="socket"]') as HTMLElement);
     d = net();
     fireEvent.click(d.querySelector('input[name="sup"][value="3"]') as HTMLElement);

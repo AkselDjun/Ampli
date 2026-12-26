@@ -2,7 +2,7 @@ import type { Acts, Project } from './types';
 import type { Deal } from './deal';
 import type { Extra, Order } from './changes';
 import { normDeal } from './deal';
-import { normOrders } from './changes';
+import { normOrders, ordersAfter } from './changes';
 import { STAGES, normStage } from './stage';
 import { ruDate, warrantyText } from './acts';
 import { dfmt, plural } from './format';
@@ -101,11 +101,12 @@ export function cabSteps(stage: number, acts: Acts | undefined, deal: Deal | und
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
 export function cabPay(estTotal: number, cab: Cabinet): { rows: PayRow[]; total: number; agreed: number } {
-  const first = cab.orders[0]?.base ?? (cab.deal && cab.deal.total > 0 ? cab.deal.total : estTotal);
+  const orders = ordersAfter(cab.deal, cab.orders);
+  const first = orders[0]?.base ?? (cab.deal && cab.deal.total > 0 ? cab.deal.total : estTotal);
   const rows: PayRow[] = [{ label: 'Смета', sum: r2(first) }];
   let prev = first;
   let agreed = first;
-  for (const o of cab.orders) {
+  for (const o of orders) {
     const from = o.base ?? prev;
     rows.push({ label: 'Изменения №\u00a0' + o.n, sum: r2(o.total - from), ...(o.ok ? {} : { wait: true }) });
     if (o.ok) agreed = o.total;

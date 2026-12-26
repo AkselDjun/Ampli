@@ -17,7 +17,7 @@ async function kept(): Promise<string[]> {
 }
 
 const hasPdf = (files: string[]): boolean => PDF.every(f => files.includes(f));
-const hasPhoto = (files: string[]): boolean => files.includes('worker.min.js') && files.some(f => f.startsWith('tesseract-core-'));
+const hasPhoto = (files: string[]): boolean => files.includes('worker.min.js') && files.includes('rus.traineddata.gz') && files.some(f => f.startsWith('tesseract-core-'));
 
 export const pdfReady = async (): Promise<boolean> => hasPdf(await kept());
 export const readerReady = async (): Promise<boolean> => {

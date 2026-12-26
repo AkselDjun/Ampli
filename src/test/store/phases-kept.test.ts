@@ -4,7 +4,7 @@ import { cur, init, reducer } from '../../store/reducer';
 import { newProject } from '../../core/project';
 import { houseSample } from '../../core/houseSample';
 import { blank, mkLine, tplLines } from '../../core/templates';
-import { calcAll } from '../../core/calc';
+import { calcAll, cfgN } from '../../core/calc';
 import type { Line, Project } from '../../core/types';
 
 const run = (s: State, ...as: Action[]): State => as.reduce(reducer, s);
@@ -45,5 +45,15 @@ describe('фазы групп', () => {
     const s = open({ ...p, lines: tplLines('k2', true).map(l => ({ ...l, phase: 'L1' as const })) });
     const next = run(s, { t: 'cfg', field: 'supply', value: '3' });
     expect(new Set(cur(next).lines.map(l => l.phase)).size).toBeGreaterThan(1);
+  });
+});
+
+describe('пустое поле «Коэффициент Ко»', () => {
+  it('расчёт идёт по значению по умолчанию для объекта, а не по 0,75 старых проектов', () => {
+    const p = newProject(blank(), 'Квартира');
+    const s = run(open(p), { t: 'cfg', field: 'ko', value: '' });
+    expect(cfgN(cur(s).cfg).ko).toBe(cfgN(p.cfg).ko);
+    expect(cfgN({ ...p.cfg, obj: 'house', ko: '' }).ko).toBe(0.5);
+    expect(cfgN({ ...p.cfg, ko: undefined as unknown as number }).ko).toBe(0.75);
   });
 });

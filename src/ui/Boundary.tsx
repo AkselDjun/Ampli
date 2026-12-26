@@ -24,11 +24,11 @@ const backup = async (): Promise<{ name: string; text: string }> => {
   return result;
 };
 
-export class Boundary extends Component<{ children: ReactNode }, { err: boolean; message: string }> {
-  state = { err: false, message: '' };
+export class Boundary extends Component<{ children: ReactNode }, { err: boolean; message: string; saved: boolean }> {
+  state = { err: false, message: '', saved: false };
 
-  static getDerivedStateFromError(): { err: boolean; message: string } {
-    return { err: true, message: '' };
+  static getDerivedStateFromError(): { err: boolean; message: string; saved: boolean } {
+    return { err: true, message: '', saved: false };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
@@ -58,20 +58,29 @@ export class Boundary extends Component<{ children: ReactNode }, { err: boolean;
     }
   };
 
-  reset = async (): Promise<void> => {
+  keep = async (): Promise<boolean> => {
+    const picker = (window as Window & { showSaveFilePicker?: (options: object) => Promise<{ createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }> }).showSaveFilePicker;
     try {
       const file = await backup();
-      const picker = (window as Window & { showSaveFilePicker?: (options: object) => Promise<{ createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }> }).showSaveFilePicker;
-      if (!picker) throw new Error('save picker unavailable');
+      if (!picker) {
+        download(file.name, file.text, 'application/json');
+        this.setState({ saved: true, message: 'Копия скачана, данные пока на месте. Проверьте файл в загрузках и нажмите «Копия у меня, начать заново».' });
+        return false;
+      }
       const handle = await picker({ suggestedName: file.name });
       const stream = await handle.createWritable();
       await stream.write(file.text);
       await stream.close();
+      return true;
     } catch (e) {
       void e;
       this.setState({ message: 'Не удалось подтвердить сохранение копии. Данные не удалены. Скачайте копию отдельно и проверьте файл.' });
-      return;
+      return false;
     }
+  };
+
+  reset = async (): Promise<void> => {
+    if (!this.state.saved && !(await this.keep())) return;
     try {
       localStorage.removeItem(KEY);
       localStorage.removeItem(BOOT_KEY);
@@ -93,7 +102,7 @@ export class Boundary extends Component<{ children: ReactNode }, { err: boolean;
           <Button onClick={() => void this.save()}>Скачать резервную копию</Button>
           <Button onClick={() => window.location.reload()}>Перезагрузить</Button>
           <Button variant="ghost" onClick={() => void this.report()}>Скачать отчёт об ошибке</Button>
-          <Button variant="danger" onClick={() => void this.reset()}>Скачать копию и начать заново</Button>
+          <Button variant="danger" onClick={() => void this.reset()}>{this.state.saved ? 'Копия у меня, начать заново' : 'Скачать копию и начать заново'}</Button>
         </div>
         {this.state.message && <p role="status">{this.state.message}</p>}
       </main>
