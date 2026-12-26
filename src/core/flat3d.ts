@@ -1,8 +1,11 @@
 import type { Line } from './types';
-import type { GapKind, PlanLevel, PlanMark, SitePlan } from './planpoints';
+import type { FloorKind, GapKind, ItemKind, PlanLevel, PlanMark, SitePlan, Swing, WallKind } from './planpoints';
+import type { P2, Shell } from './flatwalls';
 import type { Edge } from './roomplan';
 import type { WallView } from './wallview';
-import { alongOf, edgesOf, facing, gapWay, insideRoom, offOf, roomArea, wallReach } from './roomplan';
+import { alongOf, edgesOf, facing, gapFaces, gapSpan, gapWay, insideRoom, isTall, offOf, roomArea, spotOn, wallReach } from './roomplan';
+import { shellOf } from './flatwalls';
+import { floorOf, wallOf } from './flatlook';
 import { PANEL_H, isRoute, planRoutes, pointH, wayOf } from './floorplan';
 import { roomViews } from './wallview';
 import { unitMm } from './planscale';
@@ -38,6 +41,7 @@ export interface Wall3 {
   len: number;
   thick: number;
   out: boolean;
+  high: number;
   holes: Hole3[];
   cuts: Cut3[];
 }
@@ -49,6 +53,50 @@ export interface Room3 {
   area: number;
   mid: V2;
   wet: boolean;
+  h: number;
+  rail: number;
+  floor: FloorKind;
+  paint: WallKind;
+}
+
+export interface Gap3 {
+  id: string;
+  k: GapKind;
+  at: V2;
+  n: V2;
+  w: number;
+  deep: number;
+  y0: number;
+  y1: number;
+  o?: Swing;
+  far: boolean;
+  hinge: 0 | 1;
+  rooms: [number, number];
+  wall: number;
+  out: boolean;
+  exact: boolean;
+}
+
+export interface Face3 {
+  a: V2;
+  n: V2;
+  len: number;
+  y0: number;
+  y1: number;
+  wall: number;
+  out: boolean;
+  holes: Omit<Hole3, 'k'>[];
+}
+
+export interface Item3 {
+  id: string;
+  k: ItemKind;
+  room: number;
+  at: V2;
+  w: number;
+  d: number;
+  h: number;
+  a: number;
 }
 
 export interface Mark3 {
@@ -87,12 +135,25 @@ export interface Flat3 {
   passes: Pass3[];
   risers: V2[];
   size: V2;
+  top: number;
+  gaps: Gap3[];
+  shell: Shell;
+  open: Shell;
+  owners: number[];
+  skins: Face3[];
+  items: Item3[];
+  north?: number;
+  mid: V2;
+  unit: number;
 }
 
 const M = 1000;
 const OUTER = 0.2;
 const THIN = 0.06;
 const SEAM = 0.1;
+const RAIL_THICK = 0.1;
+const SLIT = 0.06;
+export const CUT_H = 1.25;
 const PASS_MORE = 0.45;
 const CEIL_GAP = 0.03;
 const WALL_GAP = 0.08;
@@ -146,7 +207,42 @@ function thickOf(e: Edge, others: Edge[], reach: number, mm: number): number {
   return best;
 }
 
+function outward(shell: Shell, at: V2, n: V2): number {
+  const hits = shell.skins.filter(s => !s.step).flatMap(s => {
+    const down = n[0] * s.n[0] + n[1] * s.n[1];
+    if (down < 0.5) return [];
+    const t = ((s.a[0] - at[0]) * s.n[0] + (s.a[1] - at[1]) * s.n[1]) / down;
+    const [x, y] = [at[0] + n[0] * t, at[1] + n[1] * t];
+    const [dx, dy] = [s.b[0] - s.a[0], s.b[1] - s.a[1]];
+    const k = ((x - s.a[0]) * dx + (y - s.a[1]) * dy) / (dx * dx + dy * dy);
+    return t > 0 && k > -0.001 && k < 1.001 ? [t] : [];
+  });
+  return hits.length ? Math.min(...hits) : OUTER;
+}
+
 export const wallSpot = (w: Pick<Wall3, 'a' | 'dir' | 'n'>, x: number, y: number, off = 0): V3 => [w.a[0] + w.dir[0] * x + w.n[0] * off, y, w.a[1] + w.dir[1] * x + w.n[1] * off];
+
+export const itemsOf = (flat: Pick<Flat3, 'rooms' | 'mid' | 'unit'>, lv: PlanLevel): Item3[] => (lv.items ?? []).map((q): Item3 => {
+  const at: V2 = [(q.x - flat.mid[0]) * flat.unit, (q.y - flat.mid[1]) * flat.unit];
+  return { id: q.id, k: q.k, room: flat.rooms.findIndex(r => insideRoom(r.at.flat(), ...at)), at, w: q.w / M, d: q.d / M, h: q.h / M, a: ((q.a ?? 0) * Math.PI) / 180 };
+});
+
+let last: { plan: SitePlan; i: number; lines: Line[]; flat: Flat3 } | null = null;
+
+const alike = <T extends object>(a: T, b: T, but: keyof T): boolean => [...new Set([...Object.keys(a), ...Object.keys(b)] as (keyof T)[])].every(k => k === but || a[k] === b[k]);
+
+export function flatFor(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
+  const lv = plan.levels[i];
+  if (last && lv && last.i === i && last.lines === lines && last.plan.levels.length === plan.levels.length && alike(last.plan, plan, 'levels')
+    && plan.levels.every((q, k) => (k === i ? alike(q, last?.plan.levels[k] ?? q, 'items') : q === last?.plan.levels[k]))) {
+    const flat = { ...last.flat, items: itemsOf(last.flat, lv) };
+    last = { plan, i, lines, flat };
+    return flat;
+  }
+  const flat = flatOf(plan, i, lines);
+  last = flat && { plan, i, lines, flat };
+  return flat;
+}
 
 export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
   const lv: PlanLevel | undefined = plan.levels[i];
@@ -164,9 +260,11 @@ export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
 
   const rooms = lv.rooms.map((r): Room3 => {
     const at = Array.from({ length: r.at.length / 2 }, (_x, k) => put(r.at[k * 2], r.at[k * 2 + 1]));
-    return { id: r.id, name: r.name, at, area: roomArea(r.at, mm), mid: middleOf(at), wet: isWetRoom(r.name) };
+    const wet = isWetRoom(r.name);
+    return { id: r.id, name: r.name, at, area: roomArea(r.at, mm), mid: middleOf(at), wet, h: (r.ceil ?? lv.ceil) / M, rail: (r.rail ?? 0) / M, floor: r.f ?? floorOf(r.name), paint: r.c ?? wallOf(r.name) };
   });
 
+  const top = Math.max(h, ...rooms.map(r => r.h));
   const walls: Wall3[] = [];
   const seen: { room: number; view: WallView; at: number }[] = [];
   views.rooms.forEach((r, room) => r.walls.forEach(v => {
@@ -177,7 +275,7 @@ export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
     seen.push({ room, view: v, at: walls.length });
     walls.push({
       room, no: v.no, a: ends[0], dir, n: [-e.nx, -e.ny], len: v.len / M,
-      thick: t === Infinity ? OUTER : Math.max(THIN, (t * mm) / M), out: t === Infinity,
+      thick: t === Infinity ? OUTER : Math.max(THIN, (t * mm) / M), out: t === Infinity, high: t === Infinity && rooms[room].rail ? rooms[room].rail : top,
       holes: v.gaps.map(g => ({ id: g.id, k: g.k, x0: g.x / M, x1: (g.x + g.w) / M, y0: g.low / M, y1: g.top / M })),
       cuts: v.cuts.map(c => ({ x0: c.x1 / M, y0: c.h1 / M, x1: c.x2 / M, y1: c.h2 / M, n: c.n, lines: c.lines }))
     });
@@ -245,5 +343,54 @@ export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
     if (!own.length) return [];
     return [{ at: put(g.x, g.y), dir: gapWay(g), half: (g.w * mm) / M / 2, deep: Math.max(...own.map(w => w.thick)) + PASS_MORE, thick: Math.max(...own.map(w => w.thick)), rooms: own.map(w => w.room) }];
   });
-  return { h, rooms, walls, marks, cables, passes, risers: lv.riser ? [put(...lv.riser)] : [], size: [((x1 - x0) * mm) / M, ((y1 - y0) * mm) / M] };
+  const owners = edges.flatMap((es, room) => es.map(e => seen.find(s => s.room === room && s.view.edge.x === e.x && s.view.edge.y === e.y && facing(s.view.edge, e) > 0.999)?.at ?? -1));
+  const base = (lv.out ?? OUTER * M) / M;
+  let own = 0;
+  const sides = edges.map((es, room) => es.map(() => {
+    const w = walls[owners[own++]];
+    const low = w.out && rooms[room].rail > 0;
+    return { thick: low ? RAIL_THICK : w.out ? base : Math.max(base, w.thick), low, ext: w.out };
+  }));
+  const shapes = rooms.map((r): P2[] => r.at);
+  const shell = shellOf(shapes, sides);
+  const gaps = (lv.gaps ?? []).flatMap((g): Gap3[] => {
+    const [one, two] = gapFaces(lv, g);
+    if (!one) return [];
+    const e = one.edge;
+    const wall = seen.findIndex(s => s.room === one.room && s.view.edge.x === e.x && s.view.edge.y === e.y && facing(s.view.edge, e) > 0.999);
+    if (wall < 0) return [];
+    const at = put(...spotOn(e, alongOf(e, g.x, g.y)));
+    const n: V2 = [e.nx, e.ny];
+    const deep = two ? Math.abs(offOf(e, g.x, g.y) + offOf(two.edge, g.x, g.y)) * mm / M : outward(shell, at, n);
+    const [low, high] = gapSpan(g, lv.ceil);
+    const [ux, uy] = gapWay(g);
+    const plus = -uy * n[0] + ux * n[1] > 0;
+    const o = g.o || undefined;
+    const right = n[1] * ux - n[0] * uy > 0;
+    return [{
+      id: g.id, k: g.k, at, n, w: (g.w * mm) / M, deep: Math.max(SLIT, deep), y0: low / M, y1: high / M,
+      ...(g.o === undefined ? {} : { o: g.o }), far: o ? (o > 2) !== plus : false, hinge: (o ? ((o - 1) % 2 === 1) !== right : false) ? 0 : 1,
+      rooms: [one.room, two?.room ?? -1], wall, out: !two, exact: isTall(g)
+    }];
+  });
+  const slots = gaps.filter(g => g.y0 < CUT_H && g.y1 > CUT_H).map((g): P2[] => {
+    const [rx, rz] = [g.n[1] * g.w / 2, -g.n[0] * g.w / 2];
+    const [dx, dz] = [g.n[0] * g.deep, g.n[1] * g.deep];
+    return [[g.at[0] - rx, g.at[1] - rz], [g.at[0] + rx, g.at[1] + rz], [g.at[0] + rx + dx, g.at[1] + rz + dz], [g.at[0] - rx + dx, g.at[1] - rz + dz]];
+  });
+  const skins = shell.skins.map((s): Face3 => {
+    const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
+    const wall = owners[s.owner];
+    const y1 = s.low ? walls[wall].high : top;
+    const holes = s.step ? [] : gaps.filter(g => g.out && g.n[0] * s.n[0] + g.n[1] * s.n[1] > 0.99).flatMap(g => {
+      const [px, pz] = [g.at[0] + g.n[0] * g.deep - s.b[0], g.at[1] + g.n[1] * g.deep - s.b[1]];
+      if (Math.abs(px * s.n[0] + pz * s.n[1]) > 0.03) return [];
+      const x = px * s.n[1] - pz * s.n[0];
+      return x + g.w / 2 < 0.001 || x - g.w / 2 > len - 0.001 ? [] : [{ id: g.id, x0: Math.max(0, x - g.w / 2), x1: Math.min(len, x + g.w / 2), y0: g.y0, y1: g.y1 }];
+    });
+    return { a: s.b, n: s.n, len, y0: s.step ? Math.min(...walls.filter(w => w.high < top).map(w => w.high)) : 0, y1, wall, out: walls[wall].out, holes };
+  });
+  const flat: Flat3 = { top, gaps, shell, open: slots.length ? shellOf(shapes, sides, slots) : shell, owners, skins, items: [], ...(lv.north === undefined ? {} : { north: (lv.north * Math.PI) / 180 }), mid: [(x0 + x1) / 2, (y0 + y1) / 2], unit: mm / M,
+    h, rooms, walls, marks, cables, passes, risers: lv.riser ? [put(...lv.riser)] : [], size: [((x1 - x0) * mm) / M, ((y1 - y0) * mm) / M] };
+  return { ...flat, items: itemsOf(flat, lv) };
 }

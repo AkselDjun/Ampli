@@ -1,90 +1,30 @@
-import type { Cable3, Flat3, Mark3, V2, V3, Wall3 } from './flat3d';
-import { wallSpot } from './flat3d';
+import type { Cable3, Face3, Flat3, Gap3, Item3, Mark3, V2, V3, Wall3 } from './flat3d';
+import type { Frame, Piece, Skin } from './flatpen';
+import type { Ring } from './flatwalls';
+import { Kit, frameAt, spot } from './flatpen';
+import { awayFrom, wallSpot } from './flat3d';
+import { furnish3 } from './furnimesh';
+import { insideRoom } from './roomplan';
 
-export const PAINTS = ['wall', 'wood', 'tile', 'ceil', 'top', 'jamb', 'glass', 'door', 'groove', 'plate', 'detail', 'lamp', 'light', 'socket', 'power', 'main'] as const;
-export type Paint = (typeof PAINTS)[number];
+export type FlatMesh = Piece[];
+export type Trade = 'light' | 'socket' | 'power' | 'main';
 
-export const STRIDE = 15;
 export const CABLE = 0.0065;
-
-export interface Part {
-  data: Float32Array;
-  n: number;
-}
-
-export interface FlatMesh {
-  body: Part;
-  walls: Part;
-  tops: Part;
-  glass: Part;
-  things: Part;
-  wires: Part;
-  shades: Part;
-}
-
-interface Skin {
-  paint: Paint;
-  line?: number;
-  ctr?: V3;
-  host?: V2;
-  grow?: number;
-}
-
-const DARK = 0.3;
+const DARK = 0.34;
 const FADE = 0.5;
+const CELL = 0.35;
 const GROOVE = 0.036;
-const SIDES = 14;
-
-class Pen {
-  private out: number[] = [];
-
-  vert(p: V3, n: V3, shade: number, s: Skin): void {
-    const c = s.ctr ?? p;
-    this.out.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], s.host?.[0] ?? 0, s.host?.[1] ?? 0, PAINTS.indexOf(s.paint), shade, s.line ?? -1, s.grow ?? 0);
-  }
-
-  tri(a: V3, b: V3, c: V3, n: V3, s: Skin, shade: [number, number, number] = [1, 1, 1]): void {
-    this.vert(a, n, shade[0], s);
-    this.vert(b, n, shade[1], s);
-    this.vert(c, n, shade[2], s);
-  }
-
-  quad(a: V3, b: V3, c: V3, d: V3, n: V3, s: Skin, shade: [number, number, number, number] = [1, 1, 1, 1]): void {
-    this.tri(a, b, c, n, s, [shade[0], shade[1], shade[2]]);
-    this.tri(a, c, d, n, s, [shade[0], shade[2], shade[3]]);
-  }
-
-  box(c: V3, r: V3, u: V3, n: V3, w: number, h: number, d: number, s: Skin): void {
-    const at = (x: number, y: number, z: number): V3 => [0, 1, 2].map(i => c[i] + r[i] * x * w / 2 + u[i] * y * h / 2 + n[i] * z * d) as V3;
-    const neg = (v: V3): V3 => [-v[0], -v[1], -v[2]];
-    this.quad(at(-1, -1, 1), at(1, -1, 1), at(1, 1, 1), at(-1, 1, 1), n, s);
-    this.quad(at(1, -1, 0), at(-1, -1, 0), at(-1, 1, 0), at(1, 1, 0), neg(n), s);
-    this.quad(at(1, -1, 1), at(1, -1, 0), at(1, 1, 0), at(1, 1, 1), r, s);
-    this.quad(at(-1, -1, 0), at(-1, -1, 1), at(-1, 1, 1), at(-1, 1, 0), neg(r), s);
-    this.quad(at(-1, 1, 1), at(1, 1, 1), at(1, 1, 0), at(-1, 1, 0), u, s);
-    this.quad(at(-1, -1, 0), at(1, -1, 0), at(1, -1, 1), at(-1, -1, 1), neg(u), s);
-  }
-
-  disc(c: V3, r: V3, u: V3, n: V3, rad: number, d: number, s: Skin): void {
-    const at = (k: number, z: number): V3 => {
-      const a = (k / SIDES) * Math.PI * 2;
-      return [0, 1, 2].map(i => c[i] + (r[i] * Math.cos(a) + u[i] * Math.sin(a)) * rad + n[i] * z) as V3;
-    };
-    const mid = [0, 1, 2].map(i => c[i] + n[i] * d) as V3;
-    for (let k = 0; k < SIDES; k++) {
-      this.tri(mid, at(k, d), at(k + 1, d), n, s);
-      const a = ((k + 0.5) / SIDES) * Math.PI * 2;
-      this.quad(at(k, 0), at(k + 1, 0), at(k + 1, d), at(k, d), [0, 1, 2].map(i => r[i] * Math.cos(a) + u[i] * Math.sin(a)) as V3, s);
-    }
-  }
-
-  done(): Part {
-    return { data: new Float32Array(this.out), n: this.out.length / STRIDE };
-  }
-}
+const SKIRT_H = 0.08;
+const SKIRT_D = 0.015;
+const CASE_W = 0.07;
+const CASE_D = 0.012;
+const LEAF = 0.04;
+const UP: V3 = [0, 1, 0];
+const DOWN: V3 = [0, -1, 0];
 
 const cross = (o: V2, a: V2, b: V2): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 const turned = (at: V2[]): number => at.reduce((s, p, i) => s + p[0] * at[(i + 1) % at.length][1] - at[(i + 1) % at.length][0] * p[1], 0);
+const same = (a: V2, b: V2): boolean => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
 
 export function triangles(at: V2[]): [V2, V2, V2][] {
   const left = turned(at) > 0 ? [...at] : [...at].reverse();
@@ -94,7 +34,7 @@ export function triangles(at: V2[]): [V2, V2, V2][] {
     const ear = left.findIndex((p, i) => {
       const a = left[(i + n - 1) % n];
       const b = left[(i + 1) % n];
-      return cross(a, p, b) > 1e-9 && !left.some(q => q !== a && q !== p && q !== b && cross(a, p, q) >= 0 && cross(p, b, q) >= 0 && cross(b, a, q) >= 0);
+      return cross(a, p, b) > 1e-9 && !left.some(q => !same(q, a) && !same(q, p) && !same(q, b) && cross(a, p, q) >= 0 && cross(p, b, q) >= 0 && cross(b, a, q) >= 0);
     });
     const i = ear < 0 ? 0 : ear;
     if (ear >= 0) out.push([left[(i + n - 1) % n], left[i], left[(i + 1) % n]]);
@@ -104,67 +44,238 @@ export function triangles(at: V2[]): [V2, V2, V2][] {
   return out;
 }
 
-const uniq = (v: number[], hi: number): number[] => v.filter(x => x >= 0 && x <= hi).sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.001);
-const ramp = (d: number): number => 1 - DARK * Math.max(0, 1 - d / FADE) ** 2;
+const meets = (a: V2, b: V2, c: V2, d: V2): boolean => !same(a, c) && !same(a, d) && !same(b, c) && !same(b, d)
+  && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0;
 
-function wallFace(pen: Pen, w: Wall3, h: number, paint: Paint): void {
-  const n: V3 = [w.n[0], 0, w.n[1]];
-  const xs = uniq([0, FADE / 2, FADE, w.len - FADE, w.len - FADE / 2, w.len, ...w.holes.flatMap(q => [q.x0, q.x1])], w.len);
-  const ys = uniq([0, FADE / 2, FADE, h - FADE, h - FADE / 2, h, ...w.holes.flatMap(q => [q.y0, q.y1])], h);
-  const shade = (x: number, y: number): number => ramp(Math.min(x, w.len - x)) * ramp(y) * ramp((h - y) * 1.4);
-  xs.slice(1).forEach((x1, i) => ys.slice(1).forEach((y1, k) => {
-    const [x0, y0] = [xs[i], ys[k]];
-    const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
-    if (w.holes.some(q => mx > q.x0 && mx < q.x1 && my > q.y0 && my < q.y1)) return;
-    pen.quad(wallSpot(w, x0, y0), wallSpot(w, x1, y0), wallSpot(w, x1, y1), wallSpot(w, x0, y1), n, { paint }, [shade(x0, y0), shade(x1, y0), shade(x1, y1), shade(x0, y1)]);
+export function ringTris({ at, holes }: Ring): [V2, V2, V2][] {
+  let whole = [...at];
+  const rest = [...holes];
+  while (rest.length) {
+    const lines = [whole, ...rest].flatMap(r => r.map((p, i): [V2, V2] => [p, r[(i + 1) % r.length]]));
+    const links = rest.flatMap((h, k) => h.flatMap((p, i) => whole.map((q, j) => ({ k, i, j, d: Math.hypot(p[0] - q[0], p[1] - q[1]) }))));
+    const best = links.sort((a, b) => a.d - b.d).find(({ k, i, j }) => !lines.some(([c, d]) => meets(rest[k][i], whole[j], c, d)));
+    if (!best) break;
+    const [h] = rest.splice(best.k, 1);
+    whole = [...whole.slice(0, best.j + 1), ...h.slice(best.i), ...h.slice(0, best.i + 1), ...whole.slice(best.j)];
+  }
+  return triangles(whole);
+}
+
+export function finer(tris: [V2, V2, V2][], cell = CELL): [V2, V2, V2][] {
+  const mid = (a: V2, b: V2): V2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const long = (a: V2, b: V2): boolean => Math.hypot(a[0] - b[0], a[1] - b[1]) > cell;
+  const cut = ([a, b, c]: [V2, V2, V2]): [V2, V2, V2][] => {
+    const [ab, bc, ca] = [long(a, b), long(b, c), long(c, a)];
+    if (!ab && !bc && !ca) return [[a, b, c]];
+    if (ab && bc && ca) {
+      const [p, q, r] = [mid(a, b), mid(b, c), mid(c, a)];
+      return ([[a, p, r], [p, b, q], [r, q, c], [p, q, r]] as [V2, V2, V2][]).flatMap(cut);
+    }
+    if (!ab) return cut([b, c, a]);
+    const p = mid(a, b);
+    if (bc) {
+      const q = mid(b, c);
+      return ([[a, p, q], [p, b, q], [a, q, c]] as [V2, V2, V2][]).flatMap(cut);
+    }
+    if (ca) {
+      const r = mid(c, a);
+      return ([[a, p, r], [p, b, c], [p, c, r]] as [V2, V2, V2][]).flatMap(cut);
+    }
+    return ([[a, p, c], [p, b, c]] as [V2, V2, V2][]).flatMap(cut);
+  };
+  return tris.flatMap(cut);
+}
+
+const ramp = (d: number): number => 1 - DARK * Math.max(0, 1 - d / FADE) ** 2;
+const uniq = (v: number[], lo: number, hi: number): number[] => v.filter(x => x >= lo && x <= hi).sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.001);
+const steps = (lo: number, hi: number, cell: number): number[] => {
+  const n = Math.max(1, Math.ceil((hi - lo) / cell));
+  return Array.from({ length: n + 1 }, (_x, i) => lo + ((hi - lo) * i) / n);
+};
+
+type Slot = Pick<Face3['holes'][number], 'x0' | 'x1' | 'y0' | 'y1'>;
+
+function sheet(kit: Kit, paint: Piece['paint'], q: Frame, len: number, y0: number, y1: number, holes: Slot[], soft: boolean): void {
+  const pen = kit.pen('wall', paint);
+  const near = soft ? [y0 + FADE / 2, y0 + FADE, y1 - FADE, y1 - FADE / 2] : [];
+  const xs = uniq([...steps(0, len, soft ? CELL : 1.5), ...(soft ? [FADE / 2, len - FADE / 2] : []), ...holes.flatMap(h => [h.x0, h.x1])], 0, len);
+  const ys = uniq([...steps(y0, y1, soft ? 0.5 : 1.5), ...near, ...holes.flatMap(h => [h.y0, h.y1])], y0, y1);
+  const shade = (x: number, y: number): number => (soft ? ramp(Math.min(x, len - x)) * ramp(y - y0) * ramp((y1 - y) * 1.4) : 1);
+  xs.slice(1).forEach((x1, i) => ys.slice(1).forEach((t, k) => {
+    const [x0, b] = [xs[i], ys[k]];
+    const [mx, my] = [(x0 + x1) / 2, (b + t) / 2];
+    if (holes.some(h => mx > h.x0 && mx < h.x1 && my > h.y0 && my < h.y1)) return;
+    pen.quad(spot(q, x0, b, 0), spot(q, x1, b, 0), spot(q, x1, t, 0), spot(q, x0, t, 0), q.f, [shade(x0, b), shade(x1, b), shade(x1, t), shade(x0, t)]);
   }));
 }
 
-function holes(w: Wall3, body: Pen, glass: Pen): void {
-  const deep = w.out ? w.thick : w.thick / 2;
-  const n: V3 = [w.n[0], 0, w.n[1]];
-  const d: V3 = [w.dir[0], 0, w.dir[1]];
-  const neg = (v: V3): V3 => [-v[0], -v[1], -v[2]];
-  const own = w.out ? { host: w.n, ctr: wallSpot(w, w.len / 2, 0) } : {};
-  const s: Skin = { paint: 'jamb', ...own };
-  w.holes.forEach(q => {
-    const at = (x: number, y: number, z: number): V3 => wallSpot(w, x, y, -z);
-    const far: [number, number, number, number] = [1, 1, 0.86, 0.86];
-    body.quad(at(q.x0, q.y0, deep), at(q.x0, q.y0, 0), at(q.x0, q.y1, 0), at(q.x0, q.y1, deep), d, s, [0.86, 1, 1, 0.86]);
-    body.quad(at(q.x1, q.y0, 0), at(q.x1, q.y0, deep), at(q.x1, q.y1, deep), at(q.x1, q.y1, 0), neg(d), s, [1, 0.86, 0.86, 1]);
-    body.quad(at(q.x0, q.y1, 0), at(q.x1, q.y1, 0), at(q.x1, q.y1, deep), at(q.x0, q.y1, deep), [0, -1, 0], s, far);
-    body.quad(at(q.x0, q.y0, deep), at(q.x1, q.y0, deep), at(q.x1, q.y0, 0), at(q.x0, q.y0, 0), [0, 1, 0], { ...own, paint: q.k === 'door' ? 'top' : 'jamb' });
-    if (q.k === 'door' && !w.out) return;
-    const z = deep * 0.7;
-    const paint: Paint = q.k === 'door' ? 'door' : 'glass';
-    (q.k === 'door' ? body : glass).quad(at(q.x0, q.y0, z), at(q.x1, q.y0, z), at(q.x1, q.y1, z), at(q.x0, q.y1, z), n, { ...own, paint });
-    if (q.k !== 'win') return;
-    const bar = 0.05;
-    const mid = (q.x0 + q.x1) / 2;
-    const frame: [number, number, number, number][] = [[q.x0 + bar / 2, (q.y0 + q.y1) / 2, bar, q.y1 - q.y0], [q.x1 - bar / 2, (q.y0 + q.y1) / 2, bar, q.y1 - q.y0], [mid, q.y0 + bar / 2, q.x1 - q.x0, bar], [mid, q.y1 - bar / 2, q.x1 - q.x0, bar]];
-    if (q.x1 - q.x0 > 1) frame.push([mid, (q.y0 + q.y1) / 2, bar, q.y1 - q.y0]);
-    frame.forEach(([x, y, fw, fh]) => body.box(at(x, y, z), d, [0, 1, 0], n, fw, fh, 0.03, { ...own, paint: 'plate' }));
-  });
+const hostOf = (w: Wall3): Skin => (w.out ? { host: w.n, ctr: wallSpot(w, w.len / 2, 0) } : {});
+
+function skirts(kit: Kit, w: Wall3, flat: Flat3): void {
+  const r = flat.rooms[w.room];
+  if (r.wet || w.high < flat.top || w.thick < 0.02) return;
+  const q = frameAt([w.a[0], 0, w.a[1]], w.n);
+  const at = r.at.flat();
+  const turns = (x: number, way: number): number => {
+    const p = spot(q, x + way * 0.02, 0, 0.01);
+    return insideRoom(at, p[0], p[2]) ? SKIRT_D : 0;
+  };
+  const doors = w.holes.filter(h => h.y0 < SKIRT_H).map(h => [h.x0 - CASE_W + 0.01, h.x1 + CASE_W - 0.01]);
+  const ends = [-turns(0, -1), ...doors.flat(), w.len + turns(w.len, 1)];
+  for (let i = 0; i < ends.length; i += 2) {
+    const [x0, x1] = [ends[i], ends[i + 1]];
+    if (x1 - x0 > 0.01) kit.pen('item', 'plate').box(q, (x0 + x1) / 2, 0, SKIRT_D / 2, x1 - x0, SKIRT_H, SKIRT_D);
+  }
 }
 
-function tube(pen: Pen, a: V3, b: V3, rad: number, s: Skin): void {
+function lining(kit: Kit, q: Frame, g: Gap3, floor: Piece['paint']): void {
+  const [w, z] = [g.w / 2, g.deep];
+  const jamb = kit.pen('item', 'jamb');
+  const at = (x: number, y: number, d: number): V3 => spot(q, x, y, d);
+  const left = q.r;
+  const right: V3 = [-q.r[0], 0, -q.r[2]];
+  jamb.quad(at(-w, g.y0, 0), at(-w, g.y0, z), at(-w, g.y1, z), at(-w, g.y1, 0), left, [1, 0.9, 0.9, 1]);
+  jamb.quad(at(w, g.y0, 0), at(w, g.y0, z), at(w, g.y1, z), at(w, g.y1, 0), right, [1, 0.9, 0.9, 1]);
+  jamb.quad(at(-w, g.y1, 0), at(w, g.y1, 0), at(w, g.y1, z), at(-w, g.y1, z), DOWN, [0.9, 0.9, 0.84, 0.84]);
+  const low = g.k === 'door' ? kit.pen('floor', floor) : jamb;
+  low.quad(at(-w, g.y0, 0), at(w, g.y0, 0), at(w, g.y0, z), at(-w, g.y0, z), UP);
+}
+
+function sash(kit: Kit, q: Frame, x: number, y: number, z: number, w: number, h: number, bar: number, d: number): void {
+  const pen = kit.pen('item', 'plate');
+  pen.box(q, x - (w - bar) / 2, y, z, bar, h, d);
+  pen.box(q, x + (w - bar) / 2, y, z, bar, h, d);
+  pen.box(q, x, y, z, w - bar * 2, bar, d);
+  pen.box(q, x, y + h - bar, z, w - bar * 2, bar, d);
+  const g = kit.pen('glass', 'glass');
+  const [gx, y0, y1] = [(w - bar * 2) / 2, y + bar, y + h - bar];
+  g.quad(spot(q, x - gx, y0, z), spot(q, x + gx, y0, z), spot(q, x + gx, y1, z), spot(q, x - gx, y1, z), q.f);
+}
+
+function pane(kit: Kit, q: Frame, g: Gap3): void {
+  const z = Math.max(0.035, Math.min(g.deep - 0.05, g.deep * 0.62));
+  const h = g.y1 - g.y0;
+  const pen = kit.pen('item', 'plate');
+  const b = 0.045;
+  pen.box(q, -(g.w - b) / 2, g.y0, z, b, h, 0.07);
+  pen.box(q, (g.w - b) / 2, g.y0, z, b, h, 0.07);
+  pen.box(q, 0, g.y0, z, g.w - b * 2, b, 0.07);
+  pen.box(q, 0, g.y1 - b, z, g.w - b * 2, b, 0.07);
+  const n = g.w > 2.4 ? 4 : g.w > 1.7 ? 3 : g.w > 0.95 ? 2 : 1;
+  const wide = (g.w - b * 2) / n;
+  for (let i = 0; i < n; i++) {
+    const x = -(g.w - b * 2) / 2 + wide * (i + 0.5);
+    sash(kit, q, x, g.y0 + b, z - 0.012, wide, h - b * 2, 0.055, 0.06);
+    if (i % 2 === 0 || n === 1) {
+      const hx = x + (wide / 2 - 0.028) * (i === n - 1 && n > 1 ? -1 : 1);
+      kit.pen('item', 'steel').box(q, hx, g.y0 + h * 0.42, z - 0.052, 0.022, 0.12, 0.02);
+    }
+  }
+  if (g.y0 > 0.2 && z > 0.05) kit.pen('item', 'plate').box(q, 0, g.y0 - 0.005, (z - 0.03 - 0.045) / 2, g.w + 0.08, 0.03, z - 0.03 + 0.045);
+  if (g.out && g.deep - z > 0.05) kit.pen('item', 'steel').box(q, 0, g.y0, (z + 0.035 + g.deep + 0.03) / 2, g.w, 0.012, g.deep - z - 0.005);
+}
+
+function handle(kit: Kit, q: Frame, x: number, z: number, way: number, to: number): void {
+  const pen = kit.pen('item', 'steel');
+  pen.box(q, x, 0.97, z + way * 0.004, 0.05, 0.05, 0.008);
+  pen.box(q, x, 0.985, z + way * 0.025, 0.018, 0.018, 0.045);
+  pen.box(q, x + to * 0.055, 0.985, z + way * 0.048, 0.13, 0.018, 0.016);
+}
+
+function doorway(kit: Kit, q: Frame, g: Gap3, flat: Flat3): void {
+  const h = g.y1 - g.y0;
+  const glazed = g.rooms.some(i => i >= 0 && flat.rooms[i].rail > 0) || (g.out && flat.rooms[g.rooms[0]].rail > 0);
+  const entry = g.out && !glazed;
+  const trim = kit.pen('item', entry ? 'entry' : 'plate');
+  const b = 0.03;
+  trim.box(q, -(g.w - b) / 2, g.y0, g.deep / 2, b, h, g.deep + 0.004);
+  trim.box(q, (g.w - b) / 2, g.y0, g.deep / 2, b, h, g.deep + 0.004);
+  trim.box(q, 0, g.y1 - b, g.deep / 2, g.w - b * 2, b, g.deep + 0.004);
+  [-CASE_D / 2, g.deep + CASE_D / 2].forEach((z, k) => {
+    if (k && g.out) return;
+    trim.box(q, -(g.w + CASE_W) / 2 + 0.01, g.y0, z, CASE_W, h + CASE_W - 0.01, CASE_D);
+    trim.box(q, (g.w + CASE_W) / 2 - 0.01, g.y0, z, CASE_W, h + CASE_W - 0.01, CASE_D);
+    trim.box(q, 0, g.y1 - 0.01, z, g.w - 0.02, CASE_W, CASE_D);
+  });
+  const w = g.w - b * 2 - 0.006;
+  const tall = h - b - 0.012;
+  if (!g.o && !entry) return;
+  if (entry || !g.o) {
+    kit.pen('item', 'entry').box(q, 0, g.y0 + 0.006, 0.05, w, tall, 0.07);
+    handle(kit, q, w / 2 - 0.07, 0.015, -1, -1);
+    return;
+  }
+  const side = g.hinge ? 1 : -1;
+  const face = g.far ? g.deep : 0;
+  const out: V2 = g.far ? g.n : [-g.n[0], -g.n[1]];
+  const o = spot(q, side * (g.w / 2 - b - LEAF / 2), g.y0 + 0.006, face);
+  const leafN: V2 = [q.r[0], q.r[2]];
+  const leaf = frameAt(o, leafN);
+  const along = leaf.r[0] * out[0] + leaf.r[2] * out[1] > 0 ? 1 : -1;
+  if (glazed) sash(kit, leaf, (along * w) / 2, 0, 0, w, tall, 0.09, 0.06);
+  else {
+    kit.pen('item', 'door').box(leaf, (along * w) / 2, 0, 0, w, tall, LEAF);
+    const deco = kit.pen('item', 'door');
+    [[0.12, tall * 0.42], [tall * 0.42 + 0.24, tall - 0.12]].forEach(([lo, hi]) => [-1, 1].forEach(way => {
+      const [z, t, m] = [way * (LEAF / 2 + 0.003), 0.012, 0.11];
+      const wide = w - m * 2;
+      deco.box(leaf, (along * w) / 2, lo, z, wide, t, 0.006);
+      deco.box(leaf, (along * w) / 2, hi - t, z, wide, t, 0.006);
+      deco.box(leaf, (along * w) / 2 - wide / 2 + t / 2, lo + t, z, t, hi - lo - t * 2, 0.006);
+      deco.box(leaf, (along * w) / 2 + wide / 2 - t / 2, lo + t, z, t, hi - lo - t * 2, 0.006);
+    }));
+  }
+  [-1, 1].forEach(way => handle(kit, leaf, along * (w - 0.06), (way * LEAF) / 2, way, -along));
+}
+
+function structure(kit: Kit, flat: Flat3): void {
+  const { shell, open, owners, walls, top } = flat;
+  const skinOf = (owner: number, out: boolean): Skin => (owner >= 0 && out && walls[owners[owner]] ? { ...hostOf({ ...walls[owners[owner]], out: true }), grow: 2 } : {});
+  const highOf = (owner: number, low: boolean): number => (low && owner >= 0 ? walls[owners[owner]].high : top);
+  shell.blocks.forEach(b => {
+    kit.skin = skinOf(b.owner, b.out);
+    const y = highOf(b.owner, b.low);
+    b.rings.flatMap(ringTris).forEach(t => {
+      const [p, q, r] = t.map(([x, z]): V3 => [x, y, z]);
+      kit.pen('cap', b.low ? 'steel' : 'top').tri(p, q, r, UP);
+    });
+  });
+  kit.skin = {};
+  open.blocks.filter(b => !b.low).forEach(b => b.rings.flatMap(ringTris).forEach(t => {
+    const [p, q, r] = t.map(([x, z]): V3 => [x, 0, z]);
+    kit.pen('cut', 'top').tri(p, q, r, UP);
+  }));
+  const outs = new Set(shell.blocks.filter(b => b.out).map(b => b.owner));
+  shell.joins.forEach(j => {
+    kit.skin = outs.has(j.owner) ? hostOf({ ...walls[owners[j.owner]], out: true }) : {};
+    const y = highOf(j.owner, j.low);
+    const at = (p: V2, h: number): V3 => [p[0], h, p[1]];
+    kit.pen('join', 'top').quad(at(j.a, 0), at(j.b, 0), at(j.b, y), at(j.a, y), [j.n[0], 0, j.n[1]]);
+  });
+  flat.skins.forEach(s => {
+    kit.skin = hostOf({ ...walls[s.wall], out: true });
+    sheet(kit, 'facade', frameAt([s.a[0], 0, s.a[1]], s.n), s.len, s.y0, s.y1, s.holes, false);
+  });
+  kit.skin = {};
+}
+
+function tube(kit: Kit, layer: 'mark' | 'wire', paint: Piece['paint'], a: V3, b: V3, rad: number): void {
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const len = Math.hypot(...d);
   if (len < 1e-4) return;
   const f = d.map(v => v / len) as V3;
   const r: V3 = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [-f[2], 0, f[0]];
-  const u: V3 = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-  const neg = (v: V3): V3 => [-v[0], -v[1], -v[2]];
-  const from = [0, 1, 2].map(i => a[i] - f[i] * rad) as V3;
-  pen.box(from, r, neg(u), f, rad * 2, rad * 2, len + rad * 2, s);
+  const u: V3 = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
+  kit.pen(layer, paint).box({ o: a, r, u, f }, 0, -rad, len / 2, rad * 2, rad * 2, len + rad * 2);
 }
 
-function cable(pen: Pen, c: Cable3, flat: Flat3, paint: Paint, line: number): void {
+function cable(kit: Kit, c: Cable3, flat: Flat3, paint: Trade, line: number): void {
   const host = c.wall >= 0 ? flat.walls[c.wall].n : undefined;
-  c.pts.slice(1).forEach((p, i) => tube(pen, c.pts[i], p, CABLE, { paint, line, grow: -1, ...(host ? { ctr: c.pts[0], host } : {}) }));
+  kit.skin = { line, grow: -1, ...(host ? { ctr: c.pts[0], host } : {}) };
+  c.pts.slice(1).forEach((p, i) => tube(kit, 'wire', paint, c.pts[i], p, CABLE));
 }
 
-function grooves(pen: Pen, w: Wall3, h: number, lineOf: (id: string) => number): void {
+function grooves(kit: Kit, w: Wall3, h: number, lineOf: (id: string) => number): void {
   const n: V3 = [w.n[0], 0, w.n[1]];
   w.cuts.forEach(c => {
     const wide = GROOVE + (c.n - 1) * 0.012;
@@ -174,89 +285,98 @@ function grooves(pen: Pen, w: Wall3, h: number, lineOf: (id: string) => number):
     const x0 = flat ? c.x0 : c.x0 - wide / 2;
     const x1 = flat ? c.x1 : c.x0 + wide / 2;
     const at = (x: number, y: number): V3 => wallSpot(w, x, y, 0.004);
-    pen.quad(at(x0, low), at(x1, low), at(x1, top), at(x0, top), n, { paint: 'groove', line: c.lines.length === 1 ? lineOf(c.lines[0]) : -1, ctr: at(x0, low), host: w.n });
+    kit.skin = { line: c.lines.length === 1 ? lineOf(c.lines[0]) : -1, ctr: at(x0, low), host: w.n };
+    kit.pen('wire', 'groove').quad(at(x0, low), at(x1, low), at(x1, top), at(x0, top), n);
   });
 }
 
-function thing(pen: Pen, m: Mark3, flat: Flat3, paint: Paint, line: number): void {
+function thing(kit: Kit, m: Mark3, flat: Flat3, paint: Trade, line: number): void {
   const w = m.wall >= 0 ? flat.walls[m.wall] : null;
-  const up: V3 = [0, 1, 0];
-  const s: Skin = { paint, line, ctr: m.at, grow: 1, ...(w ? { host: w.n } : {}) };
-  const dark: Skin = { ...s, paint: 'detail' };
-  const white: Skin = { ...s, paint: 'plate' };
+  kit.skin = { line, ctr: m.at, grow: m.k === 'panel' ? 0.5 : 1, room: m.room, ...(w ? { host: w.n } : {}) };
+  const pen = (p: Piece['paint']) => kit.pen('mark', p);
   if (m.k === 'box' || (m.k === 'l' && !w)) {
     const over = m.at[1] > flat.h / 2;
-    const n: V3 = over ? [0, -1, 0] : up;
-    const [r, u]: [V3, V3] = over ? [[1, 0, 0], [0, 0, 1]] : [[1, 0, 0], [0, 0, -1]];
-    const at: V3 = [m.at[0], over ? Math.min(m.at[1], flat.h - 0.002) : m.at[1], m.at[2]];
-    const back: V3 = [-n[0], -n[1], -n[2]];
-    pen.disc(at, r, [-u[0], -u[1], -u[2]], back, m.k === 'box' ? 0.045 : 0.13, 0.001, s);
-    if (m.k === 'box') pen.disc(at, r, u, n, 0.045, 0.035, s);
+    const u = over ? DOWN : UP;
+    const q: Frame = { o: [m.at[0], over ? Math.min(m.at[1], flat.h - 0.002) : m.at[1], m.at[2]], r: [1, 0, 0], u, f: [0, 0, 1] };
+    if (m.k === 'box') pen(paint).turn(q, 0, 0, [[0, 0], [0.045, 0], [0.045, 0.035], [0, 0.035]]);
     else {
-      pen.disc(at, r, u, n, 0.13, 0.025, s);
-      pen.disc([at[0], at[1] + n[1] * 0.02, at[2]], r, u, n, 0.105, 0.04, { ...s, paint: 'lamp' });
+      pen('plate').turn(q, 0, 0, [[0.16, 0], [0.16, 0.03], [0.15, 0.035]], 1, 24);
+      pen('lamp').turn(q, 0, 0, [[0.15, 0.03], [0.145, 0.055], [0.11, 0.075], [0, 0.085]], 1, 24);
     }
     return;
   }
-  const n: V3 = w ? [w.n[0], 0, w.n[1]] : [0, 0, 1];
-  const r: V3 = w ? [w.dir[0], 0, w.dir[1]] : [1, 0, 0];
-  const at = (x: number, y: number, z: number): V3 => [0, 1, 2].map(i => m.at[i] + r[i] * x + up[i] * y + n[i] * z) as V3;
+  const q = frameAt(m.at, w ? w.n : [0, 1]);
   if (m.k === 'panel') {
-    const own: Skin = { ...s, grow: 0.5 };
-    pen.box(at(0, 0, 0), r, up, n, 0.36, 0.44, 0.09, { ...own, paint: 'plate' });
-    pen.box(at(0, 0, 0.09), r, up, n, 0.3, 0.38, 0.012, { ...own, paint: 'main' });
-    pen.box(at(0.11, 0, 0.1), r, up, n, 0.02, 0.07, 0.012, { ...own, paint: 'plate' });
+    pen('plate').box(q, 0, -0.22, 0.045, 0.36, 0.44, 0.09);
+    pen('main').box(q, 0, -0.19, 0.096, 0.3, 0.38, 0.012);
+    pen('plate').box(q, 0.11, -0.035, 0.106, 0.02, 0.07, 0.012);
     return;
   }
   if (m.k === 'l') {
-    pen.box(at(0, 0, 0), r, up, n, 0.12, 0.2, 0.03, s);
-    pen.box(at(0, 0, 0.03), r, up, n, 0.09, 0.17, 0.06, { ...s, paint: 'lamp' });
+    pen('steel').box(q, 0, -0.1, 0.015, 0.12, 0.2, 0.03);
+    pen('lamp').soft(q, 0, -0.085, 0.06, 0.09, 0.17, 0.06, 0.02);
     return;
   }
   const gang = m.k === 'o' ? 1 : Math.min(5, m.n);
   const wide = 0.071 * (gang - 1) + 0.082;
-  pen.box(at(0, 0, 0), r, up, n, wide + 0.024, 0.106, 0.006, s);
-  pen.box(at(0, 0, 0.006), r, up, n, wide, 0.082, 0.007, white);
+  pen(paint).box(q, 0, -0.053, 0.002, wide + 0.024, 0.106, 0.004);
+  pen('plate').box(q, 0, -0.041, 0.0075, wide, 0.082, 0.009);
   for (let k = 0; k < gang; k++) {
     const x = (k - (gang - 1) / 2) * 0.071;
+    const own: Frame = { o: spot(q, x, 0, 0), r: q.r, u: q.f, f: [0, -1, 0] };
     if (m.k === 's') {
-      pen.disc(at(x, 0, 0.013), r, up, n, 0.022, 0.001, { ...s, paint: 'jamb' });
-      [-0.0095, 0.0095].forEach(dx => pen.disc(at(x + dx, 0, 0.0135), r, up, n, 0.0038, 0.001, dark));
-    } else if (m.k === 'w') {
-      pen.box(at(x, 0.008, 0.013), r, up, n, 0.05, 0.034, 0.006, { ...s, paint: 'jamb' });
-      pen.box(at(x, -0.017, 0.013), r, up, n, 0.05, 0.016, 0.002, { ...s, paint: 'jamb' });
-    } else pen.disc(at(x, 0, 0.013), r, up, n, 0.016, 0.03, dark);
+      pen('jamb').turn(own, 0, 0, [[0.023, 0.0122], [0.021, 0.0128], [0, 0.0128]]);
+      [-0.0095, 0.0095].forEach(dx => pen('detail').turn(own, dx, 0, [[0.0032, 0.013], [0, 0.0133]], 1, 8));
+    } else if (m.k === 'w') pen('jamb').box(q, x, -0.027, 0.0135, 0.052, 0.054, 0.005);
+    else pen('detail').turn(own, 0, 0, [[0.016, 0.012], [0.016, 0.042], [0, 0.042]]);
   }
 }
 
-export function meshOf(flat: Flat3, paintOf: (line: string) => 'light' | 'socket' | 'power' | 'main', lineOf: (line: string) => number, cuts = true): FlatMesh {
-  const [body, walls, tops, glass, things, wires, shades] = Array.from({ length: 7 }, () => new Pen());
-  const h = flat.h;
-  flat.rooms.forEach(r => {
-    const tri = triangles(r.at);
-    tri.forEach(([a, b, c]) => {
-      const at = (p: V2, y: number): V3 => [p[0], y, p[1]];
-      body.tri(at(a, 0), at(c, 0), at(b, 0), [0, 1, 0], { paint: r.wet ? 'tile' : 'wood' });
-      body.tri(at(a, h), at(b, h), at(c, h), [0, -1, 0], { paint: 'ceil' });
-    });
-  });
-  flat.walls.forEach(w => {
-    wallFace(walls, w, h, 'wall');
-    holes(w, body, glass);
-    const t = w.thick;
-    const cap = w.out ? t : t / 2 + 0.002;
-    tops.quad(wallSpot(w, -cap, h, 0), wallSpot(w, w.len + cap, h, 0), wallSpot(w, w.len + cap, h, -cap), wallSpot(w, -cap, h, -cap), [0, 1, 0], { paint: 'top', ...(w.out ? { host: w.n, ctr: wallSpot(w, w.len / 2, 0), grow: 2 } : {}) });
-    const strip = Math.min(FADE, w.len / 2);
-    [0.005, h - 0.005].forEach((y, k) => {
-      const p = [wallSpot(w, 0, y), wallSpot(w, w.len, y), wallSpot(w, w.len, y, strip), wallSpot(w, 0, y, strip)];
-      const tone: [number, number, number, number] = [DARK, DARK, 0, 0];
-      if (k) shades.quad(p[0], p[1], p[2], p[3], [0, -1, 0], { paint: 'detail' }, tone);
-      else shades.quad(p[3], p[2], p[1], p[0], [0, 1, 0], { paint: 'detail' }, [0, 0, DARK, DARK]);
-    });
-    if (cuts) grooves(wires, w, h, lineOf);
-  });
-  flat.cables.forEach(c => cable(wires, c, flat, paintOf(c.line), lineOf(c.line)));
-  flat.marks.forEach(m => thing(things, m, flat, m.k === 'panel' ? 'main' : paintOf(m.line), m.k === 'panel' && !m.line ? -1 : lineOf(m.line)));
-  flat.risers.forEach(([x, z]) => tube(things, [x, 0, z], [x, h, z], 0.05, { paint: 'main' }));
-  return { body: body.done(), walls: walls.done(), tops: tops.done(), glass: glass.done(), things: things.done(), wires: wires.done(), shades: shades.done() };
+function wallPart(kit: Kit, w: Wall3, flat: Flat3): void {
+  const r = flat.rooms[w.room];
+  kit.skin = { ...hostOf(w), room: w.room };
+  const low = w.high < flat.top;
+  if (w.thick >= 0.02) sheet(kit, low ? 'facade' : r.paint, frameAt([w.a[0], 0, w.a[1]], w.n), w.len, 0, low ? w.high : r.h, w.holes, !low);
+  if (r.h < flat.top - 0.001 && !low && w.thick >= 0.02) sheet(kit, 'white', frameAt([w.a[0], 0, w.a[1]], w.n), w.len, r.h, flat.top, [], false);
+  skirts(kit, w, flat);
 }
+
+export function meshOf(flat: Flat3, paintOf: (line: string) => Trade, lineOf: (line: string) => number, cuts = true): FlatMesh {
+  const kit = new Kit();
+  flat.rooms.forEach((r, room) => {
+    kit.skin = { room };
+    finer(triangles(r.at)).forEach(t => {
+      const [a, b, c] = t.map(([x, z]): V3 => [x, 0, z]);
+      const [ao, bo, co] = t.map(([x, z]) => ramp(awayFrom(r.at, x, z)));
+      kit.pen('floor', r.floor).tri(a, b, c, UP, [ao, bo, co]);
+      if (!r.rail) kit.pen('ceil', 'ceil').tri([a[0], r.h, a[2]], [b[0], r.h, b[2]], [c[0], r.h, c[2]], DOWN, [ao, bo, co]);
+    });
+  });
+  structure(kit, flat);
+  flat.walls.forEach(w => wallPart(kit, w, flat));
+  flat.gaps.forEach(g => {
+    const w = flat.walls[g.wall];
+    kit.skin = { ...hostOf(w), room: g.rooms[0] };
+    const q = frameAt([g.at[0], 0, g.at[1]], g.n);
+    lining(kit, q, g, flat.rooms[g.rooms[0]].floor);
+    if (g.k === 'win') pane(kit, q, g);
+    else doorway(kit, q, g, flat);
+  });
+  if (cuts) flat.walls.forEach(w => grooves(kit, w, flat.h, lineOf));
+  flat.cables.forEach(c => cable(kit, c, flat, paintOf(c.line), lineOf(c.line)));
+  flat.marks.forEach(m => thing(kit, m, flat, m.k === 'panel' ? 'main' : paintOf(m.line), m.k === 'panel' && !m.line ? -1 : lineOf(m.line)));
+  kit.skin = {};
+  flat.risers.forEach(([x, z]) => tube(kit, 'mark', 'main', [x, 0, z], [x, flat.h, z], 0.05));
+  return kit.done();
+}
+
+export function dressOf(items: Item3[]): FlatMesh {
+  const kit = new Kit();
+  items.forEach(q => {
+    kit.skin = { room: q.room };
+    furnish3(kit, q);
+  });
+  return kit.done();
+}
+
+export const alone = (q: Item3): FlatMesh => dressOf([{ ...q, room: -1, at: [0, 0], a: 0 }]);

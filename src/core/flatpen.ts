@@ -6,7 +6,7 @@ export const PAINTS = [
   'white', 'cream', 'grey', 'sage', 'blue', 'tiles',
   'oak', 'walnut', 'ash', 'tile', 'slate', 'marble',
   'ceil', 'top', 'jamb', 'facade', 'glass', 'door', 'entry', 'groove', 'plate', 'detail', 'lamp',
-  'wood', 'board', 'fabric', 'linen', 'metal', 'steel', 'ceramic', 'screen', 'leaf', 'rug', 'water',
+  'wood', 'board', 'fabric', 'linen', 'metal', 'steel', 'ceramic', 'screen', 'mirror', 'leaf', 'rug', 'water',
   'light', 'socket', 'power', 'main', 'shade'
 ] as const;
 export type Paint = (typeof PAINTS)[number];
@@ -88,7 +88,7 @@ export class Pen {
     const r = Math.min(rad, ...half);
     const axes = [q.r, q.u, q.f];
     const mid = spot(q, x, y + h / 2, z);
-    const steps = (i: number): number[] => [-half[i], -half[i] + r * 0.3, -half[i] + r, half[i] - r, half[i] - r * 0.3, half[i]].filter((v, k, all) => !k || v - all[k - 1] > 1e-6);
+    const steps = (i: number): number[] => [-half[i], -half[i] + r, half[i] - r, half[i]].filter((v, k, all) => !k || v - all[k - 1] > 1e-6);
     const make = (p: V3): { p: V3; n: V3 } => {
       const core = p.map((v, i) => Math.min(half[i] - r, Math.max(r - half[i], v)));
       const off = p.map((v, i) => v - core[i]);

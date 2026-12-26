@@ -1,10 +1,9 @@
 export type P2 = [number, number];
 
 export interface Side {
-  a: P2;
-  b: P2;
   thick: number;
   low: boolean;
+  ext?: boolean;
 }
 
 export interface Ring {
@@ -30,6 +29,7 @@ export interface Skin2 {
 
 export interface Shell {
   blocks: Block[];
+  joins: Skin2[];
   skins: Skin2[];
 }
 
@@ -168,9 +168,9 @@ function nest(all: P2[][]): Ring[] {
   return out;
 }
 
-export function shellOf(rooms: P2[][], sides: { thick: number; low: boolean }[][], cuts: P2[][] = []): Shell {
-  const quads = rooms.flatMap((at, i) => facesOf(at, sides[i].map(s => s.thick)).map((q, k) => ({ ...q, low: sides[i][k].low, base: k })));
-  const order = quads.map((_q, i) => i).sort((a, b) => Number(quads[a].low) - Number(quads[b].low) || a - b);
+export function shellOf(rooms: P2[][], sides: Side[][], cuts: P2[][] = []): Shell {
+  const quads = rooms.flatMap((at, i) => facesOf(at, sides[i].map(s => s.thick)).map((q, k) => ({ ...q, low: sides[i][k].low, ext: sides[i][k].ext === true })));
+  const order = quads.map((_q, i) => i).sort((a, b) => Number(quads[a].low) - Number(quads[b].low) || Number(quads[b].ext) - Number(quads[a].ext) || a - b);
   const loop = (at: P2[]): [P2, P2][] => at.map((p, i) => [[snap(p[0]), snap(p[1])], [snap(at[(i + 1) % at.length][0]), snap(at[(i + 1) % at.length][1])]]);
   const segs = [...rooms, ...quads.map(q => q.quad), ...cuts].flatMap(loop).filter(([a, b]) => keyOf(a) !== keyOf(b));
   const parts = splitAll(segs);
@@ -200,15 +200,16 @@ export function shellOf(rooms: P2[][], sides: { thick: number; low: boolean }[][
     return rings.length ? [{ owner, low: q.low, out: open.has(owner), rings }] : [];
   });
   if (voids.length) blocks.push({ owner: -1, low: false, out: false, rings: voids });
+  const make = (p: P2, q: P2, owner: number, step: boolean): Skin2 => {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return { a: p, b: q, n: [(q[1] - p[1]) / len, -(q[0] - p[0]) / len], owner, low: quads[owner].low, step };
+  };
+  const joins = both.flatMap(({ a, b, l, r }): Skin2[] => (l >= 0 && r >= 0 && l !== r && quads[l].low === quads[r].low && (open.has(l) || open.has(r)) ? [make(a, b, l, false), make(b, a, r, false)] : []));
   const skins = both.flatMap(({ a, b, l, r }): Skin2[] => {
-    const make = (p: P2, q: P2, owner: number, step: boolean): Skin2 => {
-      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      return { a: p, b: q, n: [(q[1] - p[1]) / len, -(q[0] - p[0]) / len], owner, low: quads[owner].low, step };
-    };
     if (l >= 0 && r === OUT) return [make(a, b, l, false)];
     if (r >= 0 && l === OUT) return [make(b, a, r, false)];
     if (l >= 0 && r >= 0 && quads[l].low !== quads[r].low) return [quads[l].low ? make(b, a, r, true) : make(a, b, l, true)];
     return [];
   });
-  return { blocks, skins };
+  return { blocks, joins, skins };
 }
