@@ -26,7 +26,7 @@ describe('normLib', () => {
     expect(l.templates).toHaveLength(2);
     expect(l.templates[0].id).toBe('7');
     expect(l.templates[0].name).toHaveLength(60);
-    expect(l.templates[1].id).toMatch(/^i\d+$/);
+    expect(l.templates[1].id).toMatch(/^i[a-z0-9]+-[a-z0-9]+$/);
   });
   it('normalizes prices', () => {
     const l = normLib({ prices: { a: 5, b: '3,5', c: -1, d: 'x', e: 0, f: null } });

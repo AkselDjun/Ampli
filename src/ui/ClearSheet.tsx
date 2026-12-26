@@ -75,7 +75,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
     setStep('copy');
     setBad('');
     const ok = await exportBackup(latest.current, Date.now(), libData(lib));
-    setCopied(ok);
+    setCopied(!!ok);
     if (!ok) setBad('Не удалось подготовить резервную копию. Возможно, часть фото уже удалена из браузера.');
     setStep('');
   };

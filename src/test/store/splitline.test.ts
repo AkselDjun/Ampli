@@ -25,7 +25,7 @@ describe('splitLine', () => {
     expect(lines[1].name).toBe('Духовка');
     expect(lines[1].type).toBe('power');
     expect(lines[1].len).toBe(12);
-    expect(lines[1].apps[0].id).not.toBe(src0.apps[1].id);
+    expect(new Set(lines.flatMap(l => l.apps.map(a => a.id))).size).toBe(4);
     expect(lines[2].id).toBe(tail0.id);
     expect(s.sel).toBe(src0.id);
     expect(cur(s).sample).toBe(false);
