@@ -117,7 +117,13 @@ export function normGrid(v: unknown): Grid | undefined {
 }
 
 export function callSetSym(c: Call | undefined, sym: CallSym): Call {
-  return normCall({ ...(c ?? {}), sym }) as Call;
+  if (!c?.lines || c.sym === sym || (c.sym !== 'off' && sym !== 'off')) return normCall({ ...(c ?? {}), sym }) as Call;
+  const lines = Object.fromEntries(Object.entries(c.lines).map(([id, { m, app, ...rest }]) => {
+    void m;
+    void app;
+    return [id, rest];
+  }));
+  return normCall({ ...c, sym, lines }) as Call;
 }
 
 export function callSetLine(c: Call | undefined, id: string, field: keyof CallLine, value: string): Call {

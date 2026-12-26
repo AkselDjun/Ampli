@@ -36,6 +36,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
   const disk = useRef({ full: false, idb: true, order: boot.order, prev: boot.source === 'empty' ? ([] as Project[]) : boot.list });
   const merged = useRef(boot.source !== 'legacy');
   const conflict = useRef(false);
+  const bootMine = useRef(true);
   const revision = useRef<string | null>(null);
   const tabOwner = useRef('');
   const pendingWrite = useRef<Promise<void>>(Promise.resolve());
@@ -53,7 +54,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
   const onConflict = useStable(() => {
     conflict.current = true;
     if (mounted.current) setSaveStatus('conflict');
-    try { localStorage.removeItem(BOOT_KEY); } catch (e) { void e; }
+    if (bootMine.current) try { localStorage.removeItem(BOOT_KEY); } catch (e) { void e; }
     toastBad('Проект изменён в другой вкладке. Обновите страницу перед продолжением работы.');
   });
 
@@ -218,6 +219,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     const gone = new Set(d.prev.map(x => x.id).filter(id => !ids.includes(id)));
     d.order = d.full ? ids : [...d.order.filter(id => !gone.has(id)), ...ids.filter(id => !d.order.includes(id))];
     const bootOk = d.idb && movedOn(revision.current, tabOwner.current) ? false : saveBoot(list.find(x => x.id === curId) as Project, d.order);
+    bootMine.current = bootOk;
     const fallback = () => {
       const ok = d.full ? saveStore({ cur: curId, list }) : bootOk;
       onSaved(ok);

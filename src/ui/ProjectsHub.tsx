@@ -225,7 +225,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
             <h4 id={'pjh-swap-' + p.id}>Заменить группы этого проекта</h4>
             <div className="data-row">
               <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={go.sample} />
-              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить все группы?" onRun={go.blank} />
+              <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить группы и смету?" onRun={go.blank} />
               <Button size="sm" variant="quiet" onClick={() => setSwap(false)}>Отмена</Button>
             </div>
           </section>
@@ -321,7 +321,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
         {list.some(p => !p.sample) && <KpiStrip label="Сводка по объектам" className="pjh-kpis">
           <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
           <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
-          <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в монтаже и приёмке' : 'Нет согласованных смет'} />
+          <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />
           <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
           <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
         </KpiStrip>}

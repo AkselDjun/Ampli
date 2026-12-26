@@ -16,11 +16,29 @@ function PartFailed({ onGone }: { onGone: () => void }) {
   return null;
 }
 
+const RELOAD_KEY = 'ampli-part-reload';
+const RELOAD_GAP_MS = 60_000;
+
+async function reloadIfOnline(error: unknown): Promise<boolean> {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) ?? 0) < RELOAD_GAP_MS) return false;
+    const file = /https?:\S+\.js/.exec(error instanceof Error ? error.message : '')?.[0] ?? document.baseURI;
+    await fetch(file, { cache: 'no-store' });
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  } catch (e) {
+    void e;
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 export function part<P extends object>(load: () => Promise<ComponentType<P>>, quiet?: string): ComponentType<P> & { preload: () => Promise<ComponentType<P>>; ready: () => boolean } {
   let C: ComponentType<P> | undefined;
   let wait: Promise<ComponentType<P>> | undefined;
   let pending: Promise<void> | undefined;
   let failed = false;
+  let again = false;
   const preload = () => {
     if (!wait) {
       wait = load().then(x => (C = x));
@@ -32,13 +50,25 @@ export function part<P extends object>(load: () => Promise<ComponentType<P>>, qu
     if (!pending) {
       pending = preload().then(
         () => { pending = undefined; },
-        () => { pending = undefined; failed = true; }
+        async (e: unknown) => {
+          if (again && await reloadIfOnline(e)) return new Promise<void>(() => undefined);
+          pending = undefined;
+          failed = true;
+          again = true;
+          return undefined;
+        }
       );
     }
     return pending;
   };
   const retry = () => { failed = false; };
+  const reopened = (props: { open?: boolean }) => {
+    if (C || !again || props.open !== false) return false;
+    retry();
+    return true;
+  };
   function Body(props: P) {
+    if (reopened(props)) return null;
     if (!C && failed) return <PartFailed onGone={retry} />;
     if (!C) throw attempt();
     const X = C;

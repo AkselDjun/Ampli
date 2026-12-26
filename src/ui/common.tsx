@@ -369,13 +369,13 @@ export function Sheet({
     <div className={'sheet' + (leaving ? ' out' : '') + (live ? ' live' : '')} data-kind={kind} data-name={name} data-side={kind === 'panel' ? side : undefined} hidden={!open} inert={leaving || undefined} onClick={e => !live && e.target === e.currentTarget && onClose()}>
       <div ref={panelRef} className={'sheet-panel' + (compact ? ' compact' : '') + (bar && kind === 'screen' ? '' : ' fit')} role="dialog" aria-modal={live ? undefined : true} aria-labelledby={id} data-tour-view={tourId} onKeyDown={trap}>
         <div className="sheet-head" {...(kind === 'drawer' ? {} : drag)}>
-          {nav.back && <button className="sheet-back" type="button" onClick={() => { BACK.on = true; nav.back?.(); }} aria-label={'Назад: ' + nav.to} data-tip={'Назад: ' + nav.to}><IconBack /></button>}
+          {nav.back && kind !== 'page' && <button className="sheet-back" type="button" onClick={() => { BACK.on = true; nav.back?.(); }} aria-label={'Назад: ' + nav.to} data-tip={'Назад: ' + nav.to}><IconBack /></button>}
           <div className="sheet-tw">
             <h2 id={id} ref={headRef} tabIndex={-1}>{title}</h2>
             {sub && <p className="sheet-sub">{sub}</p>}
           </div>
           {tip && <Tip>{tip}</Tip>}
-          <button className="sheet-close" type="button" onClick={onClose} aria-label="Закрыть"><IconClose /></button>
+          {kind !== 'page' && <button className="sheet-close" type="button" onClick={onClose} aria-label="Закрыть"><IconClose /></button>}
         </div>
         {bar}
         {nav.hint && kind !== 'dialog' && (

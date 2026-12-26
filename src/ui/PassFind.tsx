@@ -26,7 +26,6 @@ export function PassFind({ a }: { a: Calc }) {
       <p className="pp-find-n" role="status">{q.trim() ? (hits.length ? 'Найдено: ' + hits.length + ' ' + plural(hits.length, ['автомат', 'автомата', 'автоматов']) : 'Ничего не нашлось. Попробуйте другое слово') : ''}</p>
       {maps.map((m, k) => {
         const own = hits.filter(h => m.lids.has(h.lid));
-        const zones = new Set(own.filter(h => h.rcd).map(h => h.room));
         const title = maps.length > 1 ? m.name : 'Щиток';
         return (
           <div className="pp-mapw" key={k}>
@@ -35,7 +34,7 @@ export function PassFind({ a }: { a: Calc }) {
               {m.rows.map((row, i) => (
                 <div className="pp-row" key={i}>
                   {row.map((c, j) => (
-                    <span key={j} className={'pp-cell' + (c.lid && on.has(c.lid) ? ' hit' : '') + (c.kind === 'uzo' && c.zone && zones.has(c.zone) ? ' up' : '')} style={{ flexGrow: c.mod }}>{/^\d+$/.test(c.label) ? docNo(c.label) : c.label}</span>
+                    <span key={j} className={'pp-cell' + (c.lid && on.has(c.lid) ? ' hit' : '') + (c.lids?.some(x => on.has(x)) ? ' up' : '')} style={{ flexGrow: c.mod }}>{/^\d+$/.test(c.label) ? docNo(c.label) : c.label}</span>
                   ))}
                 </div>
               ))}

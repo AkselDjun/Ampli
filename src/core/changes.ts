@@ -7,6 +7,7 @@ import { isWalls, wallOf } from './walls';
 import type { Signs } from './signs';
 import { FACTS, factsOf, lineChanges, removedSince } from './sent';
 import type { FactKey } from './sent';
+import type { Deal } from './deal';
 import { normSigns } from './signs';
 import { pn } from './format';
 import { rowNos } from './boards';
@@ -102,7 +103,7 @@ export function normOrders(v: unknown): Order[] | undefined {
     const at = when(o.at);
     const total = money(o.total);
     if (!n || !at || total === null) continue;
-    const lines = Array.isArray(o.lines) ? o.lines.filter((s): s is string => typeof s === 'string').map(s => s.slice(0, LINE_MAX)).slice(0, LINES_MAX) : [];
+    const lines = Array.isArray(o.lines) ? o.lines.filter((s): s is string => typeof s === 'string').map(s => (s === OLD_RECOUNT ? RECOUNT : s.slice(0, LINE_MAX))).slice(0, LINES_MAX) : [];
     const signs = normSigns(o.signs);
     const ok = when(o.ok);
     out.push({ n, at, base: money(o.base), total, lines, extras: normExtras(o.extras) ?? [], ...(signs ? { signs } : {}), ...(ok ? { ok } : {}) });
@@ -110,6 +111,9 @@ export function normOrders(v: unknown): Order[] | undefined {
   }
   return out.length ? out : undefined;
 }
+
+const RECOUNT = 'Пересчитана сумма: цены или количество';
+const OLD_RECOUNT = 'Пересчитана сумма: цены, наценка или количество';
 
 const low = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -164,8 +168,11 @@ export function changeList(sent: Sent | undefined, rows: readonly Row[], now?: S
   return out;
 }
 
+export const ordersAfter = <T extends Pick<Order, 'at'>>(deal: Pick<Deal, 'at' | 'total'> | undefined, orders: readonly T[]): T[] =>
+  orders.filter(o => !deal || !(deal.total > 0) || o.at >= deal.at);
+
 export function baseTotal(p: Pick<Project, 'orders' | 'deal' | 'sent'>): number | null {
-  const last = p.orders?.[p.orders.length - 1];
+  const last = ordersAfter(p.deal, p.orders ?? []).pop();
   if (last) return last.total;
   if (p.deal && p.deal.total > 0) return p.deal.total;
   return p.sent?.total ?? null;
@@ -178,6 +185,6 @@ export function makeOrder(p: Project, rows: readonly Row[], total: number, at: n
   const base = baseTotal(p);
   const lines = changeList(p.sent, rows, now);
   const extras = p.extras ?? [];
-  if (!lines.length && !extras.length && sumMoved(base, total)) lines.push('Пересчитана сумма: цены, наценка или количество');
+  if (!lines.length && !extras.length && sumMoved(base, total)) lines.push(RECOUNT);
   return { n: (last?.n ?? 0) + 1, at, base, total: r2(total), lines, extras };
 }

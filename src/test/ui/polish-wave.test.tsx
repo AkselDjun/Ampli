@@ -43,7 +43,7 @@ describe('projects window', () => {
     let d = openProjects();
     cardGo(d, 'Заменить группы…');
     click(d, 'Начать с нуля');
-    click(d, 'Удалить все группы?');
+    click(d, 'Удалить группы и смету?');
     expect(stored().list[0].lines.every((l: Line) => l.apps.every(ap => !Number(ap.w)))).toBe(true);
     expect(toastText()).toContain('Проект очищен');
     act(() => currentToast()?.run?.());

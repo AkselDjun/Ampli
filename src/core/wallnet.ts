@@ -24,10 +24,10 @@ interface Tree {
   prev: Int32Array;
 }
 
-const keyOf = (x: number, y: number): string => Math.round(x * 10) + ':' + Math.round(y * 10);
-const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
-
 const thou = (v: number): number => Math.round(v * 1000) / 1000;
+const cell = (v: number): number => Math.round(thou(v) * 10);
+const keyOf = (x: number, y: number): string => cell(x) + ':' + cell(y);
+const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
 const off = (e: Edge, x: number, y: number): number => {
   const t = alongOf(e, x, y);

@@ -3,6 +3,7 @@ import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { fmt } from '../core/format';
 import { buildSpec } from '../core/spec';
+import { dropSet } from '../core/deal';
 import { orderText } from '../core/shop';
 import { MAX_FILE, PriceTooBig, parsePriceFile } from '../core/pricelist';
 import { MAX_LISTS, addList, loadLists, saveLists } from '../store/pricelists';
@@ -23,7 +24,10 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
   const { lib, dispatch } = useLib();
   const [lists, setLists] = useState<PriceList[]>(loadLists);
   const file = useRef<HTMLInputElement>(null);
-  const items = useMemo(() => buildSpec(a), [a]);
+  const items = useMemo(() => {
+    const skip = dropSet(p.deal);
+    return buildSpec(a).filter(x => !skip.has(x.name));
+  }, [a, p.deal]);
   const buy = useBuyRows(items, lists, open);
   const { rows, total, matched } = buy;
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));

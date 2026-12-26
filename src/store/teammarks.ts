@@ -104,10 +104,15 @@ export function stampOwn(before: Project, after: Project, now: number): Project 
   const { team } = after;
   if (!team?.who.length || before === after) return after;
   if (before.lines === after.lines && before.walk === after.walk && before.checks === after.checks && before.proto === after.proto) return after;
-  const own = Object.entries(diffMarks(before, after, now, team.marks)).filter(([k]) => before.team?.marks?.[k] === team.marks?.[k]);
+  const own = Object.entries(diffMarks(before, after, now, team.marks)).filter(([k]) => before.team?.marks?.[k] === team.marks?.[k] && lineOf(k, before) && lineOf(k, after));
   if (!own.length) return after;
   return { ...after, team: { ...team, marks: { ...team.marks, ...Object.fromEntries(own.map(([k, m]) => [k, { ...m, by: '' }])) } } };
 }
+
+const lineOf = (key: string, p: Project): boolean => {
+  const kind = kindOf(key);
+  return (kind !== 'meas' && kind !== 'walk') || p.lines.some(l => restOf(key).startsWith(l.id + ':'));
+};
 
 const byName = (p: Project): Project => (p.walk?.adds ? { ...p, walk: { ...p.walk, adds: [...p.walk.adds].sort() } } : p);
 

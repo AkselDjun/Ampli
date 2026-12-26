@@ -94,15 +94,20 @@ function turned(src: HTMLCanvasElement, turn: PlanPass['turn']): HTMLCanvasEleme
   return ctx.canvas;
 }
 
+type TesseractWorker = Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>>;
+
 const spawn = async (logger?: (m: { status: string; progress: number }) => void) => {
   const { createWorker, OEM } = await import('tesseract.js');
   const at = (p: string): string => new URL('ocr/' + p, document.baseURI).href;
-  return createWorker('rus', OEM.LSTM_ONLY, {
-    workerPath: at('worker.min.js'),
-    corePath: at(''),
-    langPath: at(''),
-    workerBlobURL: false,
-    ...(logger ? { logger } : {})
+  return new Promise<TesseractWorker>((resolve, reject) => {
+    createWorker('rus', OEM.LSTM_ONLY, {
+      workerPath: at('worker.min.js'),
+      corePath: at(''),
+      langPath: at(''),
+      workerBlobURL: false,
+      errorHandler: (e: unknown) => reject(e instanceof Error ? e : new Error(String(e))),
+      ...(logger ? { logger } : {})
+    }).then(resolve, reject);
   });
 };
 

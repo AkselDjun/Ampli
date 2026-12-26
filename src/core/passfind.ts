@@ -20,7 +20,7 @@ export interface MapCell {
   label: string;
   mod: number;
   kind: string;
-  zone?: string;
+  lids?: string[];
 }
 
 const norm = (s: string): string => s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
@@ -66,7 +66,7 @@ export function panelMap(a: Calc): MapCell[][] {
       label: g >= 0 ? groupNo(g) : d.kind === 'in' ? 'Ввод' : d.kind === 'uzo' ? 'УЗО' : d.kind === 'spd' ? 'УЗИП' : d.kind === 'vr' ? 'Реле' : d.label,
       mod: d.mod,
       kind: d.kind,
-      ...(d.zone ? { zone: d.zone } : {})
+      ...(d.kind === 'uzo' ? { lids: a.devs.flatMap(x => (x.kind === 'mcb' && x.lid && x.zone === d.zone ? [x.lid] : [])) } : {})
     });
   });
   return rows;

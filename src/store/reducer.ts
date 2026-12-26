@@ -16,7 +16,8 @@ import { splitApps } from '../core/fixes';
 import { assemble } from '../core/rooms';
 import { TYPES, CLIMITS, koDefault } from '../core/norms';
 import { balanceLines, calcAll, cfgN, phaseNew, zoneOf } from '../core/calc';
-import { blank, mkLine } from '../core/templates';
+import { blank, mkLine, typical } from '../core/templates';
+import { startOver, withLines } from '../core/swaplines';
 import { GEN_LEN, generalSockets } from '../core/gensock';
 import { autoName, newLineFrom } from '../core/autofill';
 import type { AddKind } from '../core/gensock';
@@ -385,13 +386,13 @@ function reduce(s: State, a: Action): State {
       return patch(s, q => ({ ...q, rooms: (q.rooms ?? []).map(r => (r.id === a.rid ? { ...r, apps: r.apps.filter(x => x.id !== a.aid) } : r)) }));
     case 'planApply': {
       if (!a.lines.length) return s;
-      const next = patch(s, q => ({ ...q, lines: a.lines, rooms: a.rooms }));
+      const next = patch(s, q => ({ ...withLines(q, a.lines), rooms: a.rooms }));
       return { ...next, sel: a.lines[0].id };
     }
     case 'assemble': {
       const lines = assemble(p.rooms ?? []);
       if (!lines.length) return s;
-      const next = patch(s, q => ({ ...q, lines }));
+      const next = patch(s, q => withLines(q, lines));
       return { ...next, sel: lines[0].id };
     }
     case 'splitLine': {
@@ -752,7 +753,7 @@ function reduce(s: State, a: Action): State {
       const name = floorAppName(room);
       const where = room.name.trim();
       if (a.line === 'new') {
-        const nl = { ...mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]]), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
+        const nl = { ...typical(mkLine('Тёплый пол: ' + (where || 'помещение'), 'power', 10, [[name, res.watts, 1]])), zone: where || undefined, ...(room.use === 'bath' ? { wet: true } : {}) };
         return patch(s, q => ({ ...q, lines: phaseNew([...q.lines, nl], q.cfg, [nl.id]) }));
       }
       return patch(s, q => ({
@@ -908,7 +909,7 @@ function reduce(s: State, a: Action): State {
     case 'nudged':
       return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {
-      const next = patch(s, q => ({ ...q, cfg: a.content.cfg, lines: a.content.lines, ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
+      const next = patch(s, q => ({ ...startOver(q, a.content), ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
       const np = cur(next);
       return { ...next, list: next.list.map(x => (x.id === np.id ? { ...x, sample: a.content.sample } : x)), sel: firstId(np) };
     }
