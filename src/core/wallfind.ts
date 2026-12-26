@@ -22,6 +22,7 @@ const ROOM_MM = 600;
 const PAIR_MM = 200;
 const PAIR_RUN_MM = 400;
 const LINES_MAX = 40;
+const LINE_SHARE = 0.6;
 const SLACK = 2;
 
 export function inkOf(gray: ArrayLike<number>, w: number, h: number): Ink {
@@ -275,14 +276,24 @@ export interface WallInks {
   solid: Ink;
   walls: Ink;
   closed: Ink;
+  drawn: boolean;
   min: number;
 }
+
+const longInk = (ink: Ink, need: number): number => {
+  const [a, b] = [runsOf(ink, true), runsOf(ink, false)];
+  let n = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] >= need || b[i] >= need) n++;
+  return n;
+};
 
 export function wallInks(gray: ArrayLike<number>, raw: Ink, mm: number): WallInks {
   const k = Math.max(3, Math.round(WALL_MM / mm));
   const full = fillOf(gray, raw);
   const pair = (tint?: ArrayLike<number>): Ink => thickOf(bridgeOf(full, PAIR_MM / mm, PAIR_RUN_MM / mm, tint), k);
-  return { raw, thick: thickOf(raw, k), solid: thickOf(full, k), walls: pair(gray), closed: pair(), min: ROOM_MM / mm };
+  const solid = thickOf(full, k);
+  const min = ROOM_MM / mm;
+  return { raw, thick: thickOf(raw, k), solid, walls: pair(gray), closed: pair(), drawn: longInk(solid, min) < longInk(raw, min) * LINE_SHARE, min };
 }
 
 export const roomIn = (s: WallInks, x: number, y: number): Rect | null => findRect(s.walls, x, y, s.min, s.closed) ?? findRect(s.thick, x, y, s.min) ?? findRect(s.raw, x, y, s.min);

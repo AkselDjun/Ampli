@@ -1,3 +1,4 @@
+import { tableOf } from '../../core/plansheet';
 import type { Edge } from '../../core/roomplan';
 import { rectAt } from '../../core/roomplan';
 import type { Ink, WallInks } from '../../core/wallfind';
@@ -11,6 +12,7 @@ import { loadImage } from './planImage';
 const SIDE = 1200;
 const BAND_MM = 60;
 const GAP_REACH = 500;
+const PAPER = 255;
 
 interface Sheet {
   gray: Uint8Array;
@@ -33,9 +35,11 @@ async function read(id: string): Promise<Sheet> {
   if (!ctx) throw new Error('no canvas');
   ctx.drawImage(img, 0, 0, s.w, s.h);
   const { data } = ctx.getImageData(0, 0, s.w, s.h);
-  evenLight(data, s.w, s.h);
   const gray = new Uint8Array(s.w * s.h);
-  for (let i = 0; i < gray.length; i++) gray[i] = data[i * 4];
+  for (let i = 0; i < gray.length; i++) gray[i] = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
+  const table = tableOf(gray, s.w, s.h);
+  evenLight(data, s.w, s.h);
+  for (let i = 0; i < gray.length; i++) gray[i] = table?.[i] ? PAPER : data[i * 4];
   return { gray, raw: inkOf(gray, s.w, s.h), inks: null, k: s.w / 1000 };
 }
 
