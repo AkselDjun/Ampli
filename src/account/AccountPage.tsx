@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { emailErr } from '../core/limits';
 import { PROFILE_MAX } from '../core/profile';
 import { clearConsent, hasConsent, readAccount, saveAccount, saveConsent } from '../ui/account';
-import { SYNC_LOCK, forgetCloud } from '../store/cloudstate';
+import { SYNC_LOCK, forgetCloud, freeCopies } from '../store/cloudstate';
 import { saveLibCloud } from '../store/libcloud';
 import { tellHost } from './host';
 import { Button, Field, Pill } from '../ui/kit';
@@ -253,14 +253,16 @@ function Profile({ account, sent, onGone }: { account: Account; sent: boolean | 
       const was = readAccount();
       saveAccount(null);
       try {
-        await alone(() => remove(pass));
+        await alone(() => remove(pass, () => {
+          forgetCloud();
+          saveLibCloud(null);
+          freeCopies(account.id);
+        }));
       } catch (e) {
         saveAccount(was);
         throw e;
       }
       clearConsent();
-      forgetCloud();
-      saveLibCloud(null);
       onGone('Аккаунт, проекты и «Мои данные» в нём удалены, ссылки для заказчиков закрыты. Проекты на этом устройстве остались.');
     }, '', 'pass');
   };

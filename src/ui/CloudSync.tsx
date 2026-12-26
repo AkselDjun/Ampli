@@ -6,6 +6,7 @@ import { newProject, sampleProject } from '../core/project';
 import { blank } from '../core/templates';
 import { plural } from '../core/format';
 import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudHand, setCloudView } from '../store/cloudstate';
+import { claimCopies } from '../store/autobackup';
 import { dropShelf, getLibShelf, getShelf, putLibShelf, putShelf } from '../store/shelf';
 import { useLib } from '../store/LibContext';
 import { readLibCloud, saveLibCloud } from '../store/libcloud';
@@ -195,7 +196,10 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
           view: setCloudView,
           clash: tellClash,
           now: Date.now,
-          arranged: uid => arrangeLib(uid, libIo),
+          arranged: uid => {
+            void claimCopies(uid);
+            return arrangeLib(uid, libIo);
+          },
           join: mergeCrew,
           after: async uid => {
             const phase = await syncLib(port.ask, uid, libIo);

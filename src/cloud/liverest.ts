@@ -1,9 +1,10 @@
 import type { LiveInfo, LivePage, LivePush, LiveTry } from '../core/cloudtypes';
-import { CloudError, ask, call, codeOf, faultOf, root } from './rest';
+import { CloudError, alive, ask, call, codeOf, faultOf, root } from './rest';
 import type { Doc, Value, Who } from './rest';
 
 const PAGE = 100;
 const TRIES = 3;
+const CLOSE_AT_ONCE = 5;
 
 const nameOf = (id: string): string => root() + '/links/' + id;
 const gateOf = (id: string): string => nameOf(id) + '/gate';
@@ -52,6 +53,14 @@ export const commit = async (who: Who | null, ...writes: object[]): Promise<'ok'
   throw new CloudError(codeOf(status, fault));
 };
 
+const forever = (id: string): object => ({ update: { name: root() + '/closed/' + id, fields: {} }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } });
+
+export async function drop(who: Who, names: string[], parts: string[] = []): Promise<void> {
+  const gone = [...parts, ...names].map(name => ({ delete: name }));
+  const { status } = await call(who, root() + ':commit', { writes: [...gone, ...names.map(name => forever(name.split('/').pop() ?? ''))] });
+  if (status !== 200) await ask(who, root() + ':commit', { writes: gone });
+}
+
 export async function look(id: string): Promise<LivePage | null> {
   const d = await get(null, nameOf(id));
   return d && parse(d);
@@ -83,7 +92,7 @@ export async function publish(who: Who, item: LivePush): Promise<'ok' | 'stale'>
   for (let i = 0; i < TRIES; i++) {
     const now = await get(who, nameOf(item.id) + '?mask.fieldPaths=n&mask.fieldPaths=owner');
     if (now && (Number(now.fields?.n?.integerValue) || 0) > item.n) return 'stale';
-    const done = await commit(who, {
+    const done = await commit(now ? who : await alive(who), {
       update: { name: nameOf(item.id), fields: { owner: { stringValue: who.uid }, data: { stringValue: item.data }, till: { timestampValue: new Date(item.till).toISOString() }, ...(item.proof ? { gate: { integerValue: '0' } } : {}) } },
       updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
       currentDocument: now ? { updateTime: now.updateTime } : { exists: false }
@@ -111,10 +120,12 @@ export async function closeLink(who: Who, id: string): Promise<'ok'> {
   for (;;) {
     const { status, json } = await call(who, gateOf(id) + '?pageSize=' + PAGE + '&mask.fieldPaths=n');
     if (status !== 200 && status !== 403) throw new CloudError(codeOf(status, faultOf(json)));
-    const parts = ((json as { documents?: Doc[] }).documents ?? []).map(d => ({ delete: d.name }));
-    const last = parts.length < PAGE;
-    await ask(who, root() + ':commit', { writes: [...parts, ...(last ? [{ delete: nameOf(id) }] : [])] });
-    if (last) return 'ok';
+    const parts = ((json as { documents?: Doc[] }).documents ?? []).map(d => d.name);
+    if (parts.length < PAGE) {
+      await drop(who, [nameOf(id)], parts);
+      return 'ok';
+    }
+    await ask(who, root() + ':commit', { writes: parts.map(name => ({ delete: name })) });
   }
 }
 
@@ -147,5 +158,5 @@ export async function wipeOwned(who: Who, collectionId: string): Promise<void> {
   const docs = await owned(who, collectionId, ['at', 'gate']);
   for (const d of docs) if (d.fields?.gate) await closeLink(who, d.name.split('/').pop() ?? '');
   const all = docs.filter(d => !d.fields?.gate);
-  for (let i = 0; i < all.length; i += PAGE) await ask(who, root() + ':commit', { writes: all.slice(i, i + PAGE).map(d => ({ delete: d.name })) });
+  for (let i = 0; i < all.length; i += CLOSE_AT_ONCE) await drop(who, all.slice(i, i + CLOSE_AT_ONCE).map(d => d.name));
 }

@@ -38,6 +38,10 @@ service cloud.firestore {
       allow create, update: if me(uid) && verified() && record() && id in ['lib', 'img'];
     }
 
+    function shut(id) {
+      return exists(/databases/$(database)/documents/closed/$(id));
+    }
+
     match /links/{id} {
       function part(name) {
         return /databases/$(database)/documents/links/$(id)/gate/$(name);
@@ -132,7 +136,7 @@ service cloud.firestore {
 
       allow get: if resource != null && (open() || owner());
       allow list: if owner() && request.query.limit <= 100;
-      allow create: if published();
+      allow create: if published() && !shut(id);
       allow update: if (owner() && (published() || recoded())) || (open() && (firstLook() || tried() || (answer() && signed())));
       allow delete: if resource == null || owner();
 
@@ -197,9 +201,23 @@ service cloud.firestore {
 
       allow get: if resource != null;
       allow list: if owner() && request.query.limit <= 100;
-      allow create: if written();
+      allow create: if written() && !shut(id);
       allow update: if owner() && written();
       allow delete: if resource == null || owner();
+    }
+
+    match /closed/{id} {
+      function removed(doc) {
+        return exists(doc)
+          && get(doc).data.owner == request.auth.uid
+          && !existsAfter(doc);
+      }
+
+      allow read, update, delete: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time
+        && (removed(/databases/$(database)/documents/links/$(id)) || removed(/databases/$(database)/documents/passports/$(id)));
     }
 
     match /users/{uid}/teams/{lead} {

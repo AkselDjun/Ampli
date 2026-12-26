@@ -37,6 +37,21 @@ const work = (who: Who, m: Exclude<SignedAsk, { do: 'who' | 'leave' }>) => {
   }
 };
 
+const refused = (e: unknown): never => {
+  if (e instanceof CloudError) throw e;
+  throw new CloudError((e as { code?: string }).code === 'auth/network-request-failed' ? 'offline' : 'signed-out');
+};
+
+const RENEWED_MS = 20_000;
+let renewed = 0;
+
+const renew = async (u: User): Promise<string> => {
+  const old = Date.now() - renewed > RENEWED_MS;
+  const token = await u.getIdToken(old).catch(refused);
+  if (old) renewed = Date.now();
+  return token;
+};
+
 export async function answerSigned(m: SignedAsk): Promise<CloudReply> {
   await auth().authStateReady();
   if (m.do === 'leave') {
@@ -46,9 +61,6 @@ export async function answerSigned(m: SignedAsk): Promise<CloudReply> {
   const u = auth().currentUser;
   if (m.do === 'who') return { ok: true, value: u && personOf(u) };
   if (!u || u.uid !== m.uid) return { ok: false, code: 'signed-out' };
-  const token = await tokenOf(u).catch((e: unknown) => {
-    if (e instanceof CloudError) throw e;
-    throw new CloudError((e as { code?: string }).code === 'auth/network-request-failed' ? 'offline' : 'signed-out');
-  });
-  return { ok: true, value: await work({ uid: u.uid, token }, m) };
+  const token = await tokenOf(u).catch(refused);
+  return { ok: true, value: await work({ uid: u.uid, token, renew: () => renew(u) }, m) };
 }

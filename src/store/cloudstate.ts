@@ -2,10 +2,12 @@ import { useSyncExternalStore } from 'react';
 import type { Port } from '../cloud/port';
 import type { CloudState } from '../core/cloudtypes';
 import { normCloud } from '../core/cloudtypes';
+import { readLibCloud } from './libcloud';
 
 export const CLOUD_KEY = 'ampli-sync';
 export const SYNC_LOCK = 'ampli-sync';
 export const OWN_KEY = 'ampli-sync-own';
+export const AUTO_OF = 'ampli-autobackup-of';
 
 export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'unverified' | 'other-tab' | 'conflict' | 'error';
 
@@ -66,6 +68,14 @@ export function forgetCloud(): void {
   }
 }
 
+export function freeCopies(uid: string): void {
+  try {
+    localStorage.setItem(AUTO_OF, uid);
+  } catch (e) {
+    void e;
+  }
+}
+
 export interface CloudHand {
   flush: () => Promise<string>;
   ask: Port['ask'];
@@ -97,5 +107,7 @@ const subscribe = (f: () => void) => {
 };
 
 export const useCloudUid = (): string => useSyncExternalStore(subscribe, () => readCloud()?.uid ?? '', () => '');
+
+export const useLibOwner = (): string => useSyncExternalStore(subscribe, () => readLibCloud()?.uid ?? '', () => '');
 
 export const useCloudView = (): CloudView => useSyncExternalStore(subscribe, cloudView, cloudView);

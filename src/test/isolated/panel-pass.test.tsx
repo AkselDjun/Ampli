@@ -175,7 +175,7 @@ describe('паспорт с постоянным адресом у мастер�
     await press('Обновить паспорт');
     expect(await screen.findByText(/закрыли на другом устройстве/)).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Создать паспорт с постоянным адресом' })).toBeTruthy();
-    expect(db.docs.size).toBe(0);
+    expect([...db.docs.keys()].filter(k => k.includes('/passports/'))).toEqual([]);
   });
 
   it('без связи создание объясняет причину и ничего не меняет', async () => {

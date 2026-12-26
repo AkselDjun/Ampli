@@ -2,7 +2,7 @@ import type { CrewDoc, InvitePage, LeadDoc, MarksDoc, SharedCopy, SharedObject, 
 import type { TeamRole } from '../core/team';
 import { isRole } from '../core/teamtypes';
 import { SCHEMA } from '../core/migrate';
-import { CloudError, ask, call, codeOf, faultOf, root } from './rest';
+import { CloudError, alive, ask, call, codeOf, faultOf, root } from './rest';
 import type { Doc, Value, Who } from './rest';
 import { get, time } from './liverest';
 
@@ -108,7 +108,7 @@ async function share(who: Who, m: Extract<TeamOp, { op: 'share' }>): Promise<'ok
   for (let i = 0; i < TRIES; i++) {
     const now = await get(who, urlOf(name) + '?mask.fieldPaths=updated');
     if (now && (Number(now.fields?.updated?.integerValue) || 0) > m.updated) return 'stale';
-    const done = await write(who, [{
+    const done = await write(now ? who : await alive(who), [{
       update: { name, fields: { who: { arrayValue: { values: m.who.map(str) } }, data: str(m.data), updated: int(m.updated), schema: int(SCHEMA) } },
       updateMask: { fieldPaths: ['who', 'data', 'updated', 'schema'] },
       updateTransforms: stamp(),

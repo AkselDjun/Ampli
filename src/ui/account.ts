@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
 export interface AccountInfo {
+  id?: string;
   email: string;
   name: string;
   phone: string;
@@ -35,8 +36,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const parse = (raw: string): AccountInfo | null => {
   if (!raw) return null;
   try {
-    const { email, name, phone } = JSON.parse(raw) as Partial<Record<keyof AccountInfo, unknown>>;
-    return { email: text(email), name: text(name), phone: text(phone) };
+    const { id, email, name, phone } = JSON.parse(raw) as Partial<Record<keyof AccountInfo, unknown>>;
+    return { id: text(id) || undefined, email: text(email), name: text(name), phone: text(phone) };
   } catch (e) {
     void e;
     return { email: raw, name: '', phone: '' };
@@ -48,7 +49,7 @@ const raw = (): string => get(ACCOUNT_KEY);
 export const readAccount = (): AccountInfo | null => parse(raw());
 
 export function saveAccount(a: AccountInfo | null): void {
-  const next = a ? JSON.stringify({ email: a.email, name: a.name, phone: a.phone }) : '';
+  const next = a ? JSON.stringify({ id: a.id, email: a.email, name: a.name, phone: a.phone }) : '';
   if (next === raw()) return;
   put(ACCOUNT_KEY, next);
   window.dispatchEvent(new Event('storage'));
