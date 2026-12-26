@@ -62,9 +62,10 @@ export function slimPlan(p: Pick<Project, 'plan' | 'lines' | 'show3d'>): SitePla
   const no = (id: string): string => at.get(id) ?? '';
   const known = <T extends { line: string }>(all: T[]): T[] => all.flatMap(q => (at.has(q.line) ? [{ ...q, line: no(q.line) }] : []));
   return {
-    levels: plan.levels.map(({ img: _img, ...lv }) => {
+    levels: plan.levels.map(({ img: _img, ceilOk: _ok, ...lv }) => {
       void _img;
-      return { ...lv, panels: lv.panels.flatMap(q => (!q.board || at.has(q.board) ? [{ ...q, board: no(q.board) }] : [])), pts: known(lv.pts), boxes: known(lv.boxes) };
+      void _ok;
+      return { ...lv, ...(lv.rooms ? { rooms: lv.rooms.map(({ sz: _sz, area: _area, ...r }) => { void _sz; void _area; return r; }) } : {}), panels: lv.panels.flatMap(q => (!q.board || at.has(q.board) ? [{ ...q, board: no(q.board) }] : [])), pts: known(lv.pts), boxes: known(lv.boxes) };
     }),
     ...(plan.way ? { way: plan.way } : {}),
     ...(plan.ways ? { ways: Object.fromEntries(Object.entries(plan.ways).flatMap(([id, w]) => (at.has(id) ? [[no(id), w]] : []))) } : {}),

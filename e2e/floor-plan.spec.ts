@@ -582,7 +582,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
       const d = await twoRooms(page);
-      const top = d.getByRole('group', { name: /^Квартира сверху/ });
+      const top = d.getByRole('group', { name: /^Макет квартиры/ });
       await expect(top).toBeVisible();
       await expect.poll(() => colours(page, top)).toBeGreaterThan(12);
       expect(await scan(page), 'сверху').toEqual([]);
@@ -619,7 +619,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.poll(clip).toContain('#e=');
       await page.goto(await clip());
       await page.getByRole('tab', { name: '3D' }).click();
-      const cab = page.getByRole('group', { name: /^Квартира сверху/ });
+      const cab = page.getByRole('group', { name: /^Макет квартиры/ });
       await expect(cab).toBeVisible();
       await expect.poll(() => colours(page, cab)).toBeGreaterThan(12);
       await expect(page.getByRole('region', { name: 'Точки по комнатам' })).toContainText('Гостиная');
@@ -638,6 +638,57 @@ test('из карточки точки в 3D открывается её пра�
   await d.getByRole('region', { name: 'Выбранная точка' }).getByRole('button', { name: 'Изменить' }).click();
   await expect(d.getByRole('radio', { name: 'Точки', exact: true })).toBeChecked();
   await expect(d.getByLabel('Высота от пола, см')).toBeVisible();
+});
+
+test('комнату можно обставить, отменить действие и сохранить мебель', async ({ page }) => {
+  const d = await twoRooms(page);
+  const look = page.getByRole('group', { name: /^Макет квартиры/ });
+  await expect(look).toHaveAttribute('aria-busy', 'false');
+  await d.getByRole('button', { name: 'Мебель', exact: true }).click();
+  const kit = page.getByRole('complementary', { name: 'Мебель и отделка' });
+  await expect(kit.getByRole('button', { name: 'Отменить' })).toBeDisabled();
+  await kit.getByRole('button', { name: 'Обставить всё' }).click();
+  await expect(kit.getByText(/^Поставлено предметов: \d+/)).toBeVisible();
+  await expect.poll(() => colours(page, look)).toBeGreaterThan(20);
+  expect(await scan(page), 'мебель').toEqual([]);
+  expect(await wide(page)).toBe(0);
+  await kit.getByRole('button', { name: 'Отменить' }).click();
+  await expect(kit.getByText('Действие отменено')).toBeVisible();
+  await kit.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await kit.getByRole('combobox', { name: /Комната/ }).selectOption({ label: 'Гостиная' });
+  await kit.getByRole('radio', { name: 'Орех' }).check({ force: true });
+  await kit.locator('summary').filter({ hasText: 'В комнате' }).click();
+  await kit.getByRole('button', { name: /^Диван/ }).first().click();
+  await expect(kit.getByRole('button', { name: 'Убрать предмет' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.reload();
+  await d.getByRole('radio', { name: '3D' }).check({ force: true });
+  await d.getByRole('button', { name: 'Мебель', exact: true }).click();
+  await kit.getByRole('combobox', { name: /Комната/ }).selectOption({ label: 'Гостиная' });
+  await expect(kit.getByRole('radio', { name: 'Орех' })).toBeChecked();
+});
+
+test('длину стены, толщину, север и дверь можно вписать, и список недостающего пустеет', async ({ page }) => {
+  await page.goto('/');
+  const d = await example(page);
+  await room(d, 215, 300);
+  await expect(rooms(d).getByRole('listitem')).toHaveCount(1);
+  await picked(d).getByLabel('Ширина, м').fill('4,37');
+  await picked(d).getByLabel('Длина, м').fill('5,02');
+  await expect(picked(d).getByRole('heading')).toContainText('21,9');
+  await picked(d).getByRole('button', { name: 'Готово' }).click();
+  const box = d.getByRole('region', { name: 'Размеры этажа' });
+  await box.getByLabel('Наружные стены, см').fill('38');
+  await box.getByLabel('Север на плане').selectOption({ label: 'Справа' });
+  await box.getByRole('button', { name: 'Верно' }).click();
+  for (const name of [/^Взять по масштабу/, /^Взять типовую/, /^Подобрать/]) {
+    const b = box.getByRole('button', { name });
+    if (await b.count()) await b.click();
+  }
+  await expect(box.getByText('Все размеры заданы, 3D построено по ним.')).toBeVisible();
+  await quiet(page);
+  expect(await scan(page), 'размеры').toEqual([]);
+  expect(await wide(page)).toBe(0);
 });
 
 test('если браузер не показывает 3D, остаются список точек и чертежи', async ({ page }) => {

@@ -92,6 +92,10 @@ export function doorZones(flat: Flat3): V2[][] {
   ]);
 }
 
+const TUCK = 0.25;
+const topped = (k: ItemKind): boolean => k === 'table' || k === 'desk';
+const tucks = (a: Body, b: Body): boolean => (a.k === 'seat' && topped(b.k)) || (b.k === 'seat' && topped(a.k));
+
 export type Clash = 'wall' | 'item' | 'door' | 'window';
 
 export function clashOf(flat: Flat3, b: Body, others: Body[]): Clash | null {
@@ -104,7 +108,7 @@ export function clashOf(flat: Flat3, b: Body, others: Body[]): Clash | null {
     return [0, 0.25, 0.5, 0.75].every(t => insideRoom(at, p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t));
   }) || room.at.some(([x, z]) => insideRoom(own.flat(), x, z))) return 'wall';
   if (WARES[b.k].under) return null;
-  if (others.some(o => !WARES[o.k].under && overlap(own, cornersOf(o)))) return 'item';
+  if (others.some(o => !WARES[o.k].under && (tucks(b, o) ? overlap(cornersOf(b, b.k === 'seat' ? 0 : -TUCK), cornersOf(o, o.k === 'seat' ? 0 : -TUCK)) : overlap(own, cornersOf(o))))) return 'item';
   if (doorZones(flat).some(z => overlap(own, z, 0.02))) return 'door';
   if (b.h > TALL && b.k !== 'vent' && b.k !== 'post' && b.k !== 'plant' && b.k !== 'tv') {
     if (flat.gaps.some(g => g.k === 'win' && [strip(g.at, g.n, g.w, -0.5, 0), strip(g.at, g.n, g.w, g.deep, g.deep + 0.5)].some(z => overlap(own, z, 0.03)))) return 'window';

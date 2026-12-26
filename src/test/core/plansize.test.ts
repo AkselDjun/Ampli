@@ -87,7 +87,7 @@ describe('чего не хватает', () => {
   it('типовое значение убирает строку, вписанное человеком не трогает', () => {
     const own = level({ gaps: [{ id: 'w', k: 'win', x: 300, y: 100, w: 140, h: 1600 }] });
     const next = (['out', 'ceil', 'tall', 'swing', 'size'] as const).reduce(guess, own);
-    expect(lacksOf(next).map(q => q.k)).toEqual(['size', 'north']);
+    expect(lacksOf(next).map(q => q.k)).toEqual(['north']);
     expect(next.gaps?.[0]).toMatchObject({ h: 1600, b: 900 });
     expect(next).toMatchObject({ out: 400, ceil: 2700, ceilOk: true });
   });

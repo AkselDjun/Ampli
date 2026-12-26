@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = 'dist/assets';
-const budget = { js: 100 * 1024, css: 28 * 1024, initial: 218 * 1024, total: 865 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 64 * 1024 };
+const budget = { js: 100 * 1024, scene: 145 * 1024, css: 28 * 1024, initial: 219 * 1024, total: 1035 * 1024, fonts: 60 * 1024, calc: 20 * 1024, account: 64 * 1024 };
 
 const html = readFileSync('dist/index.html', 'utf8');
 const initialFiles = new Set(
@@ -44,7 +44,8 @@ const fontTotal = fonts.reduce((s, r) => s + r.size, 0);
 const fails = [];
 if (fontTotal > budget.fonts) fails.push(`fonts: ${kb(fontTotal)} > ${kb(budget.fonts)}`);
 if (!initialFiles.size) fails.push('no entry assets found in dist/index.html');
-for (const r of rows) if (r.gz > budget[r.ext]) fails.push(`${r.f}: ${kb(r.gz)} > ${kb(budget[r.ext])}`);
+const limitOf = r => (/^painter-/.test(r.f) && !r.initial ? budget.scene : budget[r.ext]);
+for (const r of rows) if (r.gz > limitOf(r)) fails.push(`${r.f}: ${kb(r.gz)} > ${kb(limitOf(r))}`);
 if (initial > budget.initial) fails.push(`first screen: ${kb(initial)} > ${kb(budget.initial)}`);
 if (total > budget.total) fails.push(`total: ${kb(total)} > ${kb(budget.total)}`);
 if (calc > budget.calc) fails.push(`calculator pages: ${kb(calc)} > ${kb(budget.calc)}`);

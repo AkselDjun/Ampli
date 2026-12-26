@@ -394,7 +394,7 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
         <button type="button" className="chip" aria-pressed={cable} onClick={() => setCable(!cable)}>{bare ? 'Кабель' : 'Кабель и штробы'}</button>
         {onLevel && <button type="button" className="chip" aria-pressed={tool === 'edit'} onClick={() => take('edit')}>Мебель</button>}
         <button type="button" className="chip" aria-pressed={tool === 'ruler'} onClick={() => take('ruler')}>Линейка</button>
-        <Pop label="Свет и вид" className="chip" face={<><IconSun />{DAY.find(d => d[0] === time)?.[1]}</>}>
+        <Pop label={'Свет и вид: ' + (DAY.find(d => d[0] === time)?.[1] ?? '')} className="chip" face={<><IconSun />{DAY.find(d => d[0] === time)?.[1]}</>}>
           <div className="v3-set">
             <Seg<DayTime> name="v3-time" label="Время суток" value={time} items={DAY} onChange={setTime} />
             <label className="v3-chk"><input type="checkbox" checked={through} onChange={e => setThrough(e.target.checked)} /><span>Сквозь стены</span></label>
@@ -450,7 +450,7 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
               </svg>
               <div className="v3-over" ref={names}>
                 {flat.rooms.map((r, k) => ({ r, k })).sort((a, b) => b.r.area - a.r.area).map(({ r, k }) => (
-                  <button key={r.id} type="button" className="v3-room" data-i={k} tabIndex={walk ? -1 : undefined} aria-label={(tool === 'edit' ? 'Выбрать: ' : 'Войти: ') + roomName(flat, k)} onClick={() => { if (tool === 'edit') { setZone(k); setPicked(''); } else enter(k); }}><span>{roomName(flat, k)}<small>{fmt(r.area, 1)}{NB}м²</small></span></button>
+                  <button key={r.id} type="button" className="v3-room" data-i={k} tabIndex={walk ? -1 : undefined} onClick={() => { if (tool === 'edit') { setZone(k); setPicked(''); } else enter(k); }}><span><span className="vh">{tool === 'edit' ? 'Выбрать: ' : 'Войти: '}</span>{roomName(flat, k)}{' '}<small>{fmt(r.area, 1)}{NB}м²</small></span></button>
                 ))}
               </div>
               <div className="v3-over" ref={tags} aria-hidden="true">

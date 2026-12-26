@@ -14,14 +14,29 @@ const hash = (x: number, y: number, s: number): number => {
 };
 const wrap = (v: number, n: number): number => ((v % n) + n) % n;
 
+const sheets = new Map<string, Float32Array>();
+
+function sheet(nx: number, ny: number, s: number): Float32Array {
+  const key = nx + ':' + ny + ':' + s;
+  const known = sheets.get(key);
+  if (known) return known;
+  const made = new Float32Array(nx * ny);
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) made[y * nx + x] = hash(x, y, s);
+  sheets.set(key, made);
+  return made;
+}
+
 function noise(u: number, v: number, nx: number, ny: number, s: number): number {
   const [x, y] = [u * nx, v * ny];
   const [ix, iy] = [Math.floor(x), Math.floor(y)];
   const [fx, fy] = [x - ix, y - iy];
   const [sx, sy] = [fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)];
-  const at = (a: number, b: number): number => hash(wrap(ix + a, nx), wrap(iy + b, ny), s);
-  const top = at(0, 0) + (at(1, 0) - at(0, 0)) * sx;
-  return top + (at(0, 1) + (at(1, 1) - at(0, 1)) * sx - top) * sy;
+  const net = sheet(nx, ny, s);
+  const [x0, x1] = [wrap(ix, nx), wrap(ix + 1, nx)];
+  const [y0, y1] = [wrap(iy, ny) * nx, wrap(iy + 1, ny) * nx];
+  const top = net[y0 + x0] + (net[y0 + x1] - net[y0 + x0]) * sx;
+  const low = net[y1 + x0] + (net[y1 + x1] - net[y1 + x0]) * sx;
+  return top + (low - top) * sy;
 }
 
 const cloud = (u: number, v: number, nx: number, ny: number, s: number, n = 3): number => {
@@ -118,12 +133,13 @@ export function weave(kind: Pattern, size: number): Weave {
       map[i * 4 + 3] = 255;
     }
   }
+  sheets.clear();
   const lift = LIFT[kind];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const at = (a: number, b: number): number => high[((y + b + size) % size) * size + ((x + a + size) % size)];
-      const [dx, dy] = [(at(-1, 0) - at(1, 0)) * lift, (at(0, -1) - at(0, 1)) * lift];
-      const len = Math.hypot(dx, dy, 1);
+      const dx = (high[y * size + ((x + size - 1) % size)] - high[y * size + ((x + 1) % size)]) * lift;
+      const dy = (high[((y + size - 1) % size) * size + x] - high[((y + 1) % size) * size + x]) * lift;
+      const len = Math.sqrt(dx * dx + dy * dy + 1);
       const i = (y * size + x) * 4;
       bump[i] = (dx / len) * 127 + 128;
       bump[i + 1] = (dy / len) * 127 + 128;

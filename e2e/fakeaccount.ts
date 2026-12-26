@@ -76,7 +76,7 @@ export const start = async (page: Page, s: Server, at = '/'): Promise<void> => {
   await page.addInitScript(() => {
     if (window !== window.top || location.protocol === 'about:') return;
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '10');
+    localStorage.setItem('ampli-onboarding-fresh', '11');
     localStorage.setItem('ampli-stats', 'no');
   });
   await page.goto(at);

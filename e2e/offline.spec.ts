@@ -45,7 +45,7 @@ test('квартира в 3D открывается без интернета', 
     await expect(d.getByRole('region', { name: 'Помещения на плане' }).getByRole('listitem')).toHaveCount(1, { timeout: 2000 });
   }).toPass();
   await d.getByRole('radio', { name: '3D' }).check({ force: true });
-  await expect(d.getByRole('group', { name: /^Квартира сверху/ })).toBeVisible();
+  await expect(d.getByRole('group', { name: /^Макет квартиры/ })).toBeVisible();
   await expect(d.getByRole('button', { name: /^Войти: / })).toHaveCount(1);
 });
 
