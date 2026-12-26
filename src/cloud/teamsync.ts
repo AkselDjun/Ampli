@@ -7,7 +7,7 @@ import type { CrewObject, TeamBox } from '../store/teambox';
 import type { Port } from './port';
 import { COPY_MAX_BYTES } from '../core/teamtypes';
 import { normMarks } from '../core/team';
-import { teamCopy } from '../core/teamwork';
+import { mayMark, teamCopy } from '../core/teamwork';
 import { SCHEMA, isNewer } from '../core/migrate';
 import { normProject } from '../core/project';
 import { applyMarks, newestMarks } from '../store/teammarks';
@@ -19,6 +19,7 @@ export type TeamNews =
   | { k: 'object'; lead: string; id: string; project: string }
   | { k: 'tasks'; lead: string; id: string; project: string; n: number }
   | { k: 'reply'; lead: string; id: string; project: string; text: string }
+  | { k: 'refused'; project: string; lost: number }
   | { k: 'gone'; project: string; lost: number };
 
 export interface TeamIo {
@@ -247,15 +248,18 @@ async function sendMarks(uid: string, from: CrewObject, io: TeamIo, send: Send):
     }
     const own = docs.find(d => d.by === uid);
     const kept = newerThan(own ? rawOf(own.data) : {}, teamIn(now.data)?.marks);
-    const plain = Object.fromEntries([...Object.entries(kept), ...Object.entries(newerThan(now.mine, kept))].map(([k, { v, at }]) => [k, { v, at }]));
+    const all = [...Object.entries(kept), ...Object.entries(newerThan(now.mine, kept))].map(([k, { v, at }]): [string, RawMark] => [k, { v, at }]);
+    const plain = Object.fromEntries(all.filter(([k]) => mayMark(role, k)));
+    const refused = new Set(all.filter(([k]) => !mayMark(role, k)).map(([k]) => k));
     const done = await send({ op: 'mark', lead, id, role, data: JSON.stringify(plain), rev: own?.rev ?? '' });
     if (done !== 'ok') continue;
     const sent = now.mine;
     await editObject(uid, lead, id, o => o && {
       ...o,
-      marks: { ...o.marks, ...Object.fromEntries(Object.entries(newerThan(sent, o.marks)).map(([k, m]) => [k, { ...m, by: uid }])) },
+      marks: Object.fromEntries(Object.entries({ ...o.marks, ...Object.fromEntries(Object.entries(newerThan(sent, o.marks)).map(([k, m]) => [k, { ...m, by: uid }])) }).filter(([k, m]) => m.by !== uid || !refused.has(k))),
       mine: Object.fromEntries(Object.entries(o.mine).filter(([k, m]) => m.at > (sent[k]?.at ?? 0)))
     });
+    if (refused.size) io.tell({ k: 'refused', project: readCopy(now.data)?.name ?? 'Объект', lost: refused.size });
     return;
   }
 }

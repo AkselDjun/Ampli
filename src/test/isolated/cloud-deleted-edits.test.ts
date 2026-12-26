@@ -45,4 +45,27 @@ describe('обмен проектами', () => {
     const named = unsaved(a.state.list, a.cloud?.base ?? {}).includes('Дом');
     expect(kept || named).toBe(true);
   });
+
+  it('две правки с одинаковым номером версии после обрыва не расходятся молча', async () => {
+    const day = 86_400_000;
+    const a = new Device([make('a', 'Дом', Date.parse('2026-12-25T09:00:00Z'))]);
+    const b = new Device([blankSample()]);
+    await a.sync();
+    await b.sync();
+    expect(b.state.list[0].updated).toBeGreaterThan(Date.parse('2026-12-24T09:00:00Z') + day / 2);
+    b.rename('a', 'правка с телефона');
+    const start = net.n;
+    net.fault = n => (n === start + 2 ? 'offline' : null);
+    expect(await b.sync()).toBe('offline');
+    net.fault = null;
+    a.rename('a', 'правка с компьютера');
+    await a.sync();
+    await b.sync();
+    await a.sync();
+    expect(b.view.phase).toBe('ok');
+    expect(a.text()).toBe(b.text());
+    expect(a.names()).toHaveLength(2);
+    expect(a.text()).toContain('правка с телефона');
+    expect(a.text()).toContain('правка с компьютера');
+  });
 });

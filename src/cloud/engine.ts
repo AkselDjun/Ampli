@@ -1,4 +1,5 @@
 import type { Project } from '../core/types';
+import { liveMark } from '../core/live';
 import type { CloudState } from '../core/cloudtypes';
 import { freshCloud } from '../core/cloudtypes';
 import { applyCloud, dropLost, noteDeleted, planPull, planPush } from '../core/cloudsync';
@@ -147,7 +148,7 @@ export function createEngine(io: EngineIo): Engine {
     let refused = false;
     for (const item of out.items) {
       const before = state();
-      io.save({ ...before, sent: { ...before.sent, [item.id]: item.updated } });
+      io.save({ ...before, sent: { ...before.sent, [item.id]: item.updated }, sum: { ...before.sum, [item.id]: liveMark(item.data) } });
       const r = await io.port.ask({ do: 'push', uid: before.uid, item });
       if (!r.ok && r.code !== 'failed') throw new Halt(r.code);
       if (!r.ok || r.value === 'stale') {
@@ -160,7 +161,9 @@ export function createEngine(io: EngineIo): Engine {
       void _s;
       const { [item.id]: _b, ...base } = s.base;
       void _b;
-      io.save({ ...s, sent, base: item.gone ? base : { ...base, [item.id]: item.updated }, del: s.del.filter(id => id !== item.id || !item.gone) });
+      const { [item.id]: _m, ...sum } = s.sum ?? {};
+      void _m;
+      io.save({ ...s, sent, sum, base: item.gone ? base : { ...base, [item.id]: item.updated }, del: s.del.filter(id => id !== item.id || !item.gone) });
     }
     if (refused && !stale) throw new Halt('failed');
     return stale ? 'full' : 'done';

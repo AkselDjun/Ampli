@@ -28,7 +28,7 @@ export function LogBox({ p, a, dispatch }: { p: Project; a: Calc; dispatch: (x: 
     const entry = p.log?.find(e => e.id === x.own);
     if (!entry) return;
     dispatch({ t: 'logDel', id: entry.id });
-    toast('Запись удалена', { label: 'Вернуть', run: () => dispatch({ t: 'logBack', entry }) });
+    toast('Запись удалена', { label: 'Вернуть', run: () => dispatch({ t: 'logBack', id: p.id, entry }) });
   };
   return (
     <section className="box signs-box" aria-labelledby={id + 'h'}>

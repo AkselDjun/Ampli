@@ -64,6 +64,7 @@ const teamNote = (n: TeamNews): string => {
     case 'object': return 'Вам открыли объект ' + at;
     case 'tasks': return 'Новые задачи по объекту ' + at + ': ' + n.n;
     case 'reply': return 'Ответ на ваш вопрос по объекту ' + at + ': ' + n.text;
+    case 'refused': return 'Руководитель сменил вашу роль по объекту ' + at + '. Не приняты отметки: ' + n.lost + '. Передайте их руководителю сами';
     case 'gone': return 'Объект ' + at + ' больше вам не открыт' + (n.lost ? '. Не отправлено отметок: ' + n.lost : '');
   }
 };
@@ -114,6 +115,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
     let retry: ReturnType<typeof setTimeout> | undefined;
     let again: ReturnType<typeof setTimeout> | undefined;
     let job: Promise<unknown> | null = null;
+    let starting = false;
     const now = () => {
       const e = engine.current;
       if (!e) return;
@@ -165,7 +167,8 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
       if (await refreshLinks() && live) tell(liveLinks());
     };
     const start = async () => {
-      if (engine.current) return;
+      if (engine.current || starting) return;
+      starting = true;
       const mine = await alone(() => {
         if (!live) return Promise.resolve();
         const port = openPort();
@@ -214,7 +217,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
               edit: (id, change) => dispatch({ t: 'edit', id, run: change }),
               name: () => execShort(latestLib.current.brand.name || (readAccount()?.name ?? '')),
               tell: n => {
-                if (n.k === 'gone') toastWhenFree(teamNote(n));
+                if (n.k === 'gone' || n.k === 'refused') toastWhenFree(teamNote(n));
                 else if (lookedAt() !== n.id) toastWhenFree(teamNote(n), { tone: 'ok', label: 'Открыть', run: () => goTo.current.onTeam?.({ id: n.id, ...('lead' in n ? { lead: n.lead } : {}) }) });
               },
               now: Date.now
@@ -241,6 +244,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
           };
         });
       });
+      starting = false;
       if (!mine && live) setCloudView({ phase: 'other-tab' });
     };
     const onShow = () => {
@@ -253,7 +257,10 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
     const poll = setInterval(() => {
       if (document.visibilityState === 'visible') go();
     }, POLL_MS);
-    const answers = setInterval(() => { void lookForAnswers(); }, ANSWER_MS);
+    const answers = setInterval(() => {
+      if (engine.current) void lookForAnswers();
+      else if (document.visibilityState === 'visible') void start();
+    }, ANSWER_MS);
     document.addEventListener('visibilitychange', onShow);
     window.addEventListener('online', online);
     return () => {

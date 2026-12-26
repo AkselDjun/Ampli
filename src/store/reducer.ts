@@ -180,7 +180,7 @@ export type Action =
   | { t: 'ask'; id: string; ask: PriceAsk }
   | { t: 'askDel'; id: string; ask: string }
   | { t: 'logAdd'; date: string; text: string }
-  | { t: 'logBack'; entry: LogEntry }
+  | { t: 'logBack'; id: string; entry: LogEntry }
   | { t: 'logDel'; id: string }
   | { t: 'replace'; content: Content }
   | { t: 'putBack'; project: Project }
@@ -217,11 +217,11 @@ const patch = (s: State, fn: (p: Project) => Project): State => ({
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
   s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: s.train?.id === p.id, updated: bump(p) } : p)) } : s;
 
-const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined): State => {
-  const was = s.list.find(p => p.id === s.cur)?.log ?? [];
+const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined, id = s.cur): State => {
+  const was = s.list.find(p => p.id === id)?.log ?? [];
   const next = fn(was) ?? [];
   if (next.length === was.length) return s;
-  return patch(s, ({ log, ...q }) => {
+  return patchOf(s, id, ({ log, ...q }) => {
     void log;
     return next.length ? { ...q, log: next } : q;
   });
@@ -636,7 +636,7 @@ function reduce(s: State, a: Action): State {
         const calc = calcAll(q.lines, cfg, q);
         const now = { c: calc.c, work: q.work };
         const { vr, spd, afdd } = factsOf(calc.c);
-        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(allRows(calc), deal.at, undefined, now);
+        const sent = q.sent && (q.stage ?? 0) >= 1 ? { ...q.sent, ...(q.orders?.length ? {} : { at: Math.min(q.sent.at, deal.at) }), ...(q.sent.cfg ? { cfg: { ...q.sent.cfg, vr, spd, afdd } } : {}) } : snapshot(allRows(calc), deal.at, undefined, now);
         return { ...q, cfg, deal, stage, sent };
       });
     }
@@ -903,7 +903,7 @@ function reduce(s: State, a: Action): State {
     case 'logAdd':
       return setLog(s, log => logAdd(log, { date: a.date, text: a.text }));
     case 'logBack':
-      return setLog(s, log => logAdd(log, a.entry));
+      return setLog(s, log => logAdd(log, a.entry), a.id);
     case 'logDel':
       return setLog(s, log => logDrop(log, a.id));
     case 'liveGot':

@@ -1,4 +1,4 @@
-import type { InvitePage, TeamOp, TeamReply } from '../core/teamtypes';
+import type { CrewDoc, InvitePage, TeamOp, TeamReply } from '../core/teamtypes';
 import type { TeamRole } from '../core/team';
 import { INVITE_DAYS } from '../core/teamtypes';
 import { newLive } from '../core/live';
@@ -77,8 +77,14 @@ export async function lookInvite(lead: string, code: string): Promise<Done<Invit
 export async function joinTeam(lead: string, code: string, role: TeamRole, name: string): Promise<Done<Joined>> {
   const r = await run(async (send, uid): Promise<Joined> => {
     if (uid === lead) return 'own';
-    if ((await openTeam(uid)).crews.some(c => c.lead === lead)) return 'in';
-    return await send({ op: 'join', lead, code, role, name }) === 'ok' ? 'ok' : 'in';
+    const seated = async () => (await send({ op: 'crews' }) as CrewDoc[]).some(c => c.lead === lead);
+    if ((await openTeam(uid)).crews.some(c => c.lead === lead) && await seated()) return 'in';
+    try {
+      return await send({ op: 'join', lead, code, role, name }) === 'ok' ? 'ok' : 'in';
+    } catch (e) {
+      if (failOf(e) === 'denied' && await seated()) return 'in';
+      throw e;
+    }
   });
   return !r.ok && r.code === 'denied' ? { ok: false, code: 'used' } : r;
 }

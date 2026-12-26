@@ -31,7 +31,8 @@ const FAIL: Record<LiveFail, string> = {
   busy: 'Сервер занят. Нажмите ещё раз через минуту',
   failed: 'Не удалось изменить ссылку. Нажмите ещё раз через минуту',
   big: 'Смета слишком большая для короткой ссылки. Отправьте запасную ссылку',
-  answered: 'Заказчик ответил по этой ссылке. Сначала посмотрите ответ'
+  answered: 'Заказчик ответил по этой ссылке. Сначала посмотрите ответ',
+  locked: 'Код ввели неверно ' + CODE_TRIES + ' раз. Сначала создайте новый код, потом обновите смету'
 };
 
 export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: Action) => void; onReply: (id: string, n: number, text: string, signed: boolean) => void }) {
@@ -148,7 +149,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
   };
   const show = () => {
     const n = fresh ? got : replies.length - 1;
-    onReply(p.id, n + 1, replies[n], !!info && info.gate !== null && n >= info.gate);
+    onReply(p.id, n + 1, replies[n], !!info && info.gate !== null && n >= replies.length - (info.n - info.gate));
   };
 
   return (

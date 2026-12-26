@@ -115,7 +115,11 @@ export async function push(who: Who, item: PushItem, at: Shelf = 'projects'): Pr
   if (seen.status !== 200 && seen.status !== 404) throw new CloudError(codeOf(seen.status, faultOf(seen.json)));
   const now = seen.status === 200 ? seen.json as Doc : null;
   const updated = now ? Number(now.fields?.updated?.integerValue) : null;
-  if (updated === item.updated) return 'ok';
+  if (updated === item.updated) {
+    if (at !== 'projects') return 'ok';
+    const full = await ask(who, home(who.uid) + '/' + at + '/' + encodeURIComponent(encodeURIComponent(item.id)) + '?mask.fieldPaths=data') as Doc;
+    return (full.fields?.data?.stringValue ?? '') === item.data ? 'ok' : 'stale';
+  }
   if (now && updated !== item.base) return 'stale';
   const { status, json } = await call(now ? who : await alive(who), root() + ':commit', {
     writes: [{
