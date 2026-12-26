@@ -30,6 +30,9 @@ const CRACK_MM = 100;
 const LEAN = Math.tan((2.5 * Math.PI) / 180);
 const STRAIGHT = Math.cos((5 * Math.PI) / 180);
 const LEDGE_MM = 120;
+const LABEL_MM = 1300;
+const PASS_MM = 1300;
+const DEEP_MM = 700;
 
 type Pt = [number, number];
 
@@ -365,10 +368,47 @@ function shapeAt(closed: Ink, x: number, y: number, mm: number): { at: number[];
   return area < AREA_MIN || area > AREA_MAX ? null : { at, leaning: sides.some(isLeaning) };
 }
 
+export function parted(at: number[], x: number, y: number, mm: number): number[] {
+  const n = at.length / 2;
+  const p = (i: number): Pt => [at[(i % n) * 2], at[(i % n) * 2 + 1]];
+  const turn = (i: number): number => {
+    const [a, b, c] = [p(i + n - 1), p(i), p(i + 1)];
+    return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+  };
+  const way = Math.sign(at.reduce((sum, _v, k) => (k % 2 ? sum : sum + p(k / 2)[0] * p(k / 2 + 1)[1] - p(k / 2 + 1)[0] * p(k / 2)[1]), 0));
+  const jambs = Array.from({ length: n }, (_v, i) => i).filter(i => farOf(p(i), p(i + 1)) * mm <= DEEP_MM && turn(i) * way < 0 && turn(i + 1) * way < 0);
+  for (const i of jambs) for (const j of jambs) {
+    if (j <= i) continue;
+    const [a, b, c, d] = [p(i), p(i + 1), p(j), p(j + 1)];
+    if (Math.max(farOf(a, d), farOf(b, c)) * mm > PASS_MM) continue;
+    const parts = [Array.from({ length: j - i }, (_v, k) => p(i + 1 + k)), Array.from({ length: n - j + i }, (_v, k) => p(j + 1 + k))].map(q => q.filter((o, k) => {
+      const [u, v] = [q[(k + q.length - 1) % q.length], q[(k + 1) % q.length]];
+      return Math.abs((o[0] - u[0]) * (v[1] - o[1]) - (o[1] - u[1]) * (v[0] - o[0])) > farOf(u, v) * STEP_MM / mm;
+    }).flat());
+    if (parts.some(q => q.length < 6 || !isSimple(q) || roomArea(q, mm) < AREA_MIN)) continue;
+    const own = parts.find(q => insideRoom(q, x, y));
+    if (own) return parted(own, x, y, mm);
+  }
+  return at;
+}
+
+const linesKept = new WeakMap<Ink, Ink>();
+
+function linesOf(raw: Ink, mm: number): Ink {
+  const was = linesKept.get(raw);
+  if (was) return was;
+  const made = { ...raw, px: solidOnly(raw, LABEL_MM / mm) };
+  linesKept.set(raw, made);
+  return made;
+}
+
 export function roomShape(s: WallInks, closed: Ink, x: number, y: number, mm: number): number[] | null {
   const rect = roomIn(s, x, y);
   const got = shapeAt(closed, x, y, mm);
-  if (!got) return rect && rectAt(rect);
+  if (!got) {
+    const drawn = s.drawn ? shapeAt(linesOf(s.raw, mm), x, y, mm) : null;
+    return drawn ? parted(drawn.at, x, y, mm) : rect && rectAt(rect);
+  }
   if (!rect || got.leaning) return got.at;
   const [l, t, r, b] = frameOf(got.at);
   return isSquare(got.at) && roomArea(got.at, 1000) < (r - l) * (b - t) * FULL ? got.at : rectAt(rect);
