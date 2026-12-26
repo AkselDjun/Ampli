@@ -349,7 +349,7 @@ export function Sheet({
     BACK.on = false;
     if (!live) document.documentElement.style.overflow = 'hidden';
     const unquiet = panelRef.current && !live ? quiet(panelRef.current) : () => undefined;
-    headRef.current?.focus({ preventScroll: true });
+    if (!document.activeElement?.closest('.tour')) headRef.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && STACK[STACK.length - 1] === me) onClose();
     };
