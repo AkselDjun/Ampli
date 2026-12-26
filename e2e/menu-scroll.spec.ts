@@ -3,7 +3,7 @@ import { houseProject, seed } from './seed';
 
 test('меню длиннее экрана прокручивается до последнего пункта', async ({ page, isMobile }) => {
   test.skip(isMobile, 'прокрутка колесом на ноутбуке');
-  await page.setViewportSize({ width: 1366, height: 640 });
+  await page.setViewportSize({ width: 1366, height: 460 });
   await seed(page, [houseProject()]);
   await page.goto('/#work/docs');
   await page.getByRole('button', { name: 'Напечатать один документ' }).click();
