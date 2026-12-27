@@ -62,6 +62,8 @@ function partsOf(px: Uint8Array, w: number, h: number, wide: boolean, keep = tru
   const at = new Int32Array(w * h).fill(-1);
   const list: Part[] = [];
   const stack: number[] = [];
+  const steps = wide ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  const [du, dv] = [Int8Array.from(steps, q => q[0]), Int8Array.from(steps, q => q[1])];
   for (let s = 0; s < px.length; s++) {
     if (!px[s] || at[s] >= 0) continue;
     const id = list.length;
@@ -78,9 +80,11 @@ function partsOf(px: Uint8Array, w: number, h: number, wide: boolean, keep = tru
       if (x > p.r) p.r = x;
       if (y < p.t) p.t = y;
       if (y > p.b) p.b = y;
-      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
-        if ((!wide && u && v) || x + u < 0 || y + v < 0 || x + u >= w || y + v >= h) continue;
-        const j = i + v * w + u;
+      for (let k = 0; k < du.length; k++) {
+        const u = x + du[k];
+        const v = y + dv[k];
+        if (u < 0 || v < 0 || u >= w || v >= h) continue;
+        const j = v * w + u;
         if (!px[j] || at[j] >= 0) continue;
         at[j] = id;
         stack.push(j);
@@ -89,6 +93,12 @@ function partsOf(px: Uint8Array, w: number, h: number, wide: boolean, keep = tru
     list.push(p);
   }
   return { at, list };
+}
+
+function flags(n: number, is: (i: number) => boolean): Uint8Array {
+  const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (is(i)) out[i] = 1;
+  return out;
 }
 
 function thicken(px: Uint8Array, w: number, h: number, r: number): Uint8Array {
@@ -285,10 +295,14 @@ function usualDoor(doors: Hole[]): number {
   return list.find(q => (sum += q.len * q.sure) >= half)?.len ?? 0;
 }
 
+function wholeMm(s: Seen): number {
+  const [l, t, r, b] = planFrame(s);
+  return PLAN_MM / Math.max(1, Math.min(r - l, b - t));
+}
+
 export function roughMm(s: Seen, holes: Hole[]): number {
   const doors = holes.filter(q => q.k === 'door');
-  const [l, t, r, b] = planFrame(s);
-  const whole = PLAN_MM / Math.max(1, Math.min(r - l, b - t));
+  const whole = wholeMm(s);
   const byDoor = doors.length > 1 ? (DOOR_MM / usualDoor(doors)) ** DOOR_SAYS * whole ** (1 - DOOR_SAYS) : whole;
   return Math.min(whole * 2.5, Math.max(whole / 2.5, byDoor));
 }
@@ -334,35 +348,36 @@ function deepest(part: Part, w: number): { i: number; d: number } {
 }
 
 function farFrom(px: Uint8Array, w: number, h: number): Float32Array {
-  const d = new Float32Array(w * h);
-  for (let i = 0; i < d.length; i++) d[i] = px[i] ? 0 : 1e9;
-  const low = (i: number, x: number, y: number, c: number): void => {
-    if (x >= 0 && y >= 0 && x < w && y < h) d[i] = Math.min(d[i], d[y * w + x] + c);
-  };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    if (!d[i]) continue;
-    low(i, x - 1, y, 1);
-    low(i, x, y - 1, 1);
-    low(i, x - 1, y - 1, 1.41);
-    low(i, x + 1, y - 1, 1.41);
+  const [W, H] = [w + 2, h + 2];
+  const d = new Float32Array(W * H).fill(1e9);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[y * w + x]) d[(y + 1) * W + x + 1] = 0;
+  const [near, slant] = [1, 1.41];
+  for (let y = 1; y <= h; y++) for (let x = 1; x <= w; x++) {
+    const i = y * W + x;
+    if (d[i]) d[i] = Math.min(d[i], d[i - 1] + near, d[i - W] + near, d[i - W - 1] + slant, d[i - W + 1] + slant);
   }
-  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
-    const i = y * w + x;
-    if (!d[i]) continue;
-    low(i, x + 1, y, 1);
-    low(i, x, y + 1, 1);
-    low(i, x + 1, y + 1, 1.41);
-    low(i, x - 1, y + 1, 1.41);
+  for (let y = h; y > 0; y--) for (let x = w; x > 0; x--) {
+    const i = y * W + x;
+    if (d[i]) d[i] = Math.min(d[i], d[i + 1] + near, d[i + W] + near, d[i + W + 1] + slant, d[i + W - 1] + slant);
   }
-  return d;
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) out.set(d.subarray((y + 1) * W + 1, (y + 1) * W + 1 + w), y * w);
+  return out;
 }
+
+const deepFirst = (d: Float32Array): Float64Array => {
+  const keys = new Float64Array(d.length);
+  let n = 0;
+  for (let i = 0; i < d.length; i++) if (d[i] > 0) keys[n++] = i - Math.round(d[i] * 100) * d.length;
+  return keys.subarray(0, n).sort().map(v => ((v % d.length) + d.length) % d.length);
+};
 
 type Line = [number, number, number, number];
 
 function mouthsOf(part: Part, inside: Uint8Array, px: Uint8Array, w: number, h: number): Line[] {
   const rim = new Uint8Array(w * h);
-  for (const i of part.px) if ([i - 1, i + 1, i - w, i + w].some(j => !px[j] && !inside[j])) rim[i] = 1;
+  const free = (j: number): boolean => !px[j] && !inside[j];
+  for (const i of part.px) if (free(i - 1) || free(i + 1) || free(i - w) || free(i + w)) rim[i] = 1;
   return partsOf(rim, w, h, true).list.map((p): Line => {
     const far = (from: number): number => p.px.reduce((a, b) => (Math.hypot((b % w) - (from % w), (b - (b % w) - from + (from % w)) / w) > Math.hypot((a % w) - (from % w), (a - (a % w) - from + (from % w)) / w) ? b : a));
     const a = far(p.px[0]);
@@ -385,12 +400,11 @@ function sealed(closed: Ink, mm: number): { ink: Ink; seals: Line[] } {
   };
   for (const r of SEAL_MM.map(v => v / mm)) {
     const d = farFrom(px, w, h);
-    const pass = d.map(v => (v > r ? 1 : 0));
-    const { at } = partsOf(Uint8Array.from(pass), w, h, false, false);
-    const out = Uint8Array.from(at, v => (v >= 0 && v === at[0] ? 1 : 0));
+    const { at } = partsOf(flags(d.length, i => d[i] > r), w, h, false, false);
+    const out = flags(at.length, i => at[i] >= 0 && at[i] === at[0]);
     const near = farFrom(out, w, h);
     const { at: all } = partsOf(px.map(v => (v ? 0 : 1)), w, h, false, false);
-    const inside = Uint8Array.from(near, (v, i) => (!px[i] && all[i] === all[0] && v > r + 1 ? 1 : 0));
+    const inside = flags(px.length, i => !px[i] && all[i] === all[0] && near[i] > r + 1);
     for (const p of partsOf(inside, w, h, false).list) {
       if (p.n * mm * mm < POCKET_M2 * 1e6 || deepest(p, w).d * 2 * mm < POCKET_DEEP) continue;
       const mouths = mouthsOf(p, inside, px, w, h).filter(q => Math.hypot(q[2] - q[0], q[3] - q[1]) > 2);
@@ -416,7 +430,6 @@ function calmed({ px, w, h }: Ink, r: number): Ink {
 
 function passages({ px, w, h }: Ink, mm: number, wide: number): Line[] {
   const d = farFrom(px, w, h);
-  const order = Array.from({ length: d.length }, (_v, i) => i).filter(i => d[i] > 0).sort((a, b) => d[b] - d[a]);
   const up = new Int32Array(d.length).fill(-1);
   const size = new Int32Array(d.length);
   const root = (i: number): number => {
@@ -437,11 +450,19 @@ function passages({ px, w, h }: Ink, mm: number, wide: number): Line[] {
     return Math.min(dx, dy) <= Math.max(3, Math.hypot(dx, dy) * SEAL_LEAN) ? [x + a[0], y + a[1], x + b[0], y + b[1]] : null;
   };
   const out: Line[] = [];
-  for (const i of order) {
+  const order = deepFirst(d);
+  const near = new Int32Array(4);
+  for (let n = 0; n < order.length; n++) {
+    const i = order[n];
     up[i] = i;
     size[i] = 1;
     const x = i % w;
-    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+    near[0] = x > 0 ? i - 1 : -1;
+    near[1] = x < w - 1 ? i + 1 : -1;
+    near[2] = i - w;
+    near[3] = i + w;
+    for (let k = 0; k < 4; k++) {
+      const j = near[k];
       if (j < 0 || j >= d.length || up[j] < 0) continue;
       const [a, b] = [root(i), root(j)];
       if (a === b) continue;
@@ -533,8 +554,13 @@ function together<T extends { at: number[] }>(rooms: T[], mm: number): T[] {
 export function findPlan(seen: Seen): Found {
   const s = planOnly(seen);
   const holes = holesOf(s, 0.015 * Math.max(s.w, s.h));
-  const mm = roughMm(s, holes);
-  const rooms = together(roomsOf(s, holes, mm), mm);
+  let mm = roughMm(s, holes);
+  let list = roomsOf(s, holes, mm);
+  if (!list.length && holes.length) {
+    mm = Math.min(mm, wholeMm(s));
+    list = roomsOf(s, holes, mm);
+  }
+  const rooms = together(list, mm);
   return { rooms: rooms.map(r => r.at), open: rooms.map(r => r.open), holes, mm };
 }
 

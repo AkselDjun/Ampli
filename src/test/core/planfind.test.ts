@@ -101,6 +101,17 @@ describe('план по разметке стен и проёмов', () => {
     expect(findPlan(seen(two(160))).rooms).toHaveLength(1);
   });
 
+  it('собирает одну комнату с рисунка, где от двери видны только обрывки', () => {
+    const s = seen([
+      ['wall', [56, 54, 908, 82]], ['wall', [56, 615, 668, 642]], ['wall', [830, 615, 908, 642]], ['wall', [56, 54, 82, 642]], ['wall', [878, 54, 908, 642]],
+      ['win', [56, 160, 82, 236]], ['door', [56, 509, 78, 526]], ['door', [668, 630, 694, 642]]
+    ], 960, 689);
+    const { rooms, mm } = findPlan(s);
+    expect(rooms).toHaveLength(1);
+    expect(Math.abs(areaOf(rooms[0]) / (796 * 533) - 1)).toBeLessThan(0.05);
+    expect(mm).toBeLessThan(20);
+  });
+
   it('на пустой разметке ничего не придумывает', () => {
     expect(findPlan(seen([]))).toMatchObject({ rooms: [], holes: [] });
   });

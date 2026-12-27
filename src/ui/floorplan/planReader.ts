@@ -21,9 +21,10 @@ export interface ReadFloor extends ReadPlan, Shift {
 
 const HOLD_MS = 60_000;
 const SRC_MAX = 3000;
-const DIGITS = '0123456789,.';
+const DIGITS = '0123456789,.х';
 const DIGIT_SIDE = 2400;
 const DIGIT_ZOOM = 4;
+const AROUND = 0.2;
 const WALL_EDGE_MM = 135;
 
 let hand: Worker | null = null;
@@ -94,7 +95,7 @@ export interface Signs {
   names: string[];
 }
 
-async function insides(image: Blob, rooms: number[][], mm: number, [l, t, r, b]: Cut): Promise<{ cv: HTMLCanvasElement; k: number }> {
+export async function digitsOf(image: Blob, rooms: number[][], mm: number, [l, t, r, b]: Cut, inside: boolean): Promise<{ cv: HTMLCanvasElement; k: number }> {
   const bmp = await createImageBitmap(image);
   const k = Math.min(DIGIT_ZOOM, DIGIT_SIDE / Math.max(r - l, b - t));
   const cv = document.createElement('canvas');
@@ -110,11 +111,12 @@ async function insides(image: Blob, rooms: number[][], mm: number, [l, t, r, b]:
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.save();
-  ctx.clip(walls);
+  if (inside) ctx.clip(walls);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bmp, -l * k, -t * k, bmp.width * k, bmp.height * k);
   ctx.restore();
   bmp.close();
+  if (!inside) ctx.fill(walls);
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = (WALL_EDGE_MM / mm) * k;
   ctx.stroke(walls);
@@ -124,14 +126,24 @@ async function insides(image: Blob, rooms: number[][], mm: number, [l, t, r, b]:
   return { cv, k };
 }
 
+const frameOf = (look: Looked, pad: number): Cut => {
+  const all = look.found.rooms.map(boxOf);
+  const [l, t, r, b] = [Math.min(...all.map(q => q[0])), Math.min(...all.map(q => q[1])), Math.max(...all.map(q => q[2])), Math.max(...all.map(q => q[3]))];
+  const out = pad * Math.max(r - l, b - t);
+  return [Math.max(0, Math.floor(l - out)), Math.max(0, Math.floor(t - out)), Math.min(look.w, Math.ceil(r + out)), Math.min(look.h, Math.ceil(b + out))];
+};
+
+async function readOutside(image: Blob, look: Looked, readers: Promise<RoomReader>[]): Promise<Sign[]> {
+  const box = frameOf(look, AROUND);
+  const { cv, k } = await digitsOf(image, look.found.rooms, look.found.mm, box, false);
+  const got = await Promise.all(([0, 90] as const).map(async (turn, i) => signsOf([await (await (readers[i] ?? readers[0])).read(cv, false, turn, DIGITS)], placeOf(turn, cv, box[0], box[1], k))));
+  return got.flat();
+}
+
 async function readSigns(image: Blob, look: Looked, readers: Promise<RoomReader>[]): Promise<Signs> {
   const { rooms, mm } = look.found;
-  const all = rooms.map(boxOf);
-  const box: Cut = [
-    Math.max(0, Math.floor(Math.min(...all.map(b => b[0])))), Math.max(0, Math.floor(Math.min(...all.map(b => b[1])))),
-    Math.min(look.w, Math.ceil(Math.max(...all.map(b => b[2])))), Math.min(look.h, Math.ceil(Math.max(...all.map(b => b[3]))))
-  ];
-  const [text, clean] = await Promise.all([prepare(image, box), insides(image, rooms, mm, box)]);
+  const box = frameOf(look, 0);
+  const [text, clean] = await Promise.all([prepare(image, box), digitsOf(image, rooms, mm, box, true)]);
   const read = async (r: Promise<RoomReader>, cv: HTMLCanvasElement, k: number, turn: PlanPass['turn'], only?: string) => ({ pass: await (await r).read(cv, false, turn, only), place: placeOf(turn, cv, box[0], box[1], k) });
   const [first, second] = [readers[0], readers[1] ?? readers[0]];
   const k = text.width / (box[2] - box[0]);
@@ -160,7 +172,8 @@ async function readNow(file: Blob, onStep: (s: ReadStep) => void, stop?: AbortSi
       try {
         const got = await readSigns(look.image ?? file, look, readers);
         names = got.names;
-        sizes = sizesOf(look.found.rooms, got.signs, look.found.mm);
+        sizes = sizesOf(look.found.rooms, got.signs, look.found.mm)
+          ?? sizesOf(look.found.rooms, [...got.signs, ...await readOutside(look.image ?? file, look, readers)], look.found.mm);
       } catch (e) {
         if (stop?.aborted) throw e;
       }

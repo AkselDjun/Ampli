@@ -1,5 +1,5 @@
 import type { Frame, Found, Seen } from '../../core/planfind';
-import { findPlan, inkOfPlan, planFrame, roughMm } from '../../core/planfind';
+import { findPlan, inkOfPlan, planFrame } from '../../core/planfind';
 import type { Warp } from '../../core/planlean';
 import { leanOf, mixed, spotAt, undone } from '../../core/planlean';
 import { strokesOf } from '../../core/wallshape';
@@ -186,7 +186,7 @@ export async function readShot(net: Net, bmp: ImageBitmap, onStep: (s: LookStep)
     rooms: got.rooms.map(q => q.map(back)),
     open: got.open,
     holes: got.holes.map(q => ({ ...q, x: back(q.x, 0), y: back(q.y, 1), len: q.len / last.z, thick: q.thick / last.z })),
-    mm: roughMm(last, got.holes) * last.z
+    mm: got.mm * last.z
   };
   const poor = shotOf(out, near);
   const moved = mixed([k, 0, same ? 0 : -box[0] * k, 0, k, same ? 0 : -box[1] * k, 0, 0, 1], warp ?? [1, 0, 0, 0, 1, 0, 0, 0, 1]);
