@@ -373,7 +373,7 @@ flowchart LR
 Цвета, шрифты, отступы, скругления, тени, слои и анимации заданы токенами в [`src/styles/tokens.css`](src/styles/tokens.css), светлая и тёмная темы переключаются только через токены. Голые цвета запрещены линтером и тестом.
 
 - [`app.css`](src/styles/app.css) собирает файлы через `@import` и задаёт порядок слоёв `@layer tokens, base, components`, поэтому базовые стили никогда не перебивают компоненты.
-- Стили разбиты по экранам: `kit.css`, `layout.css`, `appbar.css`, `menus.css`, `group-list.css`, `editor.css`, `panel.css`, `assembly.css`, `sheets.css`, `stage.css`, `notes.css`, `peek.css`, `keys.css`, `large.css` (режим «Крупно»), отдельные файлы для обучения, вариантов сметы и трасс.
+- Стили разбиты по экранам: `kit.css`, `toast.css`, `layout.css`, `appbar.css`, `menus.css`, `group-list.css`, `editor.css`, `panel.css`, `assembly.css`, `sheets.css`, `stage.css`, `notes.css`, `peek.css`, `keys.css`, `large.css` (режим «Крупно»), отдельные файлы для обучения, вариантов сметы и трасс.
 - Ширины экранов задаются только именованными брейкпоинтами `@custom-media` из `media.css` (`--phone`, `--tablet`, `--desktop`, `--wide`), Lightning CSS подставляет запросы при сборке.
 - Стили печати в `print.css` подключаются отдельным `<link media="print">` и не входят в основной CSS.
 - Все поля берут размеры только из токенов `--field-*`, это проверяют модульный и браузерный тесты.

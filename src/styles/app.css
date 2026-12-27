@@ -4,6 +4,7 @@
 @import './tokens.css' layer(tokens);
 @import './base.css' layer(base);
 @import './kit.css' layer(components);
+@import './toast.css' layer(components);
 @import './layout.css' layer(components);
 @import './appbar.css' layer(components);
 @import './group-list.css' layer(components);
