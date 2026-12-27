@@ -61,6 +61,16 @@ describe('план по разметке стен и проёмов', () => {
     expect(door?.len).toBeLessThan(47);
   });
 
+  it('две двери, слитые у угла в одно пятно, разделяет', () => {
+    const s = seen([
+      ['wall', [50, 50, 550, 60]], ['wall', [50, 380, 550, 390]], ['wall', [50, 50, 60, 390]], ['wall', [540, 50, 550, 390]],
+      ['wall', [300, 50, 308, 390]], ['wall', [300, 220, 550, 228]],
+      ['door', [300, 170, 308, 228]], ['door', [308, 220, 360, 228]]
+    ]);
+    const doors = holesOf(s, 9).filter(q => q.k === 'door');
+    expect(doors.map(q => [Math.abs(q.ux) > 0.9 ? 'вдоль' : 'поперёк', Math.round(q.len / 10)]).sort()).toEqual([['вдоль', 6], ['поперёк', 6]]);
+  });
+
   it('отбрасывает рамку листа и мелкий мусор', () => {
     const frame: [Kind, Box][] = [['wall', [2, 2, 798, 5]], ['wall', [2, 595, 798, 598]], ['wall', [2, 2, 5, 598]], ['wall', [795, 2, 798, 598]], ['wall', [700, 500, 712, 506]]];
     const s = seen([...frame, ...FLAT], 800, 600);
@@ -99,6 +109,20 @@ describe('план по разметке стен и проёмов', () => {
     const two = (gap: number): [Kind, Box][] => [['wall', [20, 20, 580, 30]], ['wall', [20, 390, 580, 400]], ['wall', [20, 20, 30, 400]], ['wall', [570, 20, 580, 400]], ['wall', [295, 20, 305, 210 - gap / 2]], ['wall', [295, 210 + gap / 2, 305, 400]], ['door', [60, 20, 100, 30]], ['door', [400, 20, 440, 30]]];
     expect(findPlan(seen(two(50))).rooms).toHaveLength(2);
     expect(findPlan(seen(two(160))).rooms).toHaveLength(1);
+  });
+
+  it('собирает комнату, когда штриховка стен видна бледно', () => {
+    const s = seen([
+      ['wall', [50, 50, 550, 66]], ['wall', [50, 374, 550, 390]], ['wall', [50, 50, 66, 390]], ['wall', [534, 50, 550, 390]]
+    ]);
+    const pale = ([l, t, r, b]: Box, v: number) => { for (let y = t; y < b; y++) for (let x = l; x < r; x++) s.wall[y * W + x] = v; };
+    pale([110, 50, 480, 66], 50);
+    pale([110, 374, 400, 390], 50);
+    pale([400, 374, 480, 390], 0);
+    pale([200, 180, 300, 190], 50);
+    const { rooms } = findPlan(s);
+    expect(rooms).toHaveLength(1);
+    expect(Math.abs(areaOf(rooms[0]) / (468 * 308) - 1)).toBeLessThan(0.05);
   });
 
   it('собирает одну комнату с рисунка, где от двери видны только обрывки', () => {

@@ -33,6 +33,7 @@ export interface Found {
 
 const HALF = 128;
 const EDGE = 115;
+const FAINT = 25;
 const DOOR_MM = 800;
 const DOOR_SAYS = 0.75;
 const PLAN_MM = 9000;
@@ -47,6 +48,8 @@ const POCKET_M2 = 1.5;
 const POCKET_DEEP = 900;
 const APART_MM = 900;
 const APART_SHARE = 0.25;
+const BENT_FULL = 0.6;
+const PART_LEAST = 0.15;
 const CRACKS_MM = [0, 90, 180];
 
 interface Part {
@@ -219,10 +222,36 @@ function blobOf(px: number[], k: GapKind, s: Seen): Blob {
   return best.len >= best.thick ? best : { ...best, ux: -best.uy, uy: best.ux, len: best.thick, thick: best.len };
 }
 
+function straight(px: number[], w: number, h: number): number[][] {
+  const at = new Map(px.map((i, n) => [i, n]));
+  const runs = (step: number): Uint32Array => {
+    const out = new Uint32Array(px.length);
+    px.forEach(i => {
+      if (at.has(i - step)) return;
+      const run: number[] = [];
+      for (let j = i, n = at.get(j); n !== undefined; j += step, n = at.get(j)) run.push(n);
+      for (const n of run) out[n] = run.length;
+    });
+    return out;
+  };
+  const [across, down] = [runs(1), runs(w)];
+  const parts = [true, false].flatMap(flat => {
+    const mask = new Uint8Array(w * h);
+    px.forEach((i, n) => { if (across[n] >= down[n] === flat) mask[i] = 1; });
+    return partsOf(mask, w, h, true).list.map(p => p.px);
+  });
+  return parts.filter(p => p.length >= px.length * PART_LEAST);
+}
+
 export function holesOf(s: Seen, least: number): Hole[] {
   const { w, h } = s;
   const mask = new Uint8Array(w * h);
   for (let i = 0; i < mask.length; i++) mask[i] = s.door[i] + s.win[i] >= EDGE ? 1 : 0;
+  const bent = (b: Blob): Blob[] => {
+    if (b.px.length > b.len * b.thick * BENT_FULL || b.len < least) return [b];
+    const parts = straight(b.px, w, h);
+    return parts.length > 1 ? parts.map(q => blobOf(q, b.k, s)) : [b];
+  };
   const blobs = partsOf(mask, w, h, true).list.filter(p => p.n >= 8).flatMap((p): Blob[] => {
     let [d, g] = [0, 0];
     for (const i of p.px) {
@@ -234,7 +263,7 @@ export function holesOf(s: Seen, least: number): Hole[] {
       const own = p.px.filter(i => s[k][i] >= EDGE);
       return own.length > 8 ? [blobOf(own, k, s)] : [];
     });
-  });
+  }).flatMap(bent);
   const wall = (x: number, y: number): boolean => {
     const [i, j] = [Math.floor(x), Math.floor(y)];
     return i >= 0 && j >= 0 && i < w && j < h && s.wall[j * w + i] >= HALF;
@@ -551,6 +580,16 @@ function together<T extends { at: number[] }>(rooms: T[], mm: number): T[] {
   return rooms.filter((_r, i) => (size.get(root(i)) ?? 0) >= least);
 }
 
+function bolder(s: Seen): Seen {
+  const { w, h } = s;
+  const strong = (i: number): boolean => s.wall[i] + s.door[i] + s.win[i] >= EDGE;
+  const wall = s.wall.slice();
+  for (const p of partsOf(flags(w * h, i => s.wall[i] >= FAINT || strong(i)), w, h, true).list) {
+    if (p.px.some(strong)) for (const i of p.px) if (!strong(i)) wall[i] = EDGE;
+  }
+  return { ...s, wall };
+}
+
 export function findPlan(seen: Seen): Found {
   const s = planOnly(seen);
   const holes = holesOf(s, 0.015 * Math.max(s.w, s.h));
@@ -560,6 +599,7 @@ export function findPlan(seen: Seen): Found {
     mm = Math.min(mm, wholeMm(s));
     list = roomsOf(s, holes, mm);
   }
+  if (!list.length) list = roomsOf(bolder(s), holes, mm = Math.min(mm, wholeMm(s)));
   const rooms = together(list, mm);
   return { rooms: rooms.map(r => r.at), open: rooms.map(r => r.open), holes, mm };
 }
