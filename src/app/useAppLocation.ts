@@ -188,6 +188,11 @@ export function useAppLocation({ bootSheet }: { bootSheet: boolean }): AppLocati
       }
       if (loc.link?.kind === 'live' || loc.link?.kind === 'pass' || loc.link?.kind === 'ask' || loc.link?.kind === 'team') {
         const at = { live: liveOf(loc.link), pass: passOf(loc.link), ask: askOf(loc.link), join: joinOf(loc.link) };
+        if (!(at.live ?? at.pass ?? at.ask ?? at.join)) {
+          toastBad(BROKEN_LINK_TEXT);
+          clearLocation();
+          return;
+        }
         if (full) setLinks(prev => ({ ...NONE, incoming: prev.incoming, ...at }));
         return;
       }

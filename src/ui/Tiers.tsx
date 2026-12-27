@@ -35,17 +35,19 @@ export function TierCards({ list, cur, onPick, name, brief }: { list: TierEstima
   return (
     <div className="tiers" role="radiogroup" aria-label="Варианты сметы">
       {list.map(t => {
+        const nil = !(t.total > 0);
         const more = t.added.length + t.removed.length + t.perks.length > 0;
         return (
           <div key={t.def.id} className={'tier' + (t.def.id === cur ? ' on' : '')}>
             <label className="tier-h">
               <input type="radio" name={name} value={t.def.id} checked={t.def.id === cur} onChange={() => onPick(t.def.id)} />
               <b>{t.def.title}</b>
-              <span className="tier-sum mono">{fmt(t.total, 2)}<small> BYN</small></span>
+              <span className="tier-sum mono">{nil ? '—' : <>{fmt(t.total, 2)}<small> BYN</small></>}</span>
             </label>
-            {t !== base && <span className="tier-delta"><b className="mono">{(t.delta < 0 ? '−' : '+') + fmt(Math.abs(t.delta), 2)} BYN</b> к базовому</span>}
+            {nil && <span className="tier-delta">Цены не заданы</span>}
+            {t !== base && !nil && base.total > 0 && t.delta !== 0 && <span className="tier-delta"><b className="mono">{(t.delta < 0 ? '−' : '+') + fmt(Math.abs(t.delta), 2)} BYN</b> к базовому</span>}
             <small className="tier-about">{t.def.about}</small>
-            {!brief && <span className="tier-split">материалы <b className="mono">{fmt(t.materials, 2)}</b> · работы <b className="mono">{fmt(t.works, 2)}</b></span>}
+            {!brief && !nil && <span className="tier-split">материалы <b className="mono">{fmt(t.materials, 2)}</b> · работы <b className="mono">{fmt(t.works, 2)}</b></span>}
             {t.noPrice > 0 && !(brief && t.noPrice <= base.noPrice) && <span className="tier-warn">Без цены {t.noPrice} поз., в итог не вошли</span>}
             {more && (
               <details className="tier-more">

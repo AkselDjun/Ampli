@@ -41,7 +41,7 @@ describe('tour tasks', () => {
   it('names the round button of the phone', () => {
     expect(titleFor(TASKS[0].steps[0], true)).toBe('Нажмите «+»');
     expect(titleFor(TASKS[0].steps[0], false)).toBe('Нажмите «Добавить»');
-    expect(textFor(TASKS[4].steps[3], true)).toContain('крестиком');
+    expect(textFor(TASKS[4].steps[3], true)).toContain('внизу экрана');
     expect(textFor(TASKS[4].steps[3], false)).toBe(TASKS[4].steps[3].text);
   });
 

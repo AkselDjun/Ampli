@@ -20,11 +20,11 @@ describe('toast store', () => {
   });
   it('gives longer life to errors and undo', () => {
     toastOk('a');
-    expect(toastLife(currentToast()!)).toBe(4500);
+    expect(toastLife(currentToast()!)).toBe(5000);
     toastBad('b');
-    expect(toastLife(currentToast()!)).toBe(7000);
-    toastUndo('c', () => undefined);
     expect(toastLife(currentToast()!)).toBe(8000);
+    toastUndo('c', () => undefined);
+    expect(toastLife(currentToast()!)).toBe(10_000);
   });
 });
 
@@ -66,7 +66,7 @@ describe('Toaster', () => {
     act(() => { vi.advanceTimersByTime(9000); });
     expect(currentToast()?.text).toBe('Готово');
     fireEvent.blur(card);
-    act(() => { vi.advanceTimersByTime(4400); });
+    act(() => { vi.advanceTimersByTime(4900); });
     expect(currentToast()?.text).toBe('Готово');
     act(() => { vi.advanceTimersByTime(200); });
     expect(currentToast()).toBeNull();
@@ -85,7 +85,7 @@ describe('Toaster on a touch screen', () => {
     const card = document.querySelector('.toast') as HTMLElement;
     fireEvent.pointerEnter(card, { pointerType: 'touch' });
     fireEvent.mouseEnter(card);
-    act(() => { vi.advanceTimersByTime(8100); });
+    act(() => { vi.advanceTimersByTime(10_100); });
     expect(currentToast()).toBeNull();
   });
 });

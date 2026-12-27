@@ -115,3 +115,11 @@ p.md-err{font-size:var(--t-sm)}
 }
 .md-install{display:grid;justify-items:start;gap:var(--s-3)}
 .md-install p{margin:0}
+@media (--above-tablet){.sheet[data-kind=screen] .sheet-panel:has(.md){height:min(960px,calc(100dvh - 48px))}}
+@media (--desktop){
+  .sheet-body:has(>.md){overflow:hidden}
+  .md{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .md>*{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
+.md-pad .link{display:inline-flex;align-items:center;min-height:24px}
+@media (--touch){.md-pad .link{min-height:var(--tap)}}

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { Photo, PhotoTag, Trace, WallRef } from '../core/types';
 import { TraceSheet } from './parts';
-import { toastBad, toastOk } from './toast';
+import { toastBack, toastBad } from './toast';
 import { PHOTO_LIMIT, PHOTO_TAGS, PHOTO_TAG_LABEL } from '../core/photos';
 import { nid } from '../core/ids';
 import { photoUrl, putPhoto } from '../store/photos';
@@ -29,7 +29,7 @@ export function usePhotoUrls(ids: string[]): Record<string, string> {
 }
 
 export function PhotoStrip({
-  photos, line, tags, total, onAdd, onDel, onNote, onTraces, name
+  photos, line, tags, total, onAdd, onDel, onBack, onNote, onTraces, name
 }: {
   photos: Photo[];
   line: string;
@@ -37,6 +37,7 @@ export function PhotoStrip({
   total: number;
   onAdd: (p: Photo) => void;
   onDel: (id: string) => void;
+  onBack: () => void;
   onNote: (id: string, v: string) => void;
   onTraces?: (id: string, traces: Trace[], ref?: WallRef) => void;
   name: string;
@@ -71,13 +72,13 @@ export function PhotoStrip({
   };
   const del = (id: string) => {
     onDel(id);
-    toastOk('Фото удалено');
+    toastBack('Фото удалено', onBack);
   };
   return (
     <div className="photos">
       <div className="photo-add">
         {tags.length > 1 && <Seg name={'ptag-' + name} label="Что на фото" value={tag} items={PHOTO_TAGS.filter(t => tags.includes(t[0]))} onChange={setTag} />}
-        <Button variant="ghost" disabled={busy || full} onClick={() => input.current?.click()}>
+        <Button variant="ghost" busy={busy} disabled={full} onClick={() => input.current?.click()}>
           <IconCamera /> Фото
         </Button>
         {full && <span className="muted">В проекте уже {PHOTO_LIMIT} фото, это предел. Удалите лишние, чтобы добавить новые.</span>}
@@ -86,7 +87,6 @@ export function PhotoStrip({
           className="pj-file"
           type="file"
           accept="image/*"
-          capture="environment"
           tabIndex={-1}
           aria-hidden="true"
           data-testid={'photo-input-' + name}

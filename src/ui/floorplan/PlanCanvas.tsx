@@ -108,7 +108,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     setView(HOME);
     setDrag(null);
   }
-  const w = Math.max(40, Math.min((size.w || 800) - PAD * 2, ((size.h || 600) - PAD * 2) / lv.ratio));
+  const w = Math.max(40, Math.min((size.w || 800) - PAD * 2, ((size.h || 600) - (size.bar ? size.bar + PAD / 2 : PAD * 2)) / lv.ratio));
   const h = w * lv.ratio;
   const left = ((size.w || 800) - w) / 2;
   const top = Math.min(((size.h || 600) - h) / 2, Math.max(PAD / 2, (size.h || 600) - h - size.bar));

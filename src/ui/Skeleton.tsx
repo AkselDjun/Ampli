@@ -83,3 +83,22 @@ export function HomeSkeleton({ tall }: { tall: boolean }) {
 export function CockpitSkeleton() {
   return <div className="sk sk-cp" aria-hidden="true" />;
 }
+
+export function PageSkeleton({ whole }: { whole?: boolean }) {
+  return (
+    <div className={'sk-page' + (whole ? ' whole' : '')} role="status">
+      <span className="vh">Открываем раздел…</span>
+      <div className="sk-page-in" aria-hidden="true">
+        <i className="sk sk-cp" />
+        <div className="sk-page-g">
+          <Box kind="sum" h={3} w={2}><Kv n={6} /></Box>
+          <Box kind="sum" h={3} w={2}><Kv n={5} /></Box>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function WaitPill() {
+  return <p className="wait-pill" role="status">Открываем…</p>;
+}

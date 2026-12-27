@@ -32,7 +32,8 @@ import { OBS_LEVELS, normOld } from '../core/oldwire';
 import type { OldKey } from '../core/oldwire';
 import type { OldSign } from '../core/types';
 import { normMarket } from '../core/market';
-import type { Removed } from './removed';
+import { bringBack, isRemoval } from './removed';
+import type { Gone, Removed } from './removed';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
@@ -54,6 +55,7 @@ import type { PlanRun, SitePlan } from '../core/planpoints';
 import { normPlan, normRun } from '../core/planpoints';
 
 export interface State extends Store {
+  gone?: Gone;
   sel: string | null;
   board?: string;
   sync?: number;
@@ -184,6 +186,7 @@ export type Action =
   | { t: 'logDel'; id: string }
   | { t: 'replace'; content: Content }
   | { t: 'putBack'; project: Project }
+  | { t: 'bringBack' }
   | { t: 'openProject'; id: string }
   | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
@@ -925,6 +928,10 @@ function reduce(s: State, a: Action): State {
       const np = cur(next);
       return { ...next, list: next.list.map(x => (x.id === np.id ? { ...x, sample: a.content.sample } : x)), sel: firstId(np) };
     }
+    case 'bringBack': {
+      const { gone, ...rest } = s;
+      return gone ? patchOf(rest, gone.was.id, q => bringBack(q, gone)) : s;
+    }
     case 'putBack': {
       if (!s.list.some(x => x.id === a.project.id)) return s;
       const next = { ...s, list: s.list.map(x => (x.id === a.project.id ? { ...a.project, updated: bump(x) } : x)) };
@@ -1034,5 +1041,7 @@ export function reducer(s: State, a: Action): State {
   const next = settle(reduce(s, a));
   if (a.t === 'hydrate' || a.t === 'sync' || a.t === 'trainOn') return next;
   const what = noRoom(s, a) ?? overflow(s, next);
-  return what ? { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } } : next;
+  if (what) return { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } };
+  const was = isRemoval(a) && next !== s ? s.list.find(x => x.id === s.cur) : undefined;
+  return was ? { ...next, gone: { was, ...(a.t === 'sign' ? { role: a.role } : {}) } } : next;
 }

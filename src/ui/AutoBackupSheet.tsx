@@ -125,7 +125,7 @@ export function AutoBackupSheet({ open, onClose, list, onRestore }: { open: bool
             </ul>
           )}
           <p className="abk-none">«Вернуть удалённые» добавляет проекты из копии, которых нет на устройстве. Проекты, которые есть, не меняются.</p>
-          {own && <div className="data-row"><Button disabled={busy} onClick={() => void makeNow()}>{busy ? 'Сохраняю…' : 'Сохранить копию сейчас'}</Button></div>}
+          {own && <div className="data-row"><Button busy={busy} onClick={() => void makeNow()}>{busy ? 'Сохраняю…' : 'Сохранить копию сейчас'}</Button></div>}
         </section>
       </div>
     </Sheet>

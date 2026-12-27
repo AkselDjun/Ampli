@@ -5,7 +5,7 @@ import { OBS_LABEL, OBS_LEVELS, OBS_MAX, OBS_PRESETS, obsCounts } from '../core/
 import { Button, IconButton } from './kit';
 import { IconTrash } from './Icons';
 import { PhotoStrip } from './PhotoStrip';
-import { toastOk } from './toast';
+import { toastBack, toastOk } from './toast';
 
 export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) => void }) {
   const list = p.old?.obs ?? [];
@@ -35,7 +35,7 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
                 <span className="lbl">Что обнаружено</span>
                 <input type="text" maxLength={300} value={o.text} onChange={e => dispatch({ t: 'obsSet', id: o.id, field: 'text', value: e.target.value })} />
               </label>
-              <IconButton label={'Удалить замечание ' + (i + 1)} onClick={() => { dispatch({ t: 'obsDel', id: o.id }); toastOk('Замечание удалено'); }}><IconTrash /></IconButton>
+              <IconButton label={'Удалить замечание ' + (i + 1)} onClick={() => { dispatch({ t: 'obsDel', id: o.id }); toastBack('Замечание удалено', () => dispatch({ t: 'bringBack' })); }}><IconTrash /></IconButton>
             </div>
             <div className="obs-row2">
               <label className="f">
@@ -58,6 +58,7 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
               photos={photos.filter(ph => ph.tag === 'old' && ph.line === o.id)}
               onAdd={photo => dispatch({ t: 'photoAdd', photo })}
               onDel={id => dispatch({ t: 'photoDel', id })}
+              onBack={() => dispatch({ t: 'bringBack' })}
               onNote={(id, value) => dispatch({ t: 'photoNote', id, value })}
             />
           </li>

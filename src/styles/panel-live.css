@@ -68,8 +68,8 @@
   .bus-w{fill:none;stroke-width:2.2}
   .bus-h.rel .f-scr{stroke:var(--accent);stroke-width:1.1}
   .bus-h.rel .bus-w{stroke-width:3}
-  .bus-f figcaption{display:flex;gap:var(--s-1-5);font-size:var(--t-2xs);font-weight:600;color:var(--pn-strip);white-space:nowrap}
-  .bus-f figcaption span{font-family:var(--font-num);opacity:.7}
+  .bus-c{display:flex;gap:var(--s-1-5);font-size:var(--t-2xs);font-weight:600;color:var(--pn-strip);white-space:nowrap}
+  .bus-c span{font-family:var(--font-num);opacity:.7}
   .rail.lid .cut{background:var(--pn-cover);box-shadow:var(--pn-cover-sh)}
   .rail.lid .cut::before{display:none}
   .rail.lid .dev{clip-path:inset(var(--sh) 0 var(--sh) 0);filter:none}
@@ -137,4 +137,11 @@
   .dev,.lb,.f-lvg,.f-st{transition:none}
   button.dev.hot,button.dev.sel{transform:none}
   @media (--mouse){button.dev:hover{transform:none}}
+}
+@media screen and (--tablet){
+  [data-size="l"] .pmb-rail{grid-auto-rows:minmax(150px,auto)}
+  [data-size="l"] .pmb-strip>span{display:none}
+  [data-size="l"] .pane-panel .box-h{flex-wrap:wrap}
+  [data-size="l"] .pp-modes{width:100%}
+  [data-size="l"] .pp-modes .btn{flex:1}
 }

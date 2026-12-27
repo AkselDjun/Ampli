@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
@@ -63,7 +62,7 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
     return (
       <div className="share live-l pass-box">
         <div className="share-main">
-          <Button disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём паспорт…' : 'Создать паспорт с постоянным адресом'}</Button>
+          <Button busy={busy} onClick={() => void publish()}>{busy ? 'Создаём паспорт…' : 'Создать паспорт с постоянным адресом'}</Button>
           <Tip label="Как работает постоянный адрес">QR-код на дверце щитка всегда открывает последнюю версию паспорта: автоматы, историю работ, срок проверки и вызов мастера. После правок вы обновляете паспорт кнопкой. В нём есть название и адрес объекта, расчёт щитка и ваши контакты, а имени заказчика, подписей и цен нет. Открыть паспорт может любой, кто отсканирует код.</Tip>
         </div>
         <NeedNet>Паспорт с постоянным адресом можно создать, когда появится связь.</NeedNet>
@@ -97,28 +96,25 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
       <input readOnly value={url} aria-label="Адрес паспорта" onFocus={e => e.target.select()} />
       {changed && <p className="muted">Владелец видит паспорт от {dfmt(pass.at)}. Обновите его, чтобы показать изменения.</p>}
       {phone}
-      {changed && <Button variant="primary" disabled={busy} onClick={() => void publish()}>{busy ? 'Обновляем паспорт…' : 'Обновить паспорт'}</Button>}
+      {changed && <Button variant="primary" busy={busy} onClick={() => void publish()}>{busy ? 'Обновляем паспорт…' : 'Обновить паспорт'}</Button>}
       <SendMenu key={pass.id} id="msg-pass" label="Отправить паспорт" url={() => url} text={u => shareText('owner', p, u)} link="Ссылка на паспорт" qr={{ label: 'QR-код паспорта', big: 'Ссылка слишком длинная для QR-кода.' }} />
       <Button onClick={onSticker}>Напечатать наклейку на дверцу</Button>
       <div className="data-row">
         <Button size="sm" variant="quiet" onClick={() => setAsk('pass')}>Передать новому владельцу</Button>
         <Button size="sm" variant="quiet" onClick={() => setAsk('close')}>Закрыть доступ</Button>
       </div>
-      {createPortal(
-        <Sheet open={ask !== null} onClose={() => setAsk(null)} kind="dialog" title={ask === 'close' ? 'Закрыть доступ к паспорту?' : 'Передать паспорт новому владельцу?'} footer={(
-          <>
-            <Button variant="quiet" onClick={() => setAsk(null)}>Оставить как есть</Button>
-            {ask === 'close'
-              ? <Button variant="danger" disabled={busy} onClick={() => void close()}>{busy ? 'Закрываем…' : 'Закрыть доступ'}</Button>
-              : <Button variant="primary" disabled={busy} onClick={() => void send((text, m) => handOver(pass, text, m), 'Новый адрес готов. Напечатайте новую наклейку')}>{busy ? 'Создаём адрес…' : 'Выдать новый адрес'}</Button>}
-          </>
-        )}>
+      <Sheet open={ask !== null} onClose={() => setAsk(null)} kind="dialog" title={ask === 'close' ? 'Закрыть доступ к паспорту?' : 'Передать паспорт новому владельцу?'} footer={(
+        <>
+          <Button variant="quiet" onClick={() => setAsk(null)}>Оставить как есть</Button>
           {ask === 'close'
-            ? <p className="pjh-del">Ссылка и QR-код на дверце перестанут работать, и вернуть этот адрес нельзя. Проект и история работ останутся у вас.</p>
-            : <p className="pjh-del">Паспорт получит новый адрес, а старая ссылка и наклейка перестанут работать у прежнего владельца. Щиток и история работ сохранятся. Наклейку на дверце нужно заменить.</p>}
-        </Sheet>,
-        document.body
-      )}
+            ? <Button variant="danger" busy={busy} onClick={() => void close()}>{busy ? 'Закрываем…' : 'Закрыть доступ'}</Button>
+            : <Button variant="primary" busy={busy} onClick={() => void send((text, m) => handOver(pass, text, m), 'Новый адрес готов. Напечатайте новую наклейку')}>{busy ? 'Создаём адрес…' : 'Выдать новый адрес'}</Button>}
+        </>
+      )}>
+        {ask === 'close'
+          ? <p className="pjh-del">Ссылка и QR-код на дверце перестанут работать, и вернуть этот адрес нельзя. Проект и история работ останутся у вас.</p>
+          : <p className="pjh-del">Паспорт получит новый адрес, а старая ссылка и наклейка перестанут работать у прежнего владельца. Щиток и история работ сохранятся. Наклейку на дверце нужно заменить.</p>}
+      </Sheet>
     </div>
   );
 }

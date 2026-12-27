@@ -48,8 +48,8 @@ describe('Editor', () => {
     const nums = ed().querySelectorAll<HTMLInputElement>('.grid3 > label.f input');
     change(nums[0], '0.5');
     change(nums[1], '0.9');
-    expect(nums[0].value).toBe('0.5');
-    expect(nums[1].value).toBe('0.9');
+    expect(nums[0].value).toBe('0,5');
+    expect(nums[1].value).toBe('0,9');
   });
 
   it('changes type, wet and phase', () => {
@@ -86,7 +86,7 @@ describe('Editor', () => {
     change(zs, '0.4');
     change(byLabel(ed(), 'Замер сопротивления изоляции, МОм'), '100');
     change(byLabel(ed(), 'Замер тока утечки, мА'), '3');
-    expect(zs.value).toBe('0.4');
+    expect(zs.value).toBe('0,4');
     expect(document.getElementById('ed-tab-meas')).toHaveTextContent('Замеры3');
   });
 

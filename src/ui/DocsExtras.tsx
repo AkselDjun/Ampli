@@ -12,8 +12,8 @@ import type { TapeCut, TapeWidth } from '../core/stickers';
 import { download } from './download';
 import { Button, Field, Pill, SumCard } from './kit';
 import { SignPad } from './SignPad';
-import { Seg } from './common';
-import { toast, toastBad, toastOk } from './toast';
+import { ArmButton, Seg } from './common';
+import { toast, toastBack, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useLib } from '../store/LibContext';
 import '../styles/client.css';
@@ -71,7 +71,7 @@ export function SignsBox({ p, dispatch }: { p: Project; dispatch: (x: Action) =>
             <span className="sign-act">
               {r === 'master' && mine && !s?.[r] && <Button size="sm" variant="tonal" onClick={() => { dispatch({ t: 'sign', role: r, img: mine }); toastOk('Подпись из «Моих данных» поставлена'); }}>Моя подпись</Button>}
               <Button size="sm" variant={s?.[r] || (r === 'master' && mine) ? 'quiet' : 'tonal'} onClick={() => setPad(r)}>{s?.[r] ? 'Заново' : 'Подписать'}</Button>
-              {s?.[r] && <Button size="sm" variant="quiet" onClick={() => { dispatch({ t: 'sign', role: r, img: null }); toastOk('Подпись удалена'); }}>Удалить</Button>}
+              {s?.[r] && <ArmButton size="sm" variant="quiet" label="Удалить" armedLabel="Удалить подпись?" onRun={() => { dispatch({ t: 'sign', role: r, img: null }); toastBack('Подпись удалена', () => dispatch({ t: 'bringBack' })); }} />}
             </span>
           </li>
         ))}
@@ -110,7 +110,7 @@ export function TapeBox({ p, a }: { p: Project; a: Calc }) {
         <div className="tape-opt"><span id="tape-w">Ширина ленты</span><Seg<TapeWidth> name="tape-w" labelledBy="tape-w" value={w} onChange={setW} items={TAPE_WIDTHS.map(x => [x, x + ' мм'] as [TapeWidth, string])} /></div>
         <div className="tape-opt"><span id="tape-c">Нарезка</span><Seg<TapeCut> name="tape-c" labelledBy="tape-c" value={cut} onChange={setCut} items={[['row', 'По рядам'], ['dev', 'По аппаратам']]} /></div>
       </div>
-      <Button onClick={run} disabled={busy || !devs}>{busy ? 'Готовим…' : 'Скачать PNG · ' + n + ' ' + plural(n, ['файл', 'файла', 'файлов'])}</Button>
+      <Button onClick={run} busy={busy} disabled={!devs}>{busy ? 'Готовим…' : 'Скачать PNG · ' + n + ' ' + plural(n, ['файл', 'файла', 'файлов'])}</Button>
     </section>
   );
 }

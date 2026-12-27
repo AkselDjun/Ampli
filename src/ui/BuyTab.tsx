@@ -12,7 +12,7 @@ import { Tip } from './common';
 import { IconOut } from './Icons';
 import { Button } from './kit';
 import { keep, kept } from './keep';
-import { toast, toastBad, toastOk } from './toast';
+import { toast, toastBack, toastBad, toastOk } from './toast';
 
 const BYN = ' BYN';
 const SHOP_KEY = 'ampli-shop';
@@ -232,7 +232,7 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
             {own.map(x => (
               <li key={x.id}>
                 <span><b>{x.name}</b></span>
-                <Button variant="quiet" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); }}>Удалить</Button>
+                <Button variant="quiet" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}>Удалить</Button>
               </li>
             ))}
           </ul>

@@ -24,9 +24,9 @@ export function EstimateSheet({
 }) {
   const empty = !allRows(a).some(x => x.r.In);
   return (
-    <Sheet open={open} onClose={onClose} title="Смета" tourId="estimate" kind="page" name="estimate" sub={p.name || 'Без названия'} footer={(
+    <Sheet open={open} onClose={onClose} title="Смета" tourId="estimate" kind="page" name="estimate" sub={p.name || 'Без названия'} footer={empty ? undefined : (
       <>
-        <Button variant="primary" disabled={empty} onClick={() => onPrint('report')}>Печать / PDF</Button>
+        <Button variant="primary" onClick={() => onPrint('report')}>Печать / PDF</Button>
       </>
     )}>
       <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} onCompare={onCompare} onPrint={onPrint} onReply={onReply} onAdd={onAdd} still={still} />

@@ -31,7 +31,7 @@ export function TeamName({ name, fresh = false, onDone }: { name: string; fresh?
       <Field id={id} label="Название бригады" hint={fresh ? 'Его увидят те, кого вы пригласите' : undefined}>
         <input id={id} type="text" autoComplete="off" maxLength={PERSON_MAX} value={text} onChange={e => setText(e.target.value)} />
       </Field>
-      <Button variant={fresh ? 'primary' : 'default'} type="submit" disabled={busy || !next}>{fresh ? (busy ? 'Создаём бригаду…' : 'Создать бригаду') : (busy ? 'Сохраняем…' : 'Сохранить название')}</Button>
+      <Button variant={fresh ? 'primary' : 'default'} type="submit" busy={busy} disabled={!next}>{fresh ? (busy ? 'Создаём бригаду…' : 'Создать бригаду') : (busy ? 'Сохраняем…' : 'Сохранить название')}</Button>
     </form>
   );
 }

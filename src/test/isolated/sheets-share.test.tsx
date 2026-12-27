@@ -178,7 +178,7 @@ describe('ShareBlock', () => {
     expect(write.mock.calls[0][0]).toContain(SHARE_PREFIX + 'v1.');
     expect(toastText()).toBe('Ссылка скопирована');
     expect(d.querySelector('.send-p textarea')).toBeNull();
-    act(() => { vi.advanceTimersByTime(4600); });
+    act(() => { vi.advanceTimersByTime(5100); });
     expect(toastText()).toBe('');
   });
   it('falls back to a selected textarea when the clipboard fails and clears it on success', async () => {

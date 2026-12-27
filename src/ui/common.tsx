@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { useBackClose } from './back';
 import type { KeyboardEvent as ReactKeyEvent, ReactNode } from 'react';
 import { IconAlert, IconBack, IconClose, IconDone, IconDown, IconInfo } from './Icons';
@@ -9,6 +10,7 @@ import { Button, buttonClass } from './kit';
 import { BP, useMedia } from './media';
 import type { ButtonSize, ButtonVariant } from './kit';
 import type { FieldErr } from '../core/limits';
+import { numIn } from '../core/format';
 
 export function segStacks(labels: string[]): boolean {
   if (labels.length > 3) return false;
@@ -68,7 +70,7 @@ export function Stepper({
   return (
     <div className={'step' + (plain ? ' plain' : '')}>
       {!plain && <button type="button" onClick={() => onStep(-d)} aria-label={less}>−</button>}
-      <input type="text" inputMode="decimal" min={min} max={max} step={step} aria-label={label} {...errAttrs(err, errId ?? '')} value={String(value)} onChange={e => onChange(e.target.value)} onBlur={() => {
+      <input type="text" inputMode="decimal" min={min} max={max} step={step} aria-label={label} {...errAttrs(err, errId ?? '')} value={numIn(value)} onChange={e => onChange(e.target.value)} onBlur={() => {
         const raw = String(value).trim().replace(',', '.');
         const v = Number(raw);
         if (!raw || !Number.isFinite(v)) return;
@@ -246,12 +248,16 @@ const OUT_MS = 150;
 
 const calm = (): boolean => typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const quiet = (panel: HTMLElement): (() => void) => {
+const appRoot = (): Element | null => document.getElementById('app');
+
+const Nested = createContext(false);
+
+const quiet = (panel: HTMLElement, page: boolean): (() => void) => {
   const root = panel.closest('#app');
   if (!root) return () => undefined;
   const done: Element[] = [];
   for (const el of Array.from(root.children)) {
-    if (el.contains(panel) || el.matches('.toast-zone, .tour, .sheet:not([hidden])') || el.hasAttribute('inert')) continue;
+    if (el.contains(panel) || el.hasAttribute('inert') || (page ? !el.matches('main,.skip') : el.matches('.toast-zone,.tour,.sheet:is([hidden],:not([data-kind=page]))'))) continue;
     el.setAttribute('inert', '');
     done.push(el);
   }
@@ -278,6 +284,7 @@ export function Sheet({
 }) {
   const headRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const nested = useContext(Nested);
   useBackClose(open && historyLayer, onClose);
   const bodyRef = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -291,7 +298,8 @@ export function Sheet({
   const titleRef = useRef(title);
   const id = useId();
   const docked = useDocked();
-  const live = kind === 'page' || (kind === 'panel' && docked);
+  const page = kind === 'page';
+  const live = page || (kind === 'panel' && docked);
   const [leaving, setLeaving] = useState(false);
   const [was, setWas] = useState(open);
   if (was !== open) {
@@ -307,7 +315,7 @@ export function Sheet({
     titleRef.current = title;
   });
   const trap = (e: ReactKeyEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab' || live) return;
+    if (e.key !== 'Tab' || live || !e.currentTarget.contains(e.target as Node)) return;
     const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,iframe,[tabindex]:not([tabindex="-1"])')).filter(el => !el.closest('[hidden]') && el.getClientRects().length > 0 && !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked));
     const first = all[0];
     const end = all[all.length - 1];
@@ -348,7 +356,7 @@ export function Sheet({
     if (body) body.scrollTop = BACK.on ? SCROLL.get(ttl) ?? 0 : 0;
     BACK.on = false;
     if (!live) document.documentElement.style.overflow = 'hidden';
-    const unquiet = panelRef.current && !live ? quiet(panelRef.current) : () => undefined;
+    const unquiet = panelRef.current && (!live || page) ? quiet(panelRef.current, page) : () => undefined;
     if (!document.activeElement?.closest('.tour')) headRef.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && STACK[STACK.length - 1] === me) onClose();
@@ -364,8 +372,9 @@ export function Sheet({
       const o = opener.current;
       if (o instanceof HTMLElement && document.contains(o)) o.focus();
     };
-  }, [open, onClose, live]);
-  return (
+  }, [open, onClose, live, page]);
+  const sheet = (
+    <Nested.Provider value>
     <div className={'sheet' + (leaving ? ' out' : '') + (live ? ' live' : '')} data-kind={kind} data-name={name} data-side={kind === 'panel' ? side : undefined} hidden={!open} inert={leaving || undefined} onClick={e => !live && e.target === e.currentTarget && onClose()}>
       <div ref={panelRef} className={'sheet-panel' + (compact ? ' compact' : '') + (bar && kind === 'screen' ? '' : ' fit')} role="dialog" aria-modal={live ? undefined : true} aria-labelledby={id} data-tour-view={tourId} onKeyDown={trap}>
         <div className="sheet-head" {...(kind === 'drawer' ? {} : drag)}>
@@ -388,7 +397,9 @@ export function Sheet({
         {footer && <div className="sheet-foot">{footer}</div>}
       </div>
     </div>
+    </Nested.Provider>
   );
+  return nested ? createPortal(sheet, appRoot() ?? document.body) : sheet;
 }
 
 export function Fold({

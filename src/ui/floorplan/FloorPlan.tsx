@@ -19,7 +19,7 @@ import type { Action } from '../../store/reducer';
 import type { PrintMode } from '../WorkSheet';
 import { Seg, Sheet } from '../common';
 import { Button } from '../kit';
-import { IconPrint } from '../Icons';
+import { IconDown, IconPrint } from '../Icons';
 import { useStable } from '../hold';
 import { currentToast, dismissToast, toast, toastBad, toastOk } from '../toast';
 import type { Tool } from './PlanCanvas';
@@ -48,6 +48,7 @@ import '../../styles/floorplan.css';
 type Mode = 'walls' | 'points' | 'draw' | 'flat';
 
 const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', path: 'По углам', door: GAP_NAME.door, win: GAP_NAME.win };
+const TOOL_SHORT: Partial<Record<Tool, string>> = { w: 'Выкл.', l: 'Свет', o: 'Вывод', room: 'Комната', path: 'Углы' };
 const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'path', 'door', 'win', 'scale'];
 const NO_LEVEL: PlanLevel = { id: '', name: '', ratio: 1, ceil: 0, panels: [], pts: [], boxes: [] };
 
@@ -76,6 +77,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const [all, setAll] = useState(true);
   const [adding, setAdding] = useState<'level' | 'image' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [up, setUp] = useState(false);
   const [look, setLook] = useState<{ room: string; no: number }>({ room: '', no: 0 });
   const [note, setNote] = useState<(FillNote & { lv: string }) | null>(null);
   const i = plan ? Math.min(at, plan.levels.length - 1) : 0;
@@ -127,6 +129,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     const spot = m === 'draw' && plan && sel?.k === 'pt' ? roomViews(plan, i, p.lines).rooms.flatMap(r => r.walls.map(w => ({ r, w }))).find(x => x.w.marks.some(k => k.id === sel.id)) : undefined;
     if (spot) setLook({ room: spot.r.id, no: spot.w.no });
     setMode(m);
+    setUp(false);
     setTool(null);
     setSel(spot ? sel : null);
     setDraft([]);
@@ -136,6 +139,11 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
 
   const side = useRef<HTMLElement>(null);
   const main = useRef<HTMLDivElement>(null);
+  const show = (t: Target | null) => {
+    setSel(t);
+    setUp(!!t);
+    toTop();
+  };
   const toTop = () => { if (side.current) side.current.scrollTop = 0; };
   useEffect(() => { if (side.current) side.current.scrollTop = 0; }, [mode]);
 
@@ -446,7 +454,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
           } else addSheet(blankLevel(nid(), levelName(plan, house), w, h));
         }} onDemo={adding ? undefined : () => void openDemo()} onCancel={adding ? () => setAdding(null) : undefined} />
       ) : (
-        <div className={solid ? 'fp solid' : 'fp'}>
+        <div className={'fp' + (solid ? ' solid' : '') + (up || draft.length === 4 ? ' up' : '')}>
           <div className="fp-main" ref={main} tabIndex={-1}>
             <div className="fp-bar">
               <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки'], ['draw', 'Чертежи'], ['flat', '3D']]} onChange={switchMode} /></div>
@@ -454,9 +462,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               {flat ? null : draw ? <WallBar rooms={views?.rooms ?? []} room={face} wall={wall} onRoom={id => { setLook({ room: id, no: 0 }); setSel(null); toTop(); }} onWall={no => { if (face) setLook({ room: face.id, no }); setSel(null); toTop(); }} /> : <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
               {(walls ? WALL_TOOLS : tools).map(t => (
                 <label key={t} className="fp-tool" data-tip={TOOL_NAME[t]}>
-                  <input type="radio" name="fp-tool" checked={cur === t} onChange={() => choose(t)} />
+                  <input type="radio" name="fp-tool" aria-label={TOOL_NAME[t]} checked={cur === t} onChange={() => choose(t)} />
                   <Glyph k={t} />
                   <span>{TOOL_NAME[t]}</span>
+                  <small aria-hidden="true">{TOOL_SHORT[t] ?? TOOL_NAME[t]}</small>
                 </label>
               ))}
               </div>}
@@ -473,7 +482,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 <Button size="sm" variant="tonal" disabled={wl.busy} onClick={wl.straighten}>Выровнять снимок</Button>
               </div>
             )}
-            {draw && (wall && face ? <WallDraw v={wall} title={(face.name || 'Без названия') + '. ' + wallTitle(wall)} lines={p.lines} nos={nos} sel={sel} onSel={t => { setSel(t); toTop(); }} /> : (
+            {draw && (wall && face ? <WallDraw v={wall} title={(face.name || 'Без названия') + '. ' + wallTitle(wall)} lines={p.lines} nos={nos} sel={sel} onSel={show} /> : (
               <div className="pl-stage wd-empty">
                 <p>{!unitMm(lv) ? 'Задайте масштаб плана, чтобы на чертежах были размеры.' : 'Обведите комнаты, и здесь появится чертёж каждой стены: высоты точек, расстояния от углов и штробы.'}</p>
                 <Button variant="tonal" onClick={() => switchMode('walls')}>Открыть «Стены»</Button>
@@ -505,13 +514,14 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               onRect={wl.onRect}
               place={cur === 'sel' ? '' : cur === 'room' || cur === 'path' || cur === 'door' || cur === 'win' ? wallPlace(cur, !!pic.url) : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
               onTap={tap}
-              onSel={t => { const mid = t?.k === 'mid' ? targetAt(lv, t) : null; if (t && mid) { move(t, ...mid); return; } setSel(t); if (t) toTop(); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
+              onSel={t => { const mid = t?.k === 'mid' ? targetAt(lv, t) : null; if (t && mid) { move(t, ...mid); return; } show(t); if (t?.k === 'pt') { const id = lv.pts.find(q => q.id === t.id)?.line; if (id && id !== active) dispatch({ t: 'select', id }); } }}
               onMove={move}
               onDrop={drop}
             />}
             {mode === 'points' && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
           </div>
           <aside className="fp-side" ref={side} aria-label="Настройки плана и группы">
+            <button type="button" className="fp-grip" aria-expanded={up} onClick={() => setUp(!up)}><IconDown />{up ? 'Свернуть настройки' : room ? 'Настройки помещения' : 'Настройки плана'}</button>
             {draft.length === 4 && <ScaleBox onScale={scale} onCancel={() => setDraft([])} />}
             {path.length > 0 && <PathBox n={path.length / 2} onClose={closePath} onBack={() => setPath(path.slice(0, -2))} onCancel={() => setPath([])} />}
             {walls && room && (

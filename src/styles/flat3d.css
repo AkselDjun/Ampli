@@ -121,8 +121,8 @@
 @container v3 (max-height:330px) and (min-width:481px){
   .v3-card{top:var(--s-2);bottom:auto;left:var(--s-2);width:min(204px,calc(100% - var(--s-4)))}
 }
-@media (--above-tablet) and (min-height:501px){.v3-bar{flex-wrap:wrap;overflow:visible}}
-@media (--tablet){.v3-bar{padding:var(--s-1-5) var(--s-2)}}
+@media (min-height:501px){.v3-bar{flex-wrap:wrap;overflow:visible}}
+@media (--tablet){.v3-bar{gap:var(--s-1-5);padding:var(--s-1-5) var(--s-2)}}
 .v3-cab{display:grid;gap:var(--s-3)}
 .v3-cab>:is(h2,p){margin-bottom:0}
 .v3-floors{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}

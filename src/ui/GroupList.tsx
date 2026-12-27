@@ -179,7 +179,13 @@ export const GroupList = memo(function GroupList({
     if (!peek) return;
     const off = () => setPeek(null);
     window.addEventListener('scroll', off, { passive: true });
-    return () => window.removeEventListener('scroll', off);
+    window.addEventListener('pointerdown', off, true);
+    window.addEventListener('keydown', off, true);
+    return () => {
+      window.removeEventListener('scroll', off);
+      window.removeEventListener('pointerdown', off, true);
+      window.removeEventListener('keydown', off, true);
+    };
   }, [peek]);
   const peekOut = () => {
     window.clearTimeout(peekT.current);
@@ -397,7 +403,7 @@ export const GroupList = memo(function GroupList({
         const since = showChg && p.sent ? lineChanges(p.sent.lines.find(y => y.id === x.l.id), x) : [];
         return <Suspense fallback={null}><RowPeek x={x} no={k + 1} top={peek.top} left={peek.left} since={since} notes={x.l.notes ?? []} /></Suspense>;
       })()}
-      {phone && <AddMenu fab onAdd={onAdd} {...(board ? {} : { onRooms, onFloor: onOpenFloor, onWeak: onOpenWeak, onBoard: onAddBoard })} />}
+      {phone && (count > 0 || board) && <AddMenu fab onAdd={onAdd} {...(board ? {} : { onRooms, onFloor: onOpenFloor, onWeak: onOpenWeak, onBoard: onAddBoard })} />}
     </section>
   );
 });

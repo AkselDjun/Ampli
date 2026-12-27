@@ -9,7 +9,7 @@
 
   --bar:60px;--tabs:49px;--tap:44px;
 
-  --field-h:40px;--field-h-s:34px;--field-px:var(--s-3);--field-r:var(--r-s);--field-fs:var(--t-base);--field-bw:1px;--check-s:20px;--check-bw:1.5px;--check-edge:var(--line-strong);--check-mark-w:10px;--check-mark-h:6px;--check-mark-bw:2px;
+  --field-h:40px;--field-h-s:34px;--field-px:var(--s-3);--field-r:var(--r-s);--field-fs:var(--t-base);--field-bw:1px;--check-s:20px;--check-bw:1.5px;--check-edge:var(--field-line);--check-mark-w:10px;--check-mark-h:6px;--check-mark-bw:2px;
   --gutter:16px;--gap:16px;--pad:16px;--page-max:1440px;
   --col-list:340px;--col-side:340px;
 
@@ -28,6 +28,7 @@
   --ink-2:#59636E;
   --line:#D1D9E0;
   --line-strong:#AFB8C1;
+  --field-line:#848D97;
   --accent:#0B62D6;
   --accent-ink:#FFFFFF;
   --accent-soft:#E8F1FD;
@@ -243,6 +244,7 @@
     --ink-2:#9AA4AF;
     --line:#30363D;
     --line-strong:#4A525C;
+    --field-line:#6A727D;
     --accent:#4A9BFF;
     --accent-ink:#06101F;
     --accent-soft:#132640;
@@ -301,6 +303,7 @@
     --ink-2:#9AA4AF;
     --line:#30363D;
     --line-strong:#4A525C;
+    --field-line:#6A727D;
     --accent:#4A9BFF;
     --accent-ink:#06101F;
     --accent-soft:#132640;

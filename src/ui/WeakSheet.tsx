@@ -1,12 +1,12 @@
 import type { Project } from '../core/types';
 import { UTP_MAX, WEAK_KEYS, WEAK_KINDS, weakCalc, weakSpec, weakSummary } from '../core/weak';
 import type { WeakKind } from '../core/weak';
-import { fmt, plural, pn } from '../core/format';
+import { fmt, numIn, plural, pn } from '../core/format';
 import type { Action } from '../store/reducer';
 import { DoneFoot, Err, Sheet, errAttrs } from './common';
 import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
-import { toastOk } from './toast';
+import { toastBack } from './toast';
 import { IconAlert, IconClose, IconInfo } from './Icons';
 import { AddChips, Empty } from './fields';
 import { IconButton } from './kit';
@@ -41,16 +41,15 @@ export function WeakSheet({ open, onClose, p, dispatch }: { open: boolean; onClo
       ) : (
         <div className="wk-list" role="list" aria-label="Слаботочные точки">
           <datalist id="wk-zones">{zones.map(z => <option key={z} value={z} />)}</datalist>
-          <div className="wk-row wk-th" aria-hidden="true"><span>Помещение</span><span>Что</span><span>Шт.</span><span>Длина, м</span><span /></div>
           {pts.map(x => (
             <div className="wk-row" role="listitem" key={x.id}>
               <input aria-label="Помещение" list="wk-zones" placeholder="Помещение" maxLength={TEXT_MAX.weakRoom} value={x.room} onChange={e => dispatch({ t: 'weakSet', id: x.id, field: 'room', value: e.target.value })} />
               <select aria-label="Что подключаем" value={x.kind} onChange={e => dispatch({ t: 'weakSet', id: x.id, field: 'kind', value: e.target.value as WeakKind })}>
-                {WEAK_KEYS.map(k => <option key={k} value={k}>{WEAK_KINDS[k].label}</option>)}
+                {WEAK_KEYS.map(k => <option key={k} value={k}>{WEAK_KINDS[k].short}</option>)}
               </select>
-              <input aria-label="Количество" type="text" inputMode="numeric" min={1} {...errAttrs(nErr(x.n), 'e-wn-' + x.id)} value={String(x.n)} onChange={e => dispatch({ t: 'weakSet', id: x.id, field: 'n', value: e.target.value })} onBlur={() => { if (!(pn(x.n, 0) >= 1)) dispatch({ t: 'weakSet', id: x.id, field: 'n', value: '1' }); }} />
-              <input aria-label="Длина от щитка, м" type="text" inputMode="decimal" min={0} placeholder="м" {...errAttrs(lenErr(x.len), 'e-wl-' + x.id)} value={String(x.len)} onChange={e => dispatch({ t: 'weakSet', id: x.id, field: 'len', value: e.target.value })} />
-              <IconButton label="Удалить точку" onClick={() => { dispatch({ t: 'weakDel', id: x.id }); toastOk('Точка удалена: ' + (x.room || WEAK_KINDS[x.kind].short)); }}><IconClose /></IconButton>
+              <label className="wk-n"><span aria-hidden="true">Шт.</span><input aria-label="Количество" type="text" inputMode="numeric" min={1} {...errAttrs(nErr(x.n), 'e-wn-' + x.id)} value={String(x.n)} onChange={e => dispatch({ t: 'weakSet', id: x.id, field: 'n', value: e.target.value })} onBlur={() => { if (!(pn(x.n, 0) >= 1)) dispatch({ t: 'weakSet', id: x.id, field: 'n', value: '1' }); }} /></label>
+              <label className="wk-n"><span aria-hidden="true">Длина, м</span><input aria-label="Длина от щитка, м" type="text" inputMode="decimal" min={0} placeholder="м" {...errAttrs(lenErr(x.len), 'e-wl-' + x.id)} value={numIn(x.len)} onChange={e => dispatch({ t: 'weakSet', id: x.id, field: 'len', value: e.target.value })} /></label>
+              <IconButton label="Удалить точку" onClick={() => { dispatch({ t: 'weakDel', id: x.id }); toastBack('Точка удалена: ' + (x.room || WEAK_KINDS[x.kind].short), () => dispatch({ t: 'bringBack' })); }}><IconClose /></IconButton>
               <Err e={nErr(x.n)} id={'e-wn-' + x.id} />
               <Err e={lenErr(x.len)} id={'e-wl-' + x.id} />
             </div>

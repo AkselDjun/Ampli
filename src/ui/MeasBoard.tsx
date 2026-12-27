@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { panelNo } from '../core/boards';
 import type { ReactNode } from 'react';
 import type { Calc } from '../core/types';
-import { fmt, groupNo, plural, screenNo } from '../core/format';
+import { fmt, groupNo, numIn, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { railCells, useFitCols } from './railfit';
 import { VERDICT, protocolRows } from '../core/protocol';
@@ -12,7 +12,8 @@ import type { Action, MeasField } from '../store/reducer';
 import { Err, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { fieldErr } from '../core/limits';
-import { Button, Kpi, KpiStrip, Meter } from './kit';
+import { Button, IconButton, Kpi, KpiStrip, Meter } from './kit';
+import { IconClose } from './Icons';
 import { DevFace } from './DevFace';
 import { autoIcu } from '../core/devset';
 import '../styles/panel-live.css';
@@ -45,10 +46,14 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
   const order = a.devs.filter(d => d.lid && byNo.has(noOf(d.lid))).map(d => d.lid as string);
   const firstOpen = order.find(id => byNo.get(noOf(id))?.verdict === 'none') ?? order[0];
   const [pick, setPick] = useState<string | null>(null);
+  const [shut, setShut] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (!open) setPick(null);
+    if (!open) {
+      setPick(null);
+      setShut(false);
+    }
   }
   const cur = pick && order.includes(pick) ? pick : (firstOpen ?? null);
   const done = rows.filter(r => r.verdict !== 'none').length;
@@ -66,9 +71,17 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     wantFocus.current = false;
     document.querySelector<HTMLInputElement>('.pm-in input')?.focus();
   }, [cur]);
+  const choose = (id: string) => {
+    setPick(id);
+    setShut(false);
+  };
+  const hide = () => {
+    setShut(true);
+    document.querySelector<HTMLElement>('.pmb-dev.sel')?.focus({ preventScroll: true });
+  };
   const go = (k: number, focus = false) => {
     wantFocus.current = focus;
-    setPick(order[k]);
+    choose(order[k]);
     requestAnimationFrame(() => {
       const el = document.querySelector('.pmb-dev.sel');
       if (el && 'scrollIntoView' in el) (el as HTMLElement).scrollIntoView({ block: 'nearest', behavior: mediaMatches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
@@ -141,7 +154,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                       style={style}
                       aria-pressed={cur === lid}
                       data-tip={no + ' ' + name}
-                      onClick={() => setPick(lid)}
+                      onClick={() => choose(lid)}
                     >
                       <span className="pmb-strip"><b>{no}{pr.verdict !== 'none' && <i className="pmb-mark" aria-hidden="true">{pr.verdict === 'ok' ? '✓' : '✕'}</i>}</b>{d.mod > 1 && <>{' '}<span>{name}</span></>}</span>{' '}
                       <span className="pmb-face"><DevFace d={d} sub={d.kind === 'rcd' ? (d.ma ?? '') + 'мА' : ''} dead={false} ty={d.kind === 'rcd' ? a.rows.find(y => y.l.id === lid)?.r.rcdT : undefined} icu={d.kind === 'mcb' || d.kind === 'rcd' ? (a.rows.find(y => y.l.id === lid)?.r.icu ?? autoIcu(a.c.zs)) : null} /></span>
@@ -156,11 +169,12 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
         </>
       )}
       {x && r && (
-        <section className={'pm ' + r.verdict} aria-label={'Замеры ' + r.no}>
+        <section className={'pm ' + r.verdict + (shut ? ' shut' : '')} aria-label={'Замеры ' + r.no}>
           <div className="pm-head">
             <span className="no">{r.no}</span>
             <span className="pm-name">{r.name}</span>
             <span className={'pill ' + pillOf(r.verdict)}>{VERDICT[r.verdict]}</span>
+            <IconButton className="pm-x" label="Скрыть замеры группы" onClick={hide}><IconClose /></IconButton>
           </div>
           <div className="pm-prot">
             <b className="mono">{r.prot}</b>
@@ -180,7 +194,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                   enterKeyHint="next"
                   onKeyDown={onEnter}
                   {...errAttrs(fieldErr(fd.f, (x.l.meas ?? {})[fd.f]), 'e-pm-' + fd.f)}
-                  value={String((x.l.meas ?? {})[fd.f] ?? '')}
+                  value={numIn((x.l.meas ?? {})[fd.f])}
                   onChange={e => {
                     setPick(x.l.id);
                     dispatch({ t: 'lineMeas', id: x.l.id, field: fd.f, value: e.target.value });

@@ -25,7 +25,7 @@ export function CompareSheet({ open, onClose, p, a }: { open: boolean; onClose: 
     )} tip="Отметьте, что убрать или добавить, и сравните ввод и щиток. Сам проект не меняется.">
       <div className="cmp-grid">
       <section className="cmp-res" aria-label="Итог сравнения">
-      <p className="cmp-lead muted">{changed ? (diff > 0 ? 'Меняется показателей: ' + diff + ' из ' + rows.length : 'Показатели щитка не меняются') : 'Отметьте ниже, что убрать или добавить, и здесь появятся отличия.'}</p>
+      <p className="cmp-lead muted">{changed ? (diff > 0 ? 'Меняется показателей: ' + diff + ' из ' + rows.length : 'Показатели щитка не меняются') : 'Отметьте в списке, что убрать или добавить, и здесь появятся отличия.'}</p>
       <DataTable label="Сравнение вариантов" className="cmp-t" head={<><th>Показатель</th><th className="num">Сейчас</th><th className="num">Вариант</th></>}>
         {rows.map(r => {
           const same = !changed || r.now === r.alt;

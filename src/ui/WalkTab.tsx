@@ -10,7 +10,7 @@ import { MenuButton } from './MenuButton';
 import { IconPrint, IconTrash } from './Icons';
 import { SignPad } from './SignPad';
 import { Tip } from './common';
-import { toast, toastOk } from './toast';
+import { toast, toastBack, toastOk } from './toast';
 import '../styles/client.css';
 import '../styles/kpis.css';
 
@@ -108,7 +108,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
           {(w?.adds?.length ?? 0) > 0 && (
             <ul className="walk-adds">
               {w?.adds?.map((t, i) => (
-                <li key={i}><span>{t}</span><IconButton label={'Удалить: ' + t} onClick={() => dispatch({ t: 'walkAddDel', i })}><IconTrash /></IconButton></li>
+                <li key={i}><span>{t}</span><IconButton label={'Удалить: ' + t} onClick={() => { dispatch({ t: 'walkAddDel', i }); toastBack('Точка удалена: ' + t, () => dispatch({ t: 'walkAdd', text: t })); }}><IconTrash /></IconButton></li>
               ))}
             </ul>
           )}

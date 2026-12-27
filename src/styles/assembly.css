@@ -77,3 +77,4 @@
 .asm-nav{display:grid;gap:var(--s-0-5);padding-top:var(--s-2);border-top:1px solid var(--line)}
 .asm-nav .btn{width:100%;text-align:left}
 @media (--narrow){.asm-nav{display:none}}
+@media screen{.asm-dev small{font-size:var(--t-xs)}}

@@ -125,7 +125,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
     <Sheet open onClose={() => { if (!busy) onClose(); }} title="Выйти и убрать проекты?" kind="dialog" footer={
       <>
         <Button variant="quiet" disabled={busy || left} onClick={onClose}>Остаться</Button>
-        <Button variant="danger" disabled={busy} onClick={() => void go()}>{step === 'save' ? 'Сохраняем в аккаунт…' : step === 'erase' ? 'Убираем…' : 'Выйти и убрать'}</Button>
+        <Button variant="danger" busy={step === 'save' || step === 'erase'} disabled={step === 'copy'} onClick={() => void go()}>{step === 'save' ? 'Сохраняем в аккаунт…' : step === 'erase' ? 'Убираем…' : 'Выйти и убрать'}</Button>
       </>
     }>
       <div className="clr">
@@ -134,7 +134,7 @@ export function ClearSheet({ list, onClose }: { list: Project[]; onClose: () => 
         {photos > 0 && (
           <div className="clr-warn">
             <p>Фото ({photos}) есть только на этом устройстве и удалятся навсегда. Если они нужны, сначала сохраните копию.</p>
-            <Button variant="tonal" disabled={busy || left} onClick={() => void copy()}>{step === 'copy' ? 'Готовим копию…' : copied ? 'Сохранить копию ещё раз' : 'Сохранить резервную копию'}</Button>
+            <Button variant="tonal" busy={step === 'copy'} disabled={left || step === 'save' || step === 'erase'} onClick={() => void copy()}>{step === 'copy' ? 'Готовим копию…' : copied ? 'Сохранить копию ещё раз' : 'Сохранить резервную копию'}</Button>
           </div>
         )}
         {!fromAccount && (

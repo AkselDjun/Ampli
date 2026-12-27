@@ -10,9 +10,9 @@ export const buttonClass = (variant: ButtonVariant = 'default', size: ButtonSize
   cx('btn', variant !== 'default' && variant, size === 'sm' && 'sm', extra);
 
 export function Button({
-  variant = 'default', size = 'md', className, type = 'button', ...rest
-}: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
-  return <button type={type} className={buttonClass(variant, size, className)} {...rest} />;
+  variant = 'default', size = 'md', className, type = 'button', busy, onClick, ...rest
+}: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize; busy?: boolean }) {
+  return <button type={type} className={buttonClass(variant, size, className)} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={busy ? e => e.preventDefault() : onClick} {...rest} />;
 }
 
 export function ButtonGroup({ label, className, children }: { label: string; className?: string; children: ReactNode }) {

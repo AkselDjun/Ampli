@@ -8,3 +8,4 @@
 .peek-f dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .peek-a,.peek-c{margin:var(--s-2) 0 0;padding-top:var(--s-2);border-top:1px solid var(--line);color:var(--ink-2)}
 .peek-c{color:var(--ink)}
+html:has(.sheet:not([hidden])) .peek:not(.sheet .peek){display:none}

@@ -1,5 +1,5 @@
-import { readAskHash } from '../core/asks';
-import { readApprovalHash, readLiveHash, readEstimateHash, readOwnerHash, readPassHash, readShareHash, readTeamHash } from '../core/links';
+import { ASK_PREFIX } from '../core/asks';
+import { LIVE_PREFIX, PASS_PREFIX, TEAM_PREFIX, readApprovalHash, readEstimateHash, readOwnerHash, readShareHash } from '../core/links';
 import { readSheetHash, sheetHash } from './deepLink';
 import type { AppSheet, SheetId } from './types';
 
@@ -17,15 +17,17 @@ export interface AppLocation {
   account?: 'in' | 'up';
 }
 
+const whole = (prefix: string) => (hash: string): string | null => (hash.startsWith(prefix) ? hash : null);
+
 const READERS: [LinkKind, (hash: string) => string | null][] = [
   ['project', readShareHash],
   ['owner', readOwnerHash],
   ['estimate', readEstimateHash],
   ['approval', readApprovalHash],
-  ['live', hash => (readLiveHash(hash) ? hash : null)],
-  ['pass', hash => (readPassHash(hash) ? hash : null)],
-  ['ask', hash => (readAskHash(hash) ? hash : null)],
-  ['team', hash => (readTeamHash(hash) ? hash : null)]
+  ['live', whole(LIVE_PREFIX)],
+  ['pass', whole(PASS_PREFIX)],
+  ['ask', whole(ASK_PREFIX)],
+  ['team', whole(TEAM_PREFIX)]
 ];
 
 export function parseLocation(hash: string): AppLocation {

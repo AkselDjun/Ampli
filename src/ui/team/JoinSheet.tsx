@@ -79,7 +79,7 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
   const footer = ready && account ? (
     <>
       <Button variant="quiet" onClick={onClose}>Не сейчас</Button>
-      <Button variant="primary" disabled={busy || !line(me, PERSON_MAX)} onClick={() => void join()}>{busy ? 'Вступаем…' : 'Вступить'}</Button>
+      <Button variant="primary" busy={busy} disabled={!line(me, PERSON_MAX)} onClick={() => void join()}>{busy ? 'Вступаем…' : 'Вступить'}</Button>
     </>
   ) : ready ? (
     <>
