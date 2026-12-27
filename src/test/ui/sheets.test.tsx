@@ -397,7 +397,7 @@ describe('estimate and calculation', () => {
     click(d, 'Скопировать отчёт');
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(d.querySelector('textarea')).toBeTruthy();
-    act(() => { vi.advanceTimersByTime(4600); });
+    act(() => { vi.advanceTimersByTime(5100); });
     expect(toastText()).toBe('');
   });
 

@@ -1,0 +1,32 @@
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;font-size:var(--t-base);z-index:var(--z-toast);gap:var(--s-3);padding:var(--s-2) var(--s-1-5) var(--s-2) var(--s-4);width:max-content;max-width:min(520px,calc(100vw - 32px));border-radius:var(--r-m);background:var(--toast);color:var(--toast-ink);box-shadow:var(--sh-2);line-height:1.35;animation:toast-in var(--dur-pop) var(--ease-pop);border:0;font-size:var(--t-sm);font-weight:500}
+.toast button{border:0;background:transparent;color:var(--accent-soft);font:inherit;font-weight:700;cursor:pointer;padding:var(--s-1-5)}
+@media (--narrow){
+  .toast{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+  html:has(#app[data-view="edit"]):not(:has(.sheet:not([hidden]))) .toast,html:has(main :is(input,textarea,select):focus) .toast{top:calc(var(--s-1-5) + env(safe-area-inset-top,0px));bottom:auto;animation-name:toast-down}
+}
+@media (--tablet){html:has(.sheet[data-kind=page]:not([hidden]) :is(input,textarea,select):focus) .toast{top:calc(var(--bar) + var(--s-2) + env(safe-area-inset-top,0px))}}
+@media (--desktop){
+  .toast{bottom:24px}
+  html:has(.sheet:is([data-kind=dialog],[data-kind=screen]):not([hidden])) .toast{left:24px;transform:none;max-width:min(360px,calc(50vw - 340px));min-width:260px;animation-name:toast-side}
+}
+@keyframes toast-side{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.toast-zone:empty{display:none}
+.toast-t{flex:1;min-width:0}
+.toast-i{width:20px;height:20px;flex:none}
+.toast.ok .toast-i{color:var(--disp-lit)}
+.toast.bad .toast-i{color:var(--disp-bad)}
+.toast.bad{box-shadow:inset 3px 0 0 var(--disp-bad),var(--sh-2)}
+.toast .toast-a{color:var(--toast-link);padding:0 var(--s-3);min-height:40px;border-radius:var(--r-s);white-space:nowrap}
+@media (--mouse){.toast .toast-a:hover{background:color-mix(in srgb,var(--toast-ink) 10%,transparent)}}
+.toast .toast-x{display:grid;place-items:center;width:36px;height:36px;padding:0;color:var(--disp-dim);border-radius:var(--r-s)}
+@media (--mouse){.toast .toast-x:hover{color:var(--toast-ink);background:color-mix(in srgb,var(--toast-ink) 10%,transparent)}}
+.toast .toast-x svg{width:16px;height:16px}
+.toast button:focus-visible{outline:2px solid var(--toast-link);outline-offset:1px}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toast-down{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (--upto-440){
+  .toast:has(.toast-a){flex-wrap:wrap;row-gap:0}
+  .toast:has(.toast-a) .toast-t{flex:1 1 calc(100% - 88px)}
+  .toast .toast-a{order:1;margin-left:auto}
+}

@@ -9,7 +9,7 @@ import { newProject, sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY, resetProjectDb } from '../../store/storage';
 import { currentToast } from '../../ui/toast';
-import { btn, byLabel, change, click, dlg, toastText, wide } from './util';
+import { byLabel, change, click, dlg, toastText, wide } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -34,8 +34,10 @@ describe('toasts without undo', () => {
     const before = stored().list[0].lines[0].apps.length;
     fireEvent.click(within(ed()).getAllByRole('button', { name: 'Удалить прибор' })[0]);
     expect(toastText()).toMatch(/^Прибор удалён: /);
-    expect(currentToast()?.run).toBeUndefined();
     expect(stored().list[0].lines[0].apps.length).toBe(before - 1);
+    expect(currentToast()?.label).toBe('Вернуть');
+    act(() => currentToast()?.run?.());
+    expect(stored().list[0].lines[0].apps.length).toBe(before);
   });
 });
 
@@ -155,7 +157,7 @@ describe('documents', () => {
     click(document.querySelector('nav.tabs') as HTMLElement, /Приёмка/);
     const d = dlg('Приёмка');
     fireEvent.click(within(d).getByRole('tab', { name: 'Документы', hidden: true }));
-    expect((btn(d, /\|Печать комплекта/) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(d).queryByRole('button', { name: /Печать комплекта/, hidden: true })).toBeNull();
     expect(d.textContent).toContain('Документы появятся, когда в проекте будет группа с приборами');
     unmount();
     const p = sampleProject();
@@ -183,7 +185,8 @@ describe('weak current points', () => {
     expect(stored().list[0].weak.pts[0].n).toBe('1');
     click(row, 'Удалить точку');
     expect(toastText()).toContain('Точка удалена');
-    expect(currentToast()?.run).toBeUndefined();
     expect(stored().list[0].weak?.pts ?? []).toHaveLength(0);
+    act(() => currentToast()?.run?.());
+    expect(stored().list[0].weak.pts).toHaveLength(1);
   });
 });

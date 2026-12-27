@@ -15,7 +15,7 @@ import { IconPrint, IconTrash } from '../Icons';
 import { SignPad } from '../SignPad';
 import { totals } from '../Labor';
 import { hasChanges, signed } from './changes';
-import { toastOk } from '../toast';
+import { toastBack, toastOk } from '../toast';
 
 const money = (v: number): string => fmt(v, 2) + ' BYN';
 const draft = (v: number | null): string => (v === null ? '' : String(v).replace('.', ','));
@@ -80,7 +80,7 @@ export function ChangesCard({ p, a, dispatch, book, onPrint }: { p: Project; a: 
               </td>
               <td className="num c-v"><DraftInput id={'e-xp-' + e.id} money label={'Цена: ' + (e.name || 'работа ' + (i + 1))} value={draft(e.price)} onCommit={v => dispatch({ t: 'extraField', id: e.id, field: 'price', value: v })} /></td>
               <td className={'num c-m' + (e.price === null ? ' dt-nil' : '')} data-k="Сумма">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
-              <td className="c-a"><IconButton label={'Удалить: ' + (e.name || 'работа ' + (i + 1))} onClick={() => dispatch({ t: 'extraDel', id: e.id })}><IconTrash /></IconButton></td>
+              <td className="c-a"><IconButton label={'Удалить: ' + (e.name || 'работа ' + (i + 1))} onClick={() => { dispatch({ t: 'extraDel', id: e.id }); toastBack('Работа удалена: ' + (e.name || 'без названия'), () => dispatch({ t: 'bringBack' })); }}><IconTrash /></IconButton></td>
             </tr>
           ))}
         </DataTable>

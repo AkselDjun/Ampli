@@ -28,7 +28,7 @@
   .tour-x svg{width:18px;height:18px}
   .tour-hero .tour-x{position:absolute;top:var(--s-2);right:var(--s-2)}
   .tour-card h2{margin:0 0 var(--s-2);font-size:var(--t-l);line-height:1.25}
-  .tour-top h2{min-width:0;margin:0}
+  .tour-top h2{flex:1;min-width:0;margin:0}
   .tour-menu{width:min(480px,calc(100vw - 24px))}
   .tour-menu .tour-chapters{margin-bottom:0}
   .tour-top+p{margin-top:var(--s-1)}

@@ -97,3 +97,4 @@
 .plan-bar::-webkit-progress-value{background:var(--accent);border-radius:var(--r-pill);transition:width var(--dur-fast) ease}
 .plan-bar::-moz-progress-bar{background:var(--accent);border-radius:var(--r-pill)}
 .plan-pct{margin-left:var(--s-1-5);color:var(--ink-2);font-family:var(--font-num);font-variant-numeric:tabular-nums}
+@media (--touch){.plan-steps button{min-height:var(--tap)}}

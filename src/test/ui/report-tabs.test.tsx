@@ -65,17 +65,17 @@ describe('calculation, scheme and estimate sections', () => {
   it.each([
     ['scheme', 'Добавьте группу с приборами, и здесь появится однолинейная схема щитка и лист А3 для печати.', 'Печать А3 по ГОСТ'],
     ['calc', 'В проекте пока нет групп с приборами. Добавьте группу, и здесь появятся таблица групп и основания расчёта.', 'Печать / PDF']
-  ])('explains the %s tab of an empty project and blocks printing', (tab, text, label) => {
+  ])('explains the %s tab of an empty project and hides printing', (tab, text, label) => {
     const onAdd = vi.fn();
     const { p, a } = blank();
     const r = render(<WorkSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} tab={tab} onAdd={onAdd} onPrint={() => undefined} />);
     expect(r.getByText(text)).toBeTruthy();
     fireEvent.click(r.getByRole('button', { name: 'Добавить группу' }));
     expect(onAdd).toHaveBeenCalledOnce();
-    expect((r.getByRole('button', { name: label }) as HTMLButtonElement).disabled).toBe(true);
+    expect(r.queryByRole('button', { name: label })).toBeNull();
   });
 
-  it('blocks printing of an empty estimate', () => {
+  it('hides printing of an empty estimate', () => {
     const onAdd = vi.fn();
     const { p, a } = blank();
     const r = render(<EstimateSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} onPrint={() => undefined} onShop={() => undefined} onCompare={() => undefined} onAdd={onAdd} />);
@@ -83,6 +83,6 @@ describe('calculation, scheme and estimate sections', () => {
     expect(r.queryByRole('region', { name: 'Итог сметы' })).toBeNull();
     fireEvent.click(r.getByRole('button', { name: 'Добавить группу' }));
     expect(onAdd).toHaveBeenCalledOnce();
-    expect((r.getByRole('button', { name: 'Печать / PDF' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(r.queryByRole('button', { name: 'Печать / PDF' })).toBeNull();
   });
 });

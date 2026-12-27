@@ -299,7 +299,7 @@ describe('заявка у магазина', () => {
 
   it('ссылка разбирается как заявка', () => {
     expect(parseLocation('#z=' + 'A'.repeat(22) + '.' + 'B'.repeat(22)).link?.kind).toBe('ask');
-    expect(parseLocation('#z=коротко').link).toBeUndefined();
+    expect(parseLocation('#z=коротко').link).toEqual({ kind: 'ask', data: '#z=коротко' });
   });
 
   it('вписывает цены, проверяет число и отправляет мастеру', async () => {

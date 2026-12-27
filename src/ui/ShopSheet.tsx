@@ -1,6 +1,8 @@
 import { Suspense, useMemo, useRef, useState } from 'react';
 import type { Calc, Project } from '../core/types';
 import type { Action } from '../store/reducer';
+import { allRows } from '../core/boards';
+import { Empty } from './fields';
 import { fmt } from '../core/format';
 import { buildSpec } from '../core/spec';
 import { dropSet } from '../core/deal';
@@ -12,7 +14,7 @@ import { useLib } from '../store/LibContext';
 import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { BuyTab } from './BuyTab';
 import { useBuyRows } from './useBuyRows';
-import { toast, toastBad, toastOk, toastUndo } from './toast';
+import { toast, toastBack, toastBad, toastOk, toastUndo } from './toast';
 import { Button } from './kit';
 import { AskTab } from './parts';
 import { NeedNet } from './NeedNet';
@@ -28,6 +30,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
     const skip = dropSet(p.deal);
     return buildSpec(a).filter(x => !skip.has(x.name));
   }, [a, p.deal]);
+  const nothing = !allRows(a).some(x => x.r.In) && !p.weak?.pts.length && !p.floor?.length;
   const buy = useBuyRows(items, lists, open);
   const { rows, total, matched } = buy;
   const note = (t: string, bad = false) => (bad ? toastBad(t) : toastOk(t));
@@ -86,7 +89,10 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
       return;
     }
     setLists(next);
-    if (gone) toastOk('Прайс удалён: ' + gone.name);
+    if (gone) toastBack('Прайс удалён: ' + gone.name, () => setLists(now => {
+      const back = now.some(l => l.id === id) ? now : [...now, gone];
+      return saveLists(back) ? back : now;
+    }));
   };
 
   const takePrices = (prices: Record<string, number>, none: string) => {
@@ -136,6 +142,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
           }}
         />
       </div>
+      {lists.length === 0 && <Empty>Здесь появятся ваши прайсы. Загрузите файл поставщика, и цены подставятся к позициям сметы.</Empty>}
       {lists.length > 0 && (
         <ul className="pl-list">
           {lists.map(l => (
@@ -154,8 +161,10 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
         <CoilCuts a={a} />
       </TabPanel>
       <TabPanel scope="shop" id="buy" cur={tab}>
+        {nothing ? <Empty>Список покупок появится, когда в проекте будет группа с приборами.</Empty> : <>
         <NeedNet>Сайты магазинов не откроются. Скопируйте текст заявки и отправьте его, когда появится связь.</NeedNet>
         <BuyTab buy={buy} address={p.address} order={!!order} onOrder={() => void copyOrder()} />
+        </>}
       </TabPanel>
     </Sheet>
   );

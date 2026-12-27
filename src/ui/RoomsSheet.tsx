@@ -5,7 +5,7 @@ import { ROOM_PRESETS, assemble, makeRoom } from '../core/rooms';
 import { nid } from '../core/ids';
 import { plural } from '../core/format';
 import type { Action } from '../store/reducer';
-import { toastOk } from './toast';
+import { toastBack, toastOk } from './toast';
 import { ArmButton, Err, Sheet, errAttrs } from './common';
 import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import { IconClose, IconSearch } from './Icons';
@@ -81,8 +81,8 @@ export function RoomsSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Комнаты" tourId="rooms" footer={(
       <>
-        <span className="foot-st">{rooms.length ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : 'Комнат пока нет'}</span>
-        <ArmButton variant="primary" label={'Собрать группы: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])} armedLabel="Заменить текущие группы?" disabled={planned === 0} onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />
+        <span className="foot-st">{rooms.length ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : 'Сначала добавьте комнату'}</span>
+        <ArmButton variant="primary" label={'Собрать группы' + (planned ? ': ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп']) : '')} armedLabel="Заменить текущие группы?" disabled={planned === 0} onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />
       </>
     )} tip="Опишите комнаты и приборы, группы соберутся сами: свет и розетки по комнатам, мощные приборы отдельными линиями. Потом группы можно поправить вручную.">
       <AddChips label="Добавить комнату" items={ROOM_PRESETS.map((r): [string, string] => [r.key, r.title])} onAdd={k => { const r = ROOM_PRESETS.find(x => x.key === k); if (r) dispatch({ t: 'roomAdd', room: makeRoom(r) }); }} />
@@ -103,7 +103,7 @@ export function RoomsSheet({
         <section className="card room" key={r.id}>
           <div className="card-head">
             <input className="ed-name" aria-label="Название комнаты" maxLength={TEXT_MAX.room} value={r.name} onChange={e => dispatch({ t: 'roomName', id: r.id, value: e.target.value })} />
-            <ArmButton variant="danger" size="sm" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'roomDel', id: r.id }); toastOk('Комната удалена: ' + (r.name.trim() || 'без названия')); }} />
+            <ArmButton variant="danger" size="sm" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'roomDel', id: r.id }); toastBack('Комната удалена: ' + (r.name.trim() || 'без названия'), () => dispatch({ t: 'bringBack' })); }} />
           </div>
           {r.apps.map(ap => {
             const we = fieldErr('w', ap.w);
@@ -118,7 +118,7 @@ export function RoomsSheet({
                   <option value="s">Розетка</option>
                   <option value="p">Силовая</option>
                 </select>
-                <IconButton label="Удалить прибор" onClick={() => dispatch({ t: 'roomAppDel', rid: r.id, aid: ap.id })}><IconClose /></IconButton>
+                <IconButton label="Удалить прибор" onClick={() => { dispatch({ t: 'roomAppDel', rid: r.id, aid: ap.id }); toastBack('Прибор удалён: ' + (ap.name.trim() || 'без названия'), () => dispatch({ t: 'bringBack' })); }}><IconClose /></IconButton>
                 <Err e={we && asLabel('Мощность', we)} id={'e-rw-' + ap.id} />
                 <Err e={ne && asLabel('Количество', ne)} id={'e-rn-' + ap.id} />
               </div>

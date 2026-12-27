@@ -1,6 +1,5 @@
 import type { DragEvent, ReactNode } from 'react';
 import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { StageAct } from '../core/stage';
@@ -57,6 +56,7 @@ export interface HubActions {
   file: () => void;
   drop: (f: File) => void;
   backup: () => void;
+  saving: boolean;
   create: () => void;
   houseSample: () => void;
   sample: () => void;
@@ -252,13 +252,13 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
   );
 }
 
-function BackupKpi({ list, last, now, onBackup }: { list: Project[]; last: number; now: number; onBackup: () => void }) {
+function BackupKpi({ list, last, now, busy, onBackup }: { list: Project[]; last: number; now: number; busy: boolean; onBackup: () => void }) {
   const s = dataStats(list, last, now);
   if (!s.projects) return null;
   const when = backupWhen(s.days);
   const word = (n: number) => plural(n, ['проект', 'проекта', 'проектов']);
   return (
-    <Kpi className="pjh-kpi pjh-bk" tone={s.due ? 'warn' : undefined} label="Резервная копия" text={s.days === null || s.days < 2} value={s.days === null ? 'Не сохранялась' : s.days < 2 ? when[0].toUpperCase() + when.slice(1) : s.days} unit={s.days !== null && s.days >= 2 ? plural(s.days, ['день', 'дня', 'дней']) + ' назад' : undefined} sub={s.days === null ? 'все проекты, фото и «Мои данные» в файл' : s.changed ? 'изменено ' + s.changed + ' ' + word(s.changed) : 'изменений нет'} action={<Button size="sm" variant={s.due ? 'tonal' : 'default'} onClick={onBackup}><IconDownload />Сохранить копию</Button>} />
+    <Kpi className="pjh-kpi pjh-bk" tone={s.due ? 'warn' : undefined} label="Резервная копия" text={s.days === null || s.days < 2} value={s.days === null ? 'Не сохранялась' : s.days < 2 ? when[0].toUpperCase() + when.slice(1) : s.days} unit={s.days !== null && s.days >= 2 ? plural(s.days, ['день', 'дня', 'дней']) + ' назад' : undefined} sub={s.days === null ? 'все проекты, фото и «Мои данные» в файл' : s.changed ? 'изменено ' + s.changed + ' ' + word(s.changed) : 'изменений нет'} action={<Button size="sm" variant={s.due ? 'tonal' : 'default'} busy={busy} onClick={onBackup}><IconDownload />Сохранить копию</Button>} />
   );
 }
 
@@ -266,6 +266,8 @@ const hasFiles = (e: DragEvent): boolean => Array.from(e.dataTransfer?.types ?? 
 
 export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Project[]; cur: string; now: number; last: number; dispatch: (a: Action) => void; go: HubActions }) {
   const desk = useMedia(BP.desktop);
+  const phone = useMedia(BP.tablet);
+  const own = list.some(p => !p.sample);
   const [over, setOver] = useState(false);
   const [filter, setFilter] = useState<ProjFilter>('all');
   const [sort, setSort] = useState<ProjSort>('recent');
@@ -294,6 +296,18 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
       { id: 'lib', label: 'Мои данные', hint: 'Реквизиты, шаблоны и цены', icon: <IconBook />, run: go.lib }
     ]
   }];
+  const about = (
+    <>
+      {own && <KpiStrip label="Сводка по объектам" className="pjh-kpis">
+        <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
+        <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
+        <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />
+        <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
+        <BackupKpi list={list} last={last} now={now} busy={go.saving} onBackup={go.backup} />
+      </KpiStrip>}
+      <CloudLine offer={own} />
+    </>
+  );
   return (
     <div
       className={'pjh' + (desk ? ' desk' : '')}
@@ -318,14 +332,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
           {go.team && <Button className="pjh-team" onClick={() => go.team?.(null)} aria-label="Бригада"><IconUser /><span className="pjh-sort-l">Бригада</span></Button>}
           <MenuButton className="btn pjh-more-b" label="Файл и примеры" trigger={<><IconFolder /><span className="pjh-sort-l">Файл и примеры</span><IconDown className="dd" /></>} groups={moreMenu} end />
         </div>
-        {list.some(p => !p.sample) && <KpiStrip label="Сводка по объектам" className="pjh-kpis">
-          <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
-          <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
-          <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />
-          <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
-          <BackupKpi list={list} last={last} now={now} onBackup={go.backup} />
-        </KpiStrip>}
-        <CloudLine offer={list.some(p => !p.sample)} />
+        {!phone && about}
         <div className="pjh-chips" role="group" aria-label="Показать проекты">
           {chips.map(x => (
             <button key={x} type="button" className={'chip pjh-chip' + (STAGE_FILTERS.includes(x) ? ' st' + x.slice(1) : '') + (x === 'due' || x === 'norms' ? ' due' : '')} aria-pressed={x === f} onClick={() => setFilter(x)}>
@@ -363,27 +370,25 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
             })}
           </ul>
         )}
+        {phone && about}
       </div>
       {over && <div className="pjh-drop" aria-hidden="true"><span><IconUpload />Отпустите, чтобы открыть<small>Проект до 32 МБ или резервная копия до 256 МБ</small></span></div>}
       {desk && selP && <aside className="pjh-side" aria-label={'Карточка объекта: ' + (selP.name || 'Без названия')}><Card key={selP.id} p={selP} cur={selP.id === cur} now={now} go={go} dispatch={dispatch} onDel={onDel} /></aside>}
-      {createPortal(
-        <>
-          {!desk && (
-          <Sheet open={!!cardP} onClose={() => setCard(null)} title={cardP?.name || 'Карточка объекта'} kind="dialog">
-            {cardP && <Card key={cardP.id} p={cardP} cur={cardP.id === cur} now={now} go={{ ...go, open: id => { setCard(null); go.open(id); } }} dispatch={dispatch} onDel={onDel} />}
-          </Sheet>
-        )}
-        <Sheet open={!!del} onClose={() => setDel(null)} title="Удалить проект?" kind="dialog" footer={del && (
-          <>
-            <Button variant="quiet" onClick={() => setDel(null)}><IconClose />Оставить</Button>
-            <Button variant="danger" onClick={() => { if (del.live || del.pass || del.asks) void import('../cloud/live').then(m => m.closeWithProject(del)); if (del.team) void import('../cloud/team').then(m => m.closeForCrew(del.id)); dispatch({ t: 'delProject', id: del.id }); setDel(null); }}><IconTrash />Удалить проект</Button>
-          </>
-        )}>
-          {del && <p className="pjh-del">«{del.name || 'Без названия'}» исчезнет {cloud ? 'со всех устройств с вашим аккаунтом' : 'с этого устройства'} вместе с фото и замерами. Если проект может понадобиться, уберите его в архив или сохраните файлом.{del.pass ? ' QR-код на дверце щитка перестанет открывать паспорт у владельца.' : ''}{del.asks ? ' Магазины больше не откроют заявки по этому проекту.' : ''}</p>}
+      <>
+        {!desk && (
+        <Sheet open={!!cardP} onClose={() => setCard(null)} title={cardP?.name || 'Карточка объекта'} kind="dialog">
+          {cardP && <Card key={cardP.id} p={cardP} cur={cardP.id === cur} now={now} go={{ ...go, open: id => { setCard(null); go.open(id); } }} dispatch={dispatch} onDel={onDel} />}
         </Sheet>
-        </>,
-        document.body
       )}
+      <Sheet open={!!del} onClose={() => setDel(null)} title="Удалить проект?" kind="dialog" footer={del && (
+        <>
+          <Button variant="quiet" onClick={() => setDel(null)}><IconClose />Оставить</Button>
+          <Button variant="danger" onClick={() => { if (del.live || del.pass || del.asks) void import('../cloud/live').then(m => m.closeWithProject(del)); if (del.team) void import('../cloud/team').then(m => m.closeForCrew(del.id)); dispatch({ t: 'delProject', id: del.id }); setDel(null); }}><IconTrash />Удалить проект</Button>
+        </>
+      )}>
+        {del && <p className="pjh-del">«{del.name || 'Без названия'}» исчезнет {cloud ? 'со всех устройств с вашим аккаунтом' : 'с этого устройства'} вместе с фото и замерами. Если проект может понадобиться, уберите его в архив или сохраните файлом.{del.pass ? ' QR-код на дверце щитка перестанет открывать паспорт у владельца.' : ''}{del.asks ? ' Магазины больше не откроют заявки по этому проекту.' : ''}</p>}
+      </Sheet>
+      </>
     </div>
   );
 }

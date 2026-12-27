@@ -39,7 +39,7 @@ export function AskForm({ spec, start, shops, edit, busy, onSave, onClose }: { s
     <Sheet open onClose={onClose} kind="dialog" title={edit ? 'Изменить заявку' : 'Новая заявка'} footer={(
       <>
         <Button variant="quiet" onClick={onClose}>Отмена</Button>
-        <Button variant="primary" disabled={busy} onClick={save}>{busy ? 'Сохраняем…' : edit ? 'Обновить заявку' : 'Создать заявку'}</Button>
+        <Button variant="primary" busy={busy} onClick={save}>{busy ? 'Сохраняем…' : edit ? 'Обновить заявку' : 'Создать заявку'}</Button>
       </>
     )}>
       <div className="ask-form">

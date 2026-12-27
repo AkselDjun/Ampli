@@ -241,7 +241,7 @@ function Form({ id, got, own, busy, onSend }: { id: string; got: Loaded; own: bo
         {!own && (
           <div className="ask-foot">
             <p><b>Цены: {sum.priced} из {sum.count}</b><span className="mono">{fmt(sum.total, 2)} BYN</span></p>
-            <Button variant="primary" disabled={busy} onClick={send}>{busy ? 'Отправляем…' : sent ? 'Отправить исправленные цены' : 'Отправить цены мастеру'}</Button>
+            <Button variant="primary" busy={busy} onClick={send}>{busy ? 'Отправляем…' : sent ? 'Отправить исправленные цены' : 'Отправить цены мастеру'}</Button>
           </div>
         )}
       </div>

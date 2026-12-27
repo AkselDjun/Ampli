@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { Project } from '../core/types';
 import { MAX_PROJECTS } from '../core/limits';
 import { plural } from '../core/format';
@@ -167,13 +166,16 @@ export function ProjectsSheet({
     rd.onerror = () => note('Не удалось прочитать файл', true);
     rd.readAsText(f);
   };
+  const [saving, setSaving] = useState(false);
   const backup = () => {
+    if (saving) return;
+    setSaving(true);
     void exportBackup(state.list, Date.now(), libData(lib)).then(done => {
       if (done) {
         setLast(lastBackup());
         note(backupText(done));
       } else note('Не удалось сохранить файл на этом устройстве', true);
-    });
+    }).finally(() => setSaving(false));
   };
   const n = state.list.length;
   const now = useNow();
@@ -196,6 +198,7 @@ export function ProjectsSheet({
     file: () => file.current?.click(),
     drop: readFile,
     backup,
+    saving,
     create: onNew,
     houseSample: () => { onHouseSample(); onClose(); },
     sample: () => { onSample(); onClose(); },
@@ -210,7 +213,7 @@ export function ProjectsSheet({
         <Err e={unlockErr ? { msg: unlockErr, hard: true } : null} id="unlockErr" />
       </Field>
       <div className="data-row">
-        <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+        <Button type="submit" variant="primary" busy={busy} disabled={!unlock}>{busy ? 'Открываю…' : 'Открыть'}</Button>
         <Button variant="ghost" onClick={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }}>Отмена</Button>
       </div>
     </form>
@@ -236,15 +239,13 @@ export function ProjectsSheet({
           e.target.value = '';
         }}
       />
-      {PWA_ENABLED && open && auto && createPortal(
-        <AutoBackupSheet open={auto} onClose={() => { setAuto(false); setLast(lastBackup()); }} list={state.list} onRestore={importText} />,
-        document.body
+      {PWA_ENABLED && open && auto && (
+        <AutoBackupSheet open={auto} onClose={() => { setAuto(false); setLast(lastBackup()); }} list={state.list} onRestore={importText} />
       )}
-      {open && createPortal(
+      {open && (
         <Sheet open={!!locked} onClose={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }} title="Открыть файл" kind="dialog">
           {unlockForm}
-        </Sheet>,
-        document.body
+        </Sheet>
       )}
     </Sheet>
   );

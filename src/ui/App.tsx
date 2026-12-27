@@ -20,7 +20,7 @@ import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
 import { AskView, CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, TeamSheet, JoinSheet, preloadParts } from './parts';
-import { CockpitSkeleton, EditorSkeleton, SideSkeleton } from './Skeleton';
+import { CockpitSkeleton, EditorSkeleton, SideSkeleton, PageSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
 import { TIER_TITLE } from '../core/deal';
@@ -409,7 +409,7 @@ export function App() {
 
   if (shared) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton whole />}>
         <EstimateView
           data={shared}
           onClose={loc.closeShared}
@@ -421,7 +421,7 @@ export function App() {
   if (loc.live) {
     const { live } = loc;
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton whole />}>
         <LiveView key={live.id} live={live} own={state.list.some(x => x.live?.id === live.id)} onClose={loc.closeLive} />
       </Suspense>
     );
@@ -430,7 +430,7 @@ export function App() {
   if (loc.pass) {
     const { pass } = loc;
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton whole />}>
         <PassView key={pass.id} pass={pass} own={state.list.some(x => x.pass?.id === pass.id)} onClose={loc.closePass} />
       </Suspense>
     );
@@ -439,7 +439,7 @@ export function App() {
   if (loc.ask) {
     const { ask } = loc;
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton whole />}>
         <AskView key={ask.id} ask={ask} own={state.list.some(x => x.asks?.some(y => y.id === ask.id))} onClose={loc.closeAsk} />
       </Suspense>
     );
@@ -447,7 +447,7 @@ export function App() {
 
   if (owner) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton whole />}>
         <OwnerView
           project={owner}
           onAdd={loc.ownerToIncoming}
@@ -580,16 +580,16 @@ export function App() {
         <Hold open={sheet === APP_SHEET.NORMS}><NormSheet open={sheet === APP_SHEET.NORMS} onClose={closeSheet} a={a} onGroup={openGroup} /></Hold>
         <Hold open={sheet === APP_SHEET.CALL}><CallSheet key={pk} open={sheet === APP_SHEET.CALL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.GRID}><GridSheet key={pk} open={sheet === APP_SHEET.GRID} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} onNet={() => pushSheet(APP_SHEET.NETWORK)} /></Hold>
-        <Hold open={sheet === APP_SHEET.PROJECTS}><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} onNudge={setNudge} onTeam={openTeamAt} /></Hold>
-        <Hold open={sheet === APP_SHEET.TEAM}><TeamSheet open={sheet === APP_SHEET.TEAM} onClose={closeSheet} list={state.list} dispatch={dispatch} place={teamAt} onPlace={setTeamAt} onProject={id => { setSheet(null); if (id !== state.cur) dispatch({ t: 'openProject', id }); }} /></Hold>
+        <Hold open={sheet === APP_SHEET.PROJECTS} wait="page"><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} onNudge={setNudge} onTeam={openTeamAt} /></Hold>
+        <Hold open={sheet === APP_SHEET.TEAM} wait="page"><TeamSheet open={sheet === APP_SHEET.TEAM} onClose={closeSheet} list={state.list} dispatch={dispatch} place={teamAt} onPlace={setTeamAt} onProject={id => { setSheet(null); if (id !== state.cur) dispatch({ t: 'openProject', id }); }} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} onFloorPlan={openFloorPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.FLOOR_PLAN}><FloorPlan key={pk} open={sheet === APP_SHEET.FLOOR_PLAN} onClose={closeSheet} p={p} a={a} sel={state.sel} dispatch={dispatch} onPrint={doPrint} /></Hold>
         <Hold open={sheet === APP_SHEET.NEW_PROJECT}><NewProjectSheet open={sheet === APP_SHEET.NEW_PROJECT} onClose={closeSheet} house={newHouse} count={state.list.length} dispatch={dispatch} onPlan={newToPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.ESTIMATE}><EstimateSheet key={pk} still={tour.tourOpen} onAdd={() => { setSheet(null); addGroup('socket'); }} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} onReply={openReply} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.PANEL}><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} board={board} onBoard={openBoard} onMove={moveLine} onZone={moveZone} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
+        <Hold open={sheet === APP_SHEET.ESTIMATE} wait="page"><EstimateSheet key={pk} still={tour.tourOpen} onAdd={() => { setSheet(null); addGroup('socket'); }} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} onReply={openReply} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.PANEL} wait="page"><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} board={board} onBoard={openBoard} onMove={moveLine} onZone={moveZone} onBalance={balance} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} p={p} a={a} dispatch={dispatch} tab={tabOf(APP_SHEET.SHOP) ?? 'buy'} onTab={onShopTab} /></Hold>
         <Toaster />
@@ -597,7 +597,7 @@ export function App() {
         <CloudSlot ready={ready && !viewOnly && !state.train} list={state.list} sync={state.sync} dispatch={dispatch} stopped={saveStatus === 'conflict'} onEstimate={openEstimateOf} onAsks={openAsksOf} onTeam={openTeamAt} />
         <AccountSlot list={state.list} onEntered={onEntered} />
         <HoverTips />
-        <Hold open={sheet === APP_SHEET.WORK}><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} onAdd={() => { setSheet(null); addGroup('socket'); }} /></Hold>
+        <Hold open={sheet === APP_SHEET.WORK} wait="page"><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} onAdd={() => { setSheet(null); addGroup('socket'); }} /></Hold>
         </SheetNavContext.Provider>
         <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onFile={() => saveProjectFile(p)} onTeam={ACCOUNT_ON && !p.sample ? () => openTeamAt({ id: p.id }) : undefined} /></Hold>
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
@@ -605,9 +605,9 @@ export function App() {
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
         {(loc.approval || loc.orderReply) && <Suspense fallback={null}><ApprovalSheet approval={loc.approval} order={loc.orderReply} reply={loc.reply} list={state.list} onApply={applyApproval} onOrder={applyOrderReply} onClose={closeReply} /></Suspense>}
         {nudged && <Suspense fallback={null}><NudgeSheet key={nudged.id} p={nudged} dispatch={dispatch} onClose={() => setNudge(null)} /></Suspense>}
-        <Hold open={tourOpen}>{tourOpen && <Onboarding onScene={tour.onTourScene} onPlace={tour.onTaskPlace} onTrain={onTrain} onClose={tour.closeTour} onFinish={tour.finishTour} own={state.list.some(x => !x.sample)} mode={tour.tourMode} first={tour.first} />}</Hold>
+        <Hold open={tourOpen} wait="none">{tourOpen && <Onboarding onScene={tour.onTourScene} onPlace={tour.onTaskPlace} onTrain={onTrain} onClose={tour.closeTour} onFinish={tour.finishTour} own={state.list.some(x => !x.sample)} mode={tour.tourMode} first={tour.first} />}</Hold>
       </div>
-      <Hold open={printing}>{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>
+      <Hold open={printing} wait="none">{printModes.map(m => <PrintDoc key={m} p={p} a={a} mode={m} />)}</Hold>
     </LibContext.Provider>
   );
 }

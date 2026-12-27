@@ -433,11 +433,11 @@ export function PlanSheet({
           {draft.skipped.length > 0 && <p className="muted plan-skip">Не разобрано: {draft.skipped.join('; ')}. Добавьте это вручную после создания проекта.</p>}
           {zones.map(([z, rows]) => (
             <section key={z} className="plan-zone" aria-label={z}>
-              <h4 className="plan-zone-h">
+              <h3 className="plan-zone-h">
                 {z}
                 {rows.some(x => x.l.wet) && <span className="pill">мокрая зона</span>}
                 {rows.some(x => x.l.out) && <span className="pill">на улице</span>}
-              </h4>
+              </h3>
               <ul className="plan-rows">
                 {rows.map(x => <DraftRow key={x.i} l={x.l} r={x.r} i={x.i} />)}
               </ul>

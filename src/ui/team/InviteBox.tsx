@@ -54,7 +54,7 @@ export function InviteBox({ lead, uid }: { lead: LeadDoc; uid: string }) {
             <Field id={id + 'r'} label="Роль" hint={ROLE_TEXT[role]}>
               <select id={id + 'r'} value={role} onChange={e => setRole(e.target.value as TeamRole)}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
             </Field>
-            <Button variant={lead.people.length ? 'default' : 'primary'} disabled={busy} onClick={() => void create()}>{busy ? 'Создаём ссылку…' : 'Создать приглашение'}</Button>
+            <Button variant={lead.people.length ? 'default' : 'primary'} busy={busy} onClick={() => void create()}>{busy ? 'Создаём ссылку…' : 'Создать приглашение'}</Button>
           </div>
         )}
         {alive.length > 0 && (

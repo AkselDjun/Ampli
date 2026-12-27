@@ -49,7 +49,7 @@ export function SignSheet({ s, live, onSign, onClose }: { s: Signing; live: bool
         <>
           <span className="foot-st" />
           <Button variant="ghost" onClick={onClose}>Отмена</Button>
-          <Button variant="primary" type="submit" form={id + 'f'} disabled={busy}>{busy ? 'Проверяем код…' : live ? 'Согласовать' : 'Отправить мастеру'}</Button>
+          <Button variant="primary" type="submit" form={id + 'f'} busy={busy}>{busy ? 'Проверяем код…' : live ? 'Согласовать' : 'Отправить мастеру'}</Button>
         </>
       }
     >

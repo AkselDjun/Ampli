@@ -535,7 +535,7 @@ describe('App flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Добавить группу' }));
     fireEvent.click(screen.getByRole('menuitem', { name: /^Освещение / }));
     expect(document.querySelector('.toast')).toBeInTheDocument();
-    act(() => { vi.advanceTimersByTime(4600); });
+    act(() => { vi.advanceTimersByTime(5100); });
     expect(document.querySelector('.toast')).toBeNull();
   });
   it('swipe left deletes a group and offers to bring it back', () => {

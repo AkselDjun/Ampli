@@ -159,15 +159,15 @@ export function WorkSheet({
     }
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={tab === 'scheme' ? (
+    <Sheet open={open} onClose={onClose} title="Приёмка" tourId="work" kind="page" sub={p.name || 'Без названия'} footer={(noCalc && (tab === 'scheme' || tab === 'calc')) || (nothing && tab === 'docs') ? undefined : tab === 'scheme' ? (
       <>
-        {!noCalc && <span className="foot-st">Лист А3 по ГОСТ 21.613</span>}
-        <Button variant="primary" disabled={noCalc} onClick={() => onPrint('a3')}>Печать А3 по ГОСТ</Button>
+        <span className="foot-st">Лист А3 по ГОСТ 21.613</span>
+        <Button variant="primary" onClick={() => onPrint('a3')}>Печать А3 по ГОСТ</Button>
       </>
     ) : tab === 'calc' ? (
       <>
-        <Button disabled={noCalc} onClick={copy}>Скопировать отчёт</Button>
-        <Button variant="primary" disabled={noCalc} onClick={() => onPrint('report')}>Печать / PDF</Button>
+        <Button onClick={copy}>Скопировать отчёт</Button>
+        <Button variant="primary" onClick={() => onPrint('report')}>Печать / PDF</Button>
       </>
     ) : (
       <>

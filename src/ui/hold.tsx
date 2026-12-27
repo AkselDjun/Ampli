@@ -1,11 +1,20 @@
 import { Suspense, memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { PageSkeleton, WaitPill } from './Skeleton';
+
+type Wait = 'page' | 'pill' | 'none';
+
+const WAIT: Record<Wait, ReactNode> = {
+  page: <PageSkeleton />,
+  pill: <WaitPill />,
+  none: null
+};
 
 export const Hold = memo(
-  function Hold({ open, eager = false, children }: { open: boolean; eager?: boolean; children: ReactNode }) {
+  function Hold({ open, eager = false, wait = 'pill', children }: { open: boolean; eager?: boolean; wait?: Wait; children: ReactNode }) {
     const [seen, setSeen] = useState(open || eager);
     if (open && !seen) setSeen(true);
-    return seen || open ? <Suspense fallback={null}>{children}</Suspense> : null;
+    return seen || open ? <Suspense fallback={open ? WAIT[wait] : null}>{children}</Suspense> : null;
   },
   (a, b) => !a.open && !b.open
 );

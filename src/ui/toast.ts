@@ -23,6 +23,8 @@ export const toastOk = (text: string): void => toast(text, { tone: 'ok' });
 export const toastBad = (text: string): void => toast(text, { tone: 'bad' });
 export const toastUndo = (text: string, undo: () => void): void => toast(text, { label: 'Отменить', run: undo });
 
+export const toastBack = (text: string, back: () => void): void => toast(text, { tone: 'ok', label: 'Вернуть', run: back });
+
 export function dismissToast(id?: number): void {
   if (!cur || (id !== undefined && cur.id !== id)) return;
   cur = null;
@@ -50,4 +52,4 @@ export function toastWhenFree(...a: Parameters<typeof toast>): void {
 
 export const currentToast = (): ToastMsg | null => cur;
 
-export const toastLife = (t: ToastMsg): number => (t.run ? 8000 : (t.tone === 'bad' ? 7000 : 4500));
+export const toastLife = (t: ToastMsg): number => (t.run ? 10_000 : (t.tone === 'bad' ? 8000 : 5000));

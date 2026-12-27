@@ -13,7 +13,7 @@ import type { LibAction } from '../store/lib';
 import { ArmButton, DoneFoot, Err, Seg, Sheet, errAttrs } from './common';
 import { DATE_MAX, DATE_MIN, bicErr, dateErr, emailErr, fieldErr, phoneErr } from '../core/limits';
 import { scaleStamp } from './stampImage';
-import { toastBad, toastOk } from './toast';
+import { toastBack, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useTextSize } from './textSize';
 import type { TextSize } from './textSize';
@@ -257,7 +257,7 @@ function ImgCard({ id, title, sub, alt, value, empty, pick, replace, drop, done,
         <div className="md-img-box">{value ? <img src={value} alt={alt} /> : <span>{empty}</span>}</div>
         <div className="md-img-a">
           <Button id={id} variant={value ? 'default' : 'tonal'} onClick={() => file.current?.click()}>{value ? replace : pick}</Button>
-          {value && <Button variant="ghost" onClick={() => { onSet(''); toastOk(dropped); }}>{drop}</Button>}
+          {value && <Button variant="ghost" onClick={() => { const was = value; onSet(''); toastBack(dropped, () => onSet(was)); }}>{drop}</Button>}
         </div>
         <input
           ref={file}
@@ -291,7 +291,7 @@ function Kit({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) 
           <div className="md-img-box md-sign-box">{b.sign ? <img src={b.sign} alt="Ваша подпись" /> : <span>Нет подписи</span>}</div>
           <div className="md-img-a">
             <Button id="mdSign" variant={b.sign ? 'default' : 'tonal'} onClick={() => setPad(true)}>{b.sign ? 'Расписаться заново' : 'Расписаться'}</Button>
-            {b.sign && <Button variant="ghost" onClick={() => { dispatch({ t: 'brandImg', field: 'sign', value: '' }); toastOk('Подпись убрана'); }}>Убрать подпись</Button>}
+            {b.sign && <Button variant="ghost" onClick={() => { const was = b.sign; dispatch({ t: 'brandImg', field: 'sign', value: '' }); toastBack('Подпись убрана', () => dispatch({ t: 'brandImg', field: 'sign', value: was })); }}>Убрать подпись</Button>}
           </div>
         </div>
       </Card>
@@ -392,7 +392,7 @@ function Prices({ prices, labor, markup, dispatch }: { prices: Record<string, nu
               <span className="md-nt"><b>{n}</b></span>
               <MoneyInput key={n + prices[n]} aria-label={'Цена: ' + n} {...errAttrs(fieldErr('price', prices[n]), 'e-mdP-' + n)} defaultValue={money(prices[n])} onBlur={e => { if (e.target.value.trim() && e.target.value !== money(prices[n])) dispatch({ t: 'price', name: n, value: e.target.value }); else e.target.value = money(prices[n]); }} />
               <Err e={fieldErr('price', prices[n])} id={'e-mdP-' + n} />
-              <Button size="sm" variant="quiet" aria-label={'Удалить цену: ' + n} onClick={() => { dispatch({ t: 'price', name: n, value: '' }); toastOk('Цена удалена: ' + n); }}>Удалить</Button>
+              <Button size="sm" variant="quiet" aria-label={'Удалить цену: ' + n} onClick={() => { const was = String(prices[n]); dispatch({ t: 'price', name: n, value: '' }); toastBack('Цена удалена: ' + n, () => dispatch({ t: 'price', name: n, value: was })); }}>Удалить</Button>
             </li>
           ))}
         </ul>
@@ -454,7 +454,7 @@ function TplShops({ templates, shops, dispatch }: { templates: UserTpl[]; shops:
           {shops.map(x => (
             <li key={x.id}>
               <span className="md-nt"><b>{x.name}</b></span>
-              <Button size="sm" variant="quiet" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); toastOk('Магазин удалён: ' + x.name); }}>Удалить</Button>
+              <Button size="sm" variant="quiet" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}>Удалить</Button>
             </li>
           ))}
         </ul>
@@ -559,7 +559,7 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
     setSec(id);
     requestAnimationFrame(() => {
       main.current?.focus({ preventScroll: true });
-      main.current?.scrollIntoView({ block: 'nearest' });
+      for (const box of [main.current?.closest('.md-main'), main.current?.closest('.sheet-body')]) if (box) box.scrollTop = 0;
     });
   };
   const who = execTitle(b);

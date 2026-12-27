@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import { useMemo, useState } from 'react';
 import type { Project, SpecItem } from '../core/types';
 import type { AskPage, PriceAsk, QuoteState } from '../core/priceask';
@@ -81,7 +80,7 @@ function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; p
       )}
       {gone && <p className="muted">Заявку закрыли на другом устройстве. Магазин по ссылке ничего не увидит.</p>}
       {!gone && changed && <p className="muted">В проекте изменились позиции. Обновите заявку, чтобы магазин увидел новый список по той же ссылке.</p>}
-      {!gone && (changed || over) && <Button variant="tonal" disabled={busy} onClick={onSend}>{busy ? 'Обновляем заявку…' : 'Обновить заявку'}</Button>}
+      {!gone && (changed || over) && <Button variant="tonal" busy={busy} onClick={onSend}>{busy ? 'Обновляем заявку…' : 'Обновить заявку'}</Button>}
       <div className="data-row">
         {!gone && !over && <SendMenu id={'ask-m-' + x.id} label={'Отправить заявку: ' + x.shop} face="Отправить" url={() => url} text={u => askText(page, u)} link="Ссылка на заявку" main={fresh} shown={fresh} />}
         {!gone && <Button size="sm" variant="quiet" onClick={onEdit}>Изменить</Button>}
@@ -164,20 +163,17 @@ export function AskTab({ p, spec, dispatch, onPrices, order }: { p: Project; spe
         </ul>
       )}
       {compare.shops.length > 0 && <AskCompare c={compare} onTake={onPrices} />}
-      {createPortal(
-        <>
-          {form && <AskForm key={form === 'new' ? 'new' : form.id} spec={spec} shops={shops} edit={form !== 'new'} start={form === 'new' ? { shop: '', note: '', skip } : { shop: form.shop, note: form.note, skip: form.skip ?? [] }} busy={busy !== ''} onClose={() => setForm(null)} onSave={f => void send(form === 'new' ? undefined : form, f)} />}
-          <Sheet open={drop !== null} onClose={() => setDrop(null)} kind="dialog" title="Удалить заявку?" footer={(
-            <>
-              <Button variant="quiet" onClick={() => setDrop(null)}>Оставить</Button>
-              <Button variant="danger" disabled={busy !== ''} onClick={() => { if (drop) void remove(drop); }}>{busy ? 'Удаляем…' : 'Удалить заявку'}</Button>
-            </>
-          )}>
-            {drop && <p className="pjh-del">«{drop.shop}» больше не откроет заявку по ссылке{drop.quote ? ', а цены этого магазина исчезнут из сравнения. Цены, которые вы уже подставили в смету, останутся' : ''}.</p>}
-          </Sheet>
-        </>,
-        document.body
-      )}
+      <>
+        {form && <AskForm key={form === 'new' ? 'new' : form.id} spec={spec} shops={shops} edit={form !== 'new'} start={form === 'new' ? { shop: '', note: '', skip } : { shop: form.shop, note: form.note, skip: form.skip ?? [] }} busy={busy !== ''} onClose={() => setForm(null)} onSave={f => void send(form === 'new' ? undefined : form, f)} />}
+        <Sheet open={drop !== null} onClose={() => setDrop(null)} kind="dialog" title="Удалить заявку?" footer={(
+          <>
+            <Button variant="quiet" onClick={() => setDrop(null)}>Оставить</Button>
+            <Button variant="danger" disabled={busy !== ''} onClick={() => { if (drop) void remove(drop); }}>{busy ? 'Удаляем…' : 'Удалить заявку'}</Button>
+          </>
+        )}>
+          {drop && <p className="pjh-del">«{drop.shop}» больше не откроет заявку по ссылке{drop.quote ? ', а цены этого магазина исчезнут из сравнения. Цены, которые вы уже подставили в смету, останутся' : ''}.</p>}
+        </Sheet>
+      </>
     </div>
   );
 }

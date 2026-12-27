@@ -205,10 +205,10 @@ export function BusRow({ buses }: { buses: BusSpec[] }) {
   return (
     <div className="buses">
       {buses.map(b => (
-        <figure key={b.name} className="bus-f" role="img" aria-label={b.name + ': занято ' + b.terms.length + ' из ' + b.holes + ' отверстий'}>
+        <div key={b.name} className="bus-f" role="img" aria-label={b.name + ': занято ' + b.terms.length + ' из ' + b.holes + ' отверстий'}>
           <BusBar b={b} />
-          <figcaption aria-hidden="true">{b.name}<span>{b.terms.length + ' из ' + b.holes}</span></figcaption>
-        </figure>
+          <span className="bus-c" aria-hidden="true">{b.name}<span>{b.terms.length + ' из ' + b.holes}</span></span>
+        </div>
       ))}
     </div>
   );

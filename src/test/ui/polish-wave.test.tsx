@@ -69,7 +69,7 @@ describe('empty project', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Расчёт' }));
     const d = dlg('Приёмка');
     expect(d.querySelector('.rep-empty')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Печать / PDF' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Печать / PDF' })).toBeNull();
   });
 });
 
@@ -80,7 +80,7 @@ describe('comparison of variants', () => {
     await openCompare();
     const d = dlg('Сравнение вариантов');
     const sum = d.querySelector('.cmp-res') as HTMLElement;
-    expect(sum.textContent).toContain('Отметьте ниже');
+    expect(sum.textContent).toContain('Отметьте в списке');
     fireEvent.click(screen.getByRole('checkbox', { name: /02 Плита/ }));
     expect(sum.textContent).toMatch(/Меняется показателей: \d+ из \d+/);
     expect(sum.querySelectorAll('tr.diff').length).toBeGreaterThan(0);

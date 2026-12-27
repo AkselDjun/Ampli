@@ -233,3 +233,4 @@
   .app-h>*{grid-area:auto;white-space:nowrap}
   .app-h>:first-child{padding-left:var(--field-px)}
 }
+@media (--above-tablet) and (--narrow){.ed>.tabbar .tabbar-b{flex:0 1 auto;min-width:0;padding-inline:var(--s-1-5);line-height:1.2;white-space:normal}}

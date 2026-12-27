@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Calc, Line, Photo } from '../core/types';
-import { NB, fmt, fs, groupNo, plural, pn, round2 } from '../core/format';
+import { NB, fmt, fs, groupNo, numIn, plural, pn, round2 } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import { ZONES } from '../core/rooms';
 import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
 import { cableAmps, whyRows } from '../core/why';
 import { lineReserve, reserveWText } from '../core/reserve';
 import type { Action } from '../store/reducer';
-import { toastOk } from './toast';
+import { dismissToast, toastBack, toastOk } from './toast';
 import { IconChev, IconClose, IconDown, IconSearch, IconTrash } from './Icons';
 import { usePop } from './pop';
 import { useMenuKeys, usePopLayer } from './menu';
@@ -260,9 +260,9 @@ export function Editor({
                   <div className={'ed-res ' + r.status} ref={resRef} key={l.id}>
                     <Tile k="in" main on={fx} onFx={pickFx} label="Автомат" val={r.In ? r.curve + r.In : '—'} tone={r.In ? undefined : 'bad'} sub={r.In ? undefined : 'Подбор невозможен'} />
                     <Tile k="s" main on={fx} onFx={pickFx} label="Кабель" val={r.S ? fs(r.S) : '—'} unit={r.S ? 'мм²' : undefined} />
-                    <Tile k="i" on={fx} onFx={pickFx} label="Ток" val={fmt(r.I, 1)} unit="А" bar={load} tone={load > 1 ? 'bad' : load > 0.9 ? 'warn' : undefined} sub={r.In ? 'автомат ' + r.In + NB + 'А, загрузка ' + fmt(load * 100, 0) + NB + '%' : undefined} />
+                    <Tile k="i" on={fx} onFx={pickFx} label="Ток" val={fmt(r.I, 1)} unit="А" bar={load} tone={load > 1 ? 'bad' : load > 0.9 ? 'warn' : undefined} sub={r.In ? 'загрузка ' + fmt(load * 100, 0) + NB + '%' : undefined} />
                     <Tile k="iz" on={fx} onFx={pickFx} label="Кабель держит" val={iz ? fs(Math.floor(iz * 10) / 10) : '—'} unit={iz ? 'А' : undefined} bar={iz && r.In ? r.In / iz : 0} sub={r.In ? 'не меньше ' + r.In + NB + 'А' : undefined} />
-                    <Tile k="du" on={fx} onFx={pickFx} label="Потеря напряжения" val={fmt(r.drop, 1)} unit="%" bar={r.limit > 0 ? r.drop / r.limit : 0} tone={r.drop > r.limit ? 'bad' : undefined} sub={'предел ' + fs(round2(r.limit)) + NB + '%'} />
+                    <Tile k="du" on={fx} onFx={pickFx} label="Потеря напряжения" val={pn(l.len, 0) > 0 ? fmt(r.drop, 1) : '—'} unit={pn(l.len, 0) > 0 ? '%' : undefined} bar={r.limit > 0 ? r.drop / r.limit : 0} tone={r.drop > r.limit ? 'bad' : undefined} sub={pn(l.len, 0) > 0 ? 'предел ' + fs(round2(r.limit)) + NB + '%' : 'нужна длина линии'} />
                     <Tile k="z" on={fx} onFx={pickFx} label="Петля фаза-нуль" val={r.ik > 0 ? fmt(230 / r.ik, 2) : '—'} unit={r.ik > 0 ? 'Ом' : undefined} bar={r.ik > 0 ? r.ikNeed / r.ik : 0} tone={r.ik > 0 && r.ik < r.ikNeed ? 'bad' : undefined} sub={r.ik > 0 && r.ikNeed > 0 ? 'предел ' + fmt(Math.floor(23000 / r.ikNeed) / 100, 2) + NB + 'Ом' : undefined} />
                   </div>
                   {fxRow ? (
@@ -380,14 +380,14 @@ export function Editor({
                     <label className="a-w">
                       <span className="lbl a-lbl">Мощность</span>
                       <span className="fld" data-sfx={ap.m !== undefined ? 'Вт/м' : 'Вт'}>
-                        <input aria-label={ap.m !== undefined ? 'Мощность, Вт на метр' : 'Мощность, Вт'} type="text" inputMode="numeric" enterKeyHint="next" min={0} step="any" placeholder="0" {...at('w')} value={String(ap.w)} ref={el => { powRefs.current[ap.id] = el; }} onKeyDown={e => onPowKey(e, i)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'w', value: e.target.value })} />
+                        <input aria-label={ap.m !== undefined ? 'Мощность, Вт на метр' : 'Мощность, Вт'} type="text" inputMode="numeric" enterKeyHint="next" min={0} step="any" placeholder="0" {...at('w')} value={numIn(ap.w)} ref={el => { powRefs.current[ap.id] = el; }} onKeyDown={e => onPowKey(e, i)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'w', value: e.target.value })} />
                       </span>
                     </label>
                     {ap.m !== undefined ? (
                       <label className="a-n">
                         <span className="lbl a-lbl">Длина ленты</span>
                         <span className="fld" data-sfx="м">
-                          <input aria-label="Длина ленты, м" type="text" inputMode="decimal" min={0} step="any" {...at('n')} value={String(ap.m)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'm', value: e.target.value })} />
+                          <input aria-label="Длина ленты, м" type="text" inputMode="decimal" min={0} step="any" {...at('n')} value={numIn(ap.m)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'm', value: e.target.value })} />
                         </span>
                       </label>
                     ) : (
@@ -404,12 +404,12 @@ export function Editor({
                       <label className="a-br">
                         <span className="lbl a-lbl">От коробки</span>
                         <span className="fld" data-sfx="м">
-                          <input aria-label="Отвод от коробки, м" type="text" inputMode="decimal" min={0} step="any" placeholder="0" {...at('br')} value={String(ap.br ?? '')} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'br', value: e.target.value })} />
+                          <input aria-label="Отвод от коробки, м" type="text" inputMode="decimal" min={0} step="any" placeholder="0" {...at('br')} value={numIn(ap.br)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'br', value: e.target.value })} />
                         </span>
                       </label>
                     )}
                     <span className="a-sum mono">{fmt(appW(ap), 0)}<small>{NB}Вт</small></span>
-                    <IconButton className="a-del" label="Удалить прибор" tip="Удалить прибор" onClick={() => keepChips(() => { dispatch({ t: 'delApp', line: l.id, id: ap.id }); if (ap.name.trim() || pn(ap.w, 0) > 0) toastOk('Прибор удалён: ' + (ap.name.trim() || 'без названия')); keepFocus('#editor .app:nth-last-child(' + Math.max(1, l.apps.length - 1 - i) + '):not(.app-h)', '#editor .chip.custom'); })}><IconClose /></IconButton>
+                    <IconButton className="a-del" label="Удалить прибор" tip="Удалить прибор" onClick={() => keepChips(() => { dispatch({ t: 'delApp', line: l.id, id: ap.id }); if (ap.name.trim() || pn(ap.w, 0) > 0) toastBack('Прибор удалён: ' + (ap.name.trim() || 'без названия'), () => dispatch({ t: 'bringBack' })); else dismissToast(); keepFocus('#editor .app:nth-last-child(' + Math.max(1, l.apps.length - 1 - i) + '):not(.app-h)', '#editor .chip.custom'); })}><IconClose /></IconButton>
                     {showExt && (
                       <div className="a-ext">
                         <label className="a-alt">
@@ -418,7 +418,7 @@ export function Editor({
                         </label>
                         <label className="a-cos">
                           <span className="lbl a-lbl">cos φ</span>
-                          <input aria-label="cos φ прибора" type="text" inputMode="decimal" placeholder={fs(appCos({ ...ap, cos: undefined }))} {...at('cos')} value={String(ap.cos ?? '')} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'cos', value: e.target.value })} />
+                          <input aria-label="cos φ прибора" type="text" inputMode="decimal" placeholder={fs(appCos({ ...ap, cos: undefined }))} {...at('cos')} value={numIn(ap.cos)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'cos', value: e.target.value })} />
                         </label>
                       </div>
                     )}
@@ -524,17 +524,17 @@ export function Editor({
             <div className="grid3">
               <label className="f">
                 <span className="lbl">Петля фаза-нуль, Ом</span>
-                <input type="text" inputMode="decimal" min={0} step={0.01} aria-label="Замер петли фаза-нуль, Ом" {...errAttrs(measErr.zs, 'e-mzs-' + l.id)} value={String(l.meas?.zs ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'zs', value: e.target.value })} />
+                <input type="text" inputMode="decimal" min={0} step={0.01} aria-label="Замер петли фаза-нуль, Ом" {...errAttrs(measErr.zs, 'e-mzs-' + l.id)} value={numIn(l.meas?.zs)} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'zs', value: e.target.value })} />
                 <Err e={measErr.zs} id={'e-mzs-' + l.id} />
               </label>
               <label className="f">
                 <span className="lbl">Изоляция, МОм</span>
-                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер сопротивления изоляции, МОм" {...errAttrs(measErr.ins, 'e-mins-' + l.id)} value={String(l.meas?.ins ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'ins', value: e.target.value })} />
+                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер сопротивления изоляции, МОм" {...errAttrs(measErr.ins, 'e-mins-' + l.id)} value={numIn(l.meas?.ins)} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'ins', value: e.target.value })} />
                 <Err e={measErr.ins} id={'e-mins-' + l.id} />
               </label>
               <label className="f">
                 <span className="lbl">Ток утечки, мА</span>
-                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер тока утечки, мА" {...errAttrs(measErr.leak, 'e-mleak-' + l.id)} value={String(l.meas?.leak ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'leak', value: e.target.value })} />
+                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер тока утечки, мА" {...errAttrs(measErr.leak, 'e-mleak-' + l.id)} value={numIn(l.meas?.leak)} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'leak', value: e.target.value })} />
                 <Err e={measErr.leak} id={'e-mleak-' + l.id} />
               </label>
               {r?.rcd && (
@@ -555,6 +555,7 @@ export function Editor({
                 photos={photos.filter(ph => ph.line === l.id)}
                 onAdd={photo => dispatch({ t: 'photoAdd', photo })}
                 onDel={id => dispatch({ t: 'photoDel', id })}
+                onBack={() => dispatch({ t: 'bringBack' })}
                 onNote={(id, value) => dispatch({ t: 'photoNote', id, value })}
                 onTraces={(id, traces, ref) => dispatch({ t: 'photoTraces', id, traces, ref })}
               />
@@ -568,7 +569,7 @@ export function Editor({
             now={now}
             onAdd={text => dispatch({ t: 'noteAdd', line: l.id, text })}
             onToggle={id => dispatch({ t: 'noteToggle', line: l.id, id })}
-            onDel={id => dispatch({ t: 'noteDel', line: l.id, id })}
+            onDel={id => { dispatch({ t: 'noteDel', line: l.id, id }); toastBack('Заметка удалена', () => dispatch({ t: 'bringBack' })); }}
           />
         </TabPanel>
         {r && !r.empty && (

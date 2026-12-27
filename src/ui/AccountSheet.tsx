@@ -4,7 +4,7 @@ import type { AccountMode } from './accountDialog';
 import { Sheet } from './common';
 import { Button } from './kit';
 import { NeedNet } from './NeedNet';
-import { useBackOnline } from './online';
+import { useBackOnline, useOnline } from './online';
 import { useAccount } from './account';
 import '../styles/accountsheet.css';
 
@@ -16,6 +16,7 @@ export function AccountSheet({ mode, onClose, onClear, onEntered }: { mode: Acco
   const [slow, setSlow] = useState(false);
   const [turn, setTurn] = useState(0);
   const account = useAccount();
+  const online = useOnline();
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const onMessage = (e: MessageEvent<HostMessage>) => {
@@ -47,7 +48,7 @@ export function AccountSheet({ mode, onClose, onClear, onEntered }: { mode: Acco
       <div className="acf">
         <NeedNet>{account ? 'Проекты уйдут в аккаунт, когда появится связь.' : 'Войти или создать аккаунт можно, когда появится связь. Расчёт работает и без аккаунта.'}</NeedNet>
         {!height && slow && <Button onClick={again}>Загрузить ещё раз</Button>}
-        {!height && <p className="acf-wait" role="status">{slow ? 'Форма входа не загрузилась. Проверьте интернет и попробуйте ещё раз.' : 'Открываем форму…'}</p>}
+        {!height && online && <p className="acf-wait" role="status">{slow ? 'Форма входа не загрузилась. Проверьте интернет и попробуйте ещё раз.' : 'Открываем форму…'}</p>}
         <iframe key={turn} ref={frame} tabIndex={0} title={title} src={'./account.html' + (mode === 'up' ? '#new' : '')} height={height} />
       </div>
     </Sheet>

@@ -15,13 +15,15 @@ export function AppTabs({ nav, calc, view, page, open, onGroups, onPanel, onWork
   const cur = page === APP_SHEET.PROJECTS || page === APP_SHEET.TEAM ? '' : page === APP_SHEET.WORK ? 'work' : page === APP_SHEET.ESTIMATE ? 'estimate' : page === APP_SHEET.PANEL ? 'panel' : 'groups';
   const at = (k: string) => (cur === k ? 'page' : undefined);
   const fresh = !!nav.whatsNew;
+  const marks = allCalcs(calc).flatMap(x => x.rows).filter(x => !x.r.empty).map(x => x.r.status);
+  const mark = marks.includes('bad') ? 'нарушения' : marks.includes('warn') ? 'замечания' : '';
   const groups = (): MenuGroup[] => toolGroups(nav).map(g => ({ ...g, items: g.items.map(item) }));
   return (
     <nav className={'tabs' + (hide ? ' hide' : '')} aria-label="Разделы" data-tour="reports">
       <button className="tab" type="button" data-tour="groups" onClick={onGroups} aria-current={at('groups')}>
         <IconList />
         <span>Группы</span>
-        {allCalcs(calc).some(x => x.issues > 0) && <em className="tab-dot" data-tip="Есть нарушения"><span className="vh">, есть нарушения</span></em>}
+        {mark && <em className={'tab-dot' + (mark === 'замечания' ? ' warn' : '')} data-tip={'Есть ' + mark}><span className="vh">, есть {mark}</span></em>}
       </button>
       <button className="tab" type="button" data-tour="panel" onClick={onPanel} aria-current={at('panel')}>
         <IconPanel />

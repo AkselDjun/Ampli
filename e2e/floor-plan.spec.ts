@@ -59,6 +59,11 @@ const drawing = (page: Page) => page.evaluate(async () => {
   return c.toDataURL('image/png').split(',')[1];
 });
 
+const unfoldSide = async (d: Locator) => {
+  const grip = d.locator('.fp-grip');
+  if (await grip.isVisible() && await grip.getAttribute('aria-expanded') === 'false') await grip.click();
+};
+
 const openPlan = async (page: Page): Promise<Locator> => {
   await toolsGo(page, /^План квартиры/);
   const d = plan(page);
@@ -606,6 +611,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await d.getByLabel('Помещение', { exact: true }).selectOption({ label: 'Кухня' });
       await expect(d.getByRole('group', { name: /^Вы внутри: Кухня/ })).toBeVisible();
       const list = d.getByRole('region', { name: 'Точки по комнатам' });
+      await unfoldSide(d);
       await list.locator('summary').filter({ hasText: 'Гостиная' }).click();
       await list.getByRole('button', { name: /Розетка.*30.см от пола/ }).first().click();
       const card = d.getByRole('region', { name: 'Выбранная точка' });
@@ -638,6 +644,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('из карточки точки в 3D открывается её правка на плане', async ({ page }) => {
   const d = await twoRooms(page);
   const list = d.getByRole('region', { name: 'Точки по комнатам' });
+  await unfoldSide(d);
   await list.locator('summary').filter({ hasText: 'Кухня' }).click();
   await list.getByRole('button', { name: /см от пола/ }).first().click();
   await d.getByRole('region', { name: 'Выбранная точка' }).getByRole('button', { name: 'Изменить' }).click();

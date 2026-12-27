@@ -108,7 +108,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
     return (
       <div className="share live-l">
         <div className="share-main">
-          <Button variant="primary" disabled={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
+          <Button variant="primary" busy={busy} onClick={() => void publish()}>{busy ? 'Создаём ссылку…' : 'Создать короткую ссылку'}</Button>
           <Tip label="Как работает короткая ссылка">Адрес остаётся одним и тем же, а смету по нему вы обновляете сами. Видно, когда заказчик открыл смету и согласовал её. Согласовать можно только с кодом, который вы сообщите заказчику отдельно. Смета хранится на сервере зашифрованной, ключ есть только в самой ссылке. Ссылка действует {LIVE_DAYS} дней, доступ можно закрыть раньше.</Tip>
         </div>
         <p className="muted">Заказчик введёт код и нажмёт «Согласовать», ответ сам придёт сюда.</p>
@@ -169,7 +169,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
           <input readOnly value={url} aria-label="Адрес короткой ссылки" onFocus={e => e.target.select()} />
           <p className="muted">Смета от {dfmt(live.at)}, ссылка действует до {dfmt(info?.till ?? live.till)}.</p>
           {replies.length > 0 && <Button variant={fresh ? 'primary' : 'quiet'} onClick={show}>Посмотреть ответ заказчика</Button>}
-          {(changed || again || !open) && !fresh && <Button variant="tonal" disabled={busy} onClick={() => void publish()}>{busy ? 'Обновляем смету…' : again && open ? 'Запросить согласование ещё раз' : 'Обновить смету по ссылке'}</Button>}
+          {(changed || again || !open) && !fresh && <Button variant="tonal" busy={busy} onClick={() => void publish()}>{busy ? 'Обновляем смету…' : again && open ? 'Запросить согласование ещё раз' : 'Обновить смету по ссылке'}</Button>}
           {open && openToAll && (
             <div className="pass-note">
               <span>Эту смету может согласовать любой, у кого есть ссылка.</span>

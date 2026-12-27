@@ -413,9 +413,9 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     endGrab();
   };
   return (
-    <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '') + (mode === 'kz' ? ' is-kz' : '')} aria-labelledby={mini ? 'pp-h-m' : 'pp-h'}>
+    <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '') + (mode === 'kz' ? ' is-kz' : '')} aria-label={mini ? 'Щиток' : 'Аппараты щитка'}>
       <div className="box-h">
-        <h2 id={mini ? 'pp-h-m' : 'pp-h'}>Щиток</h2>
+        <h2>Щиток</h2>
         {!mini && <span className="note grow pp-rows">{a.rows.some(x => x.r.In) ? 'Корпус ' + a.size + ' мод. · ' + rows + ' ' + plural(rows, ['ряд', 'ряда', 'рядов']) + ' по ' + rl + ' · занято ' + a.modSum : ''}</span>}
         {mini && <span className="grow" />}
         {live && a.devs.length > 0 && mode === 'pick' && (

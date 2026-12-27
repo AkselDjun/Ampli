@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 const openPanel = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
-  const pane = page.getByRole('region', { name: 'Щиток' }).last();
+  const pane = page.getByRole('region', { name: 'Аппараты щитка' });
   await expect(pane.getByRole('button', { name: /УЗО .*: Кухня\./ })).toBeVisible();
   return pane;
 };

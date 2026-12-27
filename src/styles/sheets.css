@@ -223,16 +223,20 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .ow-f.k-tip .ow-i{color:var(--accent)}
 .wk-head .pill{flex:none}
 .wk-list{display:grid;gap:var(--s-1-5)}
-.wk-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 52px 64px var(--tap);gap:var(--s-1-5);align-items:center}
-.wk-th{font-size:var(--t-xs);color:var(--ink-2);font-weight:500}
+.wk-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px;gap:var(--s-1-5);align-items:center;padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
+.wk-row input[list]{grid-area:1/1/2/3}
+.wk-row>select{align-self:end}
+.wk-n{display:grid;gap:var(--s-0-5);min-width:0}
+.wk-n>span{color:var(--ink-2);font-size:var(--t-xs)}
+.wk-n>input{width:100%}
+.wk-row .icon-btn{grid-area:1/3;justify-self:end}
+.wk-row select{text-overflow:ellipsis}
 .wk-ont{display:flex;gap:var(--s-3);align-items:center;min-height:44px;padding:var(--s-2) var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);cursor:pointer}
 .wk-spec{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-1)}
 .wk-spec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-0-5) var(--s-3);padding:var(--s-2) var(--s-3);border-radius:var(--r-m);background:var(--field);font-size:var(--t-sm)}
 .wk-spec small{grid-column:1/-1;font-size:var(--t-xs)}
 @media (--phone){
-  .wk-th{display:none}
-  .wk-row{grid-template-columns:minmax(0,1fr) 56px 72px var(--tap);padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
-  .wk-row input[list]{grid-column:1/-1}
+  .wk-row .icon-btn{width:var(--tap)}
 }
 .fl-room{display:grid;gap:var(--s-3)}
 .fl-room .card-head{margin-bottom:0}
@@ -273,7 +277,7 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .sheet-tw{min-width:0;display:grid}
 .sheet-sub{margin:0;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--pad);padding-bottom:max(var(--s-3),env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
-.sheet-foot>.foot-st{flex:1 1 auto;min-width:0;font-size:var(--t-sm);color:var(--ink-2)}
+.sheet-foot>.foot-st{flex:1 1 160px;min-width:0;font-size:var(--t-sm);color:var(--ink-2)}
 .sheet-foot>.foot-st b{color:var(--ink);font-variant-numeric:tabular-nums}
 .sheet-foot>.btn{flex:none}
 .sheet-foot>.btn:first-child{margin-left:auto}
@@ -315,6 +319,7 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .st-ok{color:var(--ink-2);font-size:var(--t-xs)}
 .dt tfoot td{background:var(--surface-2);border-top:1px solid var(--line);border-bottom:0}
 .gtab{min-width:760px}
+.gtab .c-v{overflow-wrap:anywhere}
 .gt-z{display:block;font-size:var(--t-xs);font-weight:400;color:var(--ink-2)}
 .assum .c-t{font-weight:500}
 .assum td{vertical-align:top}
@@ -358,6 +363,9 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
   .money-in input.price-in{width:100%}
   .lb-q input.price-in{width:72px}
   .assum .c-m{flex-basis:100%}
+  .gtab tbody .c-v{order:4;flex:1 1 100%;margin-left:0;font-size:var(--t-sm);text-align:left}
+  .gtab tbody .c-s{order:2}
+  .gt-i{display:inline-flex;align-items:center;gap:var(--s-1);white-space:nowrap}
 }
 .sheet-body .dt th{top:calc(-1 * var(--pad))}
 .cmp-grid,.cmp-res,.cmp-pick{display:grid;gap:var(--s-3);align-content:start}
@@ -384,8 +392,8 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
   .sheet[data-kind=page] .sheet-panel{height:100%;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));border-radius:0;animation:page-in var(--dur-screen) var(--ease-screen)}
   .sheet[data-kind=page] .sheet-foot{width:100%;max-width:none;border-radius:0;border-inline:0}
   .sheet[data-kind=page] .tabbar{padding-inline:var(--s-2)}
-  .sheet[data-kind=page] .sheet-panel:has(.tabpanel:not([hidden]) .pm){padding-bottom:env(safe-area-inset-bottom,0px)}
-  html:has(.sheet[data-kind=page]:not([hidden]) .tabpanel:not([hidden]) .pm) .tabs{display:none}
+  .sheet[data-kind=page] .sheet-panel:has(.tabpanel:not([hidden]) .pm:not(.shut)){padding-bottom:env(safe-area-inset-bottom,0px)}
+  html:has(.sheet[data-kind=page]:not([hidden]) .tabpanel:not([hidden]) .pm:not(.shut)) .tabs{display:none}
   html:has(.tabs.hide) .sheet[data-kind=page] .sheet-panel{padding-bottom:env(safe-area-inset-bottom,0px)}
 }
 @media (prefers-reduced-motion:reduce){.sheet[data-kind=page] .sheet-panel{animation:none}}

@@ -64,7 +64,7 @@ export const TASKS: readonly TourTask[] = [
       { at: TASK_PLACE.HOME, act: 'press', title: 'Откройте «Щиток»', text: 'Замеры вписывают прямо на автоматах.', target: '.tabs [data-tour="panel"]' },
       { at: TASK_PLACE.PANEL, act: 'press', title: 'Нажмите «Замеры»', text: 'Откроется первая группа без замеров.', target: '#pnl-tab-meas' },
       { at: TASK_PLACE.MEAS, act: 'fill', title: 'Впишите показание прибора', text: 'Предел указан над полем. Рычажок автомата станет зелёным или красным. Потом нажмите «Дальше».', target: '#pnl-tp-meas input[aria-label*="Петля фаза-нуль"]', value: '0,6' },
-      { at: TASK_PLACE.HOME, act: 'press', title: 'Откройте «Приёмку»', text: 'Здесь чек-лист: отмечайте пункты по мере проверки.', compactText: 'Вкладки видны внизу, когда «Щиток» закрыт крестиком. В «Приёмке» чек-лист объекта.', target: '.tabs [data-tour="work"]' },
+      { at: TASK_PLACE.HOME, act: 'press', title: 'Откройте «Приёмку»', text: 'Здесь чек-лист: отмечайте пункты по мере проверки.', compactText: 'Вкладка внизу экрана. В «Приёмке» чек-лист объекта: отмечайте пункты по мере проверки.', target: '.tabs [data-tour="work"]' },
       { at: TASK_PLACE.CHECK, act: 'press', title: 'Нажмите «Документы»', text: 'Откроется список: акты, протокол, схема А3, паспорт и наклейки.', target: '#wk-tab-docs' },
       { at: TASK_PLACE.DOCS, act: 'press', title: 'Напечатайте комплект', text: '«Печать комплекта» напечатает все отмеченные документы. Лишние снимите в списке.', target: '[data-tour-view="work"] button', label: /^Печать комплекта/, own: true }
     ]

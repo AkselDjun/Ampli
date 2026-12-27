@@ -7,13 +7,13 @@ test.beforeEach(async ({ page }) => {
 const openPanel = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
-  const pane = page.getByRole('region', { name: 'Щиток' }).last();
+  const pane = page.getByRole('region', { name: 'Аппараты щитка' });
   await expect(pane.getByRole('button', { name: /УЗО .*: Кухня\./ })).toBeVisible();
   return pane;
 };
 
 const center = async (page: Page, name: RegExp) => {
-  const b = await page.getByRole('region', { name: 'Щиток' }).last().getByRole('button', { name }).boundingBox();
+  const b = await page.getByRole('region', { name: 'Аппараты щитка' }).getByRole('button', { name }).boundingBox();
   if (!b) throw new Error('нет модуля');
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };

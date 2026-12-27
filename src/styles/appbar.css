@@ -29,7 +29,7 @@
 .ab-me>svg{padding:6px;background:var(--hover);color:var(--ink-2)}
 .ab-me>img{object-fit:contain;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 @media (--mouse){.ab-me:hover>span:first-child,.ab-me:hover>svg,.ab-me:hover>img{box-shadow:0 0 0 2px var(--accent)}}
-.me-dot{position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+.me-dot{position:absolute;top:calc(50% - 15px);right:calc(50% - 15px);width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 .ab-in{flex:none}
 @media (--upto-380){.ab-in{display:none}}
 .ab-edit{display:none;align-items:center;gap:var(--s-2);height:100%}
@@ -57,10 +57,12 @@
 .dd.open .tl-chev{transform:rotate(180deg)}
 .tab-tools .ab-dot{top:calc(50% - 12px);left:calc(var(--s-2-5) + 10px);right:auto}
 .tab-dot{flex:none;width:7px;height:7px;border-radius:var(--r-round);background:var(--bad);font-style:normal}
+.tab-dot.warn{background:var(--warn-mark)}
 
 @media (--above-tablet){.tabs{flex:none}}
 @media (--above-tablet) and (--narrow){
-  .tabs .tab{padding-inline:var(--s-2)}
+  .tabs{gap:0}
+  .tabs .tab{padding-inline:var(--s-1-5);font-size:var(--t-sm)}
   .tabs .tab>svg:first-child{display:none}
   .tab-tools .ab-dot{left:auto;right:var(--s-0-5);top:calc(50% - 14px)}
 }
