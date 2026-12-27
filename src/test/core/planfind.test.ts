@@ -71,6 +71,19 @@ describe('план по разметке стен и проёмов', () => {
     expect(doors.map(q => [Math.abs(q.ux) > 0.9 ? 'вдоль' : 'поперёк', Math.round(q.len / 10)]).sort()).toEqual([['вдоль', 6], ['поперёк', 6]]);
   });
 
+  it('балконную дверь и окно рядом не растягивает друг на друга', () => {
+    const s = seen([...FLAT, ['door', [210, 50, 236, 60]]]);
+    const near = holesOf(s, 9).filter(q => q.y < 60 && q.x < 300);
+    expect(near.map(q => [q.k, Math.round(q.x), Math.round(q.len)]).sort()).toEqual([['door', 223, 26], ['win', 165, 90]]);
+  });
+
+  it('дверь тянется до стены через крупинку окна', () => {
+    const s = seen([...FLAT, ['win', [300, 130, 308, 133]]]);
+    for (let y = 122; y < 144; y++) for (let x = 300; x < 308; x++) s.door[y * W + x] = 0;
+    const door = holesOf(s, 9).find(q => q.k === 'door' && q.y < 200);
+    expect(Math.round(door?.len ?? 0)).toBe(44);
+  });
+
   it('отбрасывает рамку листа и мелкий мусор', () => {
     const frame: [Kind, Box][] = [['wall', [2, 2, 798, 5]], ['wall', [2, 595, 798, 598]], ['wall', [2, 2, 5, 598]], ['wall', [795, 2, 798, 598]], ['wall', [700, 500, 712, 506]]];
     const s = seen([...frame, ...FLAT], 800, 600);

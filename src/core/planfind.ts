@@ -50,6 +50,7 @@ const APART_MM = 900;
 const APART_SHARE = 0.25;
 const BENT_FULL = 0.6;
 const PART_LEAST = 0.15;
+const BESIDE_THICK = 0.6;
 const CRACKS_MM = [0, 90, 180];
 
 interface Part {
@@ -247,6 +248,7 @@ export function holesOf(s: Seen, least: number): Hole[] {
   const { w, h } = s;
   const mask = new Uint8Array(w * h);
   for (let i = 0; i < mask.length; i++) mask[i] = s.door[i] + s.win[i] >= EDGE ? 1 : 0;
+  const kindAt = (i: number): GapKind => s.door[i] > s.win[i] ? 'door' : 'win';
   const bent = (b: Blob): Blob[] => {
     if (b.px.length > b.len * b.thick * BENT_FULL || b.len < least) return [b];
     const parts = straight(b.px, w, h);
@@ -258,11 +260,13 @@ export function holesOf(s: Seen, least: number): Hole[] {
       d += s.door[i];
       g += s.win[i];
     }
-    if (Math.min(d, g) <= 0.3 * (d + g)) return [blobOf(p.px, d > g ? 'door' : 'win', s)];
-    return (['door', 'win'] as const).flatMap(k => {
-      const own = p.px.filter(i => s[k][i] >= EDGE);
+    const whole = blobOf(p.px, d > g ? 'door' : 'win', s);
+    const parts = (['door', 'win'] as const).flatMap(k => {
+      const own = p.px.filter(i => s[k][i] >= EDGE && kindAt(i) === k);
       return own.length > 8 ? [blobOf(own, k, s)] : [];
     });
+    const beside = parts.length > 1 && parts.every(q => q.len >= least && q.thick >= whole.thick * BESIDE_THICK && Math.abs(q.ux * whole.ux + q.uy * whole.uy) > 0.9);
+    return beside || Math.min(d, g) > 0.3 * (d + g) ? parts : [whole];
   }).flatMap(bent);
   const wall = (x: number, y: number): boolean => {
     const [i, j] = [Math.floor(x), Math.floor(y)];
@@ -274,8 +278,17 @@ export function holesOf(s: Seen, least: number): Hole[] {
     for (let k = -r; k <= r; k++) if (wall(x - uy * k, y + ux * k)) n++;
     return n > r;
   };
+  const held: Record<GapKind, Set<number>> = { door: new Set(), win: new Set() };
+  for (const b of blobs) if (b.len >= least) for (const i of b.px) held[b.k].add(i);
+  const other = (x: number, y: number, k: GapKind): boolean => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    return i >= 0 && j >= 0 && i < w && j < h && held[k === 'door' ? 'win' : 'door'].has(j * w + i);
+  };
   const reach = (b: Blob, ux: number, uy: number, from: number, max: number): number => {
-    for (let k = 0; k < max; k++) if (solid(b.x + ux * (from + k + 0.5), b.y + uy * (from + k + 0.5), ux, uy, b.thick)) return k;
+    for (let k = 0; k < max; k++) {
+      const [x, y] = [b.x + ux * (from + k + 0.5), b.y + uy * (from + k + 0.5)];
+      if (solid(x, y, ux, uy, b.thick) || other(x, y, b.k)) return k;
+    }
     return -1;
   };
   const all = blobs.filter(b => b.len >= least * 0.35).map(b => {
