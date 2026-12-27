@@ -4,6 +4,8 @@ const NAME: string = typeof __OCR_CACHE__ === 'string' ? __OCR_CACHE__ : 'workbo
 const PDF = ['pdf.min.mjs', 'pdf.worker.min.mjs'];
 const PDF_ALL = [...PDF, 'jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm'];
 
+const NET = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'plan.onnx.gz'];
+
 const at = (file: string): string => new URL('ocr/' + file, document.baseURI).href;
 
 async function kept(): Promise<string[]> {
@@ -20,16 +22,19 @@ const hasPdf = (files: string[]): boolean => PDF.every(f => files.includes(f));
 const hasPhoto = (files: string[]): boolean => files.includes('worker.min.js') && files.includes('rus.traineddata.gz') && files.some(f => f.startsWith('tesseract-core-'));
 
 export const pdfReady = async (): Promise<boolean> => hasPdf(await kept());
+const hasNet = (files: string[]): boolean => NET.every(f => files.includes(f));
+
+export const netReady = async (): Promise<boolean> => hasNet(await kept());
 export const readerReady = async (): Promise<boolean> => {
   const files = await kept();
-  return hasPdf(files) && hasPhoto(files);
+  return hasPdf(files) && hasPhoto(files) && hasNet(files);
 };
 
 export const canKeepReader = (): boolean => !!(navigator.serviceWorker as ServiceWorkerContainer | undefined)?.controller;
 
 export async function keepReader(): Promise<boolean> {
   const { warmReader } = await import('./planOcr');
-  await Promise.all([warmReader(), ...PDF_ALL.map(async f => {
+  await Promise.all([warmReader(), ...[...PDF_ALL, ...NET].map(async f => {
     const r = await fetch(at(f));
     if (!r.ok) throw new Error(f);
     await r.arrayBuffer();

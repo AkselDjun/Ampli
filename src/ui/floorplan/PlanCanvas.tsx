@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent a
 import type { Line } from '../../core/types';
 import type { PlanLevel, SitePlan } from '../../core/planpoints';
 import { PLAN_GRID, ROOM_CORNERS, isSquare } from '../../core/planpoints';
+import type { Doubt } from '../../core/planread';
 import type { Snap, Target } from '../../core/planedit';
 import { asideOf, moveTarget, snapTo, targetAt } from '../../core/planedit';
 import { isRoute, planRoutes, routeOf, unitMm } from '../../core/floorplan';
@@ -41,6 +42,7 @@ interface Hold {
 const PAD = 20;
 const ZOOM_MAX = 10;
 const ZOOM_STEP = 1.5;
+const NEAR_ZOOM = 5;
 const SNAP_PX = 8;
 const HIT_PX = 16;
 const CORNER_PX = 12;
@@ -69,7 +71,7 @@ const readTarget = (el: EventTarget | null): Target | null => {
   return raw ? (JSON.parse(raw) as Target) : null;
 };
 
-export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, path, bent, place, walls, aim, onTap, onRect, onSel, onMove, onDrop }: {
+export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, draft, path, bent, place, walls, aim, near, doubts, onTap, onRect, onSel, onMove, onDrop }: {
   plan: SitePlan;
   i: number;
   lines: Line[];
@@ -85,6 +87,8 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   place: string;
   walls: boolean;
   aim?: Rect;
+  near?: Rect;
+  doubts?: Record<string, Doubt>;
   onTap: (x: number, y: number) => void;
   onRect: (r: Rect) => void;
   onSel: (t: Target | null) => void;
@@ -125,6 +129,18 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
     const s = z / v.z;
     return clamp({ z, x: px - left - (px - left - v.x) * s, y: py - top - (py - top - v.y) * s });
   };
+  const [aimed, setAimed] = useState({ near, size, view });
+  if (near !== aimed.near || (near && size !== aimed.size)) {
+    let next = view;
+    if (near && (near !== aimed.near || view === aimed.view)) {
+      const k = w / PLAN_GRID;
+      const [ww, hh] = [size.w || 800, (size.h || 600) - size.bar];
+      const z = Math.min(NEAR_ZOOM, Math.max(1, Math.min((ww - PAD * 2) / Math.max(1, (near[2] - near[0]) * k), (hh - PAD * 2) / Math.max(1, (near[3] - near[1]) * k))));
+      next = z === 1 ? HOME : clamp({ z, x: ww / 2 - left - ((near[0] + near[2]) / 2) * k * z, y: hh / 2 - top - ((near[1] + near[3]) / 2) * k * z });
+      setView(next);
+    }
+    setAimed({ near, size, view: next });
+  }
   const unitAt = (px: number, py: number): [number, number] => [((px - left - view.x) / (w * view.z)) * PLAN_GRID, ((py - top - view.y) / (w * view.z)) * PLAN_GRID];
   const reach = (SNAP_PX / (w * view.z)) * PLAN_GRID;
   const bare = walls || tool === 'scale';
@@ -297,7 +313,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
   );
   const roomId = sel?.k === 'room' || sel?.k === 'corner' ? sel.id : '';
   const room = walls ? now.rooms?.find(r => r.id === roomId) : undefined;
-  const cal = tool === 'scale' || sel?.k === 'cal' ? (draft.length === 4 ? draft : draft.length ? null : now.cal) : null;
+  const cal = draft.length === 4 ? draft : !draft.length && (tool === 'scale' || sel?.k === 'cal') ? now.cal : null;
   const calLen = cal && draft.length === 0 && now.cal && now.cal[4] ? fmt(now.cal[4] / 1000, 2) + NB + 'м' : '';
   const style = { width: w, height: h, transform: 'translate(' + (left + view.x) + 'px,' + (top + view.y) + 'px) scale(' + view.z + ')', '--u': 1 / view.z } as CSSProperties;
   return (
@@ -313,7 +329,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
         {url && <img src={url} alt={'Снимок плана: ' + now.name} draggable={false} />}
         <svg className="pl-svg" viewBox={'0 0 ' + PLAN_GRID + ' ' + PLAN_GRID * now.ratio} preserveAspectRatio="none" aria-hidden="true">
           {!now.img && <MetreGrid lv={now} mm={mm} />}
-          {now.rooms && <RoomShapes rooms={now.rooms} on={walls ? roomId : undefined} />}
+          {now.rooms && <RoomShapes rooms={now.rooms} on={walls ? roomId : undefined} doubts={walls ? doubts : undefined} />}
           {now.gaps && <GapShapes gaps={now.gaps} />}
           {rect && <path className="pl-rect" d={'M' + rect[0] + ' ' + rect[1] + 'H' + rect[2] + 'V' + rect[3] + 'H' + rect[0] + 'Z'} />}
           {!walls && all && lines.map(l => {
@@ -341,7 +357,7 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
             </span>
           );
         })}
-        {walls && (now.gaps ?? []).map(g => marker({ k: 'gap', id: g.id }, g.x, g.y, g.k, GAP_NAME[g.k] + (mm ? ', ' + fmt((g.w * mm) / 1000, 2) + NB + 'м' : ''), 'gap'))}
+        {walls && (now.gaps ?? []).map(g => marker({ k: 'gap', id: g.id }, g.x, g.y, g.k, GAP_NAME[g.k] + (mm ? ', ' + fmt((g.w * mm) / 1000, 2) + NB + 'м' : '') + (doubts?.[g.id] ? ', проверьте' : ''), 'gap' + (doubts?.[g.id] ? ' doubt' : '')))}
         {room && mm > 0 && !isRect(room.at) && clockOrder(room.at).map((k, no) => {
           const n = room.at.length;
           const [x, y, nx, ny] = [room.at[k * 2], room.at[k * 2 + 1], room.at[(k * 2 + 2) % n], room.at[(k * 2 + 3) % n]];

@@ -29,7 +29,7 @@ export function ReaderBlock() {
   return (
     <>
       <p>Чтение планировок с фото и PDF ещё не загружено. Загрузите его заранее, если на объекте не будет связи.</p>
-      {online || busy ? <Button disabled={busy} onClick={() => void load()}><IconDownload /> {busy ? 'Загружаем…' : 'Загрузить, около 5 МБ'}</Button> : null}
+      {online || busy ? <Button disabled={busy} onClick={() => void load()}><IconDownload /> {busy ? 'Загружаем…' : 'Загрузить, около 15 МБ'}</Button> : null}
       <NeedNet>Загрузить можно, когда появится связь.</NeedNet>
     </>
   );

@@ -287,6 +287,11 @@ export const canFlat = (lv: PlanLevel): boolean => unitMm(lv) > 0 && !!lv.rooms?
 
 export const flatLevels = (plan: SitePlan | undefined): number[] => (plan?.levels ?? []).flatMap((lv, i) => (canFlat(lv) ? [i] : []));
 
+export function longWall(lv: PlanLevel): number[] | null {
+  const best = (lv.rooms ?? []).flatMap(r => edgesOf(r.at)).reduce<Edge | null>((a, b) => (a && a.len >= b.len ? a : b), null);
+  return best && [best.x, best.y, best.x + best.ux * best.len, best.y + best.uy * best.len];
+}
+
 export const wallReach = (lv: PlanLevel): number => {
   const mm = unitMm(lv);
   return mm ? WALL_MAX / mm : 0;

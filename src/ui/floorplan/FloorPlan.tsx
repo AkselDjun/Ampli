@@ -6,9 +6,11 @@ import { isRoute, blankLevel, planLens, planRoutes, unitMm } from '../../core/fl
 import type { LineLen } from '../../core/floorplan';
 import type { Target } from '../../core/planedit';
 import { MARK_FOR, dropLevel, dropTarget, levelName, moveTarget, ontoBlank, ontoImage, placeLimit, planOf, planStep, putPanel, putPoint, setCal, setLevel, setLineWay, setLoop, lineFull, setPoint, setRiser, setWay, targetAt, turnLevel } from '../../core/planedit';
-import { GAP_NAME, canFlat, nameIn, roomAt, roomGaps, roomsArea, setGap, setRoom } from '../../core/roomplan';
+import type { Rect } from '../../core/roomplan';
+import { GAP_NAME, boxOf, canFlat, nameIn, longWall, roomAt, roomGaps, roomsArea, setGap, setRoom } from '../../core/roomplan';
 import { canFill, fillPlan } from '../../core/planfill';
 import { lacksOf, sizeRect } from '../../core/plansize';
+import { applied, doubtsLeft } from '../../core/planread';
 import { gearFor, groupsFor } from '../../core/plangroups';
 import { guessedHoles, hasDrawings, isBare, roomViews } from '../../core/wallview';
 import { MAX_LINES } from '../../core/limits';
@@ -28,7 +30,11 @@ import { Glyph, MARK_NAME } from './PlanArt';
 import { LineBox, LineList, PlanSettings, ScaleBox, SelBox } from './PlanSide';
 import { PlanStart } from './PlanStart';
 import type { PlanImage } from './planImage';
-import { imageFail, turnPlanImage } from './planImage';
+import { imageFail, keepPlanImage, turnPlanImage } from './planImage';
+import { ReadBar, doubtText } from './ReadBar';
+import { isFresh, takeFresh } from './freshPlans';
+import { usePlanReader } from './usePlanReader';
+import type { ReadFloor } from './planReader';
 import { usePlanImage } from './usePlanImage';
 import { hintText, isManual, isMark, wallHint, wallPlace } from './planText';
 import { FloorSizes } from './SizeBox';
@@ -54,6 +60,8 @@ const NO_LEVEL: PlanLevel = { id: '', name: '', ratio: 1, ceil: 0, panels: [], p
 
 const CAL_MIN = 5;
 const LINE_FULL = 'У группы уже 60 точек, это предел. Разделите группу';
+
+const around = (rooms: { at: number[] }[]): Rect | undefined => (rooms.length ? boxOf(rooms.flatMap(r => r.at)) : undefined);
 
 export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint }: {
   open: boolean;
@@ -124,7 +132,49 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
   const room = lv.rooms?.find(r => r.id === roomId);
   const gap = sel?.k === 'gap' ? lv.gaps?.find(g => g.id === sel.id) : undefined;
   const labels = useRoomLabels({ open, plan, lv, image: !!pic.url, commit, tell, put: next => dispatch({ t: 'sitePlan', plan: next, lens: planLens(plan, next, p.lines) }) });
+  const toTop = useStable(() => { side.current?.scrollTo({ top: 0 }); });
   const wl = useWalls({ on: open && walls, plan, i, image: !!pic.url, room: room?.id ?? '', commit, tell, onSel: t => { setSel(t); toTop(); }, onScale: () => choose('scale'), onRead: labels.read });
+  const [near, setNear] = useState<Rect>();
+  const putRead = useStable((id: string, got: ReadFloor, img: string | undefined): boolean => {
+    const k = plan?.levels.findIndex(q => q.id === id) ?? -1;
+    if (!plan || k < 0 || plan.levels[k].rooms) return false;
+    const next = applied(plan.levels[k], got, img);
+    commit(setLevel(plan, k, next));
+    if (k !== i) return true;
+    setMode('walls');
+    setTool('sel');
+    setSel(null);
+    setPath([]);
+    setNear(around(next.rooms ?? []));
+    const far = unitMm(next) ? null : longWall(next);
+    setDraft(far ?? []);
+    if (far) toTop();
+    const doors = got.gaps.filter(g => g.k === 'door').length;
+    const wins = got.gaps.length - doors;
+    tell('Найдено: ' + got.rooms.length + ' ' + plural(got.rooms.length, ['помещение', 'помещения', 'помещений']) + ', ' + doors + ' ' + plural(doors, ['дверь', 'двери', 'дверей']) + ', ' + wins + ' ' + plural(wins, ['окно', 'окна', 'окон']), () => setDraft([]));
+    return true;
+  });
+  const reader = usePlanReader(lv, async (id, got: ReadFloor) => {
+    const img = got.image ? await keepPlanImage(got.image) : undefined;
+    return putRead(id, got, img);
+  });
+  const doubts = reader.note?.st === 'done' && lv.rooms ? doubtsLeft(reader.note.got, lv) : undefined;
+  const atDoubt = doubts && (sel?.k === 'room' || sel?.k === 'gap') && doubts[sel.id] ? sel.id : '';
+  const nextDoubt = (after: string) => {
+    const ids = Object.keys(doubts ?? {});
+    const id = ids[(ids.indexOf(after) + 1) % Math.max(1, ids.length)];
+    if (!id || id === after) {
+      setSel(null);
+      return;
+    }
+    setMode('walls');
+    setTool('sel');
+    const at = lv.rooms?.find(r => r.id === id);
+    const g = lv.gaps?.find(q => q.id === id);
+    setSel(at ? { k: 'room', id } : { k: 'gap', id });
+    setNear(at ? around([at]) : g && [g.x - g.w * 3, g.y - g.w * 3, g.x + g.w * 3, g.y + g.w * 3]);
+    toTop();
+  };
   const switchMode = (m: Mode) => {
     const spot = m === 'draw' && plan && sel?.k === 'pt' ? roomViews(plan, i, p.lines).rooms.flatMap(r => r.walls.map(w => ({ r, w }))).find(x => x.w.marks.some(k => k.id === sel.id)) : undefined;
     if (spot) setLook({ room: spot.r.id, no: spot.w.no });
@@ -136,6 +186,14 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setPath([]);
     wl.setJoining(false);
   };
+  const readFresh = useStable(() => {
+    if (!plan || !isFresh(lv.img) || !reader.can) return;
+    const file = takeFresh(lv.img);
+    if (lv.rooms) return;
+    switchMode('walls');
+    reader.start(lv, file);
+  });
+  useEffect(() => { if (open) readFresh(); }, [open, lv.img, readFresh]);
 
   const side = useRef<HTMLElement>(null);
   const main = useRef<HTMLDivElement>(null);
@@ -144,8 +202,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setUp(!!t);
     toTop();
   };
-  const toTop = () => { if (side.current) side.current.scrollTop = 0; };
-  useEffect(() => { if (side.current) side.current.scrollTop = 0; }, [mode]);
+  useEffect(() => { side.current?.scrollTo({ top: 0 }); }, [mode]);
 
   const dropCorner = (t: Extract<Target, { k: 'corner' }>) => {
     if (!plan) return;
@@ -356,16 +413,24 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     setPath([]);
     setTool(null);
   };
-  const onImage = (x: PlanImage) => {
+  const onImage = (x: PlanImage, file: File) => {
     if (adding === 'image' && plan) {
       const same = Math.abs(x.ratio / lv.ratio - 1) < 0.002;
-      commit(setLevel(plan, i, { ...ontoImage(lv, x.ratio), img: x.img }));
+      const next = { ...ontoImage(lv, x.ratio), img: x.img };
+      commit(setLevel(plan, i, next));
       setAdding(null);
+      if (!next.rooms) {
+        if (reader.can) setMode('walls');
+        reader.start(next, file);
+      }
       if (pic.lost && same) toastOk('Снимок вернулся на место');
       else tell('Снимок заменён. Проверьте масштаб, стены и точки');
       return;
     }
-    addSheet({ id: nid(), name: levelName(plan, house), ...x, ceil: plan?.levels[0].ceil ?? CEIL_DEF, panels: [], pts: [], boxes: [] });
+    const next: PlanLevel = { id: nid(), name: levelName(plan, house), ...x, ceil: plan?.levels[0].ceil ?? CEIL_DEF, panels: [], pts: [], boxes: [] };
+    addSheet(next);
+    if (reader.can) setMode('walls');
+    reader.start(next, file);
   };
   const openDemo = async () => {
     const id = nid();
@@ -458,7 +523,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
           <div className="fp-main" ref={main} tabIndex={-1}>
             <div className="fp-bar">
               <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки'], ['draw', 'Чертежи'], ['flat', '3D']]} onChange={switchMode} /></div>
-              <p className="fp-hint" role="status">{flat ? 'Точки, кабель и штробы стоят там же, где на плане' : draw ? (wall ? 'Нажмите на точку, чтобы изменить высоту' : 'Чертежи строятся по комнатам и точкам на плане') : wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '', path.length / 2) : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
+              <p className="fp-hint" role="status">{flat ? 'Точки, кабель и штробы стоят там же, где на плане' : draw ? (wall ? 'Нажмите на точку, чтобы изменить высоту' : 'Чертежи строятся по комнатам и точкам на плане') : reader.busy ? 'Стены, двери и окна ищутся по снимку. Потом их можно поправить' : wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '', path.length / 2) : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
               {flat ? null : draw ? <WallBar rooms={views?.rooms ?? []} room={face} wall={wall} onRoom={id => { setLook({ room: id, no: 0 }); setSel(null); toTop(); }} onWall={no => { if (face) setLook({ room: face.id, no }); setSel(null); toTop(); }} /> : <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
               {(walls ? WALL_TOOLS : tools).map(t => (
                 <label key={t} className="fp-tool" data-tip={TOOL_NAME[t]}>
@@ -476,7 +541,19 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
                 <Button size="sm" variant="tonal" onClick={() => setAdding('image')}>Приложить снимок</Button>
               </div>
             )}
-            {!pic.lost && wl.tilt !== 0 && (
+            {reader.note && (reader.note.st !== 'done' || doubts) && <ReadBar
+              note={reader.note}
+              left={Object.keys(doubts ?? {}).length}
+              at={atDoubt}
+              why={atDoubt && doubts ? doubtText(doubts[atDoubt], lv.gaps?.find(g => g.id === atDoubt)?.k) : ''}
+              onStop={reader.stop}
+              onAgain={() => reader.start(lv)}
+              onImage={() => setAdding('image')}
+              onNext={() => nextDoubt(atDoubt)}
+              onOk={() => { reader.settle(atDoubt); nextDoubt(atDoubt); }}
+              onClear={() => { reader.clear(); if (reader.note?.st === 'bad') { setMode('walls'); setTool(null); } }}
+            />}
+            {!pic.lost && !reader.busy && wl.tilt !== 0 && (
               <div className="fp-lost">
                 <span>Снимок наклонён на {fmt(Math.abs(wl.tilt), 1)}°. На ровном стены находятся точнее.</span>
                 <Button size="sm" variant="tonal" disabled={wl.busy} onClick={wl.straighten}>Выровнять снимок</Button>
@@ -510,6 +587,8 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               path={path}
               bent={!!room && bent === room.id}
               walls={walls}
+              doubts={doubts}
+              near={near}
               aim={walls && cur === 'room' && demo === lv.id && !lv.rooms ? DEMO_AIM : undefined}
               onRect={wl.onRect}
               place={cur === 'sel' ? '' : cur === 'room' || cur === 'path' || cur === 'door' || cur === 'win' ? wallPlace(cur, !!pic.url) : isMark(cur) ? 'Поставить точку в центре' : 'Отметить в центре'}
@@ -522,7 +601,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
           </div>
           <aside className="fp-side" ref={side} aria-label="Настройки плана и группы">
             <button type="button" className="fp-grip" aria-expanded={up} onClick={() => setUp(!up)}><IconDown />{up ? 'Свернуть настройки' : room ? 'Настройки помещения' : 'Настройки плана'}</button>
-            {draft.length === 4 && <ScaleBox onScale={scale} onCancel={() => setDraft([])} />}
+            {draft.length === 4 && <ScaleBox wall={cur !== 'scale'} onScale={scale} onCancel={() => { setDraft([]); setTool('scale'); }} />}
             {path.length > 0 && <PathBox n={path.length / 2} onClose={closePath} onBack={() => setPath(path.slice(0, -2))} onCancel={() => setPath([])} />}
             {walls && room && (
               <RoomBox
@@ -587,6 +666,10 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
               )}
             </section>}
             {walls && !room && !gap && draft.length < 4 && !path.length && !!lv.rooms?.length && unitMm(lv) > 0 && <FloorSizes lv={lv} onLevel={v => commit(setLevel(plan, i, v))} onPick={t => { setSel(t); setTool('sel'); toTop(); }} />}
+            {walls && !lv.rooms && !!pic.url && reader.can && demo !== lv.id && !reader.busy && <section className="fp-sec" aria-label="Поиск стен">
+              <p className="fp-note">Стены, двери и окна найдутся по снимку сами, на этом устройстве. Останется проверить и поправить.</p>
+              <div className="fp-acts"><Button size="sm" variant="tonal" onClick={() => reader.start(lv)}>Найти все стены</Button></div>
+            </section>}
             {walls && <RoomList lv={lv} on={roomId} labels={labels} onPick={id => { setSel({ k: 'room', id }); toTop(); }} />}
             {mode === 'points' && !sel && draft.length < 4 && <FillBox note={note?.lv === lv.id ? note : null} rooms={!!lv.rooms?.length} ready={canPut} none={none} gear={gear} onFill={fill} onMake={make} onWalls={() => switchMode('walls')} />}
             {mode === 'points' && line && <LineBox l={line} no={nos.get(line.id) ?? ''} r={routes.get(line.id)} plan={plan} loop={!!plan.loops?.includes(line.id)} onLoop={on => commit(setLoop(plan, line.id, on))} onWay={way => commit(setLineWay(plan, line.id, way))} onWalls={() => switchMode('walls')} onTake={() => {

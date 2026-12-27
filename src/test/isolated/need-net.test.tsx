@@ -18,7 +18,7 @@ const net = (on: boolean) => act(() => {
   window.dispatchEvent(new Event(on ? 'online' : 'offline'));
 });
 const PDF = ['pdf.min.mjs', 'pdf.worker.min.mjs'];
-const ALL = [...PDF, 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'rus.traineddata.gz'];
+const ALL = [...PDF, 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'rus.traineddata.gz', 'ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'plan.onnx.gz'];
 let files: string[] = [];
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
 

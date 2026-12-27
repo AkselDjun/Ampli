@@ -71,9 +71,16 @@ const openPlan = async (page: Page): Promise<Locator> => {
   return d;
 };
 
+const byHand = async (d: Locator) => {
+  await d.getByRole('button', { name: 'Остановить' }).click();
+  await expect(d.locator('.fp-read')).toHaveCount(0);
+  await d.getByRole('radio', { name: 'Точки' }).check({ force: true });
+};
+
 const byImage = async (page: Page): Promise<Locator> => {
   const d = await openPlan(page);
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(await drawing(page), 'base64') });
+  await byHand(d);
   await expect(d.getByRole('img', { name: 'Снимок плана: Квартира' })).toBeVisible();
   await put(d, 100 / 1200, 100 / 900);
   await expect(d.getByText('Теперь нажмите на конец отрезка')).toBeVisible();
@@ -271,6 +278,7 @@ test('подпись читается со снимка, вписанное на
     return c.toDataURL('image/png').split(',')[1];
   });
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(shot, 'base64') });
+  await byHand(d);
   await expect(d.getByRole('img', { name: 'Снимок плана: Квартира' })).toBeVisible();
   await put(d, 100 / 1200, 100 / 900);
   await expect(d.getByText('Теперь нажмите на конец отрезка')).toBeVisible();
@@ -365,6 +373,7 @@ const slanted = async (page: Page): Promise<Locator> => {
     return c.toDataURL('image/png').split(',')[1];
   });
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(shot, 'base64') });
+  await byHand(d);
   await expect(d.getByRole('img', { name: 'Снимок плана: Квартира' })).toBeVisible();
   await put(d, 100 / 1200, 100 / 900);
   await expect(d.getByText('Теперь нажмите на конец отрезка')).toBeVisible();
@@ -442,6 +451,7 @@ test('наклонённый снимок выравнивается, после
   });
   const d = await openPlan(page);
   await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') });
+  await byHand(d);
   await d.getByRole('radio', { name: 'Стены' }).check({ force: true });
   await expect(d.getByText(/Снимок наклонён на \d(,\d)?°/)).toBeVisible();
   await d.getByRole('button', { name: 'Выровнять снимок' }).click();
@@ -718,4 +728,59 @@ test('если браузер не показывает 3D, остаются с�
   await expect(d.getByRole('region', { name: 'Точки по комнатам' }).getByRole('heading')).toContainText(/Точки \d+/);
   await d.getByRole('button', { name: 'Открыть «Чертежи»' }).click();
   await expect(d.getByRole('region', { name: 'Стена на чертеже' })).toBeVisible();
+});
+
+test('стены, двери, окна и масштаб находятся по снимку сами', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const shot = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1500;
+    c.height = 1150;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 1500, 1150);
+    g.translate(150, 120);
+    const bar = (x: number, y: number, w: number, h: number, color = '#222') => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    bar(0, 0, 1200, 40);
+    bar(0, 860, 1200, 40);
+    bar(0, 0, 40, 900);
+    bar(1160, 0, 40, 900);
+    bar(640, 0, 20, 900);
+    bar(640, 440, 560, 20);
+    const line = (x1: number, y1: number, x2: number, y2: number) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    g.strokeStyle = '#222';
+    g.lineWidth = 3;
+    for (const [x, y] of [[220, 0], [800, 0], [220, 860]]) {
+      bar(x, y, 200, 40, '#fff');
+      for (const v of [1, 14, 26, 39]) line(x, y + v, x + 200, y + v);
+    }
+    for (const y of [240, 600]) {
+      bar(636, y, 28, 100, '#fff');
+      line(650, y, 750, y);
+      g.beginPath();
+      g.arc(650, y, 100, 0, Math.PI / 2);
+      g.stroke();
+    }
+    g.fillStyle = '#111';
+    g.textAlign = 'center';
+    g.font = '34px sans-serif';
+    g.fillText('Гостиная', 330, 420);
+    g.fillText('49,2', 330, 470);
+    g.fillText('Кухня', 950, 200);
+    g.fillText('20,0', 950, 250);
+    g.fillText('Спальня', 950, 640);
+    g.fillText('20,0', 950, 690);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  const d = await openPlan(page);
+  await d.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(shot, 'base64') });
+  await expect(d.locator('.fp-read')).toBeVisible();
+  await expect(d.locator('.fp-read')).toHaveCount(0, { timeout: 90_000 });
+  await expect(d.locator('.pl-room')).toHaveCount(3);
+  expect(await d.locator('.pl-mk.gap').count()).toBeGreaterThanOrEqual(4);
+  expect(await scan(page)).toEqual([]);
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  await d.getByRole('radio', { name: '3D' }).check({ force: true });
+  await expect(d.locator('canvas')).toBeVisible({ timeout: 30_000 });
 });
