@@ -5,7 +5,7 @@ import type { Sizes } from './plansigns';
 import { areaOff } from './plansigns';
 import type { PlanGap, PlanLevel, PlanRoom } from './planpoints';
 import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS } from './planpoints';
-import { GAP_MAX, GAP_MIN, addGap, edgesOf, gapFrom, holdsGap, nearWall, offOf, roomArea } from './roomplan';
+import { GAP_MAX, GAP_MIN, addGap, boxOf, edgesOf, gapFrom, holdsGap, insideRoom, nearWall, offOf, roomArea } from './roomplan';
 import { solveSides } from './plansize';
 
 export type Doubt = 'area' | 'size' | 'gap' | 'open';
@@ -20,6 +20,9 @@ export interface ReadPlan {
 const AREA_NEAR = 0.06;
 const AREA_FAR = Math.log(1.6);
 const SURE = 0.62;
+const PAST_WALL = 300;
+const LOGGIA = 1700;
+const DOOR_WIDE = 1500;
 const ENDS = [0.02, 0.98];
 
 const looks = (lv: Pick<PlanLevel, 'rooms' | 'gaps'>): Record<string, string> => Object.fromEntries([
@@ -69,13 +72,24 @@ export function planFrom(found: Found, sizes: Sizes | null, names: string[], w: 
   });
   let lv: PlanLevel = { id: '', name: '', ratio, cal: calOf(mm, ratio), ceil: 0, panels: [], pts: [], boxes: [], ...(rooms.length ? { rooms } : {}) };
   const reach = Math.max(600 / mm, 1);
-  for (const q of [...found.holes].sort((a, b) => b.sure - a.sure).slice(0, PLAN_GAPS)) {
+  for (const hole of [...found.holes].sort((a, b) => b.sure - a.sure).slice(0, PLAN_GAPS)) {
+    const inner = hole.k === 'win' && innerWindow(rooms, hole, k, mm);
+    if (inner && hole.sure < SURE) continue;
+    const q: Hole = inner && hole.len * k * mm <= DOOR_WIDE ? { ...hole, k: 'door' } : hole;
     const g = gapOn(lv, q, k, mm, reach, id);
     if (!g) continue;
     lv = addGap(lv, g);
-    if (q.sure < SURE) doubts[g.id] = 'gap';
+    if (q.sure < SURE || inner) doubts[g.id] = 'gap';
   }
   return { rooms, gaps: lv.gaps ?? [], ...(sizes ? { cal: lv.cal } : {}), doubts };
+}
+
+function innerWindow(rooms: PlanRoom[], q: Hole, k: number, mm: number): boolean {
+  const out = (q.thick * k) / 2 + PAST_WALL / mm;
+  return [out, -out].every(d => rooms.some(r => {
+    const [l, t, right, b] = boxOf(r.at);
+    return insideRoom(r.at, q.x * k - q.uy * d, q.y * k + q.ux * d) && Math.min(right - l, b - t) * mm > LOGGIA;
+  }));
 }
 
 function gapOn(lv: PlanLevel, q: Hole, k: number, mm: number, reach: number, id: () => string): PlanGap | null {

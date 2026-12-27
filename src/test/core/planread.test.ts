@@ -40,6 +40,19 @@ describe('план из найденного на снимке', () => {
     expect(got.rooms[0].area).toBe(15);
   });
 
+  it('окно шириной с дверь между двумя комнатами считает дверью и просит проверить, окно на лоджию не трогает', () => {
+    const inner = { k: 'win', x: 255, y: 120, len: 60, ux: 0, uy: 1, thick: 10, sure: 0.95 };
+    const one = read(found({ holes: [inner] as Found['holes'] }));
+    expect(one.gaps).toHaveLength(1);
+    expect(one.doubts).toEqual({ [one.gaps[0].id]: 'gap' });
+    expect(one.gaps[0].k).toBe('door');
+    expect(read(found({ holes: [{ ...inner, len: 110 }] as Found['holes'] })).gaps[0].k).toBe('win');
+    expect(read(found({ holes: [{ ...inner, sure: 0.5 }] as Found['holes'] })).gaps).toEqual([]);
+    const two = read(found({ rooms: [rect(50, 50, 200, 150), rect(260, 50, 60, 150)], holes: [inner] as Found['holes'] }), null);
+    expect(two.gaps.map(g => g.k)).toEqual(['win']);
+    expect(two.doubts).toEqual({});
+  });
+
   it('одинаковые названия нумерует, без названия даёт номер', () => {
     expect(read(found(), sizes(), ['Спальня', 'Спальня']).rooms.map(r => r.name)).toEqual(['Спальня', 'Спальня 2']);
     expect(read().rooms.map(r => r.name)).toEqual(['Помещение 1', 'Помещение 2']);
