@@ -94,6 +94,7 @@ function lackText(k: Lack, lv: PlanLevel): string {
   if (k.k === 'tall') return 'Высота ' + k.ids.length + ' ' + plural(k.ids.length, ['проёма', 'проёмов', 'проёмов']);
   if (k.k === 'swing') return 'Куда открывается ' + k.ids.length + ' ' + plural(k.ids.length, ['дверь', 'двери', 'дверей']);
   if (k.k === 'size') return 'Точные длины стен: ' + (k.ids.length > 2 ? k.ids.length + ' ' + plural(k.ids.length, ['помещение', 'помещения', 'помещений']) : k.ids.map(room).join(', '));
+  if (k.k === 'way') return 'Нет прохода: ' + (k.ids.length > 2 ? k.ids.length + ' ' + plural(k.ids.length, ['помещение', 'помещения', 'помещений']) : k.ids.map(room).join(', ')) + '. Поставьте дверь или проём, чтобы войти в 3D';
   if (k.k === 'clash') return room(k.id) + ': размеры стен расходятся на ' + fmt(k.off / CM, 1) + NB + 'см';
   if (k.k === 'area') return room(k.id) + ': на плане ' + fmt(k.said, 2) + NB + 'м², по стенам ' + fmt(k.got, 2) + NB + 'м²';
   if (k.k !== 'over') return '';
@@ -105,7 +106,7 @@ const TAKE: Partial<Record<Lack['k'], string>> = { out: 'Взять ' + OUT_TYP 
 export type LackSpot = { k: 'room' | 'gap'; id: string };
 
 const spotOf = (k: Lack): LackSpot | null =>
-  k.k === 'tall' || k.k === 'swing' ? { k: 'gap', id: k.ids[0] } : k.k === 'size' ? { k: 'room', id: k.ids[0] } : 'id' in k ? { k: 'room', id: k.id } : null;
+  k.k === 'tall' || k.k === 'swing' ? { k: 'gap', id: k.ids[0] } : k.k === 'size' || k.k === 'way' ? { k: 'room', id: k.ids[0] } : 'id' in k ? { k: 'room', id: k.id } : null;
 
 export function FloorSizes({ lv, onLevel, onPick }: { lv: PlanLevel; onLevel: (v: PlanLevel) => void; onPick: (t: LackSpot) => void }) {
   const lacks = lacksOf(lv);

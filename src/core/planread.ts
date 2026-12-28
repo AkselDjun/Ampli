@@ -1,14 +1,14 @@
-import type { Found, Hole } from './planfind';
+import type { Found, Hole, Pass } from './planfind';
 import type { Warp } from './planlean';
 import { spotAt } from './planlean';
 import type { Sizes } from './plansigns';
 import { areaOff } from './plansigns';
-import type { PlanGap, PlanLevel, PlanRoom } from './planpoints';
+import type { PlanGap, PlanLevel, PlanRoom, Swing } from './planpoints';
 import { PLAN_GAPS, PLAN_GRID, PLAN_ROOMS } from './planpoints';
-import { GAP_MAX, GAP_MIN, addGap, boxOf, edgesOf, gapFrom, holdsGap, insideRoom, nearWall, offOf, roomArea } from './roomplan';
-import { solveSides } from './plansize';
+import { GAP_MAX, GAP_MIN, addGap, boxOf, edgesOf, gapFaces, gapFrom, gapWay, holdsGap, insideRoom, nearWall, offOf, roomArea } from './roomplan';
+import { hingeOf, sideOf, solveSides, swingOf } from './plansize';
 
-export type Doubt = 'area' | 'size' | 'gap' | 'open';
+export type Doubt = 'area' | 'size' | 'gap' | 'open' | 'pass';
 
 export interface ReadPlan {
   rooms: PlanRoom[];
@@ -78,8 +78,14 @@ export function planFrom(found: Found, sizes: Sizes | null, names: string[], w: 
     const q: Hole = inner && hole.len * k * mm <= DOOR_WIDE ? { ...hole, k: 'door' } : hole;
     const g = gapOn(lv, q, k, mm, reach, id);
     if (!g) continue;
-    lv = addGap(lv, g);
+    lv = addGap(lv, q.k === 'door' && q.leaf ? { ...g, o: turned(g, q, q.leaf) } : g);
     if (q.sure < SURE || inner) doubts[g.id] = 'gap';
+  }
+  for (const p of found.passes) {
+    const g = gapOn(lv, { ...p, k: 'door' }, k, mm, reach, id);
+    if (!g || gapFaces(lv, g).length < 2) continue;
+    lv = addGap(lv, { ...g, o: 0 });
+    doubts[g.id] = 'pass';
   }
   return { rooms, gaps: lv.gaps ?? [], ...(sizes ? { cal: lv.cal } : {}), doubts };
 }
@@ -92,7 +98,13 @@ function innerWindow(rooms: PlanRoom[], q: Hole, k: number, mm: number): boolean
   }));
 }
 
-function gapOn(lv: PlanLevel, q: Hole, k: number, mm: number, reach: number, id: () => string): PlanGap | null {
+function turned(g: PlanGap, q: Hole, leaf: Swing): Swing {
+  const [x, y] = gapWay(g);
+  if (!leaf || x * q.ux + y * q.uy > 0) return leaf;
+  return swingOf(hingeOf(leaf) ? 0 : 1, sideOf(leaf) ? 0 : 1);
+}
+
+function gapOn(lv: PlanLevel, q: Pass & Pick<Hole, 'k'>, k: number, mm: number, reach: number, id: () => string): PlanGap | null {
   const [x, y, len] = [q.x * k, q.y * k, q.len * k];
   if (len * mm < GAP_MIN || len * mm > GAP_MAX) return null;
   const along = (lv.rooms ?? []).flatMap(r => edgesOf(r.at))

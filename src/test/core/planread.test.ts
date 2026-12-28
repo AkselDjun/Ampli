@@ -13,6 +13,7 @@ const found = (more: Partial<Found> = {}): Found => ({
   rooms: [rect(50, 50, 200, 150), rect(260, 50, 160, 150)],
   open: [false, false],
   holes: [{ k: 'door', x: 255, y: 120, len: 40, ux: 0, uy: 1, sure: 0.9 }, { k: 'win', x: 150, y: 46, len: 70, ux: 1, uy: 0, sure: 0.5 }],
+  passes: [],
   mm: 21,
   ...more
 } as Found);
@@ -51,6 +52,22 @@ describe('план из найденного на снимке', () => {
     const two = read(found({ rooms: [rect(50, 50, 200, 150), rect(260, 50, 60, 150)], holes: [inner] as Found['holes'] }), null);
     expect(two.gaps.map(g => g.k)).toEqual(['win']);
     expect(two.doubts).toEqual({});
+  });
+
+  it('дверь открывается так, как нарисована, даже если стена идёт в обратную сторону', () => {
+    const door = { k: 'door', x: 255, y: 120, len: 40, ux: 0, uy: 1, thick: 10, sure: 0.9, leaf: 1 };
+    const [way, back] = [door, { ...door, uy: -1, leaf: 4 }].map(q => read(found({ holes: [q] as Found['holes'] })).gaps[0]);
+    expect(way.o).toBe(1);
+    expect(back.o).toBe(1);
+    expect(read(found({ holes: [{ ...door, leaf: undefined }] as Found['holes'] })).gaps[0].o).toBeUndefined();
+  });
+
+  it('проход, где на плане нет стены, становится проёмом без двери и просит проверить', () => {
+    const got = read(found({ holes: [], passes: [{ x: 255, y: 120, ux: 0, uy: 1, len: 90 }] }));
+    expect(got.gaps).toHaveLength(1);
+    expect(got.gaps[0]).toMatchObject({ k: 'door', o: 0 });
+    expect(got.doubts).toEqual({ [got.gaps[0].id]: 'pass' });
+    expect(read(found({ holes: [], passes: [{ x: 50, y: 120, ux: 0, uy: 1, len: 90 }] })).gaps).toEqual([]);
   });
 
   it('одинаковые названия нумерует, без названия даёт номер', () => {

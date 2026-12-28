@@ -9,6 +9,7 @@ import { floorOf, wallOf } from './flatlook';
 import { PANEL_H, isRoute, planRoutes, pointH, wayOf } from './floorplan';
 import { roomViews } from './wallview';
 import { unitMm } from './planscale';
+import { typicalSwing } from './plansize';
 import { isWetRoom } from './wet';
 
 export type V2 = [number, number];
@@ -155,6 +156,7 @@ const RAIL_THICK = 0.1;
 const SLIT = 0.06;
 export const CUT_H = 1.25;
 const PASS_MORE = 0.45;
+const DEEP_MAX = 1.2;
 const CEIL_GAP = 0.03;
 const WALL_GAP = 0.08;
 const FAN = 0.014;
@@ -339,11 +341,6 @@ export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
     });
   });
 
-  const passes = (lv.gaps ?? []).filter(g => g.k === 'door').flatMap((g): Pass3[] => {
-    const own = walls.filter(w => w.holes.some(q => q.id === g.id));
-    if (!own.length) return [];
-    return [{ at: put(g.x, g.y), dir: gapWay(g), half: (g.w * mm) / M / 2, deep: Math.max(...own.map(w => w.thick)) + PASS_MORE, thick: Math.max(...own.map(w => w.thick)), rooms: own.map(w => w.room) }];
-  });
   const owners = edges.flatMap((es, room) => es.map(e => seen.find(s => s.room === room && s.view.edge.x === e.x && s.view.edge.y === e.y && facing(s.view.edge, e) > 0.999)?.at ?? -1));
   const base = (lv.out ?? OUTER * M) / M;
   let own = 0;
@@ -362,18 +359,24 @@ export function flatOf(plan: SitePlan, i: number, lines: Line[]): Flat3 | null {
     if (wall < 0) return [];
     const at = put(...spotOn(e, alongOf(e, g.x, g.y)));
     const n: V2 = [e.nx, e.ny];
-    const deep = two ? Math.abs(offOf(e, g.x, g.y) + offOf(two.edge, g.x, g.y)) * mm / M : outward(shell, at, n);
+    const far = two ? Math.abs(offOf(e, g.x, g.y) + offOf(two.edge, g.x, g.y)) * mm / M : outward(shell, at, n);
+    const deep = two || far <= DEEP_MAX ? far : walls[wall].thick;
     const [low, high] = gapSpan(g, lv.ceil);
     const [ux, uy] = gapWay(g);
     const plus = -uy * n[0] + ux * n[1] > 0;
-    const o = g.o || undefined;
+    const swing = g.o ?? (g.k === 'door' && (two || rooms[one.room].rail) ? typicalSwing(lv, g) : undefined);
+    const o = swing || undefined;
     const right = n[1] * ux - n[0] * uy > 0;
     return [{
       id: g.id, k: g.k, at, n, w: (g.w * mm) / M, deep: Math.max(SLIT, deep), y0: low / M, y1: high / M,
-      ...(g.o === undefined ? {} : { o: g.o }), far: o ? (o > 2) !== plus : false, hinge: (o ? ((o - 1) % 2 === 1) !== right : false) ? 0 : 1,
+      ...(swing === undefined ? {} : { o: swing }), far: o ? (o > 2) !== plus : false, hinge: (o ? ((o - 1) % 2 === 1) !== right : false) ? 0 : 1,
       rooms: [one.room, two?.room ?? -1], wall, out: !two, exact: isTall(g)
     }];
   });
+  const passes = gaps.filter(g => g.k === 'door' && !g.out).map((g): Pass3 => ({
+    at: [g.at[0] + (g.n[0] * g.deep) / 2, g.at[1] + (g.n[1] * g.deep) / 2], dir: [g.n[1], -g.n[0]], half: g.w / 2,
+    deep: g.deep / 2 + PASS_MORE, thick: g.deep / 2, rooms: g.rooms
+  }));
   const slots = gaps.filter(g => g.y0 < CUT_H && g.y1 > CUT_H).map((g): P2[] => {
     const [rx, rz] = [g.n[1] * g.w / 2, -g.n[0] * g.w / 2];
     const [dx, dz] = [g.n[0] * g.deep, g.n[1] * g.deep];

@@ -54,6 +54,20 @@ describe('план по разметке стен и проёмов', { timeout:
     expect(holes.filter(q => q.k === 'door').every(q => Math.abs(q.uy) > 0.99)).toBe(true);
   });
 
+  it('широкий проход без двери между комнатами отмечает, сплошную стену нет', () => {
+    const open: [Kind, Box][] = [
+      ['wall', [50, 50, 550, 60]], ['wall', [50, 380, 550, 390]], ['wall', [50, 50, 60, 390]], ['wall', [540, 50, 550, 390]],
+      ['wall', [300, 50, 308, 170]], ['wall', [300, 230, 308, 390]], ['door', [120, 380, 164, 390]]
+    ];
+    const got = findPlan(seen(open));
+    expect(got.rooms).toHaveLength(2);
+    expect(got.passes).toHaveLength(1);
+    expect(got.passes[0].x).toBeCloseTo(304, -1);
+    expect(got.passes[0].y).toBeCloseTo(200, -1);
+    expect(got.passes[0].len).toBeCloseTo(60, -1);
+    expect(findPlan(seen(FLAT)).passes).toEqual([]);
+  });
+
   it('дотягивает проём, увиденный частично, до краёв стены', () => {
     const s = seen(FLAT);
     for (let y = 100; y < 144; y++) for (let x = 300; x < 308; x++) if (y < 110 || y > 134) s.door[y * W + x] = 0;

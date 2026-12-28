@@ -2,7 +2,7 @@ import type { Cable3, Face3, Flat3, Gap3, Item3, Mark3, V2, V3, Wall3 } from './
 import type { Frame, Piece, Skin } from './flatpen';
 import type { Ring } from './flatwalls';
 import { Kit, frameAt, spot } from './flatpen';
-import { awayFrom, wallSpot } from './flat3d';
+import { CUT_H, awayFrom, wallSpot } from './flat3d';
 import { furnish3 } from './furnimesh';
 import { insideRoom } from './roomplan';
 
@@ -19,6 +19,8 @@ const SKIRT_D = 0.015;
 const CASE_W = 0.07;
 const CASE_D = 0.012;
 const LEAF = 0.04;
+const PAIR = 1.2;
+const SHUT = 0.07;
 const UP: V3 = [0, 1, 0];
 const DOWN: V3 = [0, -1, 0];
 
@@ -190,7 +192,7 @@ function doorway(kit: Kit, q: Frame, g: Gap3, flat: Flat3): void {
   const h = g.y1 - g.y0;
   const glazed = g.rooms.some(i => i >= 0 && flat.rooms[i].rail > 0) || (g.out && flat.rooms[g.rooms[0]].rail > 0);
   const entry = g.out && !glazed;
-  const trim = kit.pen('item', entry ? 'entry' : 'plate');
+  const trim = kit.pen('item', entry ? 'entry' : glazed ? 'plate' : 'door');
   const b = 0.03;
   trim.box(q, -(g.w - b) / 2, g.y0, g.deep / 2, b, h, g.deep + 0.004);
   trim.box(q, (g.w - b) / 2, g.y0, g.deep / 2, b, h, g.deep + 0.004);
@@ -205,14 +207,18 @@ function doorway(kit: Kit, q: Frame, g: Gap3, flat: Flat3): void {
   const tall = h - b - 0.012;
   if (!g.o && !entry) return;
   if (entry || !g.o) {
-    kit.pen('item', 'entry').box(q, 0, g.y0 + 0.006, 0.05, w, tall, 0.07);
+    kit.pen('item', 'entry').box(q, 0, g.y0 + 0.006, 0.05, w, tall, SHUT);
     handle(kit, q, w / 2 - 0.07, 0.015, -1, -1);
     return;
   }
-  const side = g.hinge ? 1 : -1;
+  if (g.w > PAIR) [-1, 1].forEach(side => leafOn(kit, q, g, side, w / 2 - 0.002, tall, glazed));
+  else leafOn(kit, q, g, g.hinge ? 1 : -1, w, tall, glazed);
+}
+
+function leafOn(kit: Kit, q: Frame, g: Gap3, side: number, w: number, tall: number, glazed: boolean): void {
   const face = g.far ? g.deep : 0;
   const out: V2 = g.far ? g.n : [-g.n[0], -g.n[1]];
-  const o = spot(q, side * (g.w / 2 - b - LEAF / 2), g.y0 + 0.006, face);
+  const o = spot(q, side * (g.w / 2 - 0.03 - LEAF / 2), g.y0 + 0.006, face);
   const leafN: V2 = [q.r[0], q.r[2]];
   const leaf = frameAt(o, leafN);
   const along = leaf.r[0] * out[0] + leaf.r[2] * out[1] > 0 ? 1 : -1;
@@ -229,6 +235,9 @@ function doorway(kit: Kit, q: Frame, g: Gap3, flat: Flat3): void {
       deco.box(leaf, (along * w) / 2 + wide / 2 - t / 2, lo + t, z, t, hi - lo - t * 2, 0.006);
     }));
   }
+  const cut = kit.pen('cut', glazed ? 'water' : 'door');
+  const at = (x: number, z: number): V3 => spot({ ...leaf, o: [leaf.o[0], 0, leaf.o[2]] }, along * x, 0, z * LEAF);
+  if (g.y0 < CUT_H && g.y1 > CUT_H) cut.quad(at(0, -0.6), at(w, -0.6), at(w, 0.6), at(0, 0.6), UP);
   [-1, 1].forEach(way => handle(kit, leaf, along * (w - 0.06), (way * LEAF) / 2, way, -along));
 }
 
@@ -345,6 +354,15 @@ function wallPart(kit: Kit, w: Wall3, flat: Flat3): void {
   skirts(kit, w, flat);
 }
 
+function traceOf(kit: Kit, q: Frame, g: Gap3, glazed: boolean): void {
+  const entry = g.k === 'door' && g.out && !glazed;
+  const paint = g.k === 'win' || glazed ? 'water' : entry ? 'entry' : 'door';
+  const strip = (pen: ReturnType<Kit['pen']>, y: number, z0: number, z1: number): void =>
+    pen.quad(spot(q, -g.w / 2, y, z0), spot(q, g.w / 2, y, z0), spot(q, g.w / 2, y, z1), spot(q, -g.w / 2, y, z1), UP);
+  if (g.out) strip(kit.pen('item', paint), g.y1 + 0.02, 0, g.deep);
+  if (g.y0 < CUT_H && g.y1 > CUT_H && (g.k === 'win' || entry)) strip(kit.pen('cut', paint), 0, entry ? 0.05 - SHUT / 2 : 0, entry ? 0.05 + SHUT / 2 : g.deep);
+}
+
 export function meshOf(flat: Flat3, paintOf: (line: string) => Trade, lineOf: (line: string) => number, cuts = true): FlatMesh {
   const kit = new Kit();
   flat.rooms.forEach((r, room) => {
@@ -360,9 +378,10 @@ export function meshOf(flat: Flat3, paintOf: (line: string) => Trade, lineOf: (l
   flat.walls.forEach(w => wallPart(kit, w, flat));
   flat.gaps.forEach(g => {
     const w = flat.walls[g.wall];
-    kit.skin = { ...hostOf(w), room: g.rooms[0] };
+    kit.skin = { ...hostOf(w), room: g.rooms[0], ...(w.out ? { grow: 3 } : {}) };
     const q = frameAt([g.at[0], 0, g.at[1]], g.n);
     lining(kit, q, g, flat.rooms[g.rooms[0]].floor);
+    traceOf(kit, q, g, g.k === 'door' && g.rooms.some(i => i >= 0 && flat.rooms[i].rail > 0));
     if (g.k === 'win') pane(kit, q, g);
     else doorway(kit, q, g, flat);
   });
