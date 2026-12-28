@@ -140,7 +140,7 @@ export function typicalSwing(lv: PlanLevel, g: PlanGap): Swing {
 export type Lack =
   | { k: 'out' | 'ceil' | 'north' }
   | { k: 'tall' | 'swing'; ids: string[] }
-  | { k: 'size'; ids: string[] }
+  | { k: 'size' | 'way'; ids: string[] }
   | { k: 'clash'; id: string; sides: number[]; off: number }
   | { k: 'area'; id: string; said: number; got: number }
   | { k: 'over'; id: string; other: string; off: number };
@@ -172,6 +172,20 @@ function deepIn(a: PlanRoom, b: PlanRoom): number {
   return Math.max(deep(a, b), deep(b, a));
 }
 
+export function apartOf(lv: PlanLevel): string[] {
+  const rooms = lv.rooms ?? [];
+  const part = rooms.map((_r, i) => i);
+  (lv.gaps ?? []).filter(g => g.k === 'door').forEach(g => {
+    const [one, two] = gapFaces(lv, g);
+    if (!two) return;
+    const [a, b] = [part[one.room], part[two.room]];
+    part.forEach((p, i) => { if (p === b) part[i] = a; });
+  });
+  const size = (p: number): number => rooms.reduce((s, r, i) => s + (part[i] === p ? roomArea(r.at, 1) : 0), 0);
+  const main = part.reduce((m, p) => (size(p) > size(m) ? p : m), 0);
+  return rooms.filter((_r, i) => part[i] !== main).map(r => r.id);
+}
+
 export function lacksOf(lv: PlanLevel): Lack[] {
   const mm = unitMm(lv);
   const rooms = lv.rooms ?? [];
@@ -189,6 +203,8 @@ export function lacksOf(lv: PlanLevel): Lack[] {
       if (deep > SIZE_TOL) out.push({ k: 'over', id: r.id, other: q.id, off: deep });
     });
   });
+  const apart = apartOf(lv);
+  if (apart.length) out.push({ k: 'way', ids: apart });
   const rough = rooms.filter(r => !isSized(r)).map(r => r.id);
   if (rough.length) out.push({ k: 'size', ids: rough });
   if (!lv.out && hasOuter(lv)) out.push({ k: 'out' });

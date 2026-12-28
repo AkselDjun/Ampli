@@ -1,5 +1,7 @@
 import type { Frame, Found, Seen } from '../../core/planfind';
 import { findPlan, inkOfPlan, planFrame } from '../../core/planfind';
+import type { Shade } from '../../core/planswing';
+import { leafOf } from '../../core/planswing';
 import type { Warp } from '../../core/planlean';
 import { leanOf, mixed, spotAt, undone } from '../../core/planlean';
 import { strokesOf } from '../../core/wallshape';
@@ -45,7 +47,7 @@ function sheet(w: number, h: number): Ctx {
   return ctx;
 }
 
-async function look(net: Net, src: OffscreenCanvas, [l, t, r, b]: Frame, side: number): Promise<Seen & { z: number }> {
+async function look(net: Net, src: OffscreenCanvas, [l, t, r, b]: Frame, side: number): Promise<Seen & { z: number; shade: Shade }> {
   const z = Math.min(ZOOM, side / Math.max(r - l, b - t));
   const [w, h] = [Math.max(CELL, Math.round((r - l) * z)), Math.max(CELL, Math.round((b - t) * z))];
   const [W, H] = [Math.ceil(w / CELL) * CELL, Math.ceil(h / CELL) * CELL];
@@ -67,6 +69,8 @@ async function look(net: Net, src: OffscreenCanvas, [l, t, r, b]: Frame, side: n
   }
   const y = await net(x, W, H);
   const n = W * H;
+  const shade = new Uint8Array(w * h);
+  for (let i = 0; i < shade.length; i++) shade[i] = Math.round(data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114);
   const [wall, door, win] = [new Uint8Array(w * h), new Uint8Array(w * h), new Uint8Array(w * h)];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const p = j * W + i;
@@ -77,7 +81,7 @@ async function look(net: Net, src: OffscreenCanvas, [l, t, r, b]: Frame, side: n
     door[o] = Math.round((e[2] / sum) * 255);
     win[o] = Math.round((e[3] / sum) * 255);
   }
-  return { w, h, wall, door, win, z };
+  return { w, h, wall, door, win, z, shade: { w, h, px: shade } };
 }
 
 function shotOf(src: OffscreenCanvas, [l, t, r, b]: Frame): BadShot | undefined {
@@ -185,7 +189,8 @@ export async function readShot(net: Net, bmp: ImageBitmap, onStep: (s: LookStep)
   const found: Found = {
     rooms: got.rooms.map(q => q.map(back)),
     open: got.open,
-    holes: got.holes.map(q => ({ ...q, x: back(q.x, 0), y: back(q.y, 1), len: q.len / last.z, thick: q.thick / last.z })),
+    holes: got.holes.map(q => ({ ...q, x: back(q.x, 0), y: back(q.y, 1), len: q.len / last.z, thick: q.thick / last.z, leaf: leafOf(last.shade, q) })),
+    passes: got.passes.map(q => ({ ...q, x: back(q.x, 0), y: back(q.y, 1), len: q.len / last.z })),
     mm: got.mm * last.z
   };
   const poor = shotOf(out, near);

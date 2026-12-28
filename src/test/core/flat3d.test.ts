@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Line } from '../../core/types';
-import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
+import type { PlanLevel, PlanPoint, SitePlan, Swing } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
 import type { Flat3, V2, V3 } from '../../core/flat3d';
 import { rectAt } from '../../core/roomplan';
@@ -140,6 +140,32 @@ describe('взгляд и ходьба', () => {
     const far = panOrbit(o, 500, 0, f).to;
     expect(Math.abs(far[0])).toBeLessThanOrEqual(4);
     expect(Math.abs(far[2])).toBeLessThanOrEqual(1.5);
+  });
+
+  it('дверь без указанной стороны рисуется с полотном, проём без двери остаётся пустым', () => {
+    const doors = (o?: Swing) => flat({ gaps: [{ id: 'd', k: 'door', x: 507, y: 250, w: 80, v: true, ...(o === undefined ? {} : { o }) }] });
+    expect(doors().gaps[0].o).toBeGreaterThan(0);
+    expect(doors(0).gaps[0].o).toBe(0);
+    const wood = (f: Flat3) => meshOf(f, () => 'socket', () => 0).filter(p => p.layer === 'item' && p.paint === 'door').reduce((n, p) => n + p.n, 0);
+    expect(wood(doors())).toBeGreaterThan(wood(doors(0)));
+    expect(wood(flat({ gaps: [{ id: 'd', k: 'door', x: 507, y: 250, w: 140, v: true, o: 1 }] }))).toBeGreaterThan(wood(doors(1)));
+  });
+
+  it('на виде сверху окна и двери закрывают срез стены своим цветом', () => {
+    const cut = (gaps: PlanLevel['gaps']) => meshOf(flat({ gaps }), () => 'socket', () => 0).filter(p => p.layer === 'cut').map(p => p.paint).sort();
+    expect(cut([{ id: 'w', k: 'win', x: 300, y: 95, w: 140 }])).toEqual(['top', 'water']);
+    expect(cut([{ id: 'd', k: 'door', x: 507, y: 250, w: 80, v: true }])).toEqual(['door', 'top']);
+    expect(cut([{ id: 'e', k: 'door', x: 100, y: 250, w: 90, v: true }])).toEqual(['entry', 'top']);
+  });
+
+  it('через дверь в толстой стене проходят насквозь, через закрытую входную не выйти', () => {
+    const f = flat({ rooms: [room('k', 'Кухня', [100, 100, 500, 400]), room('b', 'Ванная', [540, 100, 900, 400]), room('c', 'Кладовая', [515, 410, 900, 500])],
+      gaps: [{ id: 'd', k: 'door', x: 500, y: 250, w: 80, v: true }, { id: 'e', k: 'door', x: 100, y: 250, w: 90, v: true }] });
+    const [a, b] = [f.rooms[0].mid, f.rooms[1].mid];
+    const to = walkTo(f, a, [b[0], a[1]]);
+    expect(f.rooms[roomIn(f, ...to)]?.name).toBe('Ванная');
+    const out = walkTo(f, a, [a[0] - 6, a[1]]);
+    expect(f.rooms[roomIn(f, ...out)]?.name).toBe('Кухня');
   });
 
   it('сквозь стену не пройти, через дверь можно', () => {

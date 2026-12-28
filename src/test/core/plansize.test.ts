@@ -85,11 +85,19 @@ describe('чего не хватает', () => {
   });
 
   it('типовое значение убирает строку, вписанное человеком не трогает', () => {
-    const own = level({ gaps: [{ id: 'w', k: 'win', x: 300, y: 100, w: 140, h: 1600 }] });
+    const own = level({ gaps: [{ id: 'w', k: 'win', x: 300, y: 100, w: 140, h: 1600 }, { id: 'd', k: 'door', x: 500, y: 250, w: 70, v: true }] });
     const next = (['out', 'ceil', 'tall', 'swing', 'size'] as const).reduce(guess, own);
     expect(lacksOf(next).map(q => q.k)).toEqual(['north']);
     expect(next.gaps?.[0]).toMatchObject({ h: 1600, b: 900 });
     expect(next).toMatchObject({ out: 400, ceil: 2700, ceilOk: true });
+  });
+
+  it('комната без двери названа: в неё не войти в 3D', () => {
+    const ways = (gaps: PlanGap[]) => lacksOf(level({ gaps })).find(q => q.k === 'way');
+    expect(ways([])).toEqual({ k: 'way', ids: ['b'] });
+    expect(ways([{ id: 'w', k: 'win', x: 500, y: 250, w: 70, v: true }])).toEqual({ k: 'way', ids: ['b'] });
+    expect(ways([{ id: 'd', k: 'door', x: 500, y: 250, w: 70, v: true, o: 0 }])).toBeUndefined();
+    expect(lacksOf(level({ rooms: [room('k', 'Кухня', [100, 100, 500, 400])], gaps: [] })).some(q => q.k === 'way')).toBe(false);
   });
 
   it('площадь с плана сверяется с размерами', () => {

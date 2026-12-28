@@ -22,6 +22,8 @@ const MARK_VIEW = 44;
 const MARK_M = 0.1;
 const CABLE_PX = 1.6;
 const GHOST = 0.2;
+const GLASS_IN = 0.16;
+const GLASS_OVER = 0.62;
 const TRADES: readonly Paint[] = ['light', 'socket', 'power'];
 
 export type View = 'top' | 'doll' | 'walk';
@@ -71,7 +73,7 @@ const STUFF: Partial<Record<Paint, Stuff>> = {
   white: { pat: 'paint', rough: 0.95, bump: 0.35 }, cream: { pat: 'paint', rough: 0.95, bump: 0.35 }, grey: { pat: 'paint', rough: 0.95, bump: 0.35 }, sage: { pat: 'paint', rough: 0.95, bump: 0.35 }, blue: { pat: 'paint', rough: 0.95, bump: 0.35 },
   facade: { pat: 'render', rough: 1, bump: 0.8 }, wood: { pat: 'grain', rough: 0.55, shine: true, bump: 0.5 }, entry: { pat: 'grain', rough: 0.5, shine: true, bump: 0.4 },
   fabric: { pat: 'cloth', rough: 1, bump: 0.8 }, linen: { pat: 'cloth', rough: 1, bump: 0.5 }, rug: { pat: 'pile', rough: 1, bump: 1 },
-  board: { rough: 0.42, shine: true }, door: { rough: 0.45, shine: true }, plate: { rough: 0.4, shine: true }, jamb: { rough: 0.6 },
+  board: { rough: 0.42, shine: true }, door: { pat: 'grain', rough: 0.45, shine: true, bump: 0.4 }, plate: { rough: 0.4, shine: true }, jamb: { rough: 0.6 },
   steel: { rough: 0.32, metal: 0.55, shine: true }, metal: { rough: 0.45, metal: 0.6, shine: true }, mirror: { rough: 0.03, metal: 1, shine: true },
   ceramic: { rough: 0.1, shine: true }, screen: { rough: 0.12, shine: true }, glass: { rough: 0.04, shine: true }, water: { rough: 0.05, shine: true }, leaf: { rough: 0.7 }, detail: { rough: 0.6 }
 };
@@ -99,7 +101,8 @@ varying vec2 vBake;varying float vAo;varying float vLine;varying vec2 vWorld;`;
 const MOVE = `
 vBake=aBake;vAo=aMore.w;vLine=aMore.x;
 float eyeFar=distance(uEye,aCtr);float eyeSide=dot(uEye.xz-aCtr.xz,aHost);
-if(aMore.y>1.5)transformed.y=mix(.012,transformed.y,smoothstep(0.,.5,uAll>.5?1.:eyeSide));
+if(aMore.y>2.5)transformed.y=mix(.014+transformed.y*.004,transformed.y,smoothstep(0.,.5,uAll>.5?1.:eyeSide));
+else if(aMore.y>1.5)transformed.y=mix(.012,transformed.y,smoothstep(0.,.5,uAll>.5?1.:eyeSide));
 else if(aMore.y>0.)transformed=aCtr+(transformed-aCtr)*max(1.,mix(1.,uGrow*eyeFar,aMore.y));
 else if(aMore.y<0.)transformed+=normal*max(0.,uWire*distance(uEye,transformed)-${CABLE});
 bool gone=uAll<.5&&dot(aHost,aHost)>.1&&eyeSide<=0.&&aMore.y<1.5;`;
@@ -217,7 +220,7 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
         color: colors[paint], roughness: s.rough, metalness: s.metal ?? 0, side: layer === 'glass' ? DoubleSide : FrontSide,
         ...(tex ? { map: tex.map, normalMap: tex.bump, normalScale: new Vector2(s.bump ?? 1, s.bump ?? 1) } : {}),
         ...(s.shine ? { envMap: gleam, envMapIntensity: paint === 'mirror' ? 0.5 : 1 } : {}),
-        ...(paint === 'glass' ? { transparent: true, opacity: 0.16, depthWrite: false } : {}),
+        ...(paint === 'glass' ? { transparent: true, opacity: GLASS_IN, depthWrite: false } : {}),
         ...(paint === 'lamp' ? { emissive: LAMP, emissiveIntensity: 0 } : {})
       });
     if (!loose && (layer === 'ceil' || layer === 'cap' || wall)) m.shadowSide = DoubleSide;
@@ -340,6 +343,8 @@ export function makePainter(cv: HTMLCanvasElement, colors: Colors): Painter | nu
       if (mood !== last) {
         last = mood;
         relight(look);
+        const pane = mats.get('glass');
+        if (pane) pane.opacity = over ? GLASS_OVER : GLASS_IN;
         mats.forEach((m, key) => {
           if (!key.startsWith('w-')) return;
           m.transparent = look.through;

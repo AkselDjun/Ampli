@@ -1,5 +1,5 @@
-import type { GapKind } from './planpoints';
-import { edgesOf, roomArea } from './roomplan';
+import type { GapKind, Swing } from './planpoints';
+import { alongOf, edgesOf, facing, offOf, roomArea, spotOn } from './roomplan';
 import type { Ink } from './wallfind';
 import { bridged, shapeIn } from './wallshape';
 
@@ -20,7 +20,10 @@ export interface Hole {
   len: number;
   thick: number;
   sure: number;
+  leaf?: Swing;
 }
+
+export type Pass = Pick<Hole, 'x' | 'y' | 'ux' | 'uy' | 'len'>;
 
 export type Frame = [number, number, number, number];
 
@@ -28,6 +31,7 @@ export interface Found {
   rooms: number[][];
   open: boolean[];
   holes: Hole[];
+  passes: Pass[];
   mm: number;
 }
 
@@ -44,6 +48,9 @@ const SEAL_LEAN = Math.sin((12 * Math.PI) / 180);
 const NECK = 1.35;
 const PASS_MM = 1300;
 const PASS_WIDE = 2200;
+const PASS_DEEP = 600;
+const PASS_LEAST = 600;
+const PASS_PAD = 1.5;
 const POCKET_M2 = 1.5;
 const POCKET_DEEP = 900;
 const APART_MM = 900;
@@ -621,6 +628,44 @@ function bolder(s: Seen): Seen {
   return more ? { ...s, wall } : s;
 }
 
+function passesOf(s: Seen, holes: Hole[], rooms: number[][], mm: number): Pass[] {
+  const { w, h } = s;
+  const px = shut(s, holes);
+  const inked = (x: number, y: number): boolean => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    if (i < 0 || j < 0 || i >= w || j >= h) return true;
+    const at = j * w + i;
+    return px[at] === 1 || s.wall[at] + s.door[at] + s.win[at] >= FAINT;
+  };
+  const edges = rooms.map(edgesOf);
+  const out: Pass[] = [];
+  edges.forEach((own, i) => edges.slice(i + 1).forEach(all => own.forEach(e => all.forEach(q => {
+    if (facing(e, q) > -0.98) return;
+    const off = offOf(e, q.x + (q.ux * q.len) / 2, q.y + (q.uy * q.len) / 2);
+    if (off < -1 || off * mm > PASS_DEEP) return;
+    const [a, b] = [alongOf(e, q.x, q.y), alongOf(e, q.x + q.ux * q.len, q.y + q.uy * q.len)].sort((x, y) => x - y);
+    const [lo, hi] = [Math.max(0, a), Math.min(e.len, b)];
+    const clear = (t: number): boolean => {
+      const [x, y] = spotOn(e, t);
+      for (let d = -PASS_PAD; d <= off + PASS_PAD; d += 0.5) if (inked(x + e.nx * d, y + e.ny * d)) return false;
+      return true;
+    };
+    let from = -1;
+    for (let t = lo + 0.5; t <= hi + 0.5; t += 0.5) {
+      const free = t <= hi && clear(t);
+      if (free && from < 0) from = t;
+      if (free || from < 0) continue;
+      const len = t - from;
+      if (len * mm >= PASS_LEAST) {
+        const [x, y] = spotOn(e, from + len / 2);
+        out.push({ x: x + (e.nx * off) / 2, y: y + (e.ny * off) / 2, ux: e.ux, uy: e.uy, len });
+      }
+      from = -1;
+    }
+  }))));
+  return out;
+}
+
 export function findPlan(seen: Seen): Found {
   const s = planOnly(seen);
   const holes = holesOf(s, 0.015 * Math.max(s.w, s.h));
@@ -631,7 +676,7 @@ export function findPlan(seen: Seen): Found {
   const bold = list.length ? s : bolder(s);
   if (bold !== s) list = roomsOf(bold, holes, mm = least);
   const rooms = together(list, mm);
-  return { rooms: rooms.map(r => r.at), open: rooms.map(r => r.open), holes, mm };
+  return { rooms: rooms.map(r => r.at), open: rooms.map(r => r.open), holes, passes: passesOf(bold, holes, rooms.map(r => r.at), mm), mm };
 }
 
 export function inkOfPlan(seen: Seen): Ink {
