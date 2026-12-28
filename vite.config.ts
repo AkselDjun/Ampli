@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
@@ -67,22 +68,38 @@ const csp = (): Plugin => ({
 
 const need = createRequire(import.meta.url);
 const pkgDir = (name: string): string => dirname(need.resolve(name + '/package.json'));
+const ORT = join(process.cwd(), 'node_modules/onnxruntime-web/dist');
+const PLAN_NET = join(process.cwd(), 'assets/plan.onnx');
+const PACKED: Record<string, string> = { 'ort.wasm.gz': join(ORT, 'ort-wasm-simd-threaded.wasm'), 'plan.onnx.gz': PLAN_NET };
+const gz = new Map<string, Buffer>();
+const packed = (file: string): Buffer => {
+  const got = gz.get(file) ?? gzipSync(readFileSync(file), { level: 9 });
+  gz.set(file, got);
+  return got;
+};
+
 const OCR: Record<string, string> = {
   'worker.min.js': join(pkgDir('tesseract.js'), 'dist/worker.min.js'),
   ...Object.fromEntries(['', 'simd-', 'relaxedsimd-'].map(v => ['tesseract-core-' + v + 'lstm.wasm.js', join(pkgDir('tesseract.js-core'), 'tesseract-core-' + v + 'lstm.wasm.js')])),
   'pdf.min.mjs': join(pkgDir('pdfjs-dist'), 'legacy/build/pdf.min.mjs'),
   'pdf.worker.min.mjs': join(pkgDir('pdfjs-dist'), 'legacy/build/pdf.worker.min.mjs'),
   ...Object.fromEntries(['jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm'].map(f => [f, join(pkgDir('pdfjs-dist'), 'wasm', f)])),
+  ...Object.fromEntries(['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs'].map(f => [f, join(ORT, f)])),
   'rus.traineddata.gz': join(pkgDir('@tesseract.js-data/rus'), '4.0.0_best_int/rus.traineddata.gz')
 };
 
-const OCR_VERSION = ['tesseract.js', 'pdfjs-dist'].map(n => (need(n + '/package.json') as { version: string }).version).join('-');
-const OCR_CACHE = 'workbox-ocr-' + OCR_VERSION;
+const OCR_VERSION = ['tesseract.js', 'pdfjs-dist', 'onnxruntime-web'].map(n => (JSON.parse(readFileSync(join(process.cwd(), 'node_modules', n, 'package.json'), 'utf8')) as { version: string }).version).join('-');
+const OCR_CACHE = 'workbox-ocr-' + OCR_VERSION + '-' + createHash('sha256').update(readFileSync(PLAN_NET)).digest('hex').slice(0, 8);
 
 const ocrAssets = (): Plugin => {
   const serve = (server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) => {
     server.middlewares.use((req, res, next) => {
       const m = (req.url ?? '').split('?')[0].match(/\/ocr\/([^/]+)$/);
+      if (m && PACKED[m[1]]) {
+        res.setHeader('Content-Type', 'application/octet-stream');
+        (res as unknown as { end: (b: Buffer) => void }).end(packed(PACKED[m[1]]));
+        return;
+      }
       const file = m ? OCR[m[1]] : undefined;
       if (!file) return next();
       res.setHeader('Content-Type', /\.m?js$/.test(file) ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
@@ -95,6 +112,7 @@ const ocrAssets = (): Plugin => {
     configurePreviewServer: serve,
     generateBundle() {
       for (const [name, file] of Object.entries(OCR)) this.emitFile({ type: 'asset', fileName: 'ocr/' + name, source: readFileSync(file) });
+      for (const [name, file] of Object.entries(PACKED)) this.emitFile({ type: 'asset', fileName: 'ocr/' + name, source: packed(file) });
     }
   };
 };

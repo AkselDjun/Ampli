@@ -86,6 +86,16 @@ export async function storePlanImage(file: File): Promise<PlanImage> {
   return redraw(file, false);
 }
 
+export async function keepPlanImage(blob: Blob): Promise<string> {
+  const id = nid();
+  try {
+    await putPhoto(id, blob);
+  } catch {
+    throw new PlanImageError('store');
+  }
+  return id;
+}
+
 export async function turnPlanImage(id: string): Promise<PlanImage> {
   const blob = await getPhoto(id);
   if (!blob) throw new PlanImageError('broken');

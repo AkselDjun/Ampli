@@ -46,10 +46,10 @@ export function RouteLines({ legs, lv, t, dim }: { legs: Leg[]; lv: number; t: L
   );
 }
 
-export function RoomShapes({ rooms, on }: { rooms: PlanRoom[]; on?: string }) {
+export function RoomShapes({ rooms, on, doubts }: { rooms: PlanRoom[]; on?: string; doubts?: Record<string, unknown> }) {
   return (
     <g>
-      {rooms.map(r => <polygon key={r.id} className={'pl-room' + (r.id === on ? ' on' : '')} points={pairs(r.at)} />)}
+      {rooms.map(r => <polygon key={r.id} className={'pl-room' + (r.id === on ? ' on' : '') + (doubts?.[r.id] ? ' doubt' : '')} points={pairs(r.at)} />)}
     </g>
   );
 }

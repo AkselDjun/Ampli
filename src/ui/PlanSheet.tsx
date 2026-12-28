@@ -21,6 +21,7 @@ import { IconClose, IconPlan } from './Icons';
 import { toast, toastBad, toastOk } from './toast';
 import type { SitePlan } from '../core/planpoints';
 import { CEIL_DEF } from '../core/planpoints';
+import { keepFresh } from './floorplan/freshPlans';
 import { levelName, planOf } from '../core/planedit';
 import { imageFail, storePlanImage } from './floorplan/planImage';
 import '../styles/plan.css';
@@ -281,6 +282,7 @@ export function PlanSheet({
     let plan: SitePlan | undefined;
     for (const ph of photos) {
       const x = await storePlanImage(ph.file);
+      keepFresh(x.img, ph.file);
       plan = planOf(plan, { ...x, id: nid(), name: levelName(plan, house), ceil: CEIL_DEF, panels: [], pts: [], boxes: [] });
     }
     return plan;
@@ -303,7 +305,7 @@ export function PlanSheet({
     if (plan) dispatch({ t: 'sitePlan', plan, lens: {} });
     onClose();
     const done = 'Группы собраны: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']);
-    if (plan && onFloorPlan) toast(done, { tone: 'ok', label: 'Расставить точки', run: onFloorPlan });
+    if (plan && onFloorPlan) toast(done, { tone: 'ok', label: 'Найти стены на плане', run: onFloorPlan });
     else toastOk(done);
   };
   const byZone = new Map<string, { l: Line; r: LineResult; i: number }[]>();

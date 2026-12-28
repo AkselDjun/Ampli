@@ -135,7 +135,7 @@ export function SelBox({ sel, lv, lines, nos, onPoint, onPanelH, onScale, onDrop
   );
 }
 
-export function ScaleBox({ onScale, onCancel }: { onScale: (mm: number) => void; onCancel: () => void }) {
+export function ScaleBox({ wall = false, onScale, onCancel }: { wall?: boolean; onScale: (mm: number) => void; onCancel: () => void }) {
   const id = useId();
   const [text, setText] = useState('');
   const err = rangeErr(text, STRETCH);
@@ -143,13 +143,14 @@ export function ScaleBox({ onScale, onCancel }: { onScale: (mm: number) => void;
   return (
     <form className="fp-sec fp-sel" aria-label="Масштаб плана" onSubmit={e => { e.preventDefault(); run(); }}>
       <h3>Масштаб</h3>
-      <Field id={id} label="Длина отрезка, м" hint="Чем длиннее отрезок, тем точнее масштаб">
-        <input id={id} type="text" inputMode="decimal" maxLength={6} ref={el => el?.focus({ preventScroll: true })} value={text} onChange={e => setText(e.target.value)} {...errAttrs(err, id + 'e')} />
+      {wall && <p className="fp-note">Размеры на плане не прочитались. Одна известная длина задаст масштаб всему плану.</p>}
+      <Field id={id} label={wall ? 'Длина отмеченной стены, м' : 'Длина отрезка, м'} hint={wall ? 'По плану или по замеру' : 'Чем длиннее отрезок, тем точнее масштаб'}>
+        <input id={id} type="text" inputMode="decimal" maxLength={6} ref={wall ? undefined : el => el?.focus({ preventScroll: true })} value={text} onChange={e => setText(e.target.value)} {...errAttrs(err, id + 'e')} />
         <Err e={err} id={id + 'e'} />
       </Field>
       <div className="fp-acts">
         <Button size="sm" variant="primary" type="submit" disabled={!text.trim() || !!err}>Сохранить масштаб</Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>Отметить заново</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>{wall ? 'Отметить другой отрезок' : 'Отметить заново'}</Button>
       </div>
     </form>
   );

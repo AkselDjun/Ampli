@@ -22,7 +22,7 @@ interface Page {
 export function PlanStart({ house, more, onImage, onBlank, onDemo, onCancel }: {
   house: boolean;
   more: boolean;
-  onImage: (x: PlanImage) => void;
+  onImage: (x: PlanImage, file: File) => void;
   onBlank: (w: number, h: number) => void;
   onDemo?: () => void;
   onCancel?: () => void;
@@ -51,7 +51,7 @@ export function PlanStart({ house, more, onImage, onBlank, onDemo, onCancel }: {
     setBusy(true);
     try {
       const x = await storePlanImage(f);
-      if (live.current) onImage(x);
+      if (live.current) onImage(x, f);
     } catch (e) {
       if (live.current) toastBad(imageFail(e));
     }
@@ -110,7 +110,7 @@ export function PlanStart({ house, more, onImage, onBlank, onDemo, onCancel }: {
         >
           <IconPlan />
           <b>{busy ? 'Открываем план…' : 'Добавить фото или PDF плана'}</b>
-          <small>Техпаспорт, план застройщика или чертёж. Снимайте лист ровно сверху, чтобы размеры не исказились</small>
+          <small>Техпаспорт, план застройщика или чертёж. Стены, двери и окна найдутся сами, наклон снимка исправится. Снимайте лист целиком и без бликов</small>
         </button>
         <input ref={file} className="pj-file fp-file" type="file" accept="image/*,application/pdf,.pdf" tabIndex={-1} aria-hidden="true" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />
         {pages.length > 0 && (

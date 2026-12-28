@@ -69,8 +69,10 @@ const canvas = (w: number, h: number): CanvasRenderingContext2D => {
   return ctx;
 };
 
-async function prepare(file: Blob): Promise<HTMLCanvasElement> {
-  const bmp = await createImageBitmap(file);
+export type Cut = [number, number, number, number];
+
+export async function prepare(file: Blob, cut?: Cut): Promise<HTMLCanvasElement> {
+  const bmp = await (cut ? createImageBitmap(file, cut[0], cut[1], cut[2] - cut[0], cut[3] - cut[1]) : createImageBitmap(file));
   const s = ocrSide(bmp.width, bmp.height);
   const ctx = canvas(s.w, s.h);
   ctx.fillStyle = '#fff';
@@ -113,9 +115,9 @@ const spawn = async (logger?: (m: { status: string; progress: number }) => void)
 
 type Mode = Parameters<Awaited<ReturnType<typeof spawn>>['setParameters']>[0]['tessedit_pageseg_mode'];
 
-async function passOf(worker: Awaited<ReturnType<typeof spawn>>, img: HTMLCanvasElement, mode: Mode, turn: PlanPass['turn'], encode: (cv: HTMLCanvasElement) => HTMLCanvasElement | string = cv => cv): Promise<PlanPass> {
+async function passOf(worker: Awaited<ReturnType<typeof spawn>>, img: HTMLCanvasElement, mode: Mode, turn: PlanPass['turn'], encode: (cv: HTMLCanvasElement) => HTMLCanvasElement | string = cv => cv, only = ''): Promise<PlanPass> {
   const cv = turned(img, turn);
-  await worker.setParameters({ tessedit_pageseg_mode: mode });
+  await worker.setParameters({ tessedit_pageseg_mode: mode, tessedit_char_whitelist: only });
   const { data } = await worker.recognize(encode(cv), {}, { blocks: true, text: false });
   const lines = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.map(l => l.words.map(
     (w): PlanWord => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 })
@@ -124,14 +126,14 @@ async function passOf(worker: Awaited<ReturnType<typeof spawn>>, img: HTMLCanvas
 }
 
 export interface RoomReader {
-  read: (img: HTMLCanvasElement, block: boolean, turn: PlanPass['turn']) => Promise<PlanPass>;
+  read: (img: HTMLCanvasElement, block: boolean, turn: PlanPass['turn'], only?: string) => Promise<PlanPass>;
   close: () => void;
 }
 
 export async function openReader(): Promise<RoomReader> {
   const [{ PSM }, worker] = await Promise.all([import('tesseract.js'), spawn()]);
   return {
-    read: (img, block, turn) => passOf(worker, img, block ? PSM.SINGLE_BLOCK : PSM.SPARSE_TEXT, turn, cv => cv.toDataURL('image/png')),
+    read: (img, block, turn, only) => passOf(worker, img, block ? PSM.SINGLE_BLOCK : PSM.SPARSE_TEXT, turn, cv => cv.toDataURL('image/png'), only),
     close: () => { void worker.terminate(); }
   };
 }

@@ -33,6 +33,7 @@ const LEDGE_MM = 120;
 const LABEL_MM = 1300;
 const PASS_MM = 1300;
 const DEEP_MM = 700;
+const MEND_MM = 450;
 
 type Pt = [number, number];
 
@@ -116,7 +117,7 @@ function bends(pts: [number, number][], tol: number): [number, number][][] {
   return out;
 }
 
-function sideOf(pts: [number, number][]): Side {
+function sideOf(pts: [number, number][], lean = LEAN): Side {
   const trim = Math.min(4, Math.floor(pts.length / 6));
   const at = pts.slice(trim, pts.length - trim);
   const x = at.reduce((s, p) => s + p[0], 0) / at.length;
@@ -129,8 +130,8 @@ function sideOf(pts: [number, number][]): Side {
   }
   const a = Math.atan2(2 * xy, xx - yy) / 2;
   let [ux, uy] = [Math.cos(a), Math.sin(a)];
-  if (Math.abs(uy) < LEAN * Math.abs(ux)) [ux, uy] = [Math.sign(ux), 0];
-  else if (Math.abs(ux) < LEAN * Math.abs(uy)) [ux, uy] = [0, Math.sign(uy)];
+  if (Math.abs(uy) < lean * Math.abs(ux)) [ux, uy] = [Math.sign(ux), 0];
+  else if (Math.abs(ux) < lean * Math.abs(uy)) [ux, uy] = [0, Math.sign(uy)];
   const [p, q] = [pts[0], pts[pts.length - 1]];
   if ((q[0] - p[0]) * ux + (q[1] - p[1]) * uy < 0) [ux, uy] = [-ux, -uy];
   const on = ([px, py]: [number, number]): [number, number] => {
@@ -157,7 +158,7 @@ function join(a: Side, b: Side, span: number): [number, number][] {
   return [a.to, b.from];
 }
 
-function sidesOf(loop: Loop, tol: number, min: number): Side[] {
+function sidesOf(loop: Loop, tol: number, min: number, lean = LEAN): Side[] {
   let far = 0;
   let at = 0;
   loop.forEach(([x, y], i) => {
@@ -171,7 +172,7 @@ function sidesOf(loop: Loop, tol: number, min: number): Side[] {
     const d = Math.hypot(x - round[0][0], y - round[0][1]);
     if (d > far) [far, at] = [d, i];
   });
-  return [round.slice(0, at + 1), [...round.slice(at), round[0]]].flatMap(q => bends(q, tol)).filter(b => Math.hypot(b[0][0] - b[b.length - 1][0], b[0][1] - b[b.length - 1][1]) >= min).map(sideOf);
+  return [round.slice(0, at + 1), [...round.slice(at), round[0]]].flatMap(q => bends(q, tol)).filter(b => Math.hypot(b[0][0] - b[b.length - 1][0], b[0][1] - b[b.length - 1][1]) >= min).map(b => sideOf(b, lean));
 }
 
 const boxOf = (loop: Loop): [number, number] => {
@@ -351,9 +352,31 @@ export function tidy(at: number[], mm: number): number[] {
   return at;
 }
 
+const pairs = (at: number[]): Pt[] => Array.from({ length: at.length / 2 }, (_v, k): Pt => [at[k * 2], at[k * 2 + 1]]);
+
+function plain(pts: Pt[]): Pt[] {
+  const n = pts.length;
+  const i = pts.findIndex((q, k) => {
+    const [a, b] = [pts[(k + n - 1) % n], pts[(k + 1) % n]];
+    return farOf(a, q) < 0.7 || Math.abs((q[0] - a[0]) * (b[1] - q[1]) - (q[1] - a[1]) * (b[0] - q[0])) < 0.35 * Math.max(1, farOf(a, b));
+  });
+  return i < 0 || n < 4 ? pts : plain(pts.filter((_q, k) => k !== i));
+}
+
+function mended(at: number[], mm: number): number[] {
+  let pts = plain(pairs(at));
+  while (pts.length > 4 && !isSimple(pts.flat())) {
+    const steps = pts.map((q, k) => ({ k, len: farOf(q, pts[(k + 1) % pts.length]) })).filter(e => e.len * mm < MEND_MM).sort((a, b) => a.len - b.len);
+    const next = steps.map(e => without(pts, e.k, (MEND_MM * 2) / mm)).find(Boolean);
+    if (!next) break;
+    pts = plain(next);
+  }
+  return pts.flat();
+}
+
 const isLeaning = (s: Side): boolean => Math.min(Math.abs(s.ux), Math.abs(s.uy)) > CROOKED;
 
-function shapeAt(closed: Ink, x: number, y: number, mm: number): { at: number[]; leaning: boolean } | null {
+function shapeAt(closed: Ink, x: number, y: number, mm: number, mend = false): { at: number[]; leaning: boolean } | null {
   const { px, w, h } = closed;
   const start = nearest(closed, x, y, TAP_PX);
   const room = start < 0 ? null : pour(i => !px[i], start, w, h);
@@ -362,11 +385,19 @@ function shapeAt(closed: Ink, x: number, y: number, mm: number): { at: number[];
   const tol = Math.max(2, STEP_MM / mm);
   const sides = smooth(merged(sidesOf(ring, tol, SIDE_MM / mm), tol * 1.5), mm);
   if (sides.length < 3) return null;
-  const at = tidy(sides.flatMap((s, i) => join(s, sides[(i + 1) % sides.length], SPAN_MM / mm).flat()), mm);
+  const raw = tidy(sides.flatMap((s, i) => join(s, sides[(i + 1) % sides.length], SPAN_MM / mm).flat()), mm);
+  const at = mend ? tidy(mended(raw, mm), mm) : raw;
   if (!isSimple(at) || !insideRoom(at, x, y)) return null;
   const area = roomArea(at, mm);
-  return area < AREA_MIN || area > AREA_MAX ? null : { at, leaning: sides.some(isLeaning) };
+  return area < AREA_MIN || (area > AREA_MAX && !mend) ? null : { at, leaning: sides.some(isLeaning) };
 }
+
+export type Stroke = [number, number, number, number];
+
+export const strokesOf = ({ px, w, h }: Ink, tol: number, min: number): Stroke[] =>
+  loopsOf(px, w, h).filter(q => reachOf(q) >= min).flatMap(q => sidesOf(q, tol, min, 0)).map(s => [...s.from, ...s.to]);
+
+export const shapeIn = (closed: Ink, x: number, y: number, mm: number): number[] | null => shapeAt(closed, x, y, mm, true)?.at ?? null;
 
 export function parted(at: number[], x: number, y: number, mm: number): number[] {
   const n = at.length / 2;
