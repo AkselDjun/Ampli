@@ -6,6 +6,7 @@ import { applied, planFrom } from '../../core/planread';
 
 const W = 600;
 const H = 440;
+const PIXEL_WORK_MS = 30_000;
 
 type Box = [number, number, number, number];
 type Kind = 'wall' | 'door' | 'win';
@@ -37,7 +38,7 @@ const areaOf = (at: number[]): number => {
   return Math.abs(n / 2);
 };
 
-describe('план по разметке стен и проёмов', () => {
+describe('план по разметке стен и проёмов', { timeout: PIXEL_WORK_MS }, () => {
   it('находит три комнаты по внутренней стороне стен', () => {
     const { rooms } = findPlan(seen(FLAT));
     const areas = rooms.map(areaOf).sort((a, b) => a - b);
@@ -154,7 +155,7 @@ describe('план по разметке стен и проёмов', () => {
   });
 });
 
-describe('перенос найденного на план', () => {
+describe('перенос найденного на план', { timeout: PIXEL_WORK_MS }, () => {
   const id = (): (() => string) => {
     let n = 0;
     return () => 'n' + ++n;

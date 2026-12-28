@@ -65,36 +65,42 @@ interface Part {
 function partsOf(px: Uint8Array, w: number, h: number, wide: boolean, keep = true): { at: Int32Array; list: Part[] } {
   const at = new Int32Array(w * h).fill(-1);
   const list: Part[] = [];
-  const stack: number[] = [];
+  const stack = new Int32Array(w * h);
   const steps = wide ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[0, -1], [-1, 0], [1, 0], [0, 1]];
-  const [du, dv] = [Int8Array.from(steps, q => q[0]), Int8Array.from(steps, q => q[1])];
+  const [du, dv, step] = [Int32Array.from(steps, q => q[0]), Int32Array.from(steps, q => q[1]), Int32Array.from(steps, q => q[1] * w + q[0])];
+  const count = steps.length;
   for (let s = 0; s < px.length; s++) {
     if (!px[s] || at[s] >= 0) continue;
     const id = list.length;
-    const p: Part = { n: 0, l: w, t: h, r: -1, b: -1, px: [] };
+    const own: number[] = [];
+    let n = 0;
+    let l = w;
+    let t = h;
+    let r = -1;
+    let b = -1;
+    let top = 1;
     at[s] = id;
-    stack.push(s);
-    while (stack.length) {
-      const i = stack.pop() as number;
+    stack[0] = s;
+    while (top) {
+      const i = stack[--top];
       const x = i % w;
       const y = (i - x) / w;
-      p.n++;
-      if (keep) p.px.push(i);
-      if (x < p.l) p.l = x;
-      if (x > p.r) p.r = x;
-      if (y < p.t) p.t = y;
-      if (y > p.b) p.b = y;
-      for (let k = 0; k < du.length; k++) {
-        const u = x + du[k];
-        const v = y + dv[k];
-        if (u < 0 || v < 0 || u >= w || v >= h) continue;
-        const j = v * w + u;
-        if (!px[j] || at[j] >= 0) continue;
+      n++;
+      if (keep) own.push(i);
+      if (x < l) l = x;
+      if (x > r) r = x;
+      if (y < t) t = y;
+      if (y > b) b = y;
+      const inner = x > 0 && y > 0 && x < w - 1 && y < h - 1;
+      for (let k = 0; k < count; k++) {
+        if (!inner && (x + du[k] < 0 || y + dv[k] < 0 || x + du[k] >= w || y + dv[k] >= h)) continue;
+        const j = i + step[k];
+        if (at[j] >= 0 || !px[j]) continue;
         at[j] = id;
-        stack.push(j);
+        stack[top++] = j;
       }
     }
-    list.push(p);
+    list.push({ n, l, t, r, b, px: own });
   }
   return { at, list };
 }
@@ -393,15 +399,23 @@ function farFrom(px: Uint8Array, w: number, h: number): Float32Array {
   const [W, H] = [w + 2, h + 2];
   const d = new Float32Array(W * H).fill(1e9);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[y * w + x]) d[(y + 1) * W + x + 1] = 0;
-  const [near, slant] = [1, 1.41];
-  for (let y = 1; y <= h; y++) for (let x = 1; x <= w; x++) {
-    const i = y * W + x;
-    if (d[i]) d[i] = Math.min(d[i], d[i - 1] + near, d[i - W] + near, d[i - W - 1] + slant, d[i - W + 1] + slant);
-  }
-  for (let y = h; y > 0; y--) for (let x = w; x > 0; x--) {
-    const i = y * W + x;
-    if (d[i]) d[i] = Math.min(d[i], d[i + 1] + near, d[i + W] + near, d[i + W + 1] + slant, d[i + W - 1] + slant);
-  }
+  const pass = (first: number, step: number): void => {
+    for (let y = 0; y < h; y++) for (let x = 0, i = first + step * y * W; x < w; x++, i += step) {
+      let best = d[i];
+      if (!best) continue;
+      const side = d[i - step] + 1;
+      const line = d[i - step * W] + 1;
+      const near = d[i - step * (W + 1)] + 1.41;
+      const far = d[i - step * (W - 1)] + 1.41;
+      if (side < best) best = side;
+      if (line < best) best = line;
+      if (near < best) best = near;
+      if (far < best) best = far;
+      d[i] = best;
+    }
+  };
+  pass(W + 1, 1);
+  pass(h * W + w, -1);
   const out = new Float32Array(w * h);
   for (let y = 0; y < h; y++) out.set(d.subarray((y + 1) * W + 1, (y + 1) * W + 1 + w), y * w);
   return out;
@@ -597,10 +611,14 @@ function bolder(s: Seen): Seen {
   const { w, h } = s;
   const strong = (i: number): boolean => s.wall[i] + s.door[i] + s.win[i] >= EDGE;
   const wall = s.wall.slice();
+  let more = false;
   for (const p of partsOf(flags(w * h, i => s.wall[i] >= FAINT || strong(i)), w, h, true).list) {
-    if (p.px.some(strong)) for (const i of p.px) if (!strong(i)) wall[i] = EDGE;
+    if (p.px.some(strong)) for (const i of p.px) if (!strong(i)) {
+      wall[i] = EDGE;
+      more = true;
+    }
   }
-  return { ...s, wall };
+  return more ? { ...s, wall } : s;
 }
 
 export function findPlan(seen: Seen): Found {
@@ -608,11 +626,10 @@ export function findPlan(seen: Seen): Found {
   const holes = holesOf(s, 0.015 * Math.max(s.w, s.h));
   let mm = roughMm(s, holes);
   let list = roomsOf(s, holes, mm);
-  if (!list.length && holes.length) {
-    mm = Math.min(mm, wholeMm(s));
-    list = roomsOf(s, holes, mm);
-  }
-  if (!list.length) list = roomsOf(bolder(s), holes, mm = Math.min(mm, wholeMm(s)));
+  const least = Math.min(mm, wholeMm(s));
+  if (!list.length && holes.length && least < mm) list = roomsOf(s, holes, mm = least);
+  const bold = list.length ? s : bolder(s);
+  if (bold !== s) list = roomsOf(bold, holes, mm = least);
   const rooms = together(list, mm);
   return { rooms: rooms.map(r => r.at), open: rooms.map(r => r.open), holes, mm };
 }
