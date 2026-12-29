@@ -11,7 +11,7 @@ import type { PartStart } from '../../core/partedit';
 import type { Part } from '../../core/partdata';
 import type { Project } from '../../core/types';
 import { KEY } from '../../store/storage';
-import { dismissToast } from '../../ui/toast';
+import { currentToast, dismissToast } from '../../ui/toast';
 import { click, dlg, toastText, wide } from '../ui/util';
 import { stored } from '../stored';
 
@@ -195,5 +195,48 @@ describe('линия', () => {
     expect(saved().part.lines[0].apps[0]).toMatchObject({ name: 'Обогреватель', w: 2000, was: true });
     click(d, 'Убрать прибор: Обогреватель');
     expect(saved().part.lines[0].apps).toHaveLength(0);
+  });
+});
+
+describe('решение', () => {
+  it('непредвиденная работа входит в сумму и возвращается после удаления', async () => {
+    const main = await open({ scen: 'power', load: 'Водонагреватель' });
+    click(room('Без помещения'), /Водонагреватель/);
+    fireEvent.change(within(dlg('Линия 01')).getByLabelText(/Длина нового кабеля/), { target: { value: '12' } });
+    click(dlg('Линия 01'), 'Готово');
+    tab('Решение');
+    await screen.findByRole('region', { name: 'Сравнение вариантов' });
+    click(main, '+ Работа');
+    fireEvent.change(within(main).getByLabelText('Работа 1'), { target: { value: 'Снять плитку' } });
+    const price = within(main).getByLabelText('Цена: Снять плитку');
+    fireEvent.change(price, { target: { value: '100' } });
+    fireEvent.blur(price);
+    expect(saved().extras).toMatchObject([{ name: 'Снять плитку', price: 100 }]);
+    expect(within(main).getByRole('heading', { name: 'Непредвиденное' })).toBeTruthy();
+    click(main, 'Удалить: Снять плитку');
+    expect(saved().extras ?? []).toHaveLength(0);
+    act(() => { currentToast()?.run?.(); });
+    expect(saved().extras).toHaveLength(1);
+  });
+
+  it('после правки выбранный вариант предлагает пересчёт', async () => {
+    const main = await open({ scen: 'power', load: 'Водонагреватель' });
+    tab('Решение');
+    await screen.findByRole('region', { name: 'Сравнение вариантов' });
+    click(main, 'Выбрать «Оптимально»');
+    expect(saved().part.tier).toBe('opt');
+    tab('Щиток');
+    click(main, 'Добавить автомат C25');
+    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), '+ Розетки');
+    tab('Работы');
+    fireEvent.click(within(main).getAllByRole('button').find(b => /Розетки/.test(b.textContent ?? '') && b.className.includes('pw-ln')) as HTMLElement);
+    const d = dlg('Линия 02');
+    pick(d, 'Жилы', 'Алюминий');
+    pick(d, 'Сечение, мм²', '2,5');
+    click(d, 'Готово');
+    tab('Решение');
+    click(main, 'Пересчитать');
+    expect(within(main).queryByRole('button', { name: 'Пересчитать' })).toBeNull();
+    expect(saved().part.devs.find(x => x.In === 25)).toMatchObject({ act: 'swap', auto: true });
   });
 });

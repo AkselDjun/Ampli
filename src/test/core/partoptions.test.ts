@@ -210,3 +210,73 @@ describe('смета частичных работ', () => {
     expect(checkPart(p).state).toBe('check');
   });
 });
+
+describe('редкие случаи подсказок', () => {
+  it('ввод больше допустимого для кабеля: ставит ближайший номинал, который кабель держит', () => {
+    const p = part([line({ apps: [kettle] })], [{ ...IN, In: 63 }, dev(), RCD], { net: { ...newPart('room').net, sure: 'yes', alloc: 7, zs: 0.4, metal: 'al', sec: 6 } });
+    const h = partHints(p).find(x => x.id === 'input:incab');
+    expect(h?.fix?.label).toMatch(/^Поставить вводной \d+ А$/);
+    const q = run(p, 'input:incab');
+    expect(q.devs.find(d => d.kind === 'in')?.act).toBe('swap');
+    expect(partHints(q).some(x => x.id === 'input:incab')).toBe(false);
+  });
+
+  it('старые нагрузки перегружают линию: предлагает заменить её', () => {
+    const p = part([line({ apps: [{ name: 'Обогреватель', w: 2000, n: 3, was: true }] })], [IN, dev(), RCD]);
+    expect(partHints(p).find(x => x.id === 'a:load')?.fix?.label).toBe('Заменить линию');
+  });
+
+  it('новый прибор перегружает линию: предлагает свою линию только ему', () => {
+    const p = part([line({ apps: [{ name: 'Чайник', w: 2200, n: 1, was: true }, { name: 'Печь', w: 3000, n: 1 }] })], [IN, dev(), RCD]);
+    const q = run(p, 'a:load');
+    expect(q.lines[0].apps.map(a => a.name)).toEqual(['Чайник']);
+    expect(q.lines[1]).toMatchObject({ act: 'new', name: 'Печь' });
+  });
+
+  it('плохая изоляция по замеру: линию меняют', () => {
+    const p = part([line({ apps: [kettle] }, { ins: 0.2 })], [IN, dev(), RCD]);
+    expect(run(p, 'a:ins').lines[0].act).toBe('swap');
+  });
+
+  it('автомат снимают, а линия остаётся: предлагает оставить автомат', () => {
+    const p = part([line({ apps: [kettle] })], [IN, dev({ act: 'off' }), RCD]);
+    const q = run(p, 'a:cut');
+    expect(q.devs.find(d => d.id === 'd')?.act).toBe('keep');
+  });
+
+  it('пробки: новому аппарату нужен щиток с рейкой', () => {
+    const p = part([line({ act: 'new', len: 10, apps: [kettle] })], [IN], { panel: { type: 'fuse', sure: 'yes' } });
+    const q = run(p, 'panel:type');
+    expect(q.panel.swap).toBe(true);
+  });
+});
+
+describe('смета в других условиях', () => {
+  const names = (p: Part) => partSpec(p).map(i => i.name).join('\n');
+
+  it('три фазы: аппараты и кабель трёхфазной линии, реле на каждую фазу', () => {
+    const net = { ...newPart('room').net, supply: 3 as const, sure: 'yes' as const, alloc: 15, zs: 0.3, metal: 'cu' as const, sec: 10, method: 'open' as const };
+    const p = part([line({ act: 'new', type: 'power', name: 'Электроплита', three: true, len: 10, apps: [{ name: 'Электроплита', w: 7000, n: 1 }] })], [{ ...IN, act: 'swap', to: { In: 32 } }, dev({ id: 'v', kind: 'vr', In: undefined, act: 'new', line: undefined }), dev({ id: 's', kind: 'spd', In: undefined, act: 'new', line: undefined }), dev({ id: 'u', kind: 'rcd', In: 40, ma: 30, mod: 4, act: 'new', line: undefined })], { net });
+    const text = names(p);
+    expect(text).toContain('Вводной автомат 4P C32');
+    expect(text).toMatch(/УЗО 4P 40 А 30 мА/);
+    expect(text).toMatch(/ВВГнг\(А\)-LS 5×/);
+    expect(text).toContain('Короб пластиковый');
+    expect(partSpec(p).find(i => i.name.startsWith('Реле контроля'))?.n).toBe(3);
+    expect(partWorks(p).chase).toBe(0);
+  });
+
+  it('аппараты без линии называются по виду и номиналу', () => {
+    const p = part([], [IN, dev({ id: 'x', line: undefined, act: 'swap', to: { In: 25 } }), dev({ id: 'y', kind: 'rcbo', line: undefined, act: 'new', In: 16 }), dev({ id: 'z', kind: 'other', line: undefined, act: 'new', In: 20, name: 'Контактор' })]);
+    const text = names(p);
+    expect(text).toContain('Автомат 1P C25');
+    expect(text).toContain('Дифавтомат 1P+N C16 30 мА');
+    expect(text).toContain('Контактор');
+  });
+
+  it('метры до новой точки не вписаны: они названы, а кабель не выдуман', () => {
+    const p = part([line({ apps: [kettle] })], [IN, dev(), RCD], { points: [{ id: 'q', zone: 'Кухня', k: 's', act: 'new', sure: 'yes', n: 2, line: 'a' }, { id: 'w', zone: 'Кухня', k: 's', act: 'new', sure: 'no', n: 1, line: 'a' }] });
+    expect(partMiss(p)).toEqual(['Розетки: метры кабеля до новых точек', 'Точки без подтверждения: 1']);
+    expect(partWorks(p)).toMatchObject({ socket: 2, cable: 0 });
+  });
+});
