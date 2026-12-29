@@ -64,7 +64,7 @@ function why(a: TierView, b: TierView): string {
   return (diff > 0 ? 'На ' + fmt(diff, 0) + ' BYN дороже минимума. ' : '') + (got.length ? 'Линии станут ' + got.join(', ') + '.' : b.hint + '.');
 }
 
-export function PartPlan({ p, dispatch, onEdit, onLine, next }: { p: Project & { part: Part }; dispatch: (a: Action) => void; onEdit: EditPart; onLine: (id: string) => void; next: ReactNode }) {
+export function PartPlan({ p, dispatch, onEdit, onLine, onSteps, next }: { p: Project & { part: Part }; dispatch: (a: Action) => void; onEdit: EditPart; onLine: (id: string) => void; onSteps: () => void; next: ReactNode }) {
   const { part } = p;
   const { lib, dispatch: libDispatch } = useLib();
   const phone = useMedia(BP.tablet);
@@ -179,7 +179,7 @@ export function PartPlan({ p, dispatch, onEdit, onLine, next }: { p: Project & {
         </section>
       </div>
       {!narrow && <aside className="pw-side" aria-label="О варианте">{about}</aside>}
-      {!mine && <div className="pw-foot"><Button variant="primary" onClick={choose}>Выбрать «{titleOf(look)}»</Button></div>}
+      <div className="pw-foot" role="group" aria-label="Главное действие">{mine ? <Button variant="primary" onClick={onSteps}>К порядку работ</Button> : <Button variant="primary" onClick={choose}>Выбрать «{titleOf(look)}»</Button>}</div>
     </div>
   );
 }

@@ -499,7 +499,7 @@ export function App() {
         />
 
         {part ? (
-          <Suspense fallback={<PageSkeleton />}><PartHome key={'part-' + pk} p={part} dispatch={dispatch} tab={partTab} onTab={setPartTab} /></Suspense>
+          <Suspense fallback={<PageSkeleton />}><PartHome key={'part-' + pk} p={part} a={a} onPrint={doPrint} dispatch={dispatch} tab={partTab} onTab={setPartTab} /></Suspense>
         ) : (
         <main className={'workspace' + (strip ? ' has-cp' : '')}>
           {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onTodo={threeCols ? undefined : openTodo} onNew={openNew} onBlank={onBlank} /></Suspense>}

@@ -38,6 +38,12 @@ export interface PartApp {
   was?: true;
 }
 
+export interface PartMeas {
+  ins?: number;
+  zs?: number;
+  ms?: number;
+}
+
 export interface PartLine {
   id: string;
   name: string;
@@ -51,6 +57,7 @@ export interface PartLine {
   three?: true;
   wet?: true;
   note?: string;
+  meas?: PartMeas;
   auto?: true;
 }
 
@@ -137,6 +144,7 @@ export interface Part {
   todo?: PartNote[];
   adv?: PartNote[];
   tier?: PartTier;
+  sum?: true;
   fault?: PartFault;
 }
 
@@ -198,6 +206,12 @@ const normCable = (v: unknown): PartCable => {
   });
 };
 
+const normMeas = (v: unknown): PartMeas | undefined => {
+  const o = obj(v);
+  const m = o ? clean({ ins: num(o.ins, 0, 100000), zs: num(o.zs, 0.01, 1000), ms: num(o.ms, 0, 10000) }) : {};
+  return Object.keys(m).length ? m : undefined;
+};
+
 const normApps = (v: unknown): PartApp[] => (Array.isArray(v) ? v : []).slice(0, PART_MAX.apps).map(obj).filter((a): a is Loose => !!a).map(a => clean({
   name: text(a.name, PART_MAX.name),
   w: num(a.w, 0, PART_MAX.w) ?? 0,
@@ -235,6 +249,7 @@ export function normPart(v: unknown): Part | undefined {
       three: l.three === true ? true as const : undefined,
       wet: l.wet === true ? true as const : undefined,
       note: text(l.note, PART_MAX.text),
+      meas: normMeas(l.meas),
       auto: l.auto === true ? true as const : undefined
     }),
     name: text(l.name, PART_MAX.name),
@@ -311,6 +326,7 @@ export function normPart(v: unknown): Part | undefined {
     todo: normNotes(o.todo),
     adv: normNotes(o.adv),
     tier: pick(o.tier, ['min', 'opt', 'max'] as const),
+    sum: o.sum === true ? true as const : undefined,
     fault: Object.keys(said).length ? said : undefined
   });
 }

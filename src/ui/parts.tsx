@@ -96,6 +96,8 @@ export function preloadable<T>(load: () => Promise<T>): { get: () => T | undefin
 export const preloadParts = (): Promise<unknown> => Promise.all(all.map(f => f()));
 
 export const PartPlan = part(() => import('./part/PartPlan').then(m => m.PartPlan));
+export const PartSteps = part(() => import('./part/StepsTab').then(m => m.StepsTab));
+export const PartReport = part(() => import('./part/PartReport').then(m => m.PartReport));
 export const PartHome = part(() => import('./part/PartHome').then(m => m.PartHome));
 export const ObjectDrawer = part(() => import('../app/ObjectDrawer').then(m => m.ObjectDrawer));
 export const ProblemSheet = part(() => import('./ProblemSheet').then(m => m.ProblemSheet));

@@ -1,7 +1,5 @@
-import { TYPES } from './norms';
 import type { Part, PartDev, PartDevKind, PartLine } from './partdata';
-import { breakerOf, devOf, inputOf, isTouched, lenOf, lineName, pointsOf } from './partcheck';
-import { draftPoints } from './partedit';
+import { breakerOf, devOf } from './partcheck';
 
 export interface PanelSlot {
   key: string;
@@ -60,29 +58,22 @@ export function panelSlots(p: Part, when: 'was' | 'now'): PanelSlot[] {
   return out;
 }
 
-export type NextK = 'confirm' | 'acts' | 'line' | 'panel' | 'len' | 'apps' | 'plan';
-
-export interface PartNext {
-  k: NextK;
-  label: string;
-  id?: string;
-  zone?: string;
+export interface SlotPair {
+  key: string;
+  was?: PanelSlot;
+  now?: PanelSlot;
+  mod: number;
+  act: PanelSlot['act'];
 }
 
-export function nextOf(p: Part): PartNext | null {
-  if (p.scen === 'panel' && p.devs.length < 2) return { k: 'panel', label: 'Вписать автоматы щитка' };
-  const [draft] = draftPoints(p);
-  if (draft) return { k: 'confirm', zone: draft.zone, label: 'Подтвердить точки' };
-  if (p.scen !== 'panel' && p.scen !== 'fault' && p.lines.length > 0 && !p.lines.some(l => isTouched(p, l)) && !p.devs.some(d => d.act !== 'keep')) return { k: 'acts', label: 'Выбрать, что меняем' };
-  const old = p.lines.find(l => l.act === 'keep' && l.sure === 'no' && isTouched(p, l));
-  if (old) return { k: 'line', id: old.id, label: 'Осмотреть линию «' + lineName(old) + '»' };
-  if (inputOf(p) === undefined || p.lines.some(l => l.act !== 'new' && !devOf(p, l) && (p.scen === 'panel' || isTouched(p, l)))) return { k: 'panel', label: inputOf(p) === undefined ? 'Вписать вводной автомат' : 'Вписать автоматы линий' };
-  const fresh = p.lines.filter(l => l.act === 'new' || l.act === 'swap');
-  const bare = fresh.find(l => !l.apps.length && l.type !== 'socket');
-  if (bare) return { k: 'apps', id: bare.id, label: 'Вписать приборы: ' + (bare.name.trim() || TYPES[bare.type].label) };
-  const short = fresh.find(l => !lenOf(l));
-  if (short) return { k: 'len', id: short.id, label: 'Вписать длину: ' + lineName(short) };
-  const ext = p.lines.find(l => l.act === 'keep' && l.sure !== 'no' && pointsOf(p, l).some(q => (q.act === 'move' || q.act === 'new') && q.m === undefined));
-  if (ext) return { k: 'len', id: ext.id, label: 'Вписать метры: ' + lineName(ext) };
-  return p.lines.length || p.panel.swap ? { k: 'plan', label: p.tier ? 'Открыть решение и смету' : 'Сравнить варианты' } : null;
+export function slotPairs(p: Part): SlotPair[] {
+  const was = panelSlots(p, 'was');
+  const now = panelSlots(p, 'now');
+  const pair = (key: string): SlotPair => {
+    const a = was.find(s => s.key === key);
+    const b = now.find(s => s.key === key);
+    const act = !b ? 'off' : !a ? 'new' : b.act;
+    return { key, ...(a ? { was: a } : {}), ...(b ? { now: b } : {}), mod: Math.max(a?.mod ?? 0, b?.mod ?? 0), act };
+  };
+  return [...new Set([...was, ...now].map(s => s.key))].map(pair);
 }

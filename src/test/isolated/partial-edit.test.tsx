@@ -40,7 +40,7 @@ describe('аппарат', () => {
   it('УЗО получает уставку и линии, которые защищает, а линию можно убрать', async () => {
     await open();
     tab('Щиток');
-    fireEvent.click(screen.getByRole('button', { name: 'Добавить УЗО или другой аппарат' }));
+    fireEvent.click(screen.getByRole('button', { name: 'УЗО и другое, добавить' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'УЗО' }));
     const d = dlg('Аппарат');
     pick(d, 'Номинал, А', '40');

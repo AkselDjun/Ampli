@@ -9,9 +9,9 @@ import { download } from './download';
 import { toast, toastOk } from './toast';
 import { keepFocus } from './keepFocus';
 
-export type PdfMode = Extract<PrintMode, 'estimate' | 'accept' | 'proto'>;
+export type PdfMode = Extract<PrintMode, 'estimate' | 'accept' | 'proto' | 'part'>;
 
-export const PDF_NAME: Record<PdfMode, string> = { estimate: 'Смета', accept: 'Акт сдачи-приёмки', proto: 'Протокол замеров' };
+export const PDF_NAME: Record<PdfMode, string> = { estimate: 'Смета', accept: 'Акт сдачи-приёмки', proto: 'Протокол замеров', part: 'Отчёт о работах' };
 
 const WAIT_MS = 15_000;
 const TYPE = 'application/pdf';
