@@ -1,3 +1,6 @@
+import type { Project } from './types';
+import { plural } from './format';
+
 const DAY = 86400000;
 
 const start = (t: number): number => {
@@ -33,3 +36,5 @@ export const initials = (name: string): string => {
   const s = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2);
   return s.toUpperCase();
 };
+
+export const insideLabel = (p: Pick<Project, 'lines' | 'part'>): string => (p.part ? 'Частичные работы' : p.lines.length + ' ' + plural(p.lines.length, ['группа', 'группы', 'групп']));

@@ -10,6 +10,7 @@ import { plainText } from './roomkinds';
 import { dfmt } from './format';
 import { normImpact } from './normdiff';
 import { waitInfo, waitLabel } from './nudge';
+import { nextOf } from './partpanel';
 
 export const PROJ_FILTERS = ['all', 'work', 's0', 's1', 's2', 's3', 's4', 'due', 'norms', 'archive'] as const;
 export type ProjFilter = typeof PROJ_FILTERS[number];
@@ -134,6 +135,7 @@ export function projNext(p: Project, now: number): ProjNext {
   const n = stageOf(p);
   const st = p.sample ? 'none' : recheckState(p, now);
   if (st === 'due' || st === 'soon') return { text: recheckLabel(p, now), tone: 'warn' };
+  if (n === 0 && p.part) return { text: nextOf(p.part)?.label ?? 'Добавьте помещение или щиток', tone: '' };
   if (n === 0) {
     const ctx = projCtx(p);
     return { text: stageNext(0, ctx).next, tone: ctx.live && ctx.bad ? 'bad' : '' };

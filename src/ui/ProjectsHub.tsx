@@ -9,7 +9,7 @@ import { netLine } from '../core/netline';
 import { fmt, plural } from '../core/format';
 import { slug } from '../core/project';
 import { backupWhen, dataStats } from '../core/exchange';
-import { initials, whenLabel } from '../core/recent';
+import { initials, insideLabel, whenLabel } from '../core/recent';
 import { TIER_TITLE } from '../core/deal';
 import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFilter, matchQuery, projCtx, projMoney, projNext, projSummary, sortProjects } from '../core/projlist';
 import type { ProjFilter, ProjSort } from '../core/projlist';
@@ -23,6 +23,7 @@ import { toastBad } from './toast';
 import type { TeamPlace } from './CloudSync';
 import { ArmButton, Seg, Sheet } from './common';
 import { projName, schedule } from '../core/schedule';
+import { expandProject } from './part/expand';
 import { DatesBox, DatesView } from './Dates';
 import { canShareProject, shareProjectFile } from './projectFile';
 import { SendMenu } from './SendMenu';
@@ -129,12 +130,13 @@ function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: 
       items: [
         ...(p.id !== cur ? [{ id: 'open', label: 'Открыть', run: () => go.open(p.id) }] : []),
         ...(onCard ? [{ id: 'card', label: 'Карточка объекта', hint: 'Этап, смета, адрес и заказчик', run: () => onCard(p.id) }] : []),
-        { id: 'link', label: 'Ссылка для заказчика', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) },
+        ...(p.part ? [] : [{ id: 'link', label: 'Ссылка для заказчика', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) }]),
+        ...(p.part ? [{ id: 'full', label: 'Расширить до полного', hint: 'Новый проект всего объекта, этот останется', icon: <IconGrid />, run: () => void expandProject(p, dispatch) }] : []),
         ...(waitInfo(p, now) ? [{ id: 'nudge', label: 'Напомнить о смете', hint: 'Готовый текст для Viber или Telegram', icon: <IconSend />, run: () => go.nudge(p.id) }] : []),
-        ...(go.team && !p.sample && !arch ? [{ id: 'team', label: crewLabel(p), hint: 'Кто работает, задачи и отметки с объекта', icon: <IconUser />, run: () => go.team?.({ id: p.id }) }] : []),
+        ...(go.team && !p.part && !p.sample && !arch ? [{ id: 'team', label: crewLabel(p), hint: 'Кто работает, задачи и отметки с объекта', icon: <IconUser />, run: () => go.team?.({ id: p.id }) }] : []),
         { id: 'save', label: 'Сохранить файлом', icon: <IconDownload />, run: () => go.save(p) },
         { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => void copyProject(p, dispatch) },
-        { id: 'tpl', label: 'Сохранить как шаблон', icon: <IconGrid />, run: () => go.tpl(p) }
+        ...(p.part ? [] : [{ id: 'tpl', label: 'Сохранить как шаблон', icon: <IconGrid />, run: () => go.tpl(p) }])
       ]
     },
     {
@@ -175,14 +177,14 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
   const bill = useMemo(() => projBill(p, lib), [p, lib]);
   const n = stageOf(p);
   const nx = projNext(p, now);
-  const act = cur && !isArchived(p) ? stageNext(n, n === 0 ? projCtx(p) : { live: 1, bad: 0 }).act : undefined;
+  const act = cur && !p.part && !isArchived(p) ? stageNext(n, n === 0 ? projCtx(p) : { live: 1, bad: 0 }).act : undefined;
   const m = projMoney(p);
   const orders = p.orders ?? [];
   const extra = orders.length && m ? m.total - (p.deal?.total ?? p.sent?.total ?? m.total) : 0;
   const set = (field: 'name' | 'address' | 'client' | 'author') => (e: { target: { value: string } }) => dispatch({ t: 'meta', id: p.id, field, value: e.target.value });
   const [swap, setSwap] = useState(false);
   const more = menuOf(p, cur ? p.id : '', now, go, dispatch, onDel).map(g => ({ ...g, items: g.items.filter(x => !SENDS.includes(x.id)) }));
-  if (cur) more.splice(1, 0, { id: 'swap', items: [{ id: 'swap', label: 'Заменить группы…', hint: 'Примером квартиры или пустым списком', icon: <IconGrid />, run: () => setSwap(true) }] });
+  if (cur && !p.part) more.splice(1, 0, { id: 'swap', items: [{ id: 'swap', label: 'Заменить группы…', hint: 'Примером квартиры или пустым списком', icon: <IconGrid />, run: () => setSwap(true) }] });
   const facts: [string, ReactNode][] = [];
   if (m) facts.push([m.agreed ? 'Смета согласована' : 'Смета отправлена', money(m.total - extra) + ' BYN']);
   if (p.deal) facts.push(['Вариант', TIER_TITLE[p.deal.tier] + ' · ' + whenLabel(p.deal.at, now)]);
@@ -198,7 +200,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
         <Ava p={p} />
         <div className="pjh-card-t">
           <h3>{p.name || 'Без названия'}</h3>
-          <p>{netLine(cfgN(p.cfg))} · {p.lines.length} {plural(p.lines.length, ['группа', 'группы', 'групп'])}</p>
+          <p>{p.part ? '' : netLine(cfgN(p.cfg)) + ' · '}{insideLabel(p)}</p>
         </div>
       </div>
       <div className="pjh-card-b">
@@ -244,7 +246,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
         )}
       </div>
       <div className="pjh-card-f">
-        <Button variant="primary" onClick={() => go.open(p.id)}>{cur ? 'К группам' : 'Открыть проект'}</Button>
+        <Button variant="primary" onClick={() => go.open(p.id)}>{cur ? (p.part ? 'К работам' : 'К группам') : 'Открыть проект'}</Button>
         <SendMenu
           key={p.id}
           id={'msg-' + p.id}
@@ -255,7 +257,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
           link="Ссылка на проект"
           linkHint="Проект целиком, без фото"
           qr={{ label: 'QR-код проекта', big: 'Проект слишком большой для QR-кода. Отправьте ссылку.' }}
-          first={[{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) }]}
+          first={p.part ? [] : [{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) }]}
           file={{ name: 'ampli-' + slug(p.name) + '.json', save: () => go.save(p), ...(canShareProject(p) ? { send: () => { void shareProjectFile(p); } } : {}) }}
         />
         <MenuButton className="icon-btn" label="Другие действия" trigger={<span aria-hidden="true" className="pjh-dots3">•••</span>} groups={more} end />
@@ -385,7 +387,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
                       <span className="pjh-name">{p.name || 'Без названия'}</span>
                     </button>
                     <Tags p={p} cur={isCur} now={now} />
-                    <span className="pjh-addr">{[p.address, desk ? p.client : ''].filter(Boolean).join(' · ') || (p.lines.length + ' ' + plural(p.lines.length, ['группа', 'группы', 'групп']))}</span>
+                    <span className="pjh-addr">{[p.address, desk ? p.client : ''].filter(Boolean).join(' · ') || insideLabel(p)}</span>
                   </span>
                   <span className="pjh-st"><StagePill n={n} />{desk && <StageDots n={n} />}</span>
                   {nx && <span className={'pjh-c-next pjh-next-t' + (nx.tone ? ' ' + nx.tone : '')}>{nx.text}</span>}

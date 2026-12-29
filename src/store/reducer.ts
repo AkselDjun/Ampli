@@ -1,4 +1,5 @@
 import { SIP_LEN_DEF } from '../core/house';
+import type { Part } from '../core/partdata';
 import type { Acts, Appliance, Board, Cfg, Content, DevSet, HaveKey, Line, LineProt, ObsLevel, UzoSet, LineType, Market, Phase, Photo, Project, Proto, Room, RoomApp, Trace, WallRef } from '../core/types';
 import type { Live, PassLink } from '../core/links';
 import type { PriceAsk } from '../core/asks';
@@ -197,7 +198,7 @@ export type Action =
   | { t: 'putBack'; project: Project }
   | { t: 'bringBack' }
   | { t: 'openProject'; id: string }
-  | { t: 'addProject'; content: Content; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
+  | { t: 'addProject'; content: Content; part?: Part; photos?: Photo[]; name: string; address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto }
   | { t: 'planApply'; lines: Line[]; rooms: Room[] }
   | { t: 'dupProject'; id: string; photos?: Record<string, string> }
   | { t: 'delProject'; id: string }
@@ -950,7 +951,7 @@ function reduce(s: State, a: Action): State {
       return t ? { ...s, cur: t.id, sel: firstId(t) } : s;
     }
     case 'addProject': {
-      const pr = newProject({ ...a.content, address: a.address ?? '', client: a.client ?? '', author: a.author ?? '', ...(a.acts ? { acts: a.acts } : {}), ...(a.proto ? { proto: a.proto } : {}) }, uniqName(s.list.map(x => x.name), a.name));
+      const pr = newProject({ ...a.content, ...(a.part ? { part: a.part } : {}), ...(a.photos ? { photos: a.photos } : {}), address: a.address ?? '', client: a.client ?? '', author: a.author ?? '', ...(a.acts ? { acts: a.acts } : {}), ...(a.proto ? { proto: a.proto } : {}) }, uniqName(s.list.map(x => x.name), a.name), !!a.photos);
       return { ...s, list: [...s.list, pr], cur: pr.id, sel: firstId(pr) };
     }
     case 'dupProject': {

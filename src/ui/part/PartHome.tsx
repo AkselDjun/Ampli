@@ -1,0 +1,269 @@
+import { useMemo, useState } from 'react';
+import type { Photo, Project } from '../../core/types';
+import type { Part, PartAct, PartPoint, PartPointKind } from '../../core/partdata';
+import type { Action } from '../../store/reducer';
+import type { MassAct } from '../../core/partedit';
+import { NO_ROOM, PART_LOADS, PART_ROOMS, SCENARIOS, addLine, addPoint, addRoom, appOf, cableText, confirmPoints, draftPoints, roomLines, roomNames, roomPoints, setActs, stepPoints } from '../../core/partedit';
+import { checkPart, breakerOf, isTouched, lineName, needsOf } from '../../core/partcheck';
+import type { PartCheck } from '../../core/partcheck';
+import { lineNo, nextOf } from '../../core/partpanel';
+import { fs, plural } from '../../core/format';
+import { MenuButton } from '../MenuButton';
+import { IconCamera, IconDown, IconPlus } from '../Icons';
+import { Button, Pill, cx } from '../kit';
+import { Empty } from '../fields';
+import { usePhotoUrls } from '../PhotoStrip';
+import { toastBack } from '../toast';
+import { ActMenu, CheckRow, Mark, Picks } from './bits';
+import { KIND } from './kinds';
+import { LineCard } from './LineCard';
+import { DevCard } from './DevCard';
+import { MassSheet } from './MassSheet';
+import { PanelTab } from './PanelTab';
+import { PhotoPoints } from './PhotoPoints';
+import { ShotButton } from './ShotButton';
+import { usePart } from './usePart';
+import type { EditPart } from './usePart';
+import { PANEL_AT, roomAt, useShots } from './usePartPhotos';
+import '../../styles/part.css';
+
+export type PartTab = 'work' | 'panel';
+
+const POINT_ACTS: readonly PartAct[] = ['keep', 'swap', 'move', 'off', 'new'];
+
+interface Bunch {
+  key: string;
+  k: PartPointKind;
+  act: PartAct;
+  pts: PartPoint[];
+  n: number;
+  draft: boolean;
+}
+
+const bunches = (pts: PartPoint[]): Bunch[] => {
+  const out = new Map<string, Bunch>();
+  for (const q of pts) {
+    const key = q.k + ':' + q.act;
+    const b = out.get(key) ?? { key, k: q.k, act: q.act, pts: [], n: 0, draft: false };
+    b.pts.push(q);
+    b.n += q.n;
+    b.draft ||= q.sure === 'no';
+    out.set(key, b);
+  }
+  return [...out.values()];
+};
+
+const lineSub = (p: Part, l: Part['lines'][number]): string => {
+  const b = breakerOf(p, l);
+  const amp = b.In === undefined ? (l.act === 'off' ? '' : 'автомат неизвестен') : (b.curve ?? 'C') + b.In;
+  const cable = l.act === 'new' || l.act === 'swap' ? (l.len ? 'новый кабель ' + fs(l.len) + ' м' : 'длина не указана') : l.sure === 'no' ? 'не осмотрена' : cableText(l) || 'кабель неизвестен';
+  return [amp, cable].filter(Boolean).join(' · ');
+};
+
+function Room({ p, zone, photos, check, others, busy, full, onEdit, onLine, onMass, onShot, onPhoto }: { p: Part; zone: string; photos: Photo[]; check: PartCheck; others: boolean; busy: boolean; full: boolean; onEdit: EditPart; onLine: (id: string) => void; onMass: (zone: string, what?: MassAct) => void; onShot: (f: FileList | null) => Promise<void>; onPhoto: (id: string) => void }) {
+  const [fresh, setFresh] = useState(p.scen === 'add' || p.scen === 'power');
+  const urls = usePhotoUrls(photos.map(x => x.id));
+  const name = zone || NO_ROOM;
+  const lines = roomLines(p, zone);
+  const groups = bunches(roomPoints(p, zone));
+  const drafts = draftPoints(p, zone).length;
+  const any = lines.length + groups.length > 0;
+  const act: PartAct = fresh ? 'new' : 'keep';
+  const newLine = () => {
+    const next = addLine(p, { name: fresh ? 'Новая линия' : 'Линия', type: 'socket', zone, act: fresh ? 'new' : 'keep' });
+    if (next === p) return;
+    onEdit(() => next);
+    onLine(next.lines[next.lines.length - 1].id);
+  };
+  const newLoad = (load: string) => {
+    const next = addLine(p, { name: load, type: 'power', zone, act: 'new', apps: [appOf(load)] });
+    if (next === p) return;
+    const id = next.lines[next.lines.length - 1].id;
+    onEdit(() => addPoint(next, { zone, k: 'o', act: 'new', name: load, line: id }), 'Добавлена линия: ' + load);
+  };
+  return (
+    <section className="box pw-room" aria-label={name} data-zone={zone}>
+      <div className="box-h">
+        <h2>{name}</h2>
+        {drafts > 0 && <Button size="sm" variant="tonal" onClick={() => onEdit(q => confirmPoints(q, zone), name + ': точки подтверждены')}>Подтвердить</Button>}
+      </div>
+      {drafts > 0 && <p className="pw-draft">Черновик по шаблону. Исправьте число точек и подтвердите: без этого они не попадут в смету и отчёт.</p>}
+      <div className="pw-b">
+        {any && (
+          <div className="pw-row" role="group" aria-label={'Всё помещение: ' + name}>
+            <Button size="sm" onClick={() => onMass(zone, 'swap')}>Заменить всё</Button>
+            <Button size="sm" onClick={() => onMass(zone, 'off')}>Снять всё</Button>
+            {others && <Button size="sm" onClick={() => onMass(zone, 'rest')}>Остальное не трогать</Button>}
+          </div>
+        )}
+        {groups.length > 0 && (
+          <ul className="pw-pts" aria-label="Точки">
+            {groups.map(b => (
+              <li key={b.key} className={cx(b.draft && 'draft')}>
+                <span className="pw-pt-n">{KIND[b.k].many}{b.draft && <small>черновик</small>}</span>
+                <span className="pw-cnt">
+                  <button type="button" aria-label={KIND[b.k].many + ': меньше'} disabled={!b.pts.some(q => !q.photo)} onClick={() => onEdit(q => stepPoints(q, zone, b.k, b.act, -1), b.n === 1 ? KIND[b.k].one + ': точка удалена' : undefined)}>−</button>
+                  <b className="num" aria-live="polite">{b.n}</b>
+                  <button type="button" aria-label={KIND[b.k].many + ': больше'} onClick={() => onEdit(q => stepPoints(q, zone, b.k, b.act, 1))}>+</button>
+                </span>
+                <ActMenu act={b.act} acts={POINT_ACTS} of={KIND[b.k].many} onPick={a => onEdit(q => setActs(q, { points: b.pts.map(x => x.id) }, a), KIND[b.k].many + ': статус изменён')} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {lines.length > 0 && (
+          <ul className="pw-lines" aria-label="Линии">
+            {lines.map(l => {
+              const c = check.lines.get(l.id);
+              return (
+                <li key={l.id}>
+                  <button type="button" className="pw-ln" onClick={() => onLine(l.id)}>
+                    <span className="pw-no num">{lineNo(p, l.id)}</span>
+                    <span className="pw-ln-t"><b>{lineName(l)}</b><small>{lineSub(p, l)}</small></span>
+                    {c && <Mark k={c.state} />}
+                  </button>
+                  <ActMenu act={l.act} acts={l.act === 'new' ? ['new', 'keep'] : ['keep', 'swap', 'off']} of={lineName(l)} onPick={a => onEdit(q => setActs(q, { lines: [l.id] }, a), lineName(l) + ': статус изменён')} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="pw-add">
+          <Picks<string> hideLabel label="Что добавляем" value={act} items={[['keep', 'Уже есть'], ['new', 'Новое']]} onPick={v => setFresh(v === 'new')} />
+          <div className="chips">
+            {(['s', 'w', 'l'] as const).map(k => <button key={k} type="button" className="chip" onClick={() => onEdit(q => stepPoints(q, zone, k, act, 1))}>+ {KIND[k].one}</button>)}
+            <button type="button" className="chip" onClick={newLine}>+ Линия</button>
+            <MenuButton className="chip pw-load" label="Добавить прибор с отдельной линией" trigger={<>+ Прибор<IconDown className="dd-c" /></>} groups={[{ id: 'l', title: 'Новая линия под прибор', items: PART_LOADS.map(x => ({ id: x, label: x, run: () => newLoad(x) })) }]} />
+          </div>
+        </div>
+        <div className="pw-shots">
+          {photos.map((s, i) => (
+            <button key={s.id} type="button" className="pw-th" aria-label={'Фото ' + (i + 1) + ', отметить точки'} onClick={() => onPhoto(s.id)}>
+              {urls[s.id] && <img src={urls[s.id]} alt="" />}
+            </button>
+          ))}
+          <ShotButton className="btn" busy={busy} disabled={full} multiple testId="pw-room-shot" onFiles={onShot}><IconCamera />{photos.length ? 'Ещё фото' : 'Фото, отметить точки'}</ShotButton>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Checks({ p, check, onPlace }: { p: Part; check: PartCheck; onPlace: (w: string) => void }) {
+  const [all, setAll] = useState(false);
+  const needs = needsOf(p, check);
+  const shown = all ? needs : needs.slice(0, 3);
+  const bad = [
+    ...[...check.input, ...check.panel].map(r => ({ r, at: '', id: '' })),
+    ...p.lines.filter(l => isTouched(p, l)).flatMap(l => (check.lines.get(l.id)?.rows ?? []).map(r => ({ r, at: lineName(l), id: l.id })))
+  ].filter(x => x.r.k === 'bad');
+  return (
+    <section className="box pw-checks" aria-labelledby="pwNeeds" id="pwChecks" tabIndex={-1}>
+      <div className="box-h">
+        <h2 id="pwNeeds">Проверки</h2>
+        <Pill tone={check.state === 'bad' ? 'bad' : check.state === 'check' ? 'warn' : check.state === 'ok' ? 'ok' : 'none'}>{bad.length ? bad.length + ' ' + plural(bad.length, ['нарушение', 'нарушения', 'нарушений']) : needs.length ? 'Данных мало' : check.state === 'ok' ? 'Норма' : 'Пусто'}</Pill>
+      </div>
+      <div className="pw-b">
+        {bad.length > 0 && <ul className="pw-rows">{bad.map(x => <CheckRow key={x.id + x.r.id} r={x.at ? { ...x.r, title: x.at + ': ' + x.r.title.toLowerCase() } : x.r}>{x.id && <Button size="sm" variant="ghost" onClick={() => onPlace(x.id)}>Открыть линию</Button>}</CheckRow>)}</ul>}
+        {needs.length > 0 && (
+          <>
+            <h3>Что проверить на месте</h3>
+            <ul className="pw-needs">
+              {shown.map(n => (
+                <li key={n.text}>
+                  <Mark k="check" />
+                  <span>{n.text[0].toUpperCase() + n.text.slice(1)}{n.where.length > 0 && <small>{n.where.join(', ')}</small>}</span>
+                </li>
+              ))}
+            </ul>
+            {needs.length > 3 && <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll(v => !v)}>{all ? 'Свернуть' : 'Ещё ' + (needs.length - 3)}</Button>}
+          </>
+        )}
+        {!bad.length && !needs.length && <p className="muted">{check.state === 'empty' ? 'Добавьте помещение или автоматы щитка.' : 'По введённым данным замечаний нет.'}</p>}
+        <p className="pw-foot-n">Правила прокладки кабеля не проверяются: СП 4.04.04-2023 ещё не сверен.</p>
+      </div>
+    </section>
+  );
+}
+
+export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Part }; dispatch: (a: Action) => void; tab: PartTab; onTab: (t: PartTab) => void }) {
+  const { part } = p;
+  const photos = p.photos ?? [];
+  const onEdit = usePart(p, dispatch);
+  const [line, setLine] = useState<string | null>(null);
+  const [dev, setDev] = useState<string | null>(null);
+  const [mass, setMass] = useState<{ zone: string; what?: MassAct } | null>(null);
+  const [shot, setShot] = useState<string | null>(null);
+  const check = useMemo(() => checkPart(part), [part]);
+  const next = nextOf(part);
+  const { busy, add } = useShots(photos.length, ph => dispatch({ t: 'edit', id: p.id, run: q => ({ ...q, photos: [...(q.photos ?? []), ph] }) }));
+  const rooms = roomNames(part);
+  const loose = roomLines(part, '').length + roomPoints(part, '').length > 0;
+  const zones = [...rooms, ...(loose ? [''] : [])];
+  const curLine = part.lines.find(l => l.id === line);
+  const curDev = part.devs.find(d => d.id === dev);
+  const curShot = photos.find(x => x.id === shot);
+  const shotZone = curShot ? rooms.find(z => roomAt(z) === curShot.line) ?? '' : '';
+  const go = () => {
+    if (!next) return;
+    if (next.k === 'confirm') onEdit(q => confirmPoints(q, next.zone), (next.zone || NO_ROOM) + ': точки подтверждены');
+    else if (next.k === 'acts') setMass({ zone: part.rooms.find(r => r.on)?.name ?? rooms[0] ?? '' });
+    else if (next.k === 'panel') { onTab('panel'); window.scrollTo(0, 0); }
+    else if (next.k === 'checks') {
+      if (tab !== 'work') onTab('work');
+      window.setTimeout(() => { const el = document.getElementById('pwChecks'); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); }, 0);
+    } else if (next.id) setLine(next.id);
+  };
+  const dropPhoto = (id: string) => {
+    const was = { photos: p.photos, part };
+    setShot(null);
+    dispatch({ t: 'edit', id: p.id, run: q => (q.part ? { ...q, photos: (q.photos ?? []).filter(x => x.id !== id), part: { ...q.part, points: q.part.points.map(x => (x.photo === id ? { ...x, photo: undefined, x: undefined, y: undefined } : x)) } } : q) });
+    toastBack('Фото удалено, точки остались в списке', () => dispatch({ t: 'edit', id: p.id, run: q => ({ ...q, ...was }) }));
+  };
+  const scen = SCENARIOS.find(s => s.id === part.scen);
+  const roomMenu = [{ id: 'r', items: [...PART_ROOMS.filter(r => !rooms.some(x => x.toLowerCase() === r.toLowerCase())).map(r => ({ id: r, label: r, run: () => onEdit(q => addRoom(q, r)) })), { id: 'n', label: 'Другое помещение', run: () => onEdit(q => addRoom(q, 'Помещение ' + (q.rooms.length + 1))) }] }];
+  const here = next && !(tab === 'panel' && next.k === 'panel') ? next : null;
+  return (
+    <main className="pw" id="part" data-tab={tab}>
+      <div className="pw-top">
+        <h2>{tab === 'work' ? scen?.title ?? 'Частичные работы' : 'Щиток'}</h2>
+        <p>{tab === 'work' ? 'Отметьте, что есть и что с этим делаем. Лишнее вводить не нужно.' : 'Впишите только то, что видно. Неизвестное так и отметьте.'}</p>
+      </div>
+      {tab === 'work' ? (
+        <div className="pw-cols">
+          <div className="pw-main">
+            {zones.length === 0 && <Empty action={<Button variant="tonal" onClick={() => onTab('panel')}>Открыть щиток</Button>}>Помещений пока нет. Добавьте нужное или начните со щитка.</Empty>}
+            {zones.map(z => (
+              <Room
+                key={z}
+                p={part}
+                zone={z}
+                photos={photos.filter(x => x.line === roomAt(z))}
+                check={check}
+                others={zones.length > 1}
+                busy={busy}
+                full={photos.length >= 40}
+                onEdit={onEdit}
+                onLine={setLine}
+                onMass={(zone, what) => setMass({ zone, what })}
+                onShot={f => add(f, roomAt(z))}
+                onPhoto={setShot}
+              />
+            ))}
+            <MenuButton className="btn pw-newroom" label="Добавить помещение" trigger={<><IconPlus />Помещение<IconDown className="dd-c" /></>} groups={roomMenu} />
+          </div>
+          <aside className="pw-side" aria-label="Проверки">
+            <Checks p={part} check={check} onPlace={setLine} />
+          </aside>
+        </div>
+      ) : (
+        <PanelTab p={part} check={check} shots={photos.filter(x => x.line === PANEL_AT)} busy={busy} onEdit={onEdit} onShot={f => add(f, PANEL_AT)} onDev={setDev} onLine={setLine} />
+      )}
+      {here && <div className="pw-foot"><Button variant="primary" onClick={go}>{here.label}</Button></div>}
+      {curLine && <LineCard key={curLine.id} p={part} l={curLine} check={check.lines.get(curLine.id)} onEdit={onEdit} onClose={() => setLine(null)} />}
+      {curDev && <DevCard key={curDev.id} p={part} d={curDev} onEdit={onEdit} onClose={() => setDev(null)} />}
+      {mass && <MassSheet p={part} zone={mass.zone} first={mass.what} onEdit={onEdit} onClose={() => setMass(null)} />}
+      {curShot && <PhotoPoints key={curShot.id} p={part} zone={shotZone} photo={curShot} onEdit={onEdit} onDelPhoto={() => dropPhoto(curShot.id)} onClose={() => setShot(null)} />}
+    </main>
+  );
+}

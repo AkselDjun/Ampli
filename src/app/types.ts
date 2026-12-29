@@ -77,6 +77,7 @@ export interface AppHeaderProps {
   backTo?: string;
   saveStatus: SaveStatus;
   calc: Calc;
+  net?: string;
   drawer: boolean;
   tabs: ReactNode;
   onBack: () => void;
@@ -97,6 +98,7 @@ export interface ObjectDrawerProps {
   onLink: () => void;
   onFile: () => void;
   onTeam?: () => void;
+  onExpand?: () => void;
 }
 
 export interface AppTabsProps {

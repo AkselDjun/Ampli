@@ -30,3 +30,4 @@
   .np-way{min-height:72px}
   .np-row{grid-template-columns:minmax(0,1fr)}
 }
+.np-kind{margin-bottom:var(--s-4)}

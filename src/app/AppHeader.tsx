@@ -9,9 +9,9 @@ import type { AppHeaderProps } from './types';
 
 const SAVE: Record<AppHeaderProps['saveStatus'], string> = { saving: 'Сохранение…', saved: 'Сохранено', conflict: 'Конфликт вкладок', error: 'Ошибка сохранения проектов' };
 
-export function AppHeader({ name, nav, selected, selectedIndex, card, backTo, saveStatus, calc, drawer, tabs, onBack, onDone, onDrawer }: AppHeaderProps) {
+export function AppHeader({ name, nav, selected, selectedIndex, card, backTo, saveStatus, calc, net: own, drawer, tabs, onBack, onDone, onDrawer }: AppHeaderProps) {
   const title = name || 'Без названия';
-  const net = netLine(calc.c);
+  const net = own ?? netLine(calc.c);
   const { lib } = useLib();
   const account = useAccount();
   const me = execTitle(lib.brand) || account?.email;

@@ -2,6 +2,7 @@ import type { Line, Photo, PhotoTag } from './types';
 import { docNo, lineNos } from './boards';
 import { normRef, normTraces } from './traces';
 import type { SitePlan } from './planpoints';
+import type { Part } from './partdata';
 import { planImages } from './planpoints';
 
 export const PHOTO_TAGS: [PhotoTag, string][] = [
@@ -54,7 +55,7 @@ export function referencedPhotoIds(list: { photos?: Photo[]; plan?: SitePlan }[]
   return s;
 }
 
-export function withPhotos<T extends { photos?: Photo[]; plan?: SitePlan }>(p: T, ids: Record<string, string>, keep = false): T {
+export function withPhotos<T extends { photos?: Photo[]; plan?: SitePlan; part?: Part }>(p: T, ids: Record<string, string>, keep = false): T {
   const next = (id: string): string | undefined => (Object.prototype.hasOwnProperty.call(ids, id) ? ids[id] : keep ? id : undefined);
   const photos = (p.photos ?? []).flatMap(ph => {
     const id = next(ph.id);
@@ -64,7 +65,15 @@ export function withPhotos<T extends { photos?: Photo[]; plan?: SitePlan }>(p: T
     const id = img ? next(img) : undefined;
     return id ? { ...l, img: id } : l;
   });
-  return { ...p, ...(p.photos ? { photos } : {}), ...(p.plan && levels ? { plan: { ...p.plan, levels } } : {}) };
+  const points = p.part?.points.map(q => {
+    if (!q.photo) return q;
+    const id = next(q.photo);
+    if (id) return { ...q, photo: id };
+    const bare = { ...q };
+    for (const k of ['photo', 'x', 'y', 'tx', 'ty'] as const) delete bare[k];
+    return bare;
+  });
+  return { ...p, ...(p.photos ? { photos } : {}), ...(p.part && points ? { part: { ...p.part, points } } : {}), ...(p.plan && levels ? { plan: { ...p.plan, levels } } : {}) };
 }
 
 export interface ActPhoto {
