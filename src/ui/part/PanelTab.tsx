@@ -4,7 +4,7 @@ import type { Metal, Part, PartDevKind, PartNet, PartPanel } from '../../core/pa
 import { DEV_IN, PART_SECS } from '../../core/partdata';
 import type { PartCheck } from '../../core/partcheck';
 import { inputDev, lineName, panelAfter } from '../../core/partcheck';
-import { addBreaker, addDev, addLine, bindDev, patchDev } from '../../core/partedit';
+import { byHand, addBreaker, addDev, addLine, bindDev, patchDev } from '../../core/partedit';
 import type { PanelSlot } from '../../core/partpanel';
 import { KIND_NAME, devName, lineNo, panelSlots } from '../../core/partpanel';
 import { WALLS } from '../../core/walls';
@@ -52,7 +52,7 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
   const input = inputDev(p);
   const asked = p.devs.find(d => d.id === ask);
   const free = p.lines.filter(l => l.act !== 'new' && !p.devs.some(d => d.line === l.id));
-  const setPanel = (v: Partial<PartPanel>) => onEdit(q => ({ ...q, panel: { ...q.panel, ...v } }));
+  const setPanel = (v: Partial<PartPanel>) => onEdit(q => ({ ...q, panel: byHand({ ...q.panel, ...v }) }));
   const setNet = (v: Partial<PartNet>) => onEdit(q => ({ ...q, net: { ...q.net, ...v } }));
   const add = (In: number | undefined) => {
     const next = addBreaker(p, In);

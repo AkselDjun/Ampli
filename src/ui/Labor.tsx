@@ -5,6 +5,8 @@ import { WALLS, laborEstimate } from '../core/labor';
 import { projectTotals } from '../core/totals';
 import type { ProjectTotals } from '../core/totals';
 import { isWalls, wallOf } from '../core/walls';
+import type { Walls } from '../core/walls';
+import type { LaborEstimate, WorkKey, WorkRow } from '../core/labor';
 import { FieldLabel } from './fields';
 import type { Action } from '../store/reducer';
 import { useLib } from '../store/LibContext';
@@ -40,9 +42,8 @@ function QtyInput({ id, label, auto, value, onChange }: { id: string; label: str
   );
 }
 
-export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: PriceBook }) {
+export function WorksTable({ le, walls, onWalls, show, hints, opt, dispatch, book }: { le: LaborEstimate; walls: Walls; onWalls: (w: Walls) => void; show: (r: WorkRow) => boolean; hints?: Partial<Record<WorkKey, string>>; opt?: Project; dispatch: (x: Action) => void; book: PriceBook }) {
   const { lib, dispatch: libDispatch } = useLib();
-  const le = laborEstimate(a, p.work, book.labor, dropSet(p.deal));
   const wid = useId();
   return (
     <>
@@ -51,14 +52,14 @@ export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; disp
       </div>
       <div className="f lb-walls">
         <FieldLabel id={wid} label="Стены" tipLabel="О стенах" tip={'Расценки штробы, распаечных коробок, розеток и выключателей указаны для кирпича и умножаются на коэффициент стен: ' + WALLS.map(w => w.name.toLowerCase() + ' ×' + fs(w.k)).join(', ') + '. Коэффициенты приняты по практике.'} />
-        <select aria-labelledby={wid} value={a.c.walls} onChange={e => { if (isWalls(e.target.value)) dispatch({ t: 'cfg', field: 'walls', value: e.target.value }); }}>
+        <select aria-labelledby={wid} value={walls} onChange={e => { if (isWalls(e.target.value)) onWalls(e.target.value); }}>
           {WALLS.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
       </div>
       <DataTable label="Работы" className="labor" head={<><th>Работа</th><th className="num">Количество</th><th className="num">Цена, BYN</th><th className="num">Сумма, BYN</th></>}>
-        {le.rows.filter(r => r.manual || (r.def.key === 'floor' ? !!a.floor : r.def.key === 'weak' || r.def.key === 'weakCable' ? !!a.weak : true)).map(r => (
+        {le.rows.filter(r => r.manual || show(r)).map(r => (
           <tr key={r.def.key} className={r.qty > 0 ? '' : 'idle'}>
-            <td className="c-t">{r.def.name}<small className="dt-note">{r.def.hint}{r.k !== 1 && r.qty > 0 ? ' · ' + wallOf(a.c.walls).name.toLowerCase() + ' ×' + fs(r.k) : ''}</small>{(r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={p} dispatch={dispatch} />}</td>
+            <td className="c-t">{r.def.name}<small className="dt-note">{hints?.[r.def.key] ?? r.def.hint}{r.k !== 1 && r.qty > 0 ? ' · ' + wallOf(walls).name.toLowerCase() + ' ×' + fs(r.k) : ''}</small>{opt && (r.auto > 0 || r.manual) && <OptMark name={workOpt(r.def.key)} p={opt} dispatch={dispatch} />}</td>
             <td className="num c-m">
               <span className="lb-q">
                 <QtyInput id={'e-lq-' + r.def.key} label={'Количество: ' + r.def.name} auto={String(r.auto)} value={r.manual ? String(r.qty) : ''} onChange={v => dispatch({ t: 'workQty', key: r.def.key, value: v })} />
@@ -73,6 +74,20 @@ export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; disp
         ))}
       </DataTable>
     </>
+  );
+}
+
+export function LaborTable({ p, a, dispatch, book }: { p: Project; a: Calc; dispatch: (x: Action) => void; book: PriceBook }) {
+  return (
+    <WorksTable
+      le={laborEstimate(a, p.work, book.labor, dropSet(p.deal))}
+      walls={a.c.walls}
+      onWalls={walls => dispatch({ t: 'cfg', field: 'walls', value: walls })}
+      show={r => (r.def.key === 'floor' ? !!a.floor : r.def.key === 'weak' || r.def.key === 'weakCable' ? !!a.weak : true)}
+      opt={p}
+      dispatch={dispatch}
+      book={book}
+    />
   );
 }
 

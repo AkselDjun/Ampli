@@ -1,6 +1,6 @@
 import { TYPES } from './norms';
 import type { Part, PartDev, PartDevKind, PartLine } from './partdata';
-import { breakerOf, devOf, inputOf, isTouched, lineName } from './partcheck';
+import { breakerOf, devOf, inputOf, isTouched, lenOf, lineName, pointsOf } from './partcheck';
 import { draftPoints } from './partedit';
 
 export interface PanelSlot {
@@ -60,7 +60,7 @@ export function panelSlots(p: Part, when: 'was' | 'now'): PanelSlot[] {
   return out;
 }
 
-export type NextK = 'confirm' | 'acts' | 'line' | 'panel' | 'len' | 'apps' | 'checks';
+export type NextK = 'confirm' | 'acts' | 'line' | 'panel' | 'len' | 'apps' | 'plan';
 
 export interface PartNext {
   k: NextK;
@@ -80,7 +80,9 @@ export function nextOf(p: Part): PartNext | null {
   const fresh = p.lines.filter(l => l.act === 'new' || l.act === 'swap');
   const bare = fresh.find(l => !l.apps.length && l.type !== 'socket');
   if (bare) return { k: 'apps', id: bare.id, label: 'Вписать приборы: ' + (bare.name.trim() || TYPES[bare.type].label) };
-  const short = fresh.find(l => !l.len);
+  const short = fresh.find(l => !lenOf(l));
   if (short) return { k: 'len', id: short.id, label: 'Вписать длину: ' + lineName(short) };
-  return p.lines.length ? { k: 'checks', label: 'Посмотреть проверки' } : null;
+  const ext = p.lines.find(l => l.act === 'keep' && l.sure !== 'no' && pointsOf(p, l).some(q => (q.act === 'move' || q.act === 'new') && q.m === undefined));
+  if (ext) return { k: 'len', id: ext.id, label: 'Вписать метры: ' + lineName(ext) };
+  return p.lines.length || p.panel.swap ? { k: 'plan', label: p.tier ? 'Открыть решение и смету' : 'Сравнить варианты' } : null;
 }

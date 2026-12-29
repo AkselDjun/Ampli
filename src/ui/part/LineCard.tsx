@@ -3,16 +3,17 @@ import type { LineType } from '../../core/types';
 import type { Metal, Part, PartApp, PartCable, PartLine, PartPe, Sure } from '../../core/partdata';
 import { PART_MAX, PART_SECS } from '../../core/partdata';
 import type { LineCheck } from '../../core/partcheck';
-import { devOf, lineName } from '../../core/partcheck';
+import { devOf, lenOf, lineName, pointsOf } from '../../core/partcheck';
 import type { LinePatch } from '../../core/partedit';
-import { PART_LOADS, addDev, appOf, bindDev, delLine, patchDev, patchLine, roomNames } from '../../core/partedit';
+import { PART_LOADS, addDev, appOf, bindDev, delLine, patchDev, patchLine, patchPoint, roomNames } from '../../core/partedit';
 import { lineNo } from '../../core/partpanel';
 import { TYPES } from '../../core/norms';
 import { fs } from '../../core/format';
 import { DoneFoot, Fold, Sheet, Stepper } from '../common';
 import { Button, Field, IconButton } from '../kit';
 import { IconTrash } from '../Icons';
-import { ActMenu, CheckRow, Picks } from './bits';
+import { ACT, ActMenu, CheckRow, Picks } from './bits';
+import { KIND } from './kinds';
 import type { EditPart } from './usePart';
 
 const num = (v: string): number | undefined => {
@@ -62,6 +63,7 @@ export function LineCard({ p, l, check, onEdit, onClose }: { p: Part; l: PartLin
   const old = l.act !== 'new';
   const next = l.act === 'new' || l.act === 'swap';
   const dev = devOf(p, l);
+  const ext = l.act === 'keep' ? pointsOf(p, l).filter(q => q.act === 'new' || q.act === 'move') : [];
   const secs = PART_SECS[l.cable.metal ?? 'cu'];
   const rate = (In: number | undefined) => onEdit(q => {
     if (dev) return patchDev(q, dev.id, { In });
@@ -112,7 +114,12 @@ export function LineCard({ p, l, check, onEdit, onClose }: { p: Part; l: PartLin
             <label className="pw-tick"><input type="checkbox" checked={!!l.cable.bad} onChange={e => cable({ bad: e.target.checked || undefined })} /><span>Следы нагрева или повреждённая изоляция</span></label>
           </section>
         )}
-        {next && <NumField id="pwLen" label="Длина нового кабеля" unit="м" max={PART_MAX.len} value={l.len} hint="От щитка до дальней точки" onSet={len => set({ len })} />}
+        {next && <NumField id="pwLen" label="Длина нового кабеля" unit="м" max={PART_MAX.len} value={l.len} hint={l.len === undefined && lenOf(l) ? 'Не вписана: считаем как у старого, ' + fs(lenOf(l) as number) + ' м' : 'От щитка до дальней точки'} onSet={len => set({ len })} />}
+        {ext.length > 0 && (
+          <div className="pw-two" role="group" aria-label="Кабель до новых точек">
+            {ext.map(q => <NumField key={q.id} id={'pwM-' + q.id} label={'Кабель до точки: ' + KIND[q.k].one.toLowerCase() + (q.n > 1 ? ' ×' + q.n : '')} unit="м" max={PART_MAX.len} value={q.m} hint={ACT[q.act].name + (q.zone ? ', ' + q.zone : '') + '. От старой линии'} onSet={m => onEdit(x => patchPoint(x, q.id, { m }))} />)}
+          </div>
+        )}
         <section className="pw-sec" aria-labelledby="pwApps">
           <h3 id="pwApps">Приборы</h3>
           {l.apps.length === 0 && <p className="muted">{old ? 'Впишите, что уже включено и что добавится.' : 'Впишите приборы: по ним подберутся автомат и кабель.'}</p>}

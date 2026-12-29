@@ -1,3 +1,4 @@
+import type { Walls } from './walls';
 import type { Calc, LineType, Row } from './types';
 import { fmtQty, plural, pn, round2 } from './format';
 import { floorCalc } from './floor';
@@ -128,9 +129,8 @@ export interface LaborEstimate {
   priced: boolean;
 }
 
-export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPrices, skip?: ReadonlySet<string>): LaborEstimate {
-  const auto = autoQty(a);
-  const wk = wallK(a.c.walls);
+export function laborRows(auto: Record<WorkKey, number>, walls: Walls, qty: WorkQty | undefined, prices: WorkPrices, skip?: ReadonlySet<string>): LaborEstimate {
+  const wk = wallK(walls);
   let total = 0;
   const rows = WORKS.map(def => {
     const manual = qty?.[def.key] !== undefined;
@@ -144,6 +144,8 @@ export function laborEstimate(a: Calc, qty: WorkQty | undefined, prices: WorkPri
   });
   return { rows, total: round2(total), priced: rows.some(r => r.price !== null) };
 }
+
+export const laborEstimate = (a: Calc, qty: WorkQty | undefined, prices: WorkPrices, skip?: ReadonlySet<string>): LaborEstimate => laborRows(autoQty(a), a.c.walls, qty, prices, skip);
 
 export const grandTotal = (materials: number, works: number): number => round2(materials + works);
 

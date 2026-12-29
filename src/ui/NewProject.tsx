@@ -83,6 +83,7 @@ export function NewProjectSheet({
     const made = startPart(at);
     const title = partTitle({ ...at, address: start.address });
     dispatch({ t: 'addProject', content: { sample: false, cfg: partCfg(made), lines: [] }, part: made, photos: startPhotos(start), name: title, address: start.address.trim(), ...newProjectDefaults(lib.brand, localDay(Date.now())) });
+    dispatch({ t: 'market', market: { ref: true } });
     onClose();
     toastOk('Создан проект: ' + title);
   };
