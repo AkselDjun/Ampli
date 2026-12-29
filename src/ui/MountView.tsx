@@ -6,6 +6,8 @@ import { DH, FRAME, MOD, PINY, mountSheets, mounting } from '../core/mounting';
 import { fs } from '../core/format';
 import { Tip } from './common';
 import { FaceArt } from './DevFace';
+import { MarkGlyph, markAt } from './DevMark';
+import type { Mark } from '../core/panelcard';
 import { inPoles } from '../core/protection';
 import { useId } from 'react';
 
@@ -59,7 +61,7 @@ function Tag({ t, st = 'on' }: { t: MTag; st?: PartState }) {
   const cx = t.x + t.w / 2;
   if (wide) {
     return (
-      <g className={cls('mnt-tag', st)}>
+      <g className={cls('mnt-tag', st)} data-tag={t.g}>
         <rect x={t.x} y={t.y} width={t.w} height={t.h} rx={1.2} />
         {rows(t.name, Math.floor(t.w / 3.4), 3).map((x, i) => <text key={i} x={cx} y={t.y + 9 + i * 7} textAnchor="middle" fontSize={5.6}>{x}</text>)}
         <text className="mnt-tag-s" x={cx} y={t.y + t.h - 6} textAnchor="middle" fontSize={6.4}>{t.cable}</text>
@@ -69,7 +71,7 @@ function Tag({ t, st = 'on' }: { t: MTag; st?: PartState }) {
   const names = rows(t.name, 12, 2);
   const at = (dx: number) => 'translate(' + (cx + dx) + ' ' + (t.y + t.h - 14) + ') rotate(-90)';
   return (
-    <g className={cls('mnt-tag', st)}>
+    <g className={cls('mnt-tag', st)} data-tag={t.g}>
       <rect x={t.x} y={t.y} width={t.w} height={t.h} rx={1.2} />
       {names.map((x, i) => <text key={i} transform={at(names.length > 1 ? (i ? 5.6 : -1.4) : 2)} fontSize={5.4}>{x}</text>)}
       <text className="mnt-tag-s" x={cx} y={t.y + t.h - 4} textAnchor="middle" fontSize={5.4} textLength={t.cable.length > 5 ? t.w - 2 : undefined} lengthAdjust="spacingAndGlyphs">{t.cable}</text>
@@ -87,13 +89,13 @@ function Plate({ d, text, base, st = 'on' }: { d: MDev; text: string; base: stri
   );
 }
 
-function Device({ d, three, st = 'on' }: { d: MDev; three: boolean; st?: PartState }) {
+function Device({ d, i, three, st = 'on', mark }: { d: MDev; i: number; three: boolean; st?: PartState; mark?: Mark }) {
   const sub = d.kind === 'in' ? inPoles({ supply: three ? 3 : 1 }) : d.kind === 'mcb' ? '' : d.kind === 'rcd' ? (d.d.ma ?? '') + 'мА' : d.sub;
   return (
-    <g className={cls('mnt-dev k-' + d.kind, st)}>
+    <g className={cls('mnt-dev k-' + d.kind, st)} data-dev={i}>
       <title>{d.title}</title>
       <rect className="mnt-sh" x={d.x + 1.4} y={d.y + 2.6} width={d.w} height={d.h} rx={2} />
-      <g transform={'translate(' + d.x + ' ' + d.y + ')'}><FaceArt d={d.d} sub={sub} dead={false} ty={d.ty} icu={d.icu} /></g>
+      <g transform={'translate(' + d.x + ' ' + d.y + ')'}><FaceArt d={d.d} sub={sub} dead={false} ty={d.ty} icu={d.icu} />{mark && <MarkGlyph mark={mark} {...markAt(d.d.mod)} />}</g>
     </g>
   );
 }
@@ -122,7 +124,7 @@ type StateOf = (key: string) => PartState;
 
 const always: StateOf = () => 'on';
 
-export function MountSvg({ m, title, st = always, wide, view }: { m: Mount; title: string; st?: StateOf; wide?: boolean; view?: [number, number, number, number] }) {
+export function MountSvg({ m, title, st = always, wide, view, marks }: { marks?: readonly Mark[]; m: Mount; title: string; st?: StateOf; wide?: boolean; view?: [number, number, number, number] }) {
   const id = useId();
   const uid = 'mnt' + id.replace(/[^a-zA-Z0-9]/g, '');
   const three = m.wires.some(w => w.c === 'L2');
@@ -190,7 +192,7 @@ export function MountSvg({ m, title, st = always, wide, view }: { m: Mount; titl
           </g>
         );
       })}
-      {m.devs.map((d, i) => show(devSt[i]) && <Device key={i} d={d} three={three} st={devSt[i]} />)}
+      {m.devs.map((d, i) => show(devSt[i]) && <Device key={i} i={i} d={d} three={three} st={devSt[i]} mark={marks?.[i]} />)}
       {m.buses.map((b, i) => show(busSt[i]) && (
         <g key={b.name} className={cls('mnt-bus k-' + b.kind, busSt[i])}>
           <rect className="mnt-bus-ins" x={b.x} y={b.y - 5} width={7} height={10} rx={1.5} />

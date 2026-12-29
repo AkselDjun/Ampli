@@ -192,6 +192,7 @@ export const IconHeat = make(0, (
   </>
 ));
 export const IconUser = make(0, <path d="M12 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0" />);
+export const IconMinus = make(0, <path d="M5 12h14" />, 2);
 export const IconPlus = make(0, <path d="M12 5v14M5 12h14" />, 2);
 export const IconGrid = make(0, (
   <>

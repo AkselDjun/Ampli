@@ -10,7 +10,7 @@ const chartView = async (page: Page) => {
 const open = async (page: Page, theme = 'light') => {
   await page.addInitScript(t => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '12');
+    localStorage.setItem('ampli-onboarding-fresh', '13');
     localStorage.setItem('ampli-theme', t);
   }, theme);
   await page.goto('/#work/calc');

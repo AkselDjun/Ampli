@@ -31,7 +31,7 @@ describe('panel board in RCD mode', () => {
   it('captions RCDs and the input, numbers single breakers and has no device glossary', () => {
     const p = proj(lines(), { prot: 'rcd' });
     render(<PanelPane a={calcAll(p.lines, p.cfg)} />);
-    const caps = Array.from(document.querySelectorAll('.rail .strip .lb:not(.free)')).map(e => e.textContent);
+    const caps = Array.from(document.querySelectorAll('.rail .strip .lb:not(.free)')).map(e => e.childNodes[0].textContent);
     expect(caps).toEqual(['Ввод', 'Комнаты', '01', '02', 'Ванная', '03']);
     expect(document.querySelectorAll('.rail .dev-uzo').length).toBe(2);
     const legend = document.querySelector('.legend') as HTMLElement;
@@ -206,7 +206,7 @@ describe('captions on single-module breakers', () => {
     const a = calcAll(lines, { ...defaultCfg(), prot: 'rcd' });
     const { container, unmount } = render(<PanelPane a={a} />);
     const first = container.querySelector('.rail .dev[data-lid="' + lines[0].id + '"]') as HTMLElement;
-    expect(container.querySelector('.strip .lb.lt-light')?.textContent).toBe('01');
+    expect(container.querySelector('.strip .lb.lt-light')?.childNodes[0].textContent).toBe('01');
     expect(Array.from(first.querySelectorAll('.f-sb')).map(t => t.textContent)).toEqual(['4500']);
     expect(first.getAttribute('data-tip')).toContain('Освещение гостиной');
     expect(first.getAttribute('data-t')).toBe('light');
@@ -320,7 +320,7 @@ describe('compact estimate and measurements', () => {
     const ls = lines();
     ls[0].meas = { zs: '0.2', ins: '50', leak: '1' };
     const p = { ...proj(ls), proto: { date: '', by: 'Иванов', device: '' } };
-    render(<PanelSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} onPrint={vi.fn()} sel={null} hot={null} onHot={vi.fn()} onPick={vi.fn()} onOpenGroup={vi.fn()} onMove={vi.fn()} onZone={vi.fn()} onBalance={vi.fn()} onAdd={vi.fn()} onRooms={vi.fn()} />);
+    render(<PanelSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={vi.fn()} onPrint={vi.fn()} sel={null} hot={null} onHot={vi.fn()} onPick={vi.fn()} onOpenGroup={vi.fn()} onAdd={vi.fn()} onRooms={vi.fn()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Замеры 1/3' }));
     const rowsEl = document.querySelectorAll('.ms-r');
     expect(rowsEl.length).toBe(3);

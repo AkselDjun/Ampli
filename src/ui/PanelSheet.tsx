@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { panelView } from '../core/boards';
 import { PanelPick } from './PanelPick';
-import type { Calc, Project } from '../core/types';
+import type { Calc, Line, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { protocolRows } from '../core/protocol';
 import { Sheet, TabPanel, Tabs } from './common';
 import { Button } from './kit';
 import { useWakeLock } from './wakeLock';
 import { Empty } from './fields';
-import { PanelPane } from './Side';
-import { PanelDash } from './PanelDash';
+import { PanelViews } from './PanelViews';
+import { backLines, moveCheck, movePlan } from '../core/panelcard';
+import { balanceLines } from '../core/calc';
+import { toastBack, toastOk } from './toast';
 import { BuildStepsView } from './BuildSteps';
 import { MeasBoard } from './MeasBoard';
 import { ProtoFields } from './ProtoFields';
@@ -23,7 +25,7 @@ export interface MeasFocus {
 }
 
 export function PanelSheet({
-  open, onClose, p, a: whole, board = '', onBoard = () => undefined, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onMove, onZone, onBalance, onAdd, onRooms, focus
+  open, onClose, p, a: whole, board = '', onBoard = () => undefined, dispatch, onPrint, tab: tabIn, onTab, sel, hot, onHot, onPick, onOpenGroup, onAdd, onRooms, focus
 }: {
   open: boolean;
   onClose: () => void;
@@ -40,9 +42,6 @@ export function PanelSheet({
   onHot: (id: string | null) => void;
   onPick: (id: string) => void;
   onOpenGroup: (id: string) => void;
-  onMove: (id: string, to: string) => void;
-  onZone: (id: string, zone: string) => void;
-  onBalance: () => void;
   onAdd: () => void;
   onRooms: () => void;
   focus?: MeasFocus;
@@ -65,6 +64,16 @@ export function PanelSheet({
     return () => window.clearTimeout(t);
   }, [open, focus]);
   const a = panelView(p, whole, board).a;
+  const change = (text: string, run: (lines: Line[]) => Line[]) => {
+    const was = p.lines;
+    const after = run(was);
+    dispatch({ t: 'mapLines', project: p.id, run });
+    toastBack(text, () => {
+      dispatch({ t: 'mapLines', project: p.id, run: now => backLines(now, was, after) });
+      toastOk('Щиток возвращён');
+    });
+  };
+  const move = (id: string, to: string, zone?: string) => change(zone === undefined ? 'Порядок групп изменён' : zone ? 'Группа перенесена в помещение «' + zone + '»' : 'Группа перенесена в «Без помещения»', ls => movePlan(ls, id, to, zone));
   const rows = protocolRows(whole);
   const done = rows.filter(r => r.verdict !== 'none').length;
   const empty = !a.rows.some(x => x.r.In);
@@ -83,7 +92,7 @@ export function PanelSheet({
         {empty ? (
           <Empty className="rep-empty" action={<><Button variant="primary" onClick={onAdd}>Добавить группу</Button>{!board && <Button onClick={onRooms}>Собрать по комнатам</Button>}</>}>{board ? 'Подщиток соберётся, когда в нём появится группа с приборами.' : 'Щиток соберётся, когда в проекте появится группа с приборами.'}</Empty>
         ) : <div className="pnl-board">
-          <PanelPane a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onMove={onMove} onZone={onZone} aside={<PanelDash a={a} sel={sel} onOpen={onOpenGroup} onFeed={() => board && onOpenGroup(board)} onBalance={onBalance} />} />
+          <PanelViews key={'pv-' + board} a={a} sel={sel} hot={hot} onHot={onHot} onPick={onPick} onOpen={onOpenGroup} onMove={move} check={(id, to, zone) => moveCheck(p, a, board, id, to, zone)} onFeed={() => board && onOpenGroup(board)} onBalance={() => change('Фазы выровнены', ls => balanceLines(ls, p.cfg))} />
         </div>}
       </TabPanel>
       <TabPanel scope="pnl" id="assembly" cur={bar} lazy>

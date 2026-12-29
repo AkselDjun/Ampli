@@ -1,5 +1,6 @@
 import type { Device } from '../core/types';
 import { memo } from 'react';
+import type { ReactNode } from 'react';
 
 export const MW = 18;
 const LIVE_H = 84;
@@ -148,10 +149,11 @@ export function FaceArt(p: FaceProps) {
   return Array.from({ length: units }, (_, k) => <g key={k} transform={'translate(' + k * (n / units) * MW + ' 0)'}><FaceUnit {...p} n={n / units} pole={'L' + (k + 1)} /></g>);
 }
 
-export const DevFace = memo(function DevFace(p: FaceProps) {
+export const DevFace = memo(function DevFace({ badge, ...p }: FaceProps & { badge?: ReactNode }) {
   return (
     <svg className={'face k-' + p.d.kind + (p.dead ? ' dead' : '')} viewBox={'0 0 ' + Math.max(1, p.d.mod) * MW + ' ' + (p.mini ? MINI_H : LIVE_H)} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <FaceArt {...p} />
+      {badge}
     </svg>
   );
 });

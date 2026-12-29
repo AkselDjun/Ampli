@@ -5,7 +5,7 @@ test('нажатие «Создать проект» срабатывает, п�
   test.skip(!isMobile, 'на компьютере сообщение не меняет место');
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '12');
+    localStorage.setItem('ampli-onboarding-fresh', '13');
   });
   await page.goto('/');
   for (const name of ['Объект на Лесной', 'Объект на Сурганова']) {
