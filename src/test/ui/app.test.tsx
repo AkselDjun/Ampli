@@ -154,7 +154,7 @@ describe('App', () => {
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
     fireEvent.click(within(nav).getByRole('button', { name: /Смета/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Печать / PDF' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Печать' }));
     expect(document.title).toContain('Ampli');
     act(() => { vi.advanceTimersByTime(60); });
     expect(window.print).toHaveBeenCalledTimes(1);
@@ -176,7 +176,7 @@ describe('App', () => {
     (window.print as ReturnType<typeof vi.fn>).mockImplementation(() => { throw new Error('x'); });
     render(<App />);
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /Смета/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Печать / PDF' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Печать' }));
     expect(() => act(() => { vi.advanceTimersByTime(60); })).not.toThrow();
   });
 

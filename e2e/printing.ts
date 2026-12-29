@@ -41,7 +41,7 @@ export async function open(page: Page, seed: Seed) {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '14');
+    localStorage.setItem('ampli-onboarding-fresh', '15');
     localStorage.setItem('ampli-v1', JSON.stringify({ cur: p.id, list: [p] }));
   }, project(seed));
   await page.goto('./#work/docs');
