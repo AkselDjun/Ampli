@@ -9,7 +9,7 @@ import { toastBad } from '../ui/toast';
 const READY_MS = 2500;
 
 const drawn = (): boolean => {
-  const doc = document.querySelector('.printdoc');
+  const doc = Array.from(document.querySelectorAll('.printdoc')).find(d => !d.closest('.pdf-src'));
   if (!doc || !doc.childElementCount || doc.querySelector('[data-photo-wait]')) return false;
   return Array.from(doc.querySelectorAll('img')).every(i => i.complete);
 };

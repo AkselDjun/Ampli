@@ -41,6 +41,7 @@ export const NEWS: readonly NewsStep[] = [
     title: 'Приёмка',
     news: [
       { name: 'Паспорт щитка', text: 'QR-код на дверцу всегда открывает последнюю версию', account: true },
+      { name: 'Документы в PDF', text: 'смета, акт и протокол файлом прямо из приложения' },
       { name: 'Чертежи стен', text: 'высоты, расстояния от углов и штробы на печать' }
     ],
     target: '.tabs [data-tour="work"]'

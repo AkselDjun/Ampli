@@ -51,7 +51,7 @@ export const go = async (page: Page, to: string): Promise<void> => {
   }
   if (to === 'Печать отчёта' || to === 'Печать отчёта в PDF') {
     await section(page, 'Смета');
-    await page.getByRole('dialog', { name: 'Смета' }).getByRole('button', { name: 'Печать / PDF' }).click();
+    await page.getByRole('dialog', { name: 'Смета' }).getByRole('button', { name: 'Печать', exact: true }).click();
     return;
   }
   if (to === 'Тёмная тема') {

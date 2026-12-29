@@ -30,6 +30,16 @@ test('открывает разделы и калькуляторы без ин�
   await expect(page.getByText(/Автомат C\d+, кабель/).first()).toBeVisible();
 });
 
+test('смета собирается в PDF без интернета', async ({ page, context }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); });
+  await start(page);
+  await context.setOffline(true);
+  await open(page, '/#estimate');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Скачать PDF' }).click()]);
+  expect(await file.failure()).toBeNull();
+  await expect(page.getByText('PDF сохранён в загрузки')).toBeVisible();
+});
+
 test('квартира в 3D открывается без интернета', async ({ page, context }) => {
   await start(page);
   await context.setOffline(true);
