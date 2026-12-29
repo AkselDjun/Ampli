@@ -38,6 +38,8 @@ import type { Gone, Removed } from './removed';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
+import type { Pay } from '../core/paydata';
+import { normPay } from '../core/paydata';
 import { EXTRA_MAX, ORDER_MAX, makeOrder, normExtras, normOrders } from '../core/changes';
 import type { Walk, WalkCheck, WalkMark } from '../core/walk';
 import { followApps, normWalk, setWalkPoint } from '../core/walk';
@@ -134,6 +136,7 @@ export type Action =
   | { t: 'extraAdd'; items: Extra[] }
   | { t: 'extraField'; id: string; field: 'name' | 'qty' | 'unit' | 'price'; value: string }
   | { t: 'extraDel'; id: string }
+  | { t: 'pay' | 'payDel'; pay: Pay }
   | { t: 'orderAdd'; total: number }
   | { t: 'orderSign'; n: number; role: SignRole; img: string | null }
   | { t: 'orderOk'; n: number; at: number }
@@ -664,6 +667,13 @@ function reduce(s: State, a: Action): State {
         const { extras: _e, ...rest } = q;
         void _e;
         return extras ? { ...rest, extras } : rest;
+      });
+    case 'pay':
+    case 'payDel':
+      return patch(s, ({ pay: _was, ...q }) => {
+        void _was;
+        const pay = normPay(a.pay);
+        return pay ? { ...q, pay } : q;
       });
     case 'orderAdd':
       return patch(s, q => {

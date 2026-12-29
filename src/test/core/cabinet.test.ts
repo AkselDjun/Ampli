@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cabinetOf, cabPay, cabSteps, normCabinet, orderOkAt } from '../../core/cabinet';
+import { cabinetOf, cabPay, cabSteps, normCabinet, orderOkAt, payBase } from '../../core/cabinet';
 import { normOrderReply } from '../../core/deal';
 import { orderReplyUrl, packApproval, packOrderReply, readApprovalHash, unpackApproval, unpackOrderReply } from '../../core/links';
 import { estimateUrl, unpackEstimate } from '../../core/share';
@@ -98,5 +98,31 @@ describe('schema 6', () => {
     expect(migrate({ schema: 5, name: 'x' })).toEqual({ schema: 5, name: 'x' });
     const p = { ...sampleProject(), orders: [order(1, 10, 20, { ok: T })] };
     expect(normProject(JSON.parse(JSON.stringify(p)), true)?.orders?.[0].ok).toBe(T);
+  });
+});
+
+describe('payments in the client cabinet', () => {
+  const pay = { plan: [{ id: 'a', name: 'Аванс', share: 30, due: '2027-01-10', fix: 300 }, { id: 'b', name: 'После сдачи', share: 70 }], got: [{ id: 'm', at: '2026-12-20', sum: 300, note: 'карта жены' }] };
+  const base = { ...sampleProject(), pay };
+
+  it('sends the schedule and the payments without the notes of the master', () => {
+    const cab = cabinetOf(base, '', [], 1000);
+    expect(cab.bill).toEqual({ plan: pay.plan, got: [{ id: 'm', at: '2026-12-20', sum: 300 }], total: 1000, firm: false });
+    expect(JSON.stringify(cab)).not.toContain('карта жены');
+    expect(normCabinet(JSON.parse(JSON.stringify(cab)))?.bill).toEqual(cab.bill);
+  });
+
+  it('opens an old link and a link without payments', () => {
+    expect(cabinetOf(sampleProject(), '', [], 1000).bill).toBeUndefined();
+    expect(normCabinet({ stage: 1, orders: [], pay: [], payee: '' })?.bill).toBeUndefined();
+  });
+
+  it('counts from the agreed sum and from the current estimate before that', () => {
+    const deal = { tier: 'base' as const, drop: [], total: 1500, at: T };
+    expect(payBase(base, 1000)).toEqual({ total: 1000, firm: false });
+    expect(payBase({ ...base, deal }, 1000)).toEqual({ total: 1500, firm: true });
+    expect(payBase({ ...base, deal, orders: [order(1, 1500, 1700)] }, 1000).total).toBe(1500);
+    expect(payBase({ ...base, deal, orders: [order(1, 1500, 1700, { ok: T })] }, 1000).total).toBe(1700);
+    expect(payBase(base, 0)).toEqual({ total: null, firm: false });
   });
 });

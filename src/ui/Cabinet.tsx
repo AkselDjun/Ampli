@@ -1,8 +1,12 @@
 import type { Acts } from '../core/types';
 import type { EstimateShare } from '../core/links';
 import type { LiveReply } from './EstimateView';
-import type { CabOrder, Cabinet } from '../core/cabinet';
+import type { CabBill, CabOrder, Cabinet } from '../core/cabinet';
 import { cabPay, cabSteps } from '../core/cabinet';
+import { billOf } from '../core/payments';
+import { localDay } from '../core/acts';
+import { PayGot, PayParts, PaySum } from './PayRows';
+import { useNow } from './now';
 import { extraSum } from '../core/changes';
 import { dfmt, fmt, fmtQty, plural } from '../core/format';
 import { Button, Pill } from './kit';
@@ -115,6 +119,20 @@ export function CabChanges({ data, live, onAgree }: { data: EstimateShare; live?
   );
 }
 
+function CabBillBox({ bill }: { bill: CabBill }) {
+  const today = localDay(useNow());
+  const b = billOf(bill, bill.total);
+  return (
+    <section className="box wk-prog pay-card cab-bill" aria-labelledby="cab-bill-h">
+      <div className="wk-prog-h"><h3 id="cab-bill-h">График и платежи</h3></div>
+      <PaySum bill={b} />
+      {!bill.firm && bill.total !== null && <p className="muted">Предварительно: суммы посчитаны по смете на {money(bill.total)} и уточнятся после согласования.</p>}
+      <PayParts bill={b} today={today} />
+      <PayGot got={bill.got} />
+    </section>
+  );
+}
+
 export function CabPay({ cab, total, company, contacts }: { cab: Cabinet; total: number; company: string; contacts: string }) {
   const pay = cabPay(total, cab);
   const wait = pay.total !== pay.agreed;
@@ -133,6 +151,7 @@ export function CabPay({ cab, total, company, contacts }: { cab: Cabinet; total:
       </dl>
       {wait && <p className="pp-note">Согласовано {money(pay.agreed)}. Остальное войдёт в оплату после согласования изменений.</p>}
       {moved && <p className="pp-note">В разделе «Смета» сейчас {money(total)}. Оплата считается по согласованной сумме, разницу уточните у мастера.</p>}
+      {cab.bill && <CabBillBox bill={cab.bill} />}
       <div className="box cab-reqs">
         <h3>Реквизиты для оплаты</h3>
         {cab.pay.some(s => s.startsWith('р/с')) ? (
@@ -144,7 +163,7 @@ export function CabPay({ cab, total, company, contacts }: { cab: Cabinet; total:
           <p className="muted">Мастер не указал банковские реквизиты. Как оплатить, уточните у мастера{contacts ? ': ' + contacts : ''}.</p>
         )}
       </div>
-      <p className="pp-note">Порядок и сроки оплаты по договору с мастером. Сумма в смете предварительная, точный расход материалов уточняется по месту.</p>
+      <p className="pp-note">{cab.bill ? 'Это учёт договорённостей с мастером, а не кассовый документ. ' : 'Порядок и сроки оплаты по договору с мастером. '}Сумма в смете предварительная, точный расход материалов уточняется по месту.</p>
     </section>
   );
 }

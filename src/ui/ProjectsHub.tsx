@@ -13,6 +13,8 @@ import { initials, whenLabel } from '../core/recent';
 import { TIER_TITLE } from '../core/deal';
 import { PROJ_FILTERS, PROJ_SORTS, SORT_LABEL, filterCounts, isArchived, matchFilter, matchQuery, projCtx, projMoney, projNext, projSummary, sortProjects } from '../core/projlist';
 import type { ProjFilter, ProjSort } from '../core/projlist';
+import { useLib } from '../store/LibContext';
+import { leftToGet, projBill } from './payLeft';
 import { normImpact } from '../core/normdiff';
 import { waitInfo } from '../core/nudge';
 import { referencedPhotoIds } from '../core/photos';
@@ -167,6 +169,8 @@ const SENDS = ['open', 'link', 'save'];
 
 function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; now: number; go: HubActions; dispatch: (a: Action) => void; onDel: (p: Project) => void }) {
   const [edit, setEdit] = useState(false);
+  const { lib } = useLib();
+  const bill = useMemo(() => projBill(p, lib), [p, lib]);
   const n = stageOf(p);
   const nx = projNext(p, now);
   const act = cur && !isArchived(p) ? stageNext(n, n === 0 ? projCtx(p) : { live: 1, bad: 0 }).act : undefined;
@@ -181,6 +185,11 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
   if (m) facts.push([m.agreed ? 'Смета согласована' : 'Смета отправлена', money(m.total - extra) + ' BYN']);
   if (p.deal) facts.push(['Вариант', TIER_TITLE[p.deal.tier] + ' · ' + whenLabel(p.deal.at, now)]);
   if (orders.length) facts.push(['Изменения после сметы', orders.length + ' · ' + (extra >= 0 ? '+ ' : '− ') + money(Math.abs(extra)) + ' BYN']);
+  if (bill) {
+    facts.push(['Получено', fmt(bill.got, 2) + ' BYN']);
+    if (bill.over > 0) facts.push(['Переплата', fmt(bill.over, 2) + ' BYN']);
+    else if (bill.left !== null) facts.push(['Осталось получить', fmt(bill.left, 2) + ' BYN']);
+  }
   return (
     <div className="pjh-card">
       <div className="pjh-card-h">
@@ -278,6 +287,8 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
   const cloud = !!useAccount();
   const counts = useMemo(() => filterCounts(list, now), [list, now]);
   const sum = useMemo(() => projSummary(list, now), [list, now]);
+  const { lib } = useLib();
+  const owed = useMemo(() => leftToGet(list, lib), [list, lib]);
   const f: ProjFilter = counts[filter] > 0 || filter === 'all' ? filter : 'all';
   const shown = useMemo(() => sortProjects(list.filter(p => matchFilter(p, f, now) && matchQuery(p, q)), sort), [list, f, now, q, sort]);
   const selP = list.find(p => p.id === sel) ?? list.find(p => p.id === cur) ?? list[0];
@@ -301,7 +312,9 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
       {own && <KpiStrip label="Сводка по объектам" className="pjh-kpis">
         <Kpi className="pjh-kpi" label="В работе" value={sum.work} unit={plural(sum.work, ['объект', 'объекта', 'объектов'])} sub={stageWords || 'Нет объектов в работе'} />
         <Kpi className="pjh-kpi" tone={sum.waiting.late ? 'warn' : undefined} label="Ждут ответа заказчика" value={sum.waiting.n ? money(sum.waiting.total) : '—'} unit={sum.waiting.n > 0 ? 'BYN' : undefined} sub={sum.waiting.n ? sum.waiting.n + ' ' + plural(sum.waiting.n, ['смета', 'сметы', 'смет']) + (sum.waiting.late ? ', пора напомнить: ' + sum.waiting.late : sum.waiting.since ? ', первая ' + whenLabel(sum.waiting.since, now) : '') : 'Нет отправленных смет'} />
-        <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />
+        {owed.n > 0
+          ? <Kpi className="pjh-kpi" label="Осталось получить" value={money(owed.total)} unit="BYN" sub={owed.n + ' ' + plural(owed.n, ['объект', 'объекта', 'объектов']) + (sum.agreed.n ? ', согласовано и не сдано ' + money(sum.agreed.total) + ' BYN' : '')} />
+          : <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />}
         <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
         <BackupKpi list={list} last={last} now={now} busy={go.saving} onBackup={go.backup} />
       </KpiStrip>}
