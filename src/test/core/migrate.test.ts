@@ -276,6 +276,17 @@ describe('schema 27: dates of the project', () => {
     expect(normProject({ ...base, visits })?.visits).toBeUndefined();
     expect(normProject(base, true)?.visits).toBeUndefined();
     expect(normProject(base, true)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(27);
+    expect(SCHEMA).toBeGreaterThanOrEqual(27);
+  });
+});
+
+describe('schema 28: partial works', () => {
+  it('opens an old project without partial works and keeps them in a new one', () => {
+    const base = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 27 } as Record<string, unknown>;
+    expect(normProject(base, true)?.part).toBeUndefined();
+    expect(normProject({ ...base, part: { scen: 'room' } })?.part).toMatchObject({ scen: 'room', lines: [], devs: [] });
+    expect(normProject({ ...base, part: { scen: 'nope' } }, true)?.part).toBeUndefined();
+    expect(normProject(base, true)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBe(28);
   });
 });

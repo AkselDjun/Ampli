@@ -47,7 +47,8 @@ describe('a project with every feature keeps its calculation and documents', () 
     expect(e?.prices).toEqual(prices);
     expect(e?.labor).toEqual(LABOR);
     expect(e?.tiers).toEqual([safe, max]);
-    expect(e && linked({ ...e.p, created: p.created })).toEqual(linked(p));
+    expect(e?.p.part).toBeUndefined();
+    expect(e && linked({ ...e.p, created: p.created })).toEqual(linked({ ...p, part: undefined }));
     expect(e?.p.lines.some(l => l.notes)).toBe(false);
     expect(e?.p.extras).toEqual(billExtras(p));
     expect(e && documents(e.p)).toEqual(documents({ ...inLink, extras: billExtras(p) }));

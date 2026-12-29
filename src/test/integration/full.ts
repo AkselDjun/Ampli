@@ -6,7 +6,7 @@ import { mkLine } from '../../core/templates';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, show3d: 1, plan: 1, team: 1, asks: 1, pay: 1, visits: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, show3d: 1, plan: 1, team: 1, asks: 1, pay: 1, visits: 1, part: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {
@@ -110,6 +110,27 @@ function raw(): Project {
     extras: [{ id: 'x1', name: 'Перенос розетки на кухне', qty: 2, unit: 'шт', price: 18 }],
     orders: [{ n: 1, at: T + 3000_000, base: 4321.5, total: 4400, lines: ['Г1 Свет: длина 20 → 24 м'], extras: [{ id: 'x0', name: 'Дополнительная точка: розетка у дивана', qty: 1, unit: 'шт', price: 25 }], signs: { client: SIGN, at: T + 3100_000 }, ok: T + 3200_000 }],
     pay: { plan: [{ id: 'y1', name: 'Аванс', share: 40, due: '2026-11-05', fix: 1760 }, { id: 'y2', name: 'После сдачи', share: 60 }], got: [{ id: 'm1', at: '2026-11-05', sum: 1760, note: 'на карту' }] },
+    part: {
+      scen: 'room',
+      rooms: [{ id: 'r1', name: 'Кухня', on: true }],
+      lines: [
+        { id: 'p1', type: 'socket', sure: 'yes', act: 'keep', cable: { metal: 'al', sec: 2.5, pe: 'no', len: 14, ins: 12, zs: 0.9, bad: true }, len: 3, apps: [{ name: 'Чайник', w: 2200, n: 1, was: true }], wet: true, note: 'Коробка за шкафом', name: 'Розетки', zone: 'Кухня' },
+        { id: 'p2', type: 'power', sure: 'no', act: 'new', cable: {}, len: 9, apps: [{ name: 'Варочная панель', w: 7200, n: 1 }], three: true, name: 'Плита', zone: 'Кухня' }
+      ],
+      devs: [
+        { id: 'd0', kind: 'in', act: 'keep', sure: 'yes', In: 40, curve: 'C', mod: 2 },
+        { id: 'd1', kind: 'rcd', act: 'new', sure: 'yes', In: 40, ma: 30, mod: 2, lines: ['p1'], name: 'УЗО кухни' },
+        { id: 'd2', kind: 'mcb', act: 'swap', sure: 'maybe', In: 25, curve: 'C', mod: 1, line: 'p1', to: { kind: 'rcbo', In: 16 } }
+      ],
+      points: [{ id: 'q1', k: 's', act: 'move', sure: 'yes', n: 2, name: 'У мойки', line: 'p1', m: 3, photo: 'ph-wall', x: 100, y: 200, tx: 400, ty: 210, zone: 'Кухня' }],
+      panel: { type: 'mod', box: 12, sure: 'yes', swap: true, to: 24 },
+      net: { supply: 1, alloc: 10, zs: 0.4, ko: 0.4, metal: 'cu', sec: 6, sure: 'yes', method: 'wall', walls: 'brick' },
+      done: { off: T },
+      todo: [{ id: 't1', text: 'Забрать ключ' }],
+      adv: [{ id: 'a1', text: 'Заменить свет в коридоре' }],
+      tier: 'opt',
+      fault: { sym: 'rcd', found: 'Утечка в духовке', fix: 'Заменён прибор' }
+    },
     visits: [{ id: 'z1', kind: 'measure', day: '2026-11-03', time: '10:00', done: true }, { id: 'z2', kind: 'own', day: '2026-11-20', name: 'Привезти щит', note: 'домофон 12' }],
     walk: { pts: { [ids[0] + ':0:x']: { s: 'move', note: 'на 30 см левее' } }, adds: ['Розетка у дивана'], checks: { tags: true, ins: true }, signs: { client: SIGN } },
     call: { sym: 'rcd', date: '2026-11-20', lines: { [ids[0]]: { m: 'app', app: 'Чайник', ins: '0.3', leak: '4' } }, causes: ['app', 'wet'], done: 'Заменён чайник, коробка просушена' },
