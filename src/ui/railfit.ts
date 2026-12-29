@@ -37,7 +37,7 @@ export function railCells(devs: Device[], cols: number, rl: number, size: number
   return { gapBefore, free };
 }
 
-export function useFitCols<T extends HTMLElement>(rl: number, cell: number, gap: number): [(el: T | null) => void, number] {
+export function useAvail<T extends HTMLElement>(): [(el: T | null) => void, number] {
   const [el, setEl] = useState<T | null>(null);
   const [avail, setAvail] = useState(0);
   useEffect(() => {
@@ -51,7 +51,12 @@ export function useFitCols<T extends HTMLElement>(rl: number, cell: number, gap:
     ro.observe(el);
     return () => ro.disconnect();
   }, [el]);
-  return [setEl, fitCols(rl, avail, cell, gap)];
+  return [setEl, avail];
+}
+
+export function useFitCols<T extends HTMLElement>(rl: number, cell: number, gap: number): [(el: T | null) => void, number] {
+  const [ref, avail] = useAvail<T>();
+  return [ref, fitCols(rl, avail, cell, gap)];
 }
 
 export interface RailRow {

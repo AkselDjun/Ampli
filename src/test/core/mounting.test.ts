@@ -112,7 +112,9 @@ describe('wiring diagram of the board', () => {
 
     it('lands the group N on the RCBO and only the PE on a bus', () => {
       m.tags.forEach(t => {
-        expect(m.wires.some(w => w.ref === t.g && w.c === 'N' && w.pts.length > 2)).toBe(false);
+        const dev = m.devs.find(d => d.g === t.g)!;
+        const n = m.wires.find(w => w.ref === t.g && w.c === 'N' && w.k === 'line')!;
+        expect(last(n)).toEqual([dev.bot.find(p => p.c === 'N')!.x, dev.y + dev.h - PINY]);
         expect(m.wires.some(w => w.ref === t.g && w.c === 'PE')).toBe(true);
       });
     });

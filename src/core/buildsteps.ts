@@ -198,14 +198,14 @@ export function partBox(m: Mount, key: string): Box | null {
   const [kind, a, b] = key.split(':');
   const i = Number(a);
   if (kind === 'plate') return [0, 0, m.w, m.h];
-  if (kind === 'rail') return m.rails[i] ? [m.rails[i].x, m.rails[i].y, m.rails[i].w, 18] : null;
+  if (kind === 'rail') return m.rails[i] ? [m.rails[i].x, m.rails[i].y, m.rails[i].w, 35] : null;
   if (kind === 'dev') return m.devs[i] ? [m.devs[i].x, m.devs[i].y, m.devs[i].w, m.devs[i].h] : null;
-  if (kind === 'mark') return m.devs[i] ? [m.devs[i].x, m.devs[i].y + m.devs[i].h, m.devs[i].w, 10] : null;
-  if (kind === 'comb') return m.combs[i] ? [m.combs[i].x, m.combs[i].y - 12, m.combs[i].w, 18] : null;
-  if (kind === 'bus') return m.buses[i] ? [m.buses[i].x, m.buses[i].y - 6, m.buses[i].w, 56] : null;
+  if (kind === 'mark') return m.devs[i] ? [m.devs[i].x, m.devs[i].my, m.devs[i].w, 11] : null;
+  if (kind === 'comb') return m.combs[i] ? [m.combs[i].x, m.combs[i].y - 8, m.combs[i].w, 14] : null;
+  if (kind === 'bus') return m.buses[i] ? [m.buses[i].x, m.buses[i].y - 6, m.buses[i].w, 40] : null;
   if (kind === 'hole') {
     const h = m.buses[i]?.holes[Number(b)];
-    return h ? [h.x - 6, m.buses[i].y - 6, 12, 12] : null;
+    return h ? [h.x - 4, m.buses[i].y - 5, 8, 10] : null;
   }
   if (kind === 'tag') {
     const t = m.tags.find(x => x.g === a);

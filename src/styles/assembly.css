@@ -1,4 +1,5 @@
 @import './media.css';
+@import './devface.css' layer(components);
 .asm{display:grid;gap:var(--s-3)}
 .asm-rails{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-3)}
 .asm-rail{border:1px solid var(--line);border-radius:var(--r-m);padding:var(--s-3);background:var(--surface);display:grid;gap:var(--s-2)}
@@ -22,54 +23,54 @@
 .mnt-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-m);padding:var(--s-3);background:var(--surface);-webkit-overflow-scrolling:touch}
 .mnt-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mnt{display:block;width:100%;height:auto;max-width:960px;margin:0 auto;font-family:var(--font-num);color:var(--ink)}
-.mnt text{fill:var(--ink)}
-.mnt .mnt-hl,.mnt .mnt-bn,.mnt .mnt-cap{fill:var(--ink-2)}
-.mnt-plate{fill:var(--hw-rail);stroke:var(--hw-box-edge);stroke-width:2}
-.mnt-rail rect{fill:var(--hw-din-1)}
-.mnt-rail .mnt-rail-f{fill:var(--hw-din-2)}
-.mnt-rail .mnt-slot{fill:var(--hw-din-4)}
-.mnt-body{fill:var(--hw-strip);stroke:var(--hw-dev-edge);stroke-width:1}
-.mnt-dev.k-uzo .mnt-body,.mnt-dev.k-rcd .mnt-body{stroke:var(--hw-rcd-edge);stroke-width:1.4}
-.mnt-dev.k-in .mnt-body{stroke:var(--hw-dev-ink);stroke-width:1.6}
-.mnt-term{fill:var(--hw-strip-edge)}
-.mnt-pole{stroke:var(--hw-strip-edge);stroke-width:1}
-.mnt .mnt-dev text{fill:var(--hw-dev-ink)}
-.mnt .mnt-dev .mnt-sb{fill:var(--hw-sub)}
-.mnt-lv{fill:var(--hw-dev-ink)}
-.mnt-dev.k-uzo .mnt-lv,.mnt-dev.k-rcd .mnt-lv{fill:var(--hw-rcd)}
-.mnt-dev.k-spd .mnt-lv{fill:var(--hw-warn)}
-.mnt-dev.k-vr .mnt-lv,.mnt-dev.k-prio .mnt-lv{fill:var(--hw-sub)}
-.mnt-test{fill:var(--hw-warn)}
-.mnt-screw circle{fill:var(--hw-screw);stroke:var(--hw-screw-edge);stroke-width:.8}
-.mnt-screw path{stroke:var(--hw-screw-slot);stroke-width:1.1;stroke-linecap:round}
-.mnt-fer{fill:var(--hw-screw-hi);stroke:var(--hw-screw-edge);stroke-width:.6}
-.mnt-wires path,.mnt-tooth{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
-.mnt-wires .mnt-case{stroke:var(--hw-dev-ink);stroke-width:3.6;opacity:.35}
-.mnt .w-l1{stroke:var(--l1);color:var(--l1)}
-.mnt .w-l2{stroke:var(--l2);color:var(--l2)}
-.mnt .w-l3{stroke:var(--l3);color:var(--l3)}
-.mnt .w-n{stroke:var(--wire-n);color:var(--wire-n)}
-.mnt .w-pe-a{stroke:var(--wire-pe)}
-.mnt .w-pe-b{stroke:var(--wire-pe-2);stroke-dasharray:4 4}
-.mnt-tooth{stroke:var(--hw-screw-edge);stroke-width:1.6}
+.mnt>text,.mnt>g:not(.mnt-dev,.mnt-in)>text{fill:var(--mt-ink)}
+.mnt-g1{stop-color:var(--mt-frame)}
+.mnt-g2{stop-color:var(--mt-frame-2)}
+.mnt-g3{stop-color:var(--mt-back)}
+.mnt-g4{stop-color:var(--mt-back-2)}
+.mnt-r1{stop-color:var(--mt-rail)}
+.mnt-r2{stop-color:var(--mt-rail-2)}
+.mnt-frame,.mnt-door{stroke:var(--mt-edge);stroke-width:1}
+.mnt-door{fill:var(--mt-frame);stroke-linejoin:round}
+.mnt-door-in{fill:var(--mt-back-2);stroke:var(--mt-edge);stroke-width:.6}
+.mnt-hinge{fill:var(--mt-rail-2);stroke:var(--mt-edge);stroke-width:.6}
+.mnt-lock,.mnt-gland,.mnt-slot{fill:var(--mt-dark)}
+.mnt-plate{stroke:var(--mt-edge);stroke-width:.8}
+.mnt-inset{fill:none;stroke:var(--mt-dark);stroke-width:3;opacity:.18}
+.mnt-rail rect{stroke:var(--mt-edge);stroke-width:.4}
+.mnt-rail .mnt-slot{opacity:.75;stroke:none}
+.mnt-sh{fill:var(--mt-dark);opacity:.22}
+.mnt-sheath{fill:none;stroke:var(--mt-dark);stroke-width:3.5}
+.mnt-in-c{fill:var(--mt-dark)}
+.mnt-in text{fill:var(--mt-frame);font-weight:600}
+.mnt-fer{fill:var(--mt-rail);stroke:var(--mt-dark);stroke-width:.35}
+.mnt-wires path{fill:none;stroke-linejoin:round}
+.mnt-wires .mnt-case{stroke:var(--mt-dark);opacity:.45}
+.mnt-comb-b{fill:var(--mt-rail);stroke:var(--mt-dark);stroke-width:.5}
+.mnt-tooth{fill:none;stroke:var(--pn-bus);stroke-width:2.4}
 .mnt-bar{fill:currentColor;stroke:none}
-.mnt-tag rect{fill:var(--hw-dev-ink);stroke:var(--hw-sub);stroke-width:1}
-.mnt .mnt-tag text{fill:var(--hw-strip)}
-.mnt-s{paint-order:stroke;stroke:var(--hw-rail);stroke-width:3;stroke-linejoin:round}
-.mnt-bus-bar{fill:var(--hw-screw-hi);stroke:var(--hw-screw-edge);stroke-width:.8}
+.mnt-tag rect,.mnt-mark rect{fill:var(--pn-strip);stroke:var(--mt-edge);stroke-width:.6}
+.mnt-tag text{font-weight:500}
+.mnt .mnt-tag .mnt-tag-s{font-weight:600}
+.mnt-mark text{font-weight:700}
+.mnt-bus-bar{fill:var(--pn-bus);stroke:var(--mt-dark);stroke-width:.4}
+.mnt-hole{fill:var(--mt-dark)}
+.mnt-hole.used{fill:var(--pn-f-scr);stroke:var(--mt-dark);stroke-width:.4}
 .mnt-bus.k-n .mnt-bus-ins{fill:var(--wire-n)}
 .mnt-bus.k-pe .mnt-bus-ins{fill:var(--wire-pe-2)}
+.mnt-s{paint-order:stroke;stroke:var(--mt-back);stroke-width:2.4;stroke-linejoin:round;font-weight:600}
+.mnt .w-l1{stroke:var(--pn-l1);color:var(--pn-l1)}
+.mnt .w-l2{stroke:var(--pn-l2);color:var(--pn-l2)}
+.mnt .w-l3{stroke:var(--pn-l3);color:var(--pn-l3)}
+.mnt .w-n{stroke:var(--wire-n);color:var(--wire-n)}
+.mnt .w-pe-a{stroke:var(--wire-pe)}
+.mnt .w-pe-b{stroke:var(--wire-pe-2);stroke-dasharray:3 3}
 .mnt-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s-1-5) var(--s-4);font-size:var(--t-sm)}
 .mnt-key li{display:inline-flex;align-items:center;gap:var(--s-1)}
 .printdoc .mnt-wrap{border:0;padding:0;overflow:visible;background:transparent;break-inside:avoid}
-.printdoc .mnt{max-width:100%;max-height:200mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.printdoc .mnt text{fill:var(--print-ink)}
-.printdoc .mnt .mnt-hl,.printdoc .mnt .mnt-bn,.printdoc .mnt .mnt-cap{fill:var(--print-ink-3)}
-.printdoc .mnt-plate{fill:var(--print-paper);stroke:var(--print-line)}
-.printdoc .mnt .mnt-s{stroke:var(--print-paper)}
-.printdoc .mnt .mnt-tag text{fill:var(--print-paper)}
-.printdoc .mnt .w-l2{stroke:var(--print-black);color:var(--print-black)}
-.printdoc .mnt-key{font-size:9pt}
+.mnt-page{margin:0}
+.mnt-page figcaption{margin-bottom:var(--s-1);font-size:9pt}
+.printdoc .mnt{max-width:100%;max-height:236mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .asm-part{display:grid;gap:var(--s-3);min-width:0;scroll-margin-top:var(--s-3)}
 .asm-part:focus{outline:0}
 .asm-part:focus-visible{outline:2px solid var(--accent);outline-offset:var(--s-1);border-radius:var(--r-s)}

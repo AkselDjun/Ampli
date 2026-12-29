@@ -3,7 +3,8 @@ import { fmt, fs, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { deviceKind, prioContactor, uzoTag, vrContactor } from '../core/protection';
 import { autoIcu, rcdTag } from '../core/devset';
-import { railRows, useFitCols } from './railfit';
+import { railRows, useAvail, useFitCols } from './railfit';
+import { shieldCount } from '../core/calc';
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as RPointer, ReactNode } from 'react';
 import { Fold, Tip } from './common';
@@ -13,8 +14,9 @@ import { BP, mediaMatches, useMedia } from './media';
 import { haptic } from './haptic';
 import { combRuns, deadSet, NO_ZONE, outage, related } from '../core/panelrel';
 import { RowPeek } from './RowPeek';
-import { BusRow, DevFace, WireRow } from './DevFace';
-import type { BusSpec } from './DevFace';
+import { DevFace } from './DevFace';
+import { BusRow, WireRow } from './PanelWires';
+import type { BusSpec } from './PanelWires';
 import { assembly } from '../core/assembly';
 import type { AsmBus } from '../core/assembly';
 import { faultCase, faultLines } from '../core/fault';
@@ -126,7 +128,7 @@ const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot,
         }
       }}
     >
-      <DevFace d={d} sub={lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)} dead={dead} ty={ty} icu={icu} />
+      <DevFace d={d} sub={lid ? (d.kind === 'rcd' ? (d.ma ?? '') + 'мА' : '') : screenNo(d.sub)} dead={dead} ty={ty} icu={icu} />
       <span className="vh">{d.label}{' '}{lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)}{say}</span>
     </button>
   );
@@ -178,6 +180,10 @@ function DevPeek({ a, d, top, left }: { a: Calc; d: Device; top: number; left: n
   );
 }
 
+const ZOOM_FROM = 25;
+const EDGE = 40;
+const GLIDE = 6;
+
 export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, sel = null, hot = null, onHot = () => undefined, mini = false, onMore, aside }: { a: Calc; onPick?: (id: string) => void; onMove?: (id: string, to: string) => void; onZone?: (id: string, zone: string) => void; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void; aside?: ReactNode }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -200,8 +206,13 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const kinds = new Set(a.devs.map(d => d.kind));
   const c = a.c;
   const rl = ROWLEN[a.size];
-  const [railRef, cols] = useFitCols<HTMLDivElement>(rl, mini ? 14 : 28, mini ? 1 : 3);
-  const phys = railRows(a.devs, cols, rl, a.size);
+  const per = Math.max(1, Math.round(a.size / rl));
+  const boxes = Math.max(1, shieldCount(a));
+  const [fitRef, fit] = useFitCols<HTMLDivElement>(rl, 14, 1);
+  const [wrapRef, avail] = useAvail<HTMLDivElement>();
+  const tight = !mini && avail > 0 && avail / (rl + 1.2) < ZOOM_FROM;
+  const cols = mini ? fit : rl;
+  const phys = railRows(a.devs, cols, rl, mini ? a.size : a.size * boxes);
   const split = cols < rl;
   const nameOf: Record<string, string> = {};
   const typeOf = new Map<string, LineType>();
@@ -214,7 +225,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const wide = useMedia(BP.wide2);
   const [listPick, setListOpen] = useState<boolean | null>(null);
   const listOpen = wide || (listPick ?? false);
-  const rows = Math.max(1, Math.round(a.size / rl));
+  const rows = per;
   const idx = new Map(a.rows.map((x, i) => [x.l.id, i]));
   const live = !mini;
   const movable = live && !!onMove && mode === 'pick';
@@ -232,6 +243,21 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     const l = fault.chain.find(y => y.i === i);
     return 'kz-path' + (l?.role === 'group' ? ' kz-at' : '') + (dropped.has(i) ? ' kz-off' : '') + (l?.state === 'maybe' && phase >= order.length ? ' kz-maybe' : '');
   };
+  const follow = devAt(kzLid ?? sel);
+  const [rowPick, setRowPick] = useState<{ row: number; at: number; from: number } | null>(null);
+  const rowOfDev = (i: number): number => Math.max(0, phys.findIndex(x => x.chunks.some(ch => ch.includes(i))));
+  const picked = rowPick && rowPick.from === follow && rowPick.row < phys.length ? rowPick : null;
+  const firstRow = phys.findIndex(x => x.chunks.some(ch => ch.some(i => i !== null && !!a.devs[i].lid)));
+  const curRow = picked ? picked.row : (follow >= 0 ? rowOfDev(follow) : Math.max(0, firstRow));
+  const curDev = picked ? picked.at : follow;
+  const zoomRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const box = zoomRef.current;
+    if (!tight || !box) return;
+    const el = curDev >= 0 ? box.querySelector<HTMLElement>('[data-i="' + curDev + '"]') : null;
+    const left = el ? el.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft - (box.clientWidth - el.offsetWidth) / 2 : 0;
+    box.scrollTo?.({ left, behavior: mediaMatches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
+  }, [tight, curRow, curDev]);
   const hovFocus = hov ?? (hot ? devAt(hot) : -1);
   const focus = mode !== 'pick' ? -1 : (hovFocus >= 0 ? hovFocus : (pin ?? devAt(sel)));
   const rel = mode === 'kz' ? chainSet : (focus >= 0 ? related(a.devs, focus, rowLids) : new Set<number>());
@@ -305,10 +331,36 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     setPinState({ devs: a.devs, i: pin === i ? null : i });
   };
 
+  const pull = useRef(0);
+  const last = useRef({ x: 0, y: 0 });
+  const aim = (x: number, y: number, lid: string): void => {
+    const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('.rail button[data-lid],.ov [data-lid]');
+    setOver(hit?.dataset.lid && hit.dataset.lid !== lid ? hit.dataset.lid : null);
+  };
+  const glide = (): void => {
+    const g = grab.current;
+    const box = zoomRef.current;
+    if (!pull.current || !g?.on || !box) {
+      pull.current = 0;
+      return;
+    }
+    box.scrollLeft += pull.current * GLIDE;
+    aim(last.current.x, last.current.y, g.lid);
+    window.requestAnimationFrame(glide);
+  };
+  const steer = (x: number, y: number): void => {
+    const box = tight ? zoomRef.current?.getBoundingClientRect() : undefined;
+    const inside = !!box && y > box.top && y < box.bottom;
+    const next = !inside ? 0 : x < box.left + EDGE ? -1 : x > box.right - EDGE ? 1 : 0;
+    const idle = pull.current === 0;
+    pull.current = next;
+    if (next && idle) window.requestAnimationFrame(glide);
+  };
   const endGrab = (): void => {
     const g = grab.current;
     if (g) window.clearTimeout(g.timer);
     grab.current = null;
+    pull.current = 0;
     setDrag(null);
     setOver(null);
     setGhost(null);
@@ -352,8 +404,9 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       begin(g);
     }
     setGhost({ x: e.clientX, y: e.clientY });
-    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.rail button[data-lid]');
-    setOver(hit?.dataset.lid && hit.dataset.lid !== g.lid ? hit.dataset.lid : null);
+    last.current = { x: e.clientX, y: e.clientY };
+    aim(e.clientX, e.clientY, g.lid);
+    steer(e.clientX, e.clientY);
   };
   const onUp = (e: RPointer<HTMLDivElement>): void => {
     const g = grab.current;
@@ -393,6 +446,17 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     spare: row.spare,
     lines: row.chunks.map((ch, ci) => ch.map((x, k) => (x === null ? free1('f' + ri + '-' + ci + '-' + k) : cellOf(x))))
   }));
+  type RowG = (typeof groups)[number];
+  const boxOf = (gs: RowG[]): { g: RowG; gi: number }[][] => {
+    if (mini) return [gs.map((g, gi) => ({ g, gi }))];
+    const out: { g: RowG; gi: number }[][] = [];
+    gs.forEach((g, gi) => {
+      if (gi % per === 0) out.push([]);
+      out[out.length - 1].push({ g, gi });
+    });
+    return out;
+  };
+  const rowSay = (lines: Cell[][]): string => lines.flat().filter(x => x.i !== undefined).map(x => x.txt).join(', ') || 'свободен';
   const asmBuses = live ? assembly(a).buses : [];
   const hotTerms = new Set<string>();
   if (focus >= 0) rel.forEach(j => { const k = idx.get(a.devs[j]?.lid ?? ''); if (k !== undefined) hotTerms.add('Г' + (k + 1)); });
@@ -416,7 +480,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     <section className={'box pane-panel' + (mini ? ' mini' : '') + (mode === 'off' ? ' is-off' : '') + (mode === 'kz' ? ' is-kz' : '')} aria-label={mini ? 'Щиток' : 'Аппараты щитка'}>
       <div className="box-h">
         <h2>Щиток</h2>
-        {!mini && <span className="note grow pp-rows">{a.rows.some(x => x.r.In) ? 'Корпус ' + a.size + ' мод. · ' + rows + ' ' + plural(rows, ['ряд', 'ряда', 'рядов']) + ' по ' + rl + ' · занято ' + a.modSum : ''}</span>}
+        {!mini && <span className="note grow pp-rows">{a.rows.some(x => x.r.In) ? (boxes > 1 ? boxes + ' ' + plural(boxes, ['корпус', 'корпуса', 'корпусов']) + ' по ' : 'Корпус ') + a.size + ' мод. · ' + rows + ' ' + plural(rows, ['ряд', 'ряда', 'рядов']) + ' по ' + rl + ' · занято ' + a.modSum : ''}</span>}
         {mini && <span className="grow" />}
         {live && a.devs.length > 0 && mode === 'pick' && (
           <span className="pp-modes">
@@ -446,33 +510,58 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
           </div>
         )}
         {mode === 'kz' && fault && <FaultHead f={fault} />}
-        <div className="rail-wrap encl">
-          <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '') + (cover ? ' lid' : '')} ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
-            {groups.map((g, gi) => (
-              <Fragment key={gi}>
-                {split && groups.length > 1 && <p className="dr-cap">Ряд {gi + 1}{!g.lines.length ? ' · свободен, ' + g.spare + ' мод.' : (g.spare ? ' · ещё ' + g.spare + ' мод. свободно' : '')}</p>}
-                {g.lines.map((row, ri) => (
-                  <div className="dr" key={ri}>
-                    <div className="cut">
-                      <div className="mods">
-                        {row.map(x => x.node)}
-                        {!mini && !cover && combRuns(a.devs, row.flatMap(x => (x.i === undefined ? [] : [x.i]))).map(run => {
-                          const at = row.findIndex(x => x.i === run[0]);
-                          const o = row.slice(0, at).reduce((m, x) => m + x.n, 0);
-                          const w = run.reduce((m, j) => m + a.devs[j].mod, 0);
-                          return <span key={'c' + run[0]} className="comb" aria-hidden="true" style={{ ['--o' as string]: o, ['--n' as string]: w }} />;
-                        })}
-                      </div>
-                    </div>
-                    {!mini && !cover && <div className="wire-row"><WireRow cells={row.map(x => ({ n: x.n, cores: x.wires ?? [], rel: dim && x.i !== undefined && rel.has(x.i), dead: x.i !== undefined && dead.has(x.i) }))} /></div>}
-                    <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}{!mini && x.load !== undefined && <i className={'ld' + (x.load > 90 ? ' warn' : '')} style={{ width: x.load + '%' }} />}</span>)}</div>
-                  </div>
+        {tight && (
+          <div className="ov" style={{ ['--rc' as string]: cols }}>
+            {boxOf(groups).map((part, bi) => (
+              <div className="encl" key={bi}>
+                {part.map(({ g, gi }) => (
+                  <button key={gi} type="button" className="ov-r" aria-pressed={gi === curRow} onClick={e => { const at = (e.target as HTMLElement).closest<HTMLElement>('[data-ov]')?.dataset.ov; setRowPick({ row: gi, at: at === undefined ? -1 : Number(at), from: follow }); }}>
+                    <span className="vh">{'Ряд ' + (gi + 1) + ' из ' + groups.length + ': ' + rowSay(g.lines)}</span>
+                    <span className="ov-m" aria-hidden="true">{g.lines.flat().map(x => (
+                      <span key={x.key} className={'ov-d' + (x.i !== undefined && x.i === curDev ? ' sel' : '') + (x.i !== undefined && dead.has(x.i) ? ' dead' : '') + (over && x.i !== undefined && a.devs[x.i].lid === over ? ' over' : '')} data-ov={x.i} data-lid={x.i === undefined ? undefined : a.devs[x.i].lid} style={{ ['--n' as string]: x.n }}>
+                        {x.i !== undefined && <DevFace d={a.devs[x.i]} sub="" dead={dead.has(x.i)} />}
+                      </span>
+                    ))}</span>
+                    <span className="ov-s" aria-hidden="true">{g.lines.flat().map(x => <span key={x.key} style={{ ['--n' as string]: x.n }}>{x.txt}</span>)}</span>
+                  </button>
                 ))}
-              </Fragment>
+              </div>
             ))}
-            {buses.length > 0 && <BusRow buses={buses} />}
+          </div>
+        )}
+        {tight && <p className="dr-cap">{'Ряд ' + (curRow + 1) + (groups[curRow]?.spare === rl ? ' · свободен' : '')}</p>}
+        <div className={'rail-wrap' + (tight ? ' zoom' : '')} ref={wrapRef}>
+          <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '') + (cover ? ' lid' : '')} ref={mini ? fitRef : undefined} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
+            {(tight ? [[{ g: groups[curRow], gi: curRow }]] : boxOf(groups)).map((part, bi, all) => (
+              <div className="encl" key={bi} ref={tight ? zoomRef : undefined}>
+                {part.map(({ g, gi }) => (
+                  <Fragment key={gi}>
+                    {split && groups.length > 1 && <p className="dr-cap">Ряд {gi + 1}{!g.lines.length ? ' · свободен, ' + g.spare + ' мод.' : (g.spare ? ' · ещё ' + g.spare + ' мод. свободно' : '')}</p>}
+                    {g.lines.map((row, ri) => (
+                      <div className="dr" key={ri}>
+                        <div className="cut">
+                          <div className="mods">
+                            {row.map(x => x.node)}
+                            {!mini && !cover && combRuns(a.devs, row.flatMap(x => (x.i === undefined ? [] : [x.i]))).map(run => {
+                              const at = row.findIndex(x => x.i === run[0]);
+                              const o = row.slice(0, at).reduce((m, x) => m + x.n, 0);
+                              const w = run.reduce((m, j) => m + a.devs[j].mod, 0);
+                              return <span key={'c' + run[0]} className="comb" aria-hidden="true" style={{ ['--o' as string]: o, ['--n' as string]: w }} />;
+                            })}
+                          </div>
+                        </div>
+                        {!mini && !cover && row.some(x => x.i !== undefined) && <div className="wire-row"><WireRow cells={row.map(x => ({ n: x.n, cores: x.wires ?? [], rel: dim && x.i !== undefined && rel.has(x.i), dead: x.i !== undefined && dead.has(x.i) }))} /></div>}
+                        {(mini || row.some(x => x.i !== undefined)) && <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}{!mini && x.load !== undefined && <i className={'ld' + (x.load > 90 ? ' warn' : '')} style={{ width: x.load + '%' }} />}</span>)}</div>}
+                      </div>
+                    ))}
+                  </Fragment>
+                ))}
+                {!tight && bi === all.length - 1 && buses.length > 0 && <BusRow buses={buses} />}
+              </div>
+            ))}
           </div>
         </div>
+        {tight && buses.length > 0 && <div className="encl bus-box"><BusRow buses={buses} /></div>}
         {mode === 'kz' && fault && <FaultBox a={a} lines={fLines} f={fault} onLid={id => replay({ lid: id, at: null })} onKind={k => replay({ kind: k })} onAt={m => { setKz({ ...kz, lid: kzLid, at: m }); setPhase(9); }} onRepeat={() => replay({ lid: kzLid })} />}
         {ask && (
           <div className="pp-ask" ref={askRef} role="alertdialog" aria-labelledby="pp-ask-t" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setAsk(null); } }}>

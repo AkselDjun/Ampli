@@ -77,7 +77,7 @@ describe('Labour estimate in the report', () => {
     expect(window.location.hash).not.toContain('e=');
   });
 
-  it('prints works and the grand total in the PDF report', () => {
+  it('prints works and the grand total in the PDF report', async () => {
     localStorage.setItem(LIB_KEY, JSON.stringify({ prices: { 'Шина N (нулевая)': 7 }, labor: { socket: 12 } }));
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     render(<App />);
@@ -86,6 +86,7 @@ describe('Labour estimate in the report', () => {
     const doc = document.querySelector('.printdoc') as HTMLElement;
     expect(doc.textContent).toContain('Установка розетки');
     expect(doc.textContent).toContain('Итого: работы и материалы');
+    await vi.waitFor(() => expect(print).toHaveBeenCalled(), { timeout: 4000 });
     print.mockRestore();
   });
 });
