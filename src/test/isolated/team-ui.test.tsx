@@ -309,7 +309,7 @@ describe('Бригада у монтажника и замерщика', () => {
     expect((screen.getAllByRole('checkbox', { name: /^На месте: / })[0] as HTMLInputElement).checked).toBe(true);
     await waitFor(async () => expect(Object.keys((await openTeam('petr')).objects[0].mine)).toHaveLength(3));
     act(() => setCloudView({ phase: 'offline' }));
-    expect(screen.getByText(/Нет связи\. Отметки сохранены на устройстве/)).toBeTruthy();
+    expect(await screen.findByText(/Нет связи\. Отметки сохранены на устройстве/)).toBeTruthy();
     act(() => setCloudView({ phase: 'ok' }));
     await refresh();
     expect(screen.getByText(/^Обновлено сегодня в/)).toBeTruthy();
