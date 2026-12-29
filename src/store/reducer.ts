@@ -33,6 +33,7 @@ import type { OldKey } from '../core/oldwire';
 import type { OldSign } from '../core/types';
 import { normMarket } from '../core/market';
 import { bringBack, isRemoval } from './removed';
+import { reorder } from '../core/lineorder';
 import type { Gone, Removed } from './removed';
 import type { Store } from './storage';
 import type { Sent } from '../core/sent';
@@ -91,6 +92,7 @@ export type Action =
   | { t: 'sitePlan'; plan?: SitePlan; lens: Record<string, { len: number; run: PlanRun } | null>; add?: Line[] }
   | { t: 'planBack'; project: string; plan?: SitePlan; lines: Line[]; drop?: Line[] }
   | { t: 'moveLine'; id: string; to: string }
+  | { t: 'mapLines'; project: string; run: (lines: Line[]) => Line[] }
   | { t: 'sortByZone' }
   | { t: 'stage'; n: number; sent?: Sent; at?: number }
   | { t: 'noteAdd'; line: string; text: string }
@@ -435,26 +437,11 @@ function reduce(s: State, a: Action): State {
       return lines.every((l, i) => l === p.lines[i]) ? s : patch(s, q => ({ ...q, lines }));
     }
     case 'moveLine': {
-      const from = p.lines.findIndex(l => l.id === a.id);
-      const to = p.lines.findIndex(l => l.id === a.to);
-      if (from < 0 || to < 0 || from === to || boardOf(p.lines, a.id) !== boardOf(p.lines, a.to)) return s;
-      const zk = (l: Line): string => zoneOf(l).toLowerCase();
-      if (zk(p.lines[from]) === zk(p.lines[to])) {
-        const slots = p.lines.map((l, i) => (zk(l) === zk(p.lines[from]) ? i : -1)).filter(i => i >= 0);
-        const peers = slots.map(i => p.lines[i]);
-        const f = slots.indexOf(from);
-        const t2 = slots.indexOf(to);
-        const [m] = peers.splice(f, 1);
-        peers.splice(t2, 0, m);
-        const lines = [...p.lines];
-        slots.forEach((i, k) => { lines[i] = peers[k]; });
-        return patch(s, q => ({ ...q, lines }));
-      }
-      const lines = [...p.lines];
-      const [m] = lines.splice(from, 1);
-      lines.splice(to, 0, m);
-      return patch(s, q => ({ ...q, lines }));
+      const lines = boardOf(p.lines, a.id) === boardOf(p.lines, a.to) ? reorder(p.lines, a.id, a.to) : p.lines;
+      return lines === p.lines ? s : patch(s, q => ({ ...q, lines }));
     }
+    case 'mapLines':
+      return patchOf(s, a.project, q => ({ ...q, lines: a.run(q.lines) }));
     case 'addApps':
       return patchLine(s, a.line, l => autoName({ ...l, apps: [...l.apps, ...a.apps.map(x => ({ id: nid(), name: x.name, w: x.w, n: x.n, ...(x.m !== undefined ? { m: x.m } : {}) }))] }));
     case 'lineField': {

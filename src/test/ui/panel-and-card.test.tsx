@@ -38,7 +38,7 @@ describe('щиток и карточка группы', () => {
     const p = proj(lines);
     const a = calcAll(p.lines, p.cfg);
     expect(a.rows[0].r.rcbo).toBe(true);
-    const { container } = render(<PanelPane a={a} onPick={() => undefined} onMove={() => undefined} onZone={() => undefined} />);
+    const { container } = render(<PanelPane a={a} onPick={() => undefined} onMove={() => undefined} zones />);
     const [from, to] = p.lines.map(l => container.querySelector('.rail button[data-lid="' + l.id + '"]') as HTMLElement);
     document.elementFromPoint = () => to;
     fireEvent.pointerDown(from, { pointerType: 'mouse', pointerId: 1, clientX: 10, clientY: 10, button: 0 });

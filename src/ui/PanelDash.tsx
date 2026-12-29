@@ -1,8 +1,10 @@
 import { memo } from 'react';
 import type { Calc } from '../core/types';
-import { NB, fmt, fs, groupNo } from '../core/format';
-import { cableName } from '../core/protection';
-import { Button } from './kit';
+import { NB, fmt, fs, plural, screenNo } from '../core/format';
+import { devCard, devName, devNo } from '../core/panelcard';
+import { STATUS } from '../core/norms';
+import { Button, IconButton } from './kit';
+import { IconBack, IconChev } from './Icons';
 import '../styles/paneldash.css';
 
 type Tone = 'ok' | 'warn' | 'bad';
@@ -29,14 +31,24 @@ function Dial({ pct, tone, mark = 90 }: { pct: number; tone: Tone; mark?: number
 
 const toneOf = (pct: number): Tone => (pct > 100 ? 'bad' : pct > 90 ? 'warn' : 'ok');
 
-function GroupCell({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (id: string) => void }) {
-  const i = sel ? a.rows.findIndex(x => x.l.id === sel) : -1;
-  const x = i >= 0 ? a.rows[i] : null;
-  if (!x || x.r.empty) {
+function Notes({ list, tone }: { list: string[]; tone: 'bad' | 'warn' | 'tip' }) {
+  if (!list.length) return null;
+  const word = tone === 'tip' ? ['совет', 'совета', 'советов'] as const : ['замечание', 'замечания', 'замечаний'] as const;
+  return (
+    <details className={'pd-n n-' + tone} open={tone !== 'tip'}>
+      <summary><i aria-hidden="true">{tone === 'tip' ? 'i' : '!'}</i>{list.length + ' ' + plural(list.length, [...word])}</summary>
+      <ul>{list.map(t => <li key={t}>{screenNo(t)}</li>)}</ul>
+    </details>
+  );
+}
+
+function DevCell({ a, at, onAt, onOpen }: { a: Calc; at: number; onAt: (i: number) => void; onOpen: (id: string) => void }) {
+  const d = a.devs[at];
+  if (!d) {
     return (
       <div className="pd-c pd-g pd-idle">
-        <span className="pd-k">Группа</span>
-        <p className="pd-hint">Нажмите на автомат на рейке, и здесь появятся его ток, загрузка, кабель и потеря напряжения.</p>
+        <span className="pd-k">Аппарат</span>
+        <p className="pd-hint">Нажмите на аппарат, и здесь появятся его номинал, кабель, нагрузка, потребители и замечания.</p>
         <ul className="pd-leg" aria-label="Цвет рычажка">
           <li><i className="ok" />норма</li>
           <li><i className="warn" />совет</li>
@@ -45,42 +57,55 @@ function GroupCell({ a, sel, onOpen }: { a: Calc; sel: string | null; onOpen: (i
       </div>
     );
   }
-  const r = x.r;
-  const load = r.In ? r.I / r.In * 100 : 0;
-  const drop = r.limit ? r.drop / r.limit * 100 : 0;
-  const three = a.c.supply === 3;
+  const c = devCard(a, at);
+  const own = !!d.lid;
+  const type = own ? a.rows.find(x => x.l.id === d.lid)?.l.type : undefined;
   return (
-    <section className="pd-c pd-g" data-t={x.l.type} aria-label={x.l.name.trim() || 'Без названия'}>
-      <span className="pd-k"><span className="pd-no mono">{groupNo(i)}</span><b className="pd-name">{x.l.name.trim() || 'Без названия'}</b></span>
+    <section className="pd-c pd-g" data-t={type} aria-label={c.name}>
+      <div className="pd-h">
+        <span className="pd-k">{c.no && <span className="pd-no mono">{c.no}</span>}<b className="pd-name">{c.name}</b></span>
+        {(own || c.status !== 'ok') && <span className={'pd-st ' + c.status}>{STATUS[c.status]}</span>}
+        <IconButton label="Предыдущий аппарат" disabled={at === 0} onClick={() => onAt(at - 1)}><IconBack /></IconButton>
+        <IconButton label="Следующий аппарат" disabled={at === a.devs.length - 1} onClick={() => onAt(at + 1)}><IconChev /></IconButton>
+      </div>
       <div className="pd-row">
-        <span className="pd-gauge">
-          <Dial pct={load} tone={toneOf(load)} />
-          <span className="pd-gv mono">{Math.round(load)}<small>%</small></span>
-          <span className="pd-gk">загрузка</span>
-        </span>
+        {c.load && (
+          <span className="pd-gauge">
+            <Dial pct={c.load.pct} tone={toneOf(c.load.pct)} />
+            <span className="pd-gv mono">{c.load.pct}<small>%</small></span>
+            <span className="pd-gk">загрузка, расчёт</span>
+          </span>
+        )}
         <dl className="pd-kv">
-          <div><dt>Автомат</dt><dd className="mono">{r.In ? r.curve + r.In : '—'}</dd></div>
-          <div><dt>Ток</dt><dd className="mono">{fmt(r.I, 1)}{NB}А</dd></div>
-          {r.S ? <div><dt>Кабель</dt><dd className="mono">{cableName(r)}</dd></div> : null}
-          {r.limit ? <div><dt>Потеря U</dt><dd className={'mono' + (drop > 100 ? ' bad' : '')}>{fmt(r.drop, 1)} из {fmt(r.limit, 0)}{NB}%</dd></div> : null}
-          {r.rcd && !r.rcbo && r.zone ? <div><dt>УЗО</dt><dd>{r.zone}</dd></div> : null}
-          {r.rcbo ? <div><dt>Защита</dt><dd>дифавтомат</dd></div> : null}
-          {x.l.phase && three ? <div><dt>Фаза</dt><dd className="mono">{x.l.phase}</dd></div> : null}
+          {c.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="mono">{v}</dd></div>)}
         </dl>
       </div>
-      <span className="pd-a"><Button size="sm" onClick={() => onOpen(x.l.id)}>Открыть группу</Button></span>
+      {c.chain.length > 1 && (
+        <ol className="pd-ch" aria-label="Цепь от ввода">
+          {c.chain.map(i => <li key={i}><button type="button" aria-current={i === at ? 'true' : undefined} onClick={() => onAt(i)}>{devNo(a, i) ? devNo(a, i) + ' ' + a.devs[i].label : a.devs[i].kind === 'in' ? 'Ввод ' + a.devs[i].label : devName(a, i)}</button></li>)}
+        </ol>
+      )}
+      {own ? c.serves[0]?.apps.length > 0 && <p className="pd-ap"><span>Потребители: </span>{c.serves[0].apps.join(', ')}</p> : c.serves.length > 0 && (
+        <details className="pd-sv" key={at}>
+          <summary>{'Защищает ' + c.serves.length + ' ' + plural(c.serves.length, ['группу', 'группы', 'групп'])}</summary>
+          <ul>{c.serves.map(s => <li key={s.i}><b className="mono">{s.no}</b> {s.name}{s.apps.length > 0 && <small>{s.apps.join(', ')}</small>}</li>)}</ul>
+        </details>
+      )}
+      <Notes key={'n' + at} list={c.notes} tone={c.status === 'bad' ? 'bad' : 'warn'} />
+      <Notes key={'t' + at} list={c.tips} tone="tip" />
+      {d.lid && <span className="pd-a"><Button size="sm" onClick={() => onOpen(d.lid as string)}>Открыть группу</Button></span>}
     </section>
   );
 }
 
-export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onFeed, onBalance }: { a: Calc; sel: string | null; onOpen: (id: string) => void; onFeed: () => void; onBalance: () => void }) {
+export const PanelDash = memo(function PanelDash({ a, at, onAt, onOpen, onFeed, onBalance }: { a: Calc; at: number; onAt: (i: number) => void; onOpen: (id: string) => void; onFeed: () => void; onBalance: () => void }) {
   const s = a.c.sub;
   const fed = s?.In ? a.Itot / s.In * 100 : 0;
   const ph = a.phases;
   const mx = ph ? Math.max(ph.L1, ph.L2, ph.L3, 0.001) : 1;
   return (
     <section className={'pd' + (s && ph ? ' pd-3' : s || ph ? ' pd-2' : '')} aria-label="Табло щитка">
-      <GroupCell a={a} sel={sel} onOpen={onOpen} />
+      <DevCell a={a} at={at} onAt={onAt} onOpen={onOpen} />
       {s && (
         <button type="button" className="pd-c pd-p" onClick={onFeed}>
           <span className="pd-k">Питание подщитка</span>
@@ -100,7 +125,7 @@ export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onFeed, onBal
       )}
       {ph && (
         <div className="pd-c pd-f">
-          <span className="pd-k">Фазы<span className={'pd-imb ' + (a.imb > 25 ? 'warn' : 'ok')}>{a.imb > 25 ? 'перекос ' + fmt(a.imb, 0) + NB + '%' : 'ровно'}</span></span>
+          <span className="pd-k">Фазы, расчёт<span className={'pd-imb ' + (a.imb > 25 ? 'warn' : 'ok')}>{a.imb > 25 ? 'перекос ' + fmt(a.imb, 0) + NB + '%' : 'ровно'}</span></span>
           <span className="pd-bars">
             {(['L1', 'L2', 'L3'] as const).map(k => (
               <span className="pd-bar" key={k} data-ph={k}>
@@ -113,6 +138,7 @@ export const PanelDash = memo(function PanelDash({ a, sel, onOpen, onFeed, onBal
           <span className="pd-a"><Button size="sm" onClick={onBalance}>Выровнять</Button></span>
         </div>
       )}
+      <p className="pd-src">Токи, загрузка и перекос рассчитаны по приборам проекта. Это не показания приборов.</p>
     </section>
   );
 });

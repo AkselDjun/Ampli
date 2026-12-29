@@ -82,16 +82,14 @@ describe('Board', () => {
     const ls = lines().map((l, i) => ({ ...l, zone: i === 2 ? 'Кухня' : 'Комнаты' }));
     const a = calcAll(ls, defaultCfg());
     const onMove = vi.fn();
-    const onZone = vi.fn();
-    render(<PanelPane a={a} onPick={() => undefined} onMove={onMove} onZone={onZone} />);
+    render(<PanelPane a={a} onPick={() => undefined} onMove={onMove} zones />);
     const m = mods();
     fireEvent.keyDown(m.find(x => x.dataset.lid === ls[1].id) as Element, { key: 'ArrowRight', altKey: true });
     const ask = screen.getByRole('alertdialog');
     expect(ask.textContent).toContain('в помещение «Кухня»');
     expect(onMove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Перенести' }));
-    expect(onMove).toHaveBeenCalledWith(ls[1].id, ls[2].id);
-    expect(onZone).toHaveBeenCalledWith(ls[1].id, 'Кухня');
+    expect(onMove).toHaveBeenCalledWith(ls[1].id, ls[2].id, 'Кухня');
     expect(screen.queryByRole('alertdialog')).toBeNull();
     fireEvent.keyDown(m.find(x => x.dataset.lid === ls[1].id) as Element, { key: 'ArrowRight', altKey: true });
     fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });

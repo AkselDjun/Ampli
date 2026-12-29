@@ -3,7 +3,7 @@
 @layer components{
   .rail-wrap{padding:var(--s-2);overflow-x:auto;border-radius:var(--r-m);container-type:inline-size;scrollbar-width:none}
   .encl{position:relative;display:flex;flex-direction:column;gap:calc(var(--u) * .3);box-sizing:content-box;width:calc(var(--rc) * var(--u));margin:0 auto;padding:calc(var(--u) * .4) calc(var(--u) * .5);border:calc(var(--u) * .28) solid var(--mt-frame);border-radius:calc(var(--u) * .24);background:linear-gradient(180deg,var(--mt-back),var(--mt-back-2));box-shadow:0 0 0 1px var(--mt-edge),inset 0 0 0 1px var(--mt-edge),inset 3px 3px 5px var(--mt-shade),0 6px 16px var(--mt-shade)}
-  .rail{--u:min(46px,calc((100cqi - 4px) / (var(--rc) + 1.96)));--h:calc(var(--u) * 4.667);--sh:calc(var(--h) * .214);display:flex;flex-direction:column;gap:calc(var(--u) * .36)}
+  .rail{--u:calc(min(46px,calc((100cqi - 4px) / (var(--rc) + 1.96))) * var(--z,1));--h:calc(var(--u) * 4.667);--sh:calc(var(--h) * .214);display:flex;flex-direction:column;gap:calc(var(--u) * .36)}
   @container (min-width:1000px){
     .rail:not(.lid) .encl::before{content:"";position:absolute;top:calc(var(--u) * -.4);bottom:calc(var(--u) * -.4);right:calc(100% + var(--u) * .32);width:calc(var(--u) * 1.5);clip-path:polygon(0 0,100% 1%,100% 99%,0 100%);background:linear-gradient(90deg,var(--mt-edge) 2px,var(--mt-frame) 2px calc(var(--u) * .24),var(--mt-back-2) calc(var(--u) * .24) calc(100% - var(--u) * .2),var(--mt-frame) 0 calc(100% - 2px),var(--mt-edge) 0)}
   }
@@ -63,7 +63,7 @@
   .mini .dev-uzo.rel .f-edge{stroke:var(--accent);stroke-width:1}
   .bus-box{--u:20px;box-sizing:border-box;width:auto;margin:0}
   .rail-wrap.zoom{padding:0;border-radius:var(--r-m)}
-  .zoom .rail{--u:38px}
+  .zoom .rail{--u:calc(38px * var(--z,1))}
   .zoom .encl{box-sizing:border-box;width:auto;margin:0;overflow-x:auto;scrollbar-width:thin;border-width:0;border-radius:var(--r-m)}
   .zoom .dr{margin:0;padding-right:calc(var(--u) * .5)}
   .ov{--u:calc((100cqi - 4px) / (var(--rc) + 1.96));container-type:inline-size}
@@ -99,6 +99,10 @@
   .rail.dim .dev:not(.rel):not(.dev-free){filter:saturate(.4) brightness(.62)}
   .rail.dim .lb:not(.rel){opacity:.45}
   .rail.dim button.dev.rel .f-edge{stroke:var(--accent);stroke-width:1}
+  .rail.lit button.dev.rel .f-edge{stroke:var(--accent);stroke-width:1}
+  .rail.lit .lb.rel:not(.sel){box-shadow:inset 0 0 0 1px var(--accent)}
+  .rail:not(.dim) .w-flow{display:none}
+  .lb small{display:block;font-size:max(var(--t-hw),calc(var(--u) * .2));font-weight:500;letter-spacing:-.03em}
   button.dev.pin{outline:2px solid var(--accent);outline-offset:2px}
   .dev.dead{filter:saturate(.15) brightness(.82)}
   .lb.dead{color:var(--ink-2);text-decoration:line-through}
@@ -111,9 +115,11 @@
   .rail.dragging,.rail.dragging button.dev{cursor:grabbing}
   @media (--mouse){.is-off .rail button.dev:hover{transform:none}}
 }
-.pp-ghost{position:fixed;z-index:var(--z-peek);display:grid;justify-items:center;gap:var(--s-0-5);max-width:180px;padding:var(--s-1-5) var(--s-3);border-radius:var(--r-m);background:var(--toast);color:var(--toast-ink);box-shadow:var(--sh-2);font-size:var(--t-xs);pointer-events:none;transform:translate(-50%,calc(-100% - 18px))}
+.pp-ghost{position:fixed;z-index:var(--z-peek);display:grid;justify-items:center;gap:var(--s-0-5);max-width:220px;padding:var(--s-1-5) var(--s-3);border-radius:var(--r-m);background:var(--toast);color:var(--toast-ink);box-shadow:var(--sh-2);font-size:var(--t-xs);pointer-events:none;transform:translate(-50%,calc(-100% - 18px))}
 .pp-ghost b{font:700 var(--t-base) var(--font-num);font-variant-numeric:tabular-nums}
 .pp-ghost span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-ghost em{font-style:normal;text-align:center;line-height:1.35}
+.pp-ghost.is-no{outline:2px dashed var(--warn-mark);outline-offset:2px}
 .pp-out,.pp-ask{display:grid;gap:var(--s-2);justify-items:start;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .pp-out p,.pp-ask p{margin:0;font-size:var(--t-sm);line-height:1.45}
 .pp-ask{border-color:var(--accent)}

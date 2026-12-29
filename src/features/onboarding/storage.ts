@@ -1,6 +1,6 @@
 export const ONBOARDING_KEY = 'ampli-onboarding-v1';
 export const ONBOARDING_FRESH_KEY = 'ampli-onboarding-fresh';
-export const ONBOARDING_REVISION = '12';
+export const ONBOARDING_REVISION = '13';
 
 const read = (key: string): string | null => {
   try {

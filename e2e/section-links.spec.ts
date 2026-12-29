@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 const done = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '12');
+    localStorage.setItem('ampli-onboarding-fresh', '13');
   });
 };
 const hash = (page: Page) => page.evaluate(() => window.location.hash);

@@ -78,7 +78,7 @@ test('перетаскивание мышью под УЗО другого по�
   await ask.getByRole('button', { name: 'Перенести' }).click();
   await expect(ask).toBeHidden();
   await pane.getByRole('button', { name: /Розетки: гостиная, \S+\. Открыть группу/ }).click();
-  await expect(page.getByRole('region', { name: 'Розетки: гостиная' }).getByText('Кухня')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Розетки: гостиная' }).getByText('Кухня', { exact: true })).toBeVisible();
 });
 
 test('на телефоне смахивание по щитку прокручивает страницу, а долгое нажатие перетаскивает модуль', async ({ page, context, isMobile }) => {
@@ -103,13 +103,12 @@ test('на телефоне смахивание по щитку прокруч�
   await expect(ask).toContainText('в помещение «Кухня»');
   await ask.getByRole('button', { name: 'Отмена' }).click();
   await expect(ask).toBeHidden();
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByRole('button', { name: /03 Розетки: гостиная, \S+\. Открыть группу/ }).evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
   const start = await center(page, /03 Розетки: гостиная, \S+\. Открыть группу/);
   await touch('touchStart', start);
   for (let k = 1; k <= 6; k++) await touch('touchMove', { x: start.x, y: start.y - k * 30 });
   await touch('touchEnd');
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(async () => (await center(page, /03 Розетки: гостиная, \S+\. Открыть группу/)).y).toBeLessThan(start.y - 60);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 

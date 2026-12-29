@@ -15,6 +15,8 @@ import { haptic } from './haptic';
 import { combRuns, deadSet, NO_ZONE, outage, related } from '../core/panelrel';
 import { RowPeek } from './RowPeek';
 import { DevFace } from './DevFace';
+import { MarkedFace } from './DevMark';
+import type { Mark, MoveCheck } from '../core/panelcard';
 import { BusRow, WireRow } from './PanelWires';
 import type { BusSpec } from './PanelWires';
 import { assembly } from '../core/assembly';
@@ -64,6 +66,7 @@ type ModProps = {
   off: boolean;
   pinned: boolean;
   mark?: string;
+  sign: Mark;
   ty?: string;
   mode: Mode;
   movable: boolean;
@@ -83,7 +86,9 @@ const sameMod = (a: ModProps, b: ModProps): boolean => {
 
 const capOf = (d: Device, cap: string): string => (d.lid ? cap : d.kind === 'in' ? 'Ввод' : (vrContactor(d) ? 'Контактор' : (d.kind === 'spd' || d.kind === 'vr' || d.kind === 'prio' ? EXTRA[d.kind][0] : d.zone ?? '')));
 
-const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot, rel, dead, off, pinned, mark, ty, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
+const SIGN_SAY = { bad: '. Есть нарушение', warn: '. Есть замечание', tip: '. Есть совет' } as const;
+
+const Module = memo(function Module({ sign, still, d, i, t, icu, drag, over, sel, hot, rel, dead, off, pinned, mark, ty, mode, movable, prev, next, onPick, onMove, onHov, onAct }: ModProps) {
   const cls = 'dev dev-' + d.kind + (d.arc ? ' arc' : '') + (d.st ? ' is-' + d.st : '') + (d.lid && drag === d.lid ? ' drag' : '') + (over && drag !== d.lid ? ' over' : '') + (sel ? ' sel' : '') + (hot ? ' hot' : '') + (rel ? ' rel' : '') + (dead ? ' dead' : '') + (pinned ? ' pin' : '') + (mark ? ' ' + mark : '');
   const style = { ['--n' as string]: d.mod, ['--i' as string]: i };
   if (still) {
@@ -128,8 +133,8 @@ const Module = memo(function Module({ still, d, i, t, icu, drag, over, sel, hot,
         }
       }}
     >
-      <DevFace d={d} sub={lid ? (d.kind === 'rcd' ? (d.ma ?? '') + 'мА' : '') : screenNo(d.sub)} dead={dead} ty={ty} icu={icu} />
-      <span className="vh">{d.label}{' '}{lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)}{say}</span>
+      <MarkedFace d={d} sub={lid ? (d.kind === 'rcd' ? (d.ma ?? '') + 'мА' : '') : screenNo(d.sub)} dead={dead} ty={ty} icu={icu} mark={sign} />
+      <span className="vh">{d.label}{' '}{lid ? (d.mod > 1 ? screenNo(d.sub) : '') : screenNo(d.sub)}{say}{sign ? SIGN_SAY[sign] : ''}</span>
     </button>
   );
 }, sameMod);
@@ -141,7 +146,7 @@ function busesOf(list: AsmBus[], hot: Set<string>): BusSpec[] {
   });
 }
 
-type Ask = { id: string; to: string; zone: string; name: string; uzo: boolean };
+type Ask = { id: string; to: string; zone?: string; name: string; uzo: boolean; grows: string };
 type Grab = { lid: string; pid: number; x: number; y: number; on: boolean; touch: boolean; timer: number };
 
 const zkey = (z: string | undefined): string => (z ?? '').trim().toLowerCase();
@@ -184,10 +189,15 @@ const ZOOM_FROM = 25;
 const EDGE = 40;
 const GLIDE = 6;
 
-export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, sel = null, hot = null, onHot = () => undefined, mini = false, onMore, aside }: { a: Calc; onPick?: (id: string) => void; onMove?: (id: string, to: string) => void; onZone?: (id: string, zone: string) => void; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void; aside?: ReactNode }) {
+const NO_MARKS: readonly Mark[] = [];
+
+const growText = (r: MoveCheck | undefined): string => (r?.grows ? 'Понадобится ' + (r.boxes > 1 ? r.boxes + ' ' + plural(r.boxes, ['корпус', 'корпуса', 'корпусов']) + ' по ' : 'корпус на ') + r.size + ' мод.' : '');
+
+export const PanelPane = memo(function PanelPane({ a, marks = NO_MARKS, zoom = 1, pin: pinIn, onPin, check, onPick, onMove, zones = false, sel = null, hot = null, onHot = () => undefined, mini = false, onMore, aside }: { a: Calc; marks?: readonly Mark[]; zoom?: number; pin?: number | null; onPin?: (i: number | null) => void; check?: (id: string, to: string, zone?: string) => MoveCheck; onPick?: (id: string) => void; onMove?: (id: string, to: string, zone?: string) => void; zones?: boolean; sel?: string | null; hot?: string | null; onHot?: (id: string | null) => void; mini?: boolean; onMore?: () => void; aside?: ReactNode }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+  const [verdict, setVerdict] = useState<{ ok: boolean; t: string } | null>(null);
   const [mode, setMode] = useState<Mode>('pick');
   const [cover, setCover] = useState(false);
   const [offState, setOffState] = useState<{ devs: Device[]; set: Set<number> }>({ devs: a.devs, set: new Set() });
@@ -202,7 +212,11 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const swallow = useRef(false);
   const peekT = useRef(0);
   const off = offState.devs === a.devs ? offState.set : new Set<number>();
-  const pin = pinState.devs === a.devs ? pinState.i : null;
+  const pin = onPin ? pinIn ?? null : (pinState.devs === a.devs ? pinState.i : null);
+  const setPin = (i: number | null): void => {
+    if (onPin) onPin(i);
+    else setPinState({ devs: a.devs, i });
+  };
   const kinds = new Set(a.devs.map(d => d.kind));
   const c = a.c;
   const rl = ROWLEN[a.size];
@@ -243,7 +257,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     const l = fault.chain.find(y => y.i === i);
     return 'kz-path' + (l?.role === 'group' ? ' kz-at' : '') + (dropped.has(i) ? ' kz-off' : '') + (l?.state === 'maybe' && phase >= order.length ? ' kz-maybe' : '');
   };
-  const follow = devAt(kzLid ?? sel);
+  const follow = mode === 'pick' && onPin && pin !== null ? pin : devAt(kzLid ?? sel);
   const [rowPick, setRowPick] = useState<{ row: number; at: number; from: number } | null>(null);
   const rowOfDev = (i: number): number => Math.max(0, phys.findIndex(x => x.chunks.some(ch => ch.includes(i))));
   const picked = rowPick && rowPick.from === follow && rowPick.row < phys.length ? rowPick : null;
@@ -251,17 +265,19 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const curRow = picked ? picked.row : (follow >= 0 ? rowOfDev(follow) : Math.max(0, firstRow));
   const curDev = picked ? picked.at : follow;
   const zoomRef = useRef<HTMLDivElement | null>(null);
+  const roller = (): HTMLElement | null => (tight ? zoomRef.current : zoomRef.current?.closest<HTMLElement>('.rail-wrap') ?? null);
   useEffect(() => {
-    const box = zoomRef.current;
-    if (!tight || !box) return;
+    const box = tight ? zoomRef.current : zoomRef.current?.closest<HTMLElement>('.rail-wrap');
+    if ((!tight && zoom <= 1) || !box) return;
     const el = curDev >= 0 ? box.querySelector<HTMLElement>('[data-i="' + curDev + '"]') : null;
     const left = el ? el.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft - (box.clientWidth - el.offsetWidth) / 2 : 0;
     box.scrollTo?.({ left, behavior: mediaMatches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
-  }, [tight, curRow, curDev]);
+  }, [tight, zoom, curRow, curDev]);
   const hovFocus = hov ?? (hot ? devAt(hot) : -1);
   const focus = mode !== 'pick' ? -1 : (hovFocus >= 0 ? hovFocus : (pin ?? devAt(sel)));
   const rel = mode === 'kz' ? chainSet : (focus >= 0 ? related(a.devs, focus, rowLids) : new Set<number>());
-  const dim = live && ((mode === 'pick' && (hovFocus >= 0 || pin !== null)) || (mode === 'kz' && !!fault));
+  const dim = live && !drag && ((mode === 'pick' && (hovFocus >= 0 || pin !== null)) || (mode === 'kz' && !!fault));
+  const lit = live && mode === 'pick' && focus >= 0;
   const dead = deadSet(a.devs, mode === 'kz' ? dropped : off, rowLids);
   const calmNow = (): boolean => mediaMatches('(prefers-reduced-motion: reduce)');
   const replay = (next: Partial<typeof kz>): void => {
@@ -280,10 +296,12 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
   const tryMove = (id: string, to: string): void => {
     if (!onMove || id === to) return;
     const zt = zoneOfLid(to);
-    if (onZone && zkey(zoneOfLid(id)) !== zkey(zt)) {
+    const other = zones && zkey(zoneOfLid(id)) !== zkey(zt);
+    const grows = growText(check?.(id, to, other ? zt.trim() : undefined));
+    if (other || grows) {
       const src = a.rows.find(x => x.l.id === id);
       const tr = a.rows.find(x => x.l.id === to);
-      setAsk({ id, to, zone: zt.trim(), name: src?.l.name.trim() || 'Без названия', uzo: !!(tr?.r.rcd && !tr.r.rcbo && src?.r.rcd && !src.r.rcbo) });
+      setAsk({ id, to, ...(other ? { zone: zt.trim() } : {}), name: src?.l.name.trim() || 'Без названия', grows, uzo: other && !!(tr?.r.rcd && !tr.r.rcbo && src?.r.rcd && !src.r.rcbo) });
       return;
     }
     onMove(id, to);
@@ -328,18 +346,33 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       haptic();
       return;
     }
-    setPinState({ devs: a.devs, i: pin === i ? null : i });
+    setPin(pin === i ? null : i);
   };
 
+  const aimed = useRef('');
   const pull = useRef(0);
   const last = useRef({ x: 0, y: 0 });
   const aim = (x: number, y: number, lid: string): void => {
-    const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('.rail button[data-lid],.ov [data-lid]');
-    setOver(hit?.dataset.lid && hit.dataset.lid !== lid ? hit.dataset.lid : null);
+    const el = document.elementFromPoint(x, y);
+    const free = el?.closest('.rail .dev-free')?.closest('.dr');
+    const mates = free ? free.querySelectorAll<HTMLElement>('button[data-lid]') : null;
+    const hit = mates ? mates[mates.length - 1] : el?.closest<HTMLElement>('.rail button[data-i],.ov [data-ov]');
+    const to = hit?.dataset.lid;
+    const key = to ?? (hit ? 'dev' + (hit.dataset.i ?? hit.dataset.ov) : free ? 'row' : '');
+    if (key === aimed.current) return;
+    aimed.current = key;
+    setOver(to && to !== lid ? to : null);
+    if (!key || to === lid) setVerdict(null);
+    else if (to) {
+      const zt = zoneOfLid(to).trim();
+      const other = zones && zkey(zoneOfLid(lid)) !== zkey(zt);
+      const grows = growText(check?.(lid, to, other ? zt : undefined));
+      setVerdict({ ok: !grows, t: 'На место ' + groupNo(idx.get(to) ?? 0) + (other ? ', помещение «' + (zt || NO_ZONE) + '»' : '') + (grows ? '. ' + grows : '') });
+    } else setVerdict({ ok: false, t: hit ? 'Место занято: ' + screenNo(a.devs[Number(hit.dataset.i ?? hit.dataset.ov)]?.title ?? '') : 'В пустой ряд нельзя: аппараты стоят подряд' });
   };
   const glide = (): void => {
     const g = grab.current;
-    const box = zoomRef.current;
+    const box = roller();
     if (!pull.current || !g?.on || !box) {
       pull.current = 0;
       return;
@@ -349,7 +382,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     window.requestAnimationFrame(glide);
   };
   const steer = (x: number, y: number): void => {
-    const box = tight ? zoomRef.current?.getBoundingClientRect() : undefined;
+    const box = tight || zoom > 1 ? roller()?.getBoundingClientRect() : undefined;
     const inside = !!box && y > box.top && y < box.bottom;
     const next = !inside ? 0 : x < box.left + EDGE ? -1 : x > box.right - EDGE ? 1 : 0;
     const idle = pull.current === 0;
@@ -364,6 +397,8 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     setDrag(null);
     setOver(null);
     setGhost(null);
+    setVerdict(null);
+    aimed.current = '';
   };
   useEffect(() => {
     const stop = (e: TouchEvent) => {
@@ -430,16 +465,16 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
     const ty = u ? u.rt + (u.sel ? ' S' : '') : (d.kind === 'rcd' && row ? row.r.rcdT : undefined);
     const lines = !lid ? [] : (d.ph === '3' ? ['L1', 'L2', 'L3'] : [d.ph ?? 'L1']);
     const wires = lines.map(x => x.toLowerCase()).concat(d.kind === 'rcd' ? ['n'] : []);
-    const load = row && row.r.In ? Math.min(100, Math.round(row.r.I / row.r.In * 100)) : undefined;
+    const load = row && row.r.In ? Math.round(row.r.I / row.r.In * 100) : undefined;
     return {
       i,
       wires,
       load,
       key: lid ?? d.kind + i,
       n: d.mod,
-      lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid && lid === sel ? ' sel' : '') + (isRel ? ' rel' : '') + (dead.has(i) ? ' dead' : ''),
+      lb: ' k-' + d.kind + (t ? ' lt-' + t : '') + (lid ? lid === sel && (!onPin || pin === null) ? ' sel' : '' : onPin && pin === i ? ' sel' : '') + (isRel ? ' rel' : '') + (dead.has(i) ? ' dead' : ''),
       txt,
-      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} t={t} icu={d.kind === 'mcb' || d.kind === 'in' || d.kind === 'rcd' ? (row?.r.icu ?? autoIcu(c.zs)) : null} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={mode === 'kz' ? !!lid && lid === kzLid : pin === i} mark={mode === 'kz' ? markOf(i) : undefined} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
+      node: <Module key={lid ?? d.kind + i} still={mini && !onPick} d={d} i={i} t={t} icu={d.kind === 'mcb' || d.kind === 'in' || d.kind === 'rcd' ? (row?.r.icu ?? autoIcu(c.zs)) : null} drag={drag} over={!!lid && over === lid} sel={!!lid && lid === sel && (!onPin || pin === null)} sign={marks[i] ?? null} hot={!!lid && lid === hot} rel={isRel} dead={dead.has(i)} off={off.has(i)} pinned={mode === 'kz' ? !!lid && lid === kzLid : pin === i} mark={mode === 'kz' ? markOf(i) : undefined} ty={ty} mode={mode} movable={movable} prev={k > 0 ? lids[k - 1] : undefined} next={k >= 0 ? lids[k + 1] : undefined} onPick={onPick} onMove={movable ? tryMove : undefined} onHov={hover} onAct={act} />
     };
   };
   const groups = phys.map((row, ri) => ({
@@ -472,7 +507,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
       setPhase(calmNow() ? 9 : 0);
     }
     setOffState({ devs: a.devs, set: new Set() });
-    setPinState({ devs: a.devs, i: null });
+    setPin(null);
     closePeek();
     endGrab();
   };
@@ -519,7 +554,7 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
                     <span className="vh">{'Ряд ' + (gi + 1) + ' из ' + groups.length + ': ' + rowSay(g.lines)}</span>
                     <span className="ov-m" aria-hidden="true">{g.lines.flat().map(x => (
                       <span key={x.key} className={'ov-d' + (x.i !== undefined && x.i === curDev ? ' sel' : '') + (x.i !== undefined && dead.has(x.i) ? ' dead' : '') + (over && x.i !== undefined && a.devs[x.i].lid === over ? ' over' : '')} data-ov={x.i} data-lid={x.i === undefined ? undefined : a.devs[x.i].lid} style={{ ['--n' as string]: x.n }}>
-                        {x.i !== undefined && <DevFace d={a.devs[x.i]} sub="" dead={dead.has(x.i)} />}
+                        {x.i !== undefined && <MarkedFace d={a.devs[x.i]} sub="" dead={dead.has(x.i)} mark={marks[x.i] ?? null} />}
                       </span>
                     ))}</span>
                     <span className="ov-s" aria-hidden="true">{g.lines.flat().map(x => <span key={x.key} style={{ ['--n' as string]: x.n }}>{x.txt}</span>)}</span>
@@ -531,9 +566,9 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
         )}
         {tight && <p className="dr-cap">{'Ряд ' + (curRow + 1) + (groups[curRow]?.spare === rl ? ' · свободен' : '')}</p>}
         <div className={'rail-wrap' + (tight ? ' zoom' : '')} ref={wrapRef}>
-          <div className={'rail' + (dim ? ' dim' : '') + (drag ? ' dragging' : '') + (cover ? ' lid' : '')} ref={mini ? fitRef : undefined} data-rc={cols} style={{ ['--rc' as string]: cols }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
+          <div className={'rail' + (dim ? ' dim' : lit ? ' lit' : '') + (drag ? ' dragging' : '') + (cover ? ' lid' : '')} ref={mini ? fitRef : undefined} data-zoom="" data-rc={cols} style={{ ['--rc' as string]: cols, ['--z' as string]: zoom }} onPointerDown={onDown} onPointerMove={onMoveP} onPointerUp={onUp} onPointerCancel={endGrab} onClickCapture={e => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); swallow.current = false; } }} onContextMenu={e => { if (grab.current) e.preventDefault(); }}>
             {(tight ? [[{ g: groups[curRow], gi: curRow }]] : boxOf(groups)).map((part, bi, all) => (
-              <div className="encl" key={bi} ref={tight ? zoomRef : undefined}>
+              <div className="encl" key={bi} ref={mini || bi ? undefined : zoomRef}>
                 {part.map(({ g, gi }) => (
                   <Fragment key={gi}>
                     {split && groups.length > 1 && <p className="dr-cap">Ряд {gi + 1}{!g.lines.length ? ' · свободен, ' + g.spare + ' мод.' : (g.spare ? ' · ещё ' + g.spare + ' мод. свободно' : '')}</p>}
@@ -550,8 +585,8 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
                             })}
                           </div>
                         </div>
-                        {!mini && !cover && row.some(x => x.i !== undefined) && <div className="wire-row"><WireRow cells={row.map(x => ({ n: x.n, cores: x.wires ?? [], rel: dim && x.i !== undefined && rel.has(x.i), dead: x.i !== undefined && dead.has(x.i) }))} /></div>}
-                        {(mini || row.some(x => x.i !== undefined)) && <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}{!mini && x.load !== undefined && <i className={'ld' + (x.load > 90 ? ' warn' : '')} style={{ width: x.load + '%' }} />}</span>)}</div>}
+                        {!mini && !cover && row.some(x => x.i !== undefined) && <div className="wire-row"><WireRow cells={row.map(x => ({ n: x.n, cores: x.wires ?? [], rel: (dim || lit) && x.i !== undefined && rel.has(x.i), dead: x.i !== undefined && dead.has(x.i) }))} /></div>}
+                        {(mini || row.some(x => x.i !== undefined)) && <div className="strip" aria-hidden="true">{row.map(x => <span key={x.key} className={'lb' + x.lb} style={{ ['--n' as string]: x.n }}>{x.txt}{!mini && x.load !== undefined && <i className={'ld' + (x.load > 90 ? ' warn' : '')} style={{ width: Math.min(100, x.load) + '%' }} />}{!mini && x.load !== undefined && <small>{x.load}%</small>}</span>)}</div>}
                       </div>
                     ))}
                   </Fragment>
@@ -565,18 +600,19 @@ export const PanelPane = memo(function PanelPane({ a, onPick, onMove, onZone, se
         {mode === 'kz' && fault && <FaultBox a={a} lines={fLines} f={fault} onLid={id => replay({ lid: id, at: null })} onKind={k => replay({ kind: k })} onAt={m => { setKz({ ...kz, lid: kzLid, at: m }); setPhase(9); }} onRepeat={() => replay({ lid: kzLid })} />}
         {ask && (
           <div className="pp-ask" ref={askRef} role="alertdialog" aria-labelledby="pp-ask-t" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setAsk(null); } }}>
-            <p id="pp-ask-t">{'Перенести «' + ask.name + '» в помещение «' + (ask.zone || NO_ZONE) + '»?' + (ask.uzo ? ' Группа встанет под УЗО этого помещения.' : '')}</p>
+            <p id="pp-ask-t">{(ask.zone === undefined ? 'Переставить «' + ask.name + '»?' : 'Перенести «' + ask.name + '» в помещение «' + (ask.zone || NO_ZONE) + '»?') + (ask.uzo ? ' Группа встанет под УЗО этого помещения.' : '') + (ask.grows ? ' ' + ask.grows : '')}</p>
             <div className="pp-ask-b">
-              <Button size="sm" variant="primary" onClick={() => { onMove?.(ask.id, ask.to); onZone?.(ask.id, ask.zone); setAsk(null); }}>Перенести</Button>
+              <Button size="sm" variant="primary" onClick={() => { onMove?.(ask.id, ask.to, ask.zone); setAsk(null); }}>{ask.zone === undefined ? 'Переставить' : 'Перенести'}</Button>
               <Button size="sm" variant="quiet" onClick={() => setAsk(null)}>Отмена</Button>
             </div>
           </div>
         )}
       </div>
       {ghost && dragDev && (
-        <div className="pp-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
+        <div className={'pp-ghost' + (verdict && !verdict.ok ? ' is-no' : '')} aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
           <b>{dragDev.label}</b>
           <span>{nameOf[groupNo(idx.get(drag as string) ?? 0)]}</span>
+          {verdict && <em>{verdict.t}</em>}
         </div>
       )}
       {peek && peekDev && (peekRow >= 0
