@@ -6,7 +6,7 @@ import { editorTab } from './editor';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '14');
+    localStorage.setItem('ampli-onboarding-fresh', '16');
     for (const s of ['steps', 'walk', 'estimate', 'mydata']) localStorage.setItem('ampli-section-hint-' + s, '1');
   });
 });

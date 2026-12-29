@@ -9,6 +9,7 @@ import { protocolRows } from '../core/protocol';
 import type { Action } from '../store/reducer';
 import { Err, Seg, Sheet, TabPanel, Tabs, errAttrs } from './common';
 import { DATE_MAX, DATE_MIN, actDatesErr } from '../core/limits';
+import { PdfAct } from './PdfAct';
 import { ShareBlock } from './ShareBlock';
 import { LogBox } from './LogBox';
 import { PassBox } from './parts';
@@ -44,7 +45,7 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 import '../styles/kpis.css';
 
-export type PrintMode = 'report' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'walls' | 'door';
+export type PrintMode = 'report' | 'estimate' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'walls' | 'door';
 
 
 export function WorkSheet({
@@ -201,7 +202,10 @@ export function WorkSheet({
       {!empty && <KitCheck gaps={gaps} onGo={goGap} />}
       <div className="sec-row">
         <SecTitle tipLabel="Как напечатать комплект" tip="Отметьте документы и напечатайте их одним файлом. «Один документ» печатает только выбранный.">Комплект для сдачи</SecTitle>
+        <div className="pack-acts">
+        {!empty && <PdfAct p={p} a={a} modes={['accept', 'proto', 'estimate']} onPrint={onPrint} />}
         <MenuButton end className="btn sm quiet" label="Напечатать один документ" trigger={<><IconPrint />Один документ<IconDown className="dd-c" /></>} groups={[{ id: 'one', items: docs.filter(d => can(d.m)).map(d => ({ id: d.m, label: d.name, run: () => onPrint(d.m) })) }]} />
+        </div>
       </div>
       <ul className="pack" aria-label="Документы комплекта">
         {shown.map(d => (

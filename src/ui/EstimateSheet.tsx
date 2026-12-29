@@ -5,6 +5,7 @@ import { Sheet } from './common';
 import { Button } from './kit';
 import { EstimateTab } from './report/EstimateTab';
 import type { PrintMode } from './WorkSheet';
+import { PdfAct } from './PdfAct';
 import '../styles/report.css';
 
 export function EstimateSheet({
@@ -26,7 +27,8 @@ export function EstimateSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Смета" tourId="estimate" kind="page" name="estimate" sub={p.name || 'Без названия'} footer={empty ? undefined : (
       <>
-        <Button variant="primary" onClick={() => onPrint('report')}>Печать / PDF</Button>
+        <Button onClick={() => onPrint('report')}>Печать</Button>
+        <PdfAct p={p} a={a} modes={['estimate']} primary onPrint={onPrint} />
       </>
     )}>
       <EstimateTab p={p} a={a} dispatch={dispatch} onShop={onShop} onCompare={onCompare} onPrint={onPrint} onReply={onReply} onAdd={onAdd} still={still} />

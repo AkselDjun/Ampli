@@ -21,14 +21,16 @@ import { referencedPhotoIds } from '../core/photos';
 import { copyPhotos } from '../store/photos';
 import { toastBad } from './toast';
 import type { TeamPlace } from './CloudSync';
-import { ArmButton, Sheet } from './common';
+import { ArmButton, Seg, Sheet } from './common';
+import { projName, schedule } from '../core/schedule';
+import { DatesBox, DatesView } from './Dates';
 import { canShareProject, shareProjectFile } from './projectFile';
 import { SendMenu } from './SendMenu';
 import { shareUrl } from '../core/share';
 import { shareText } from '../core/message';
 import { CloudLine } from './CloudLine';
 import { useAccount } from './account';
-import { Button, Field, Kpi, KpiStrip } from './kit';
+import { Button, Field, Kpi, KpiStrip, Pill } from './kit';
 import { MenuButton } from './MenuButton';
 import type { MenuGroup } from './MenuButton';
 import { IconClose, IconCopy, IconDown, IconDownload, IconBook, IconFolder, IconGrid, IconSearch, IconSend, IconShare, IconSort, IconTrash, IconUpload, IconUser } from './Icons';
@@ -209,6 +211,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
         </div>
         <NormsBox p={p} cur={cur} now={now} go={go} dispatch={dispatch} />
         {facts.length > 0 && <dl className="pjh-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        <DatesBox p={p} now={now} dispatch={dispatch} />
         <section className="pjh-data" aria-label="Данные объекта">
           <div className="pjh-data-h">
             <h4>Данные объекта</h4>
@@ -278,6 +281,10 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
   const phone = useMedia(BP.tablet);
   const own = list.some(p => !p.sample);
   const [over, setOver] = useState(false);
+  const [view, setView] = useState<'list' | 'dates'>('list');
+  const dates = useMemo(() => schedule(list, now), [list, now]);
+  const late = dates.late.length;
+  const byDates = own && view === 'dates';
   const [filter, setFilter] = useState<ProjFilter>('all');
   const [sort, setSort] = useState<ProjSort>('recent');
   const [q, setQ] = useState('');
@@ -315,7 +322,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
         {owed.n > 0
           ? <Kpi className="pjh-kpi" label="Осталось получить" value={money(owed.total)} unit="BYN" sub={owed.n + ' ' + plural(owed.n, ['объект', 'объекта', 'объектов']) + (sum.agreed.n ? ', согласовано и не сдано ' + money(sum.agreed.total) + ' BYN' : '')} />
           : <Kpi className="pjh-kpi" label="Согласовано, не сдано" value={sum.agreed.n ? money(sum.agreed.total) : '—'} unit={sum.agreed.n > 0 ? 'BYN' : undefined} sub={sum.agreed.n ? sum.agreed.n + ' ' + plural(sum.agreed.n, ['объект', 'объекта', 'объектов']) + ' в работе' : 'Нет согласованных смет'} />}
-        <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />
+        {late > 0 ? <Kpi className="pjh-kpi" tone="warn" label="Просрочено" value={late} unit={plural(late, ['дата', 'даты', 'дат'])} sub={dates.late[0].title + ', ' + projName(dates.late[0].project)} onClick={() => setView('dates')} /> : <Kpi className="pjh-kpi" tone={sum.due.n ? 'warn' : undefined} label="Пора проверить" value={sum.due.n} unit={plural(sum.due.n, ['объект', 'объекта', 'объектов'])} sub={sum.due.first ? sum.due.first.name || 'Без названия' : 'Плановых проверок нет'} />}
         <BackupKpi list={list} last={last} now={now} busy={go.saving} onBackup={go.backup} />
       </KpiStrip>}
       <CloudLine offer={own} />
@@ -335,6 +342,13 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
       }}
     >
       <div className="pjh-main">
+        {own && (
+          <div className="pjh-mode">
+            <Seg name="pjhView" label="Что показать" value={view} items={[['list', 'Объекты'], ['dates', 'Сроки']]} onChange={setView} />
+            {late > 0 && <Pill tone="warn">Просрочено: {late}</Pill>}
+          </div>
+        )}
+        {byDates ? <DatesView list={list} s={dates} sel={selP?.id} now={now} dispatch={dispatch} onPick={id => (desk ? setSel(id) : setCard(id))} onCreate={go.create} /> : <>
         <div className="pjh-top">
           <h3 className="pjh-title">Все проекты <span className="muted">{counts.all}</span></h3>
           <div className="pjh-find">
@@ -384,6 +398,7 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
           </ul>
         )}
         {phone && about}
+        </>}
       </div>
       {over && <div className="pjh-drop" aria-hidden="true"><span><IconUpload />Отпустите, чтобы открыть<small>Проект до 32 МБ или резервная копия до 256 МБ</small></span></div>}
       {desk && selP && <aside className="pjh-side" aria-label={'Карточка объекта: ' + (selP.name || 'Без названия')}><Card key={selP.id} p={selP} cur={selP.id === cur} now={now} go={go} dispatch={dispatch} onDel={onDel} /></aside>}

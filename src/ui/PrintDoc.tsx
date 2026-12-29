@@ -301,6 +301,7 @@ export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?
   if (mode === 'call') return <div className="printdoc act" aria-hidden="true"><CallDoc p={p} a={a} /><DocFoot p={p} /></div>;
   if (mode === 'res') return <div className="printdoc act" aria-hidden="true"><ResDoc p={p} a={a} /><DocFoot p={p} /></div>;
   if (mode === 'gegn') return <div className="printdoc act" aria-hidden="true"><GegnDoc p={p} a={a} /><DocFoot p={p} /></div>;
+  if (mode === 'estimate') return <EstimateDoc p={p} a={a} />;
   return <ReportDoc p={p} a={a} />;
 }
 
@@ -883,9 +884,7 @@ function A3Doc({ p, a }: { p: Project; a: Calc }) {
   return <div className="printdoc a3doc" aria-hidden="true">{panels(p, a).filter(v => live(v.a)).map(v => <DrawingA3 key={v.id} p={v.p} a={v.a} company={execTitle(lib.brand)} author={lib.brand.name.trim() || p.author} />)}</div>;
 }
 
-function ReportDoc({ p, a }: { p: Project; a: Calc }) {
-  const c = a.c;
-  const three = c.supply === 3;
+function EstimatePart({ p, a }: { p: Project; a: Calc }) {
   const book = usePriceBook(p, a);
   const skip = dropSet(p.deal);
   const est = estimate(buildSpec(a), book.sale, skip);
@@ -895,6 +894,86 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
   const extras = billExtras(p);
   const noRate = works.filter(r => r.price === null).length + extras.filter(e => e.price === null).length;
   const workSum = le.total + extrasTotal(extras);
+  return (
+    <>
+      <h2>Спецификация</h2>
+      <table>
+        <thead>
+          <tr><th>Позиция</th><th className="r">Количество</th><th>Примечание</th>{priced && <th className="r">Цена, BYN</th>}{priced && <th className="r">Сумма, BYN</th>}</tr>
+        </thead>
+        <tbody>
+          {est.rows.filter(r => !r.off).map(({ item, price, sum }, i) => (
+            <tr key={i}>
+              <td>{item.name}</td>
+              <td className="r">{item.qty}</td>
+              <td>{item.note}</td>
+              {priced && <td className="r">{price === null ? '—' : fmt(price, 2)}</td>}
+              {priced && <td className="r">{sum === null ? '—' : fmt(sum, 2)}</td>}
+            </tr>
+          ))}
+        </tbody>
+        {priced && (
+          <tfoot>
+            <tr><td colSpan={4}>{le.priced || extras.length > 0 ? 'Материалы' : 'Итого по смете'}</td><td className="r">{fmt(est.total, 2)}</td></tr>
+          </tfoot>
+        )}
+      </table>
+      {priced && est.missing > 0 && <p className="pd-note">Для {est.missing} поз. не задана цена или количество, они не входят в итог.</p>}
+      {(le.priced || extras.length > 0) && (
+        <>
+          <h2>Работы</h2>
+          <table>
+            <thead>
+              <tr><th>Работа</th><th className="r">Количество</th><th className="r">Цена, BYN</th><th className="r">Сумма, BYN</th></tr>
+            </thead>
+            <tbody>
+              {works.map(r => (
+                <tr key={r.def.key}>
+                  <td>{r.def.name}</td>
+                  <td className="r">{unitQty(r.qty, r.def.unit)}</td>
+                  <td className="r">{r.rate === null ? '—' : fmt(r.rate, 2)}</td>
+                  <td className="r">{r.sum === null ? '—' : fmt(r.sum, 2)}</td>
+                </tr>
+              ))}
+              {extras.map(e => (
+                <tr key={e.id}>
+                  <td>{e.name}</td>
+                  <td className="r">{fmtQty(e.qty) + ' ' + e.unit}</td>
+                  <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>
+                  <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr><td colSpan={3}>Работы</td><td className="r">{fmt(workSum, 2)}</td></tr>
+              <tr><td colSpan={3}>Итого: работы и материалы</td><td className="r">{fmt(grandTotal(est.total, workSum), 2)}</td></tr>
+            </tfoot>
+          </table>
+          {noRate > 0 && <p className="pd-note">Для {noRate} {plural(noRate, ['работы', 'работ', 'работ'])} не задана цена, они не входят в итог.</p>}
+        </>
+      )}
+    </>
+  );
+}
+
+function EstimateDoc({ p, a }: { p: Project; a: Calc }) {
+  return (
+    <div className="printdoc" aria-hidden="true">
+      <BrandHead />
+      <h1>Смета</h1>
+      <p className="pd-sub">{p.name || 'Без названия'}</p>
+      <Meta p={p} />
+      <EstimatePart p={p} a={a} />
+      <p className="pd-note">Смета предварительная: ввод, мелкие материалы и точный расход кабеля уточняются по месту.</p>
+      <SignBlock p={p} />
+      <DocFoot p={p} />
+    </div>
+  );
+}
+
+function ReportDoc({ p, a }: { p: Project; a: Calc }) {
+  const c = a.c;
+  const three = c.supply === 3;
   const now = dfmt(useNow());
   return (
     <div className="printdoc" aria-hidden="true">
@@ -979,62 +1058,7 @@ function ReportDoc({ p, a }: { p: Project; a: Calc }) {
       )}
       <FloorPart a={a} />
       <WeakPart p={p} a={a} />
-      <h2>Спецификация</h2>
-      <table>
-        <thead>
-          <tr><th>Позиция</th><th className="r">Количество</th><th>Примечание</th>{priced && <th className="r">Цена, BYN</th>}{priced && <th className="r">Сумма, BYN</th>}</tr>
-        </thead>
-        <tbody>
-          {est.rows.filter(r => !r.off).map(({ item, price, sum }, i) => (
-            <tr key={i}>
-              <td>{item.name}</td>
-              <td className="r">{item.qty}</td>
-              <td>{item.note}</td>
-              {priced && <td className="r">{price === null ? '—' : fmt(price, 2)}</td>}
-              {priced && <td className="r">{sum === null ? '—' : fmt(sum, 2)}</td>}
-            </tr>
-          ))}
-        </tbody>
-        {priced && (
-          <tfoot>
-            <tr><td colSpan={4}>{le.priced || extras.length > 0 ? 'Материалы' : 'Итого по смете'}</td><td className="r">{fmt(est.total, 2)}</td></tr>
-          </tfoot>
-        )}
-      </table>
-      {priced && est.missing > 0 && <p className="pd-note">Для {est.missing} поз. не задана цена или количество, они не входят в итог.</p>}
-      {(le.priced || extras.length > 0) && (
-        <>
-          <h2>Работы</h2>
-          <table>
-            <thead>
-              <tr><th>Работа</th><th className="r">Количество</th><th className="r">Цена, BYN</th><th className="r">Сумма, BYN</th></tr>
-            </thead>
-            <tbody>
-              {works.map(r => (
-                <tr key={r.def.key}>
-                  <td>{r.def.name}</td>
-                  <td className="r">{unitQty(r.qty, r.def.unit)}</td>
-                  <td className="r">{r.rate === null ? '—' : fmt(r.rate, 2)}</td>
-                  <td className="r">{r.sum === null ? '—' : fmt(r.sum, 2)}</td>
-                </tr>
-              ))}
-              {extras.map(e => (
-                <tr key={e.id}>
-                  <td>{e.name}</td>
-                  <td className="r">{fmtQty(e.qty) + ' ' + e.unit}</td>
-                  <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>
-                  <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr><td colSpan={3}>Работы</td><td className="r">{fmt(workSum, 2)}</td></tr>
-              <tr><td colSpan={3}>Итого: работы и материалы</td><td className="r">{fmt(grandTotal(est.total, workSum), 2)}</td></tr>
-            </tfoot>
-          </table>
-          {noRate > 0 && <p className="pd-note">Для {noRate} {plural(noRate, ['работы', 'работ', 'работ'])} не задана цена, они не входят в итог.</p>}
-        </>
-      )}
+      <EstimatePart p={p} a={a} />
       <p className="pd-note">
         Допустимые токи кабелей по таблицам 1.3.4 и 1.3.6 ПУЭ, на которые ссылается ТКП 339-2022, с поправкой; УЗО 30 мА на розетки и свет по ТКП 339-2022 с изм. № 1, п. 4.3.18.5; коэффициенты спроса и одновременности приняты по практике. Потеря напряжения: 3 % для освещения и 5 % для остальных групп, на линиях длиннее 100 м допуск растёт на 0,005 % за метр, но не более чем на 0,5 % (СН 4.04.01-2019, п. 9.14); сопротивление меди 0,0225 Ом·мм²/м. Допустимые токи взяты из ПУЭ и не сверены с таблицами МЭК 364-5-523 (ГОСТ 30331.15-2001 их не содержит); минимальное сечение жилы 1,5 мм² по табл. 52J. Ввод по СН 4.04.01-2019, п. 9.12, селективность по п. 10.5; отключение короткого замыкания за 0,4 с проверено по заданной петле фаза-нуль питающей сети (ТКП 339-2022, п. 4.3.5.4). Длины кабеля даны с запасом 10 %, ввод и мелочь уточняются по месту. Нормы: {normsEdition(deliveredAt(p))}, ГОСТ 30331.15-2001. Результат предварительный: проект щитка и монтаж согласуйте с аттестованным электриком.
       </p>

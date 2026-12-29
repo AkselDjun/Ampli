@@ -1,4 +1,5 @@
 import type { Pay } from './paydata';
+import type { Visit } from './visits';
 import type { Walls } from './walls';
 import type { Extra, Order } from './changes';
 import type { Walk } from './walk';
@@ -254,6 +255,7 @@ export interface Project {
   plan?: SitePlan;
   show3d?: true;
   pay?: Pay;
+  visits?: Visit[];
   team?: TeamShare;
 }
 
