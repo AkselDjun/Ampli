@@ -40,6 +40,8 @@ import type { Sent } from '../core/sent';
 import type { Extra } from '../core/changes';
 import type { Pay } from '../core/paydata';
 import { normPay } from '../core/paydata';
+import type { Visit } from '../core/visits';
+import { normVisits } from '../core/visits';
 import { EXTRA_MAX, ORDER_MAX, makeOrder, normExtras, normOrders } from '../core/changes';
 import type { Walk, WalkCheck, WalkMark } from '../core/walk';
 import { followApps, normWalk, setWalkPoint } from '../core/walk';
@@ -178,6 +180,8 @@ export type Action =
   | { t: 'archiveProject'; id: string; on: boolean }
   | { t: 'normsOk'; id: string; at: number }
   | { t: 'show3d'; on: boolean }
+  | { t: 'visit'; id: string; visit: Visit }
+  | { t: 'visitDel'; id: string; visit: string }
   | { t: 'nudged'; id: string; at: number }
   | { t: 'live'; id: string; live?: Live }
   | { t: 'liveGot'; id: string; n: number }
@@ -918,6 +922,13 @@ function reduce(s: State, a: Action): State {
       return patchOf(s, a.id, q => (q.live ? { ...q, live: { ...q.live, got: a.n } } : q));
     case 'signCode':
       return patchOf(s, a.id, q => ({ ...q, signCode: a.code }));
+    case 'visit':
+      return patchOf(s, a.id, q => ({ ...q, visits: normVisits(q.visits?.some(x => x.id === a.visit.id) ? q.visits.map(x => (x.id === a.visit.id ? a.visit : x)) : [...(q.visits ?? []), a.visit]) }));
+    case 'visitDel':
+      return patchOf(s, a.id, ({ visits, ...q }) => {
+        const left = normVisits(visits?.filter(x => x.id !== a.visit));
+        return left ? { ...q, visits: left } : q;
+      });
     case 'nudged':
       return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {
@@ -1039,6 +1050,6 @@ export function reducer(s: State, a: Action): State {
   if (a.t === 'hydrate' || a.t === 'sync' || a.t === 'trainOn') return next;
   const what = noRoom(s, a) ?? overflow(s, next);
   if (what) return { ...s, full: { what, n: (s.full?.n ?? 0) + 1 } };
-  const was = isRemoval(a) && next !== s ? s.list.find(x => x.id === s.cur) : undefined;
+  const was = isRemoval(a) && next !== s ? s.list.find(x => x.id === (a.t === 'visitDel' ? a.id : s.cur)) : undefined;
   return was ? { ...next, gone: { was, ...(a.t === 'sign' ? { role: a.role } : {}) } } : next;
 }

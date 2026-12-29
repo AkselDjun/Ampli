@@ -265,6 +265,17 @@ describe('schema 26: payments of the client', () => {
     expect(normProject({ ...base, pay })?.pay).toBeUndefined();
     expect(normProject(base, true)?.pay).toBeUndefined();
     expect(normProject(base, true)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(26);
+  });
+});
+
+describe('schema 27: dates of the project', () => {
+  it('keeps the dates for the owner, leaves them out of a copy and opens an old project', () => {
+    const base = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 26 } as Record<string, unknown>;
+    const visits = [{ id: 'a', kind: 'measure', day: '2026-12-30', time: '09:00' }];
+    expect(normProject({ ...base, visits }, true)?.visits).toEqual(visits);
+    expect(normProject({ ...base, visits })?.visits).toBeUndefined();
+    expect(normProject(base, true)?.visits).toBeUndefined();
+    expect(normProject(base, true)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBe(27);
   });
 });

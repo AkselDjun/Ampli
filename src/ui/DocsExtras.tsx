@@ -9,7 +9,7 @@ import { dfmt, plural } from '../core/format';
 import { recheckDate, recheckIcs, recheckLabel, recheckMessage } from '../core/recheck';
 import { stickerRows, TAPE_WIDTHS } from '../core/stickers';
 import type { TapeCut, TapeWidth } from '../core/stickers';
-import { download } from './download';
+import { download, fileBase } from './download';
 import { Button, Field, Pill, SumCard } from './kit';
 import { SignPad } from './SignPad';
 import { ArmButton, Seg } from './common';
@@ -17,8 +17,6 @@ import { toast, toastBack, toastBad, toastOk } from './toast';
 import { useNow } from './now';
 import { useLib } from '../store/LibContext';
 import '../styles/client.css';
-
-const fileBase = (name: string): string => (name.toLowerCase().replace(/[^a-zа-яё0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ampli').slice(0, 40);
 
 const GAP_GO: Record<Gap['act'], string> = {
   brand: 'Реквизиты',
