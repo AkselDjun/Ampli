@@ -45,7 +45,7 @@ describe('rail in a narrow container', () => {
     globalThis.ResizeObserver = RO;
     vi.restoreAllMocks();
   });
-  it('wraps the board to the available width without horizontal scroll', () => {
+  it('keeps real rows on a phone as a full overview and enlarges one row, while the measuring board wraps', () => {
     const cbs: (() => void)[] = [];
     globalThis.ResizeObserver = class {
       constructor(cb: () => void) { cbs.push(cb); }
@@ -58,11 +58,20 @@ describe('rail in a narrow container', () => {
     const a = calcAll(p.lines, p.cfg);
     const { unmount } = render(<PanelPane a={a} />);
     const rail = document.querySelector('.rail') as HTMLElement;
-    expect(rail.dataset.rc).toBe('9');
-    expect(rail.style.getPropertyValue('--rc')).toBe(rail.dataset.rc);
+    expect(rail.dataset.rc).toBe('18');
+    expect(rail.style.getPropertyValue('--rc')).toBe('18');
+    const rows = [...document.querySelectorAll('.ov-r')] as HTMLElement[];
+    expect(rows.length).toBe(Math.round(a.size / 18));
+    expect(rail.querySelectorAll('.dr').length).toBe(1);
+    expect(rows.filter(r => r.getAttribute('aria-pressed') === 'true').length).toBe(1);
+    act(() => rows[1].click());
+    expect(document.querySelectorAll('.ov-r')[1].getAttribute('aria-pressed')).toBe('true');
+    expect(rows.reduce((n, r) => n + r.querySelectorAll('[data-ov]').length, 0)).toBe(a.devs.length);
     w.mockReturnValue(900);
     act(() => cbs.forEach(cb => cb()));
     expect((document.querySelector('.rail') as HTMLElement).dataset.rc).toBe('18');
+    expect(document.querySelectorAll('.ov-r').length).toBe(0);
+    expect(document.querySelectorAll('.rail button.dev').length).toBe(a.devs.length);
     unmount();
     w.mockReturnValue(290);
     render(<MeasBoard open a={a} dispatch={vi.fn()} />);

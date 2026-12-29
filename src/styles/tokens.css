@@ -71,11 +71,7 @@
   --brk-d:#26323d;
   --brk-d-ink:#fff;
   --rcd-mark:#0B5CD5;
-  --pn-encl:linear-gradient(180deg,#f4f4f6,#dcdce0);
-  --pn-encl-sh:inset 0 0 0 1px #c7c7cc,inset 0 1px 0 rgba(255,255,255,.7),0 4px 14px rgba(31,35,40,.10);
-  --pn-cut:linear-gradient(180deg,#5b6068,#43474e);
   --pn-cut-sh:inset 0 3px 8px rgba(0,0,0,.55);
-  --pn-rail:linear-gradient(180deg,#e5e5ea 0%,#a1a1a6 30%,#d1d1d6 50%,#8e8e93 70%,#c7c7cc 100%);
   --pn-ink:#1c1c1e;
   --pn-res:linear-gradient(180deg,#e4e4e8,#d4d4d9);
   --pn-strip:#fbfbf8;
@@ -90,9 +86,7 @@
   --pn-cover-sh:inset 0 0 0 1px #c7c7cc,inset 0 1px 0 rgba(255,255,255,.8),0 2px 6px rgba(0,0,0,.25);
   --pn-blank:linear-gradient(180deg,#ececf0,#dcdce1);
   --pn-blank-sh:inset 0 0 0 1px #c7c7cc,inset 0 2px 3px rgba(0,0,0,.08);
-  --pn-term:#2c2c30;
   --pn-f-body:#e4e6e9;
-  --pn-f-tm:#d6d9dd;
   --pn-f-face:#fbfbf9;
   --pn-f-edge:#868c93;
   --pn-f-win:#2f3237;
@@ -104,7 +98,7 @@
   --pn-f-ink-2:#565b62;
   --pn-f-well:#24262a;
   --pn-f-lv:#4a4e54;
-  --pn-f-lv-in:#1c1e21;
+  --pn-f-lv-in:#5a6169;
   --pn-f-lv-rcd:#2c6bcc;
   --pn-f-lv-warn:#e3870e;
   --pn-f-lv-bad:#d0372a;
@@ -121,6 +115,16 @@
   --pn-bus:#cda246;
   --pn-bus-hi:#f4de98;
   --pn-flow:#4a9bff;
+  --mt-frame:#f6f7f7;
+  --mt-frame-2:#ccd1d5;
+  --mt-back:#c6ccd1;
+  --mt-back-2:#dde1e4;
+  --mt-rail:#eceeef;
+  --mt-rail-2:#9da4aa;
+  --mt-edge:#868e96;
+  --mt-dark:#30353b;
+  --mt-shade:rgba(27,33,40,.22);
+  --mt-ink:#1a1d21;
   --hw-box:linear-gradient(180deg,#d9dfe4,#c4ccd3);
   --hw-box-edge:#aab4bc;
   --hw-rail:#eef1f3;
@@ -133,19 +137,12 @@
   --hw-din-2:#f4f6f7;
   --hw-din-3:#a3aeb7;
   --hw-din-4:#8a96a0;
-  --hw-dev-edge:#b3bcc3;
   --hw-dev-ink:#0E1822;
   --hw-strip:#fff;
   --hw-strip-edge:#d5dbe0;
-  --hw-sub:#4a5661;
-  --hw-screw-hi:#fdfdfd;
-  --hw-screw:#9aa5ad;
-  --hw-screw-edge:#7e8a93;
-  --hw-screw-slot:#59646d;
   --hw-lever-ok:linear-gradient(180deg,#22a55b,#13783f);
   --hw-lever-bad:linear-gradient(180deg,#e5484d,#b4232a);
   --hw-lever-none:linear-gradient(180deg,#9aa5ad,#76828b);
-  --hw-rcd-edge:#8fb0e6;
 
   --print-paper:#fff;
   --print-ink:#111;
@@ -275,8 +272,6 @@
     --brk-d:#E6ECF1;
     --brk-d-ink:#0E1822;
     --rcd-mark:#7FB0FF;
-    --pn-encl:linear-gradient(180deg,#3a3f46,#2a2e34);
-    --pn-encl-sh:inset 0 0 0 1px #4a5058,0 4px 14px rgba(0,0,0,.4);
   --hw-box:linear-gradient(180deg,#2a3540,#1f2932);
     --hw-box-edge:#3b4a58;
     --hw-rail:#16202a;
@@ -334,8 +329,6 @@
     --brk-d:#E6ECF1;
     --brk-d-ink:#0E1822;
     --rcd-mark:#7FB0FF;
-    --pn-encl:linear-gradient(180deg,#3a3f46,#2a2e34);
-    --pn-encl-sh:inset 0 0 0 1px #4a5058,0 4px 14px rgba(0,0,0,.4);
     --hw-box:linear-gradient(180deg,#2a3540,#1f2932);
     --hw-box-edge:#3b4a58;
     --hw-rail:#16202a;

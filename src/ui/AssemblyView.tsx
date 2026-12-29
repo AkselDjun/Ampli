@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import type { Calc } from '../core/types';
 import type { AsmWire, Assembly, Core } from '../core/assembly';
 import { assembly } from '../core/assembly';
+import { shieldCount } from '../core/calc';
 import { fs, plural } from '../core/format';
 import { DataTable } from './kit';
 import { MountView } from './MountView';
@@ -27,7 +28,7 @@ const devWord = (n: number): string => n + ' ' + plural(n, ['аппарат', '�
 export function AsmRails({ a, asm }: { a: Calc; asm: Assembly }) {
   return (
     <>
-      <p className="muted">Корпус на {a.size} мод.: {asm.rails.length} {plural(asm.rails.length, ['ряд', 'ряда', 'рядов'])} по {asm.rails[0].len} мод. Аппараты стоят слева направо, как на щитке.</p>
+      <p className="muted">{shieldCount(a) > 1 ? 'Корпусов: ' + shieldCount(a) + ', каждый на ' + a.size : 'Корпус на ' + a.size} мод. Аппаратами занято {asm.rails.length} {plural(asm.rails.length, ['ряд', 'ряда', 'рядов'])} по {asm.rails[0].len} мод. Аппараты стоят слева направо, как на щитке.</p>
       <ol className="asm-rails">
         {asm.rails.map(r => (
           <li key={r.n} className="asm-rail">

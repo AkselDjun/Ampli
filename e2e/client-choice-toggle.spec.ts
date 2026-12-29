@@ -4,7 +4,7 @@ import { unfold } from './nav';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '11');
+    localStorage.setItem('ampli-onboarding-fresh', '12');
   });
   await page.goto('/#estimate');
   await unfold(page, 'Материалы');

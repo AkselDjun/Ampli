@@ -55,8 +55,6 @@
 .mnt-ring{fill:none;stroke-width:2;pointer-events:none}
 .mnt-ring.ps-new{stroke:var(--accent)}
 .mnt-ring.ps-focus{stroke:var(--warn);stroke-dasharray:4 3}
-.mnt-mark rect{fill:var(--print-paper);stroke:var(--hw-dev-ink);stroke-width:.6}
-.mnt .mnt-mark text{fill:var(--print-ink);font-weight:700}
 @media (--mouse){
   .bv-it:hover:not([aria-current="step"]){background:var(--surface-2)}
 }
