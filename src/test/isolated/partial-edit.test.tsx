@@ -98,7 +98,7 @@ describe('щиток и сеть', () => {
     pick(main, 'Кабель ввода', 'Алюминий');
     pick(main, 'Сечение ввода, мм²', '10');
     pick(main, 'Новый кабель', 'Открыто');
-    pick(main, 'Стены', 'Бетон');
+    pick(main, 'Стены', 'Бетон, монолит');
     expect(saved().part.net).toMatchObject({ supply: 3, metal: 'al', sec: 10, method: 'open', walls: 'concrete', sure: 'yes' });
     pick(main, 'Кабель ввода', 'Не знаю');
     expect(saved().part.net.sure).toBe('no');
