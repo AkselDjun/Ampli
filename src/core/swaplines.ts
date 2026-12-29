@@ -15,10 +15,11 @@ export function withLines(p: Project, lines: Line[]): Project {
 }
 
 export function startOver(p: Project, { cfg, lines, floor, weak }: Pick<Content, 'cfg' | 'lines' | 'floor' | 'weak'>): Project {
-  const { deal, sent, stage, orders, extras, opt, signs, work, walk, checks, call, nudged, rooms, floor: _f, weak: _w, normsOk, show3d, ...rest } = withLines(p, lines);
+  const { deal, sent, stage, orders, extras, opt, signs, work, walk, checks, call, nudged, rooms, floor: _f, weak: _w, normsOk, show3d, pay, ...rest } = withLines(p, lines);
   void [deal, sent, stage, orders, extras, opt, signs, work, walk, checks, call, nudged, rooms, _f, _w, normsOk, show3d];
   return {
     ...rest,
+    ...(pay?.got.length ? { pay: { plan: [], got: pay.got } } : {}),
     cfg,
     ...(p.acts ? { acts: { ...p.acts, start: '', end: '' } } : {}),
     ...(p.proto ? { proto: { ...p.proto, date: '' } } : {}),

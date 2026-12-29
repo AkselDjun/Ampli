@@ -256,3 +256,15 @@ describe('schema 23: heights of doors and windows', () => {
     expect(p?.schema).toBe(SCHEMA);
   });
 });
+
+describe('schema 26: payments of the client', () => {
+  it('keeps the payments for the owner and leaves them out of a copy and a file', () => {
+    const base = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 25 } as Record<string, unknown>;
+    const pay = { plan: [{ id: 'a', name: 'Аванс', share: 100 }], got: [{ id: 'm', at: '2026-12-20', sum: 300 }] };
+    expect(normProject({ ...base, pay }, true)?.pay).toEqual(pay);
+    expect(normProject({ ...base, pay })?.pay).toBeUndefined();
+    expect(normProject(base, true)?.pay).toBeUndefined();
+    expect(normProject(base, true)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBe(26);
+  });
+});

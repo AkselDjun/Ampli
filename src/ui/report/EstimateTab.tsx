@@ -29,6 +29,7 @@ import { openAccount } from '../accountDialog';
 import { toastOk } from '../toast';
 import { RepLayout } from './RepLayout';
 import { DealClear } from './DealClear';
+import { PayCard, payValue } from './PayCard';
 import { ClientNotes } from './ClientNotes';
 import { ChangesCard } from './ChangesCard';
 import { changesDiff, hasChanges } from './changes';
@@ -74,7 +75,8 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
     else download(exportName(p.name, 'csv'), toCsv(...tables), 'text/csv;charset=utf-8');
     toastOk(kind === 'xlsx' ? 'Файл Excel сохранён' : 'Файл CSV сохранён');
   };
-  if (!allRows(a).some(x => x.r.In) && !hasChanges(p)) return (
+  const payBox = <Fold on={phone} title="Оплата" value={payValue(p, sum.total)}><PayCard p={p} est={sum.total} dispatch={dispatch} /></Fold>;
+  if (!allRows(a).some(x => x.r.In) && !hasChanges(p) && !p.pay) return (
     <Empty className="rep-empty" action={<Button variant="primary" onClick={onAdd}>Добавить группу</Button>}>Смета посчитается, когда в проекте появится группа с приборами.</Empty>
   );
   return (
@@ -104,6 +106,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
             <DealClear p={p} dispatch={dispatch} />
           </SumCard>
         )}
+        {deal && payBox}
         <section className="box rep-more rep-client" aria-label="Для клиента">
           <Fold on={phone} title="Варианты для клиента" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
           <Show3d p={p} dispatch={dispatch} />
@@ -124,6 +127,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
             </>
           )}
         </section>
+        {!deal && payBox}
         <ClientNotes a={a} skip={skip} />
       </>
     )}>
