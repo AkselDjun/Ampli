@@ -237,6 +237,10 @@ const settle = () => act(async () => { await new Promise(r => setTimeout(r, 60))
 const ME = { email: 'ivan@mail.by', name: 'Иванов Иван', phone: '' };
 const frame = () => document.querySelector<HTMLIFrameElement>('iframe[src*="account.html"]');
 const fromFrame = (m: object, source: unknown = frame()?.contentWindow, origin = window.location.origin) => act(() => { window.dispatchEvent(new MessageEvent('message', { data: { from: 'account', ...m }, source: source as Window, origin })); });
+const listening = () => waitFor(() => {
+  fromFrame({ title: 'Новый аккаунт' });
+  expect(screen.getByRole('dialog', { name: 'Новый аккаунт' })).toBeVisible();
+});
 
 describe('the window inside the application', () => {
   it('opens over the first run and closes both after signing in', async () => {
@@ -248,8 +252,7 @@ describe('the window inside the application', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Создать аккаунт' }));
     await settle();
     await waitFor(() => expect(frame()?.getAttribute('src')).toBe('./account.html#new'), { timeout: 10_000 });
-    fromFrame({ title: 'Новый аккаунт' });
-    expect(screen.getByRole('dialog', { name: 'Новый аккаунт' })).toBeVisible();
+    await listening();
     fromFrame({ height: 420 });
     expect(frame()).toHaveAttribute('height', '420');
     fromFrame({ close: true }, {});
@@ -275,6 +278,7 @@ describe('the window inside the application', () => {
     render(<App />);
     await settle();
     await waitFor(() => expect(frame()?.getAttribute('src')).toBe('./account.html#new'), { timeout: 10_000 });
+    await listening();
     expect(window.location.hash).toBe('');
     fromFrame({ entered: false });
     expect(frame()).not.toBeNull();
