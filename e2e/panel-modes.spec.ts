@@ -7,6 +7,7 @@ const VIEWS = ['Внешний вид', 'Монтаж', 'Схема'] as const;
 
 const open = async (page: Page, house = true, theme: 'light' | 'dark' = 'light') => {
   await seed(page, [house ? houseProject() : flatProject()], { theme });
+  await page.addInitScript(() => localStorage.setItem('ampli-backup-at', String(Date.now())));
   await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
   await page.goto('/#panel');
   await expect(page.getByRole('radio', { name: 'Внешний вид' })).toBeChecked();
