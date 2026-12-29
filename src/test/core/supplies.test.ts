@@ -50,7 +50,7 @@ describe('panel and route supplies', () => {
   });
   it('uses 3P and 4P combs and five ferrules per three phase group', () => {
     const three = mkLine('p', 'power', 10, [['x', 9000, 1]], '3');
-    const a = calcAll([three, { ...sock('a'), phase: 'L2' }, { ...sock('b'), phase: 'L3' }], cfg({ supply: 3, prot: 'rcbo' }));
+    const a = calcAll([three, { ...three, id: 'p2' }, { ...sock('a'), phase: 'L2' }, { ...sock('b'), phase: 'L3' }], cfg({ supply: 3, prot: 'rcbo' }));
     const s = supplySpec(a);
     expect(s.some(i => i.name === 'Шина соединительная (гребёнка) 4P')).toBe(true);
     const under = supplySpec(calcAll([{ ...three, zone: 'Кухня' }, { ...sock('a'), zone: 'Кухня' }], cfg({ supply: 3, prot: 'rcd' })));

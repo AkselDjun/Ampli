@@ -42,11 +42,9 @@ export function supplySpec(a: Calc): SpecItem[] {
   const rows = a.rows.filter(x => !x.r.empty && x.r.In && x.r.S);
   if (!rows.length) return [];
   const items: SpecItem[] = [];
-  const under = new Set<number>();
-  a.uzos.forEach(u => u.groups.forEach(g => under.add(g)));
-  const direct = rows.filter(x => !under.has(a.rows.indexOf(x)));
   const combs = new Map<string, string[]>();
-  const rails = assembly(a).rails;
+  const asm = assembly(a);
+  const rails = asm.rails;
   const railsOf = new Map<string, number>();
   rails.forEach(r => r.combs.forEach(cb => railsOf.set(cb.from, (railsOf.get(cb.from) ?? 0) + 1)));
   rails.forEach(r => r.combs.forEach(cb => {
@@ -55,10 +53,12 @@ export function supplySpec(a: Calc): SpecItem[] {
     combs.set(k, [...(combs.get(k) ?? []), where]);
   }));
   combs.forEach((where, name) => items.push({ name, qty: where.length + ' шт', note: where.join('; ') + '; отрезать по числу аппаратов', n: where.length, unit: 'шт' }));
-  const feeds = a.uzos.length + (direct.length ? 1 : 0) + (c.vr && a.inIn ? 1 : 0) + (c.spd && a.inIn ? 1 : 0);
+  const feeds = a.uzos.length + (c.vr && a.inIn ? 1 : 0) + (c.spd && a.inIn ? 1 : 0);
   const ph = c.supply === 3 ? 3 : 1;
-  const nL = feeds * ph;
-  const nN = a.uzos.length * 2 + (feeds - a.uzos.length);
+  const direct = asm.wires.filter(w => !w.from.startsWith('УЗО') && /^(гребёнка )?Г\d/.test(w.to)).flatMap(w => w.cores);
+  const directN = direct.filter(x => x.c === 'N').length;
+  const nL = feeds * ph + direct.length - directN;
+  const nN = a.uzos.length * 2 + (feeds - a.uzos.length) + directN;
   const js = jumperS(a.inIn);
   const wire = (color: string, cnt: number, note: string): void => {
     const m = Math.max(1, Math.ceil(cnt * JUMPER_M));

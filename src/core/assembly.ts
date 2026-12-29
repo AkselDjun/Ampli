@@ -2,7 +2,7 @@ import { layout } from './calc';
 import { fs } from './format';
 import { ROWLEN } from './norms';
 import { cableName } from './protection';
-import { COMB_AMPS, breakerN, busNote, combAmps, withN } from './busbars';
+import { COMB_AMPS, breakerN, busNote, combAmps, combKey } from './busbars';
 import type { Calc, Device, Row } from './types';
 
 export type Core = 'L' | 'L1' | 'L2' | 'L3' | 'N' | 'PE';
@@ -158,7 +158,7 @@ export function assembly(a: Calc): Assembly {
     if (!from) return;
     const last = runs[runs.length - 1];
     const prev = a.devs[k - 1];
-    if (last && d.kind === last.devs[0].kind && !withN(d) && !withN(last.devs[0]) && last.from === from && last.rail === slots[k].row && prev && feederOf(prev) === from) last.devs.push(d);
+    if (last && combKey(d) !== null && combKey(d) === combKey(last.devs[0]) && last.from === from && last.rail === slots[k].row && prev && feederOf(prev) === from) last.devs.push(d);
     else runs.push({ rail: slots[k].row, from, devs: [d] });
   });
   const split = new Set<string>();
@@ -171,8 +171,8 @@ export function assembly(a: Calc): Assembly {
     const rows = run.devs.map(d => a.rows[rowOf.get(d.lid as string) as number]);
     const uzo = a.uzos.find(u => uzoRef(u.zone) === run.from);
     const rcbo = rows.some(x => x.r.rcbo);
-    const wide = three && (uzo ? uzo.four : true);
     const firstRow = rows[0];
+    const wide = three && (rcbo || run.devs.length === 1 ? firstRow.r.three : uzo ? uzo.four : true);
     if (run.devs.length > 1) {
       const poles: AsmComb['poles'] = wide ? (rcbo ? '4P' : '3P') : (rcbo ? '2P' : '1P');
       rails[run.rail].combs.push({ poles, from: run.from, devs: rows.map(x => g(a.rows.indexOf(x))), mods: run.devs.reduce((s, d) => s + d.mod, 0), amps: combAmps(Math.min(a.inIn ?? Infinity, phaseSum(rows))) });
@@ -232,8 +232,10 @@ export function assembly(a: Calc): Assembly {
   if (a.devs.some(d => d.kind === 'spd')) peTerms.push('УЗИП');
   buses.push({ kind: 'pe', name: 'Шина PE', feed: c.house && !c.sub ? 'PE после разделения PEN и ГЗШ' : 'PE кабеля ввода', terms: peTerms, ...busHoles(peTerms.length) });
   if (a.uzos.length > 1 || (a.uzos.length && mainTerms.some(t => /^Г\d/.test(t)))) notes.push('Шины N разных УЗО между собой не соединяйте и N группы подключайте только к шине своего УЗО: общий ноль после УЗО вызывает ложные отключения.');
-  if (three && lines.some(l => l.phase && l.phase !== 'L1, L2, L3') && rails.some(r => r.combs.some(cb => cb.poles === '3P' || cb.poles === '4P'))) notes.push('На трёхфазной гребёнке фаза однополюсного автомата задаётся его местом: ставьте автомат так, чтобы фаза совпала со столбцом «Фаза» в таблице групп.');
+  if (three && lines.some(l => l.phase && l.phase !== 'L1, L2, L3') && rails.some(r => r.combs.some(cb => cb.poles === '3P'))) notes.push('На трёхфазной гребёнке фаза однополюсного автомата задаётся его местом: ставьте автомат так, чтобы фаза совпала со столбцом «Фаза» в таблице групп.');
   split.forEach(f => notes.push('Автоматы после ' + f + ' стоят в двух рядах: второй ряд питайте отдельной перемычкой от ' + f + ', гребёнку между рядами не тяните.'));
+  const rcboKeys = new Set(a.devs.filter(d => d.kind === 'rcd').map(combKey));
+  if (rcboKeys.size > 1) notes.push('Общая гребёнка подходит только дифавтоматам с одинаковым числом полюсов, а двухполюсным ещё и на одной фазе. Остальные питайте отдельными перемычками, как в таблице: иначе фаза попадёт на зажим N, и на аппарат придёт до 400 В.');
   const own = live.filter(({ x }) => breakerN(x.r)).map(({ i }) => g(i));
   if (own.length) notes.push('Полюс N есть у ' + (own.length > 1 ? 'автоматов ' : 'автомата ') + own.join(', ') + ': на общую гребёнку с однополюсными такой автомат не ставьте, иначе фаза попадёт на зажим N. Фазу подайте перемычкой, N возьмите с шины N, а N группы подключите к нижнему зажиму автомата.');
   const heavy = rails.some(r => r.combs.some(cb => cb.amps > COMB_AMPS[0]));

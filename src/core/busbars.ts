@@ -6,6 +6,7 @@ export const BIG_BUS_MAX_S = 25;
 export const COMB_AMPS = [63, 100] as const;
 
 export const withN = (d: Pick<Device, 'kind' | 'mod'>): boolean => d.kind === 'mcb' && d.mod % 2 === 0;
+export const combKey = (d: Pick<Device, 'kind' | 'mod' | 'ph'>): string | null => (withN(d) ? null : d.kind === 'rcd' ? 'rcd' + d.mod + (d.ph ?? '') : d.kind);
 export const breakerN = (r: Pick<LineResult, 'rcbo' | 'mod'>): boolean => !r.rcbo && r.mod % 2 === 0;
 
 export const combAmps = (need: number): number => COMB_AMPS.find(x => x >= need) ?? COMB_AMPS[COMB_AMPS.length - 1];
