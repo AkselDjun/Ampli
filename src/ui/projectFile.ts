@@ -4,13 +4,14 @@ import { APP_VERSION, normsEdition } from '../core/version';
 import { canShareFile, shareFile } from './shareFile';
 import { toastBad, toastOk } from './toast';
 
-const projectText = ({ live, signCode, pass, asks, team, pay, ...x }: Project): string => {
+const projectText = ({ live, signCode, pass, asks, team, pay, visits, ...x }: Project): string => {
   void live;
   void signCode;
   void pass;
   void asks;
   void team;
   void pay;
+  void visits;
   return JSON.stringify({ app: 'ampli', version: 1, appVersion: APP_VERSION, norms: normsEdition(), ...x }, null, 2);
 };
 

@@ -80,14 +80,14 @@
 .pjh.desk .pjh-menu{width:36px;height:36px}
 .pjh.desk .pjh-ava{align-self:center}
 .pjh-side{min-width:0}
-.pjh-card{display:grid;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
+.pjh-card{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
 .sheet[data-kind=dialog] .pjh-card{border:0;border-radius:0;background:none}
 .pjh-card-h{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-4);border-bottom:1px solid var(--line)}
 .pjh-card-h .pjh-ava{align-self:center}
 .pjh-card-t{min-width:0}
 .pjh-card-t h3{margin:0;overflow:hidden;font-size:var(--t-l);text-overflow:ellipsis;white-space:nowrap}
 .pjh-card-t p{margin:0;font-size:var(--t-sm);color:var(--ink-2)}
-.pjh-card-b{display:grid;gap:var(--s-4);padding:var(--s-4)}
+.pjh-card-b{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4);padding:var(--s-4)}
 .pjh-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-1)}
 .pjh-steps span{display:grid;gap:var(--s-1-5);font-size:var(--t-2xs);color:var(--ink-2)}
 .pjh-steps i{height:6px;border-radius:var(--r-2xs);background:var(--line)}

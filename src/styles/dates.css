@@ -1,0 +1,39 @@
+@import './media.css';
+.dt-list{display:grid;margin:0;padding:0;list-style:none}
+.dt-list li{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);padding:var(--s-1-5) 0;border-top:1px solid var(--line-soft)}
+.dt-list li:first-child{border-top:0}
+.dt-list .icon-btn{flex:none}
+.dt-ck{display:grid;flex:none;place-items:center;width:var(--tap);height:var(--tap);margin-left:calc(-1 * var(--s-2-5));color:var(--ink-2);cursor:pointer}
+span.dt-ck{cursor:default}
+.dt-ck svg{width:20px;height:20px}
+.dt-t{display:grid;flex:1;justify-items:start;gap:var(--s-0-5);min-width:0;font-size:var(--t-base);overflow-wrap:anywhere}
+.dt-t small{font-size:var(--t-sm);color:var(--ink-2)}
+.dt-t small.late,.dt-when.late{color:var(--bad)}
+.dt-open{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+@media (--mouse){.dt-open:hover{color:var(--accent)}}
+@media (--touch){.dt-open{min-height:var(--tap)}}
+.dt-list .done .dt-open{font-weight:400;text-decoration:line-through;color:var(--ink-2)}
+.dt-when{flex:none;max-width:45%;font-size:var(--t-sm);font-variant-numeric:tabular-nums;text-align:right}
+.dt-box{justify-items:start}
+.dt-box>.pjh-data-h,.dt-box>.dt-list{width:100%}
+.dt-box>p{margin:0;font-size:var(--t-sm)}
+.dt-box svg,.dt-list .icon-btn svg{width:18px;height:18px}
+.pjh-mode{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2-5)}
+@media (--above-tablet){.pjh-mode>.seg{width:280px}}
+.dt-view{display:grid;gap:var(--s-3)}
+.dt-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
+.dt-top p{flex:1 1 220px;margin:0;font-size:var(--t-sm)}
+.dt-g{padding:var(--s-3) var(--s-4)}
+.dt-g h3,.dt-empty h3{margin:0;font-size:var(--t-base);font-weight:600}
+.dt-g.late h3{color:var(--bad)}
+.dt-empty{display:grid;justify-items:start;gap:var(--s-2-5);padding:var(--s-5)}
+.dt-empty p{margin:0;max-width:60ch}
+.dt-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3)}
+.dt-form>.wide{grid-column:1/-1}
+.dt-form input,.dt-form select{width:100%;min-width:0}
+@media (--upto-380){.dt-form{grid-template-columns:minmax(0,1fr)}}
+@media (--phone){
+  .dt-g .dt-list li{flex-wrap:wrap}
+  .dt-g .dt-t{flex-basis:calc(100% - var(--tap) * 2 - var(--s-6))}
+  .dt-g .dt-when{order:1;flex-basis:100%;max-width:none;padding-left:calc(var(--tap) - var(--s-0-5));text-align:left}
+}

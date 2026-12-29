@@ -7,7 +7,7 @@ import { setStage } from './drawer';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '15');
+    localStorage.setItem('ampli-onboarding-fresh', '16');
   });
 });
 

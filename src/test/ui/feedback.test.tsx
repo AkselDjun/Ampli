@@ -372,7 +372,7 @@ describe('small window fixes', () => {
     openProjects();
     const d = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(x => x.querySelector('h2')?.textContent === 'Проекты') as HTMLElement;
     const card = d.querySelector('.pjh-side') as HTMLElement;
-    expect(Array.from(card.querySelectorAll('h4')).map(h => h.textContent)).toEqual(['Данные объекта']);
+    expect(Array.from(card.querySelectorAll('h4')).map(h => h.textContent)).toEqual(['Даты', 'Данные объекта']);
     expect(Array.from(card.querySelectorAll('.pjh-card-f button')).map(x => x.getAttribute('aria-label') ?? x.textContent)).toEqual(['К группам', 'Отправить проект', 'Другие действия']);
     expect(d.querySelector('.pjh-kpis')).toBeNull();
   });

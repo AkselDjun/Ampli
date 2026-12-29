@@ -6,6 +6,8 @@ export const backupText = ({ absent, over }: Skipped): string => 'Резервн
   + (absent ? ' без ' + absent + ' фото, которых нет на этом устройстве' : '')
   + (over ? (absent ? ' и' : '') + ' без ' + over + ' фото: копия была бы больше ' + MAX_BACKUP_BYTES / 1024 / 1024 + ' МБ' : '');
 
+export const fileBase = (name: string): string => (name.toLowerCase().replace(/[^a-zа-яё0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ampli').slice(0, 40);
+
 export function download(name: string, data: string | Uint8Array, type: string): void {
   const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
   const a = document.createElement('a');

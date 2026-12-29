@@ -16,6 +16,7 @@ import { normSent } from './sent';
 import { normStage } from './stage';
 import { normDev, normUzoSet } from './devset';
 import { normPay } from './paydata';
+import { normVisits } from './visits';
 import { normDeal, normNames } from './deal';
 import { isSignCode, normLive, normPass } from './links';
 import { normLog } from './worklog';
@@ -230,6 +231,7 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
     ...(keep && normPass(x.pass) ? { pass: normPass(x.pass) } : {}),
     ...(keep && normAsks(x.asks) ? { asks: normAsks(x.asks) } : {}),
     ...(keep && normPay(x.pay) ? { pay: normPay(x.pay) } : {}),
+    ...(keep && normVisits(x.visits) ? { visits: normVisits(x.visits) } : {}),
     ...(normLog(x.log) ? { log: normLog(x.log) } : {}),
     ...(plan ? { plan } : {}),
     ...(x.show3d === true ? { show3d: true as const } : {}),

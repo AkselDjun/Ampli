@@ -1,5 +1,7 @@
 import type { Project } from './types';
+import type { IcsEvent } from './ics';
 import { ruDate } from './acts';
+import { dayOf, icsFile } from './ics';
 
 export { RECHECK_MAX, normRecheck } from './acts';
 export const RECHECK_SOON_DAYS = 60;
@@ -25,8 +27,6 @@ export function recheckDate(p: Pick<Project, 'acts' | 'proto'>): string {
   return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 }
 
-const dayOf = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
-
 const today = (now: number): number => {
   const t = new Date(now);
   return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
@@ -50,51 +50,24 @@ export const recheckLabel = (p: Pick<Project, 'acts' | 'proto'>, now: number): s
 
 export const dueProjects = (list: Project[], now: number): Project[] => list.filter(p => !p.sample && (recheckState(p, now) === 'due' || recheckState(p, now) === 'soon'));
 
-const icsText = (s: string): string => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([;,])/g, '\\$1');
-
-const fold = (line: string): string => {
-  const out: string[] = [];
-  let cur = '';
-  for (const ch of line) {
-    if (new TextEncoder().encode(cur + ch).length > 73) {
-      out.push(cur);
-      cur = ' ' + ch;
-    } else cur += ch;
-  }
-  out.push(cur);
-  return out.join('\r\n');
-};
-
-const ymdCompact = (ms: number): string => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+export function recheckEvent(p: Pick<Project, 'id' | 'name' | 'address' | 'author' | 'acts' | 'proto'>): IcsEvent | null {
+  const day = recheckDate(p);
+  if (!day) return null;
+  const where = p.address || p.name || '';
+  return {
+    uid: p.id + '-recheck',
+    day,
+    title: 'Проверка электрощита' + (where ? ': ' + where : ''),
+    where,
+    note: 'Повторная проверка щитка и замеры: петля фаза-нуль, изоляция, время отключения УЗО. Нажмите кнопку «Т» на УЗО и дифавтоматах.' + (p.author ? ' Исполнитель: ' + p.author + '.' : ''),
+    alarm: '-P14D',
+    alarmText: 'Через две недели проверка электрощита'
+  };
+}
 
 export function recheckIcs(p: Pick<Project, 'id' | 'name' | 'address' | 'author' | 'acts' | 'proto'>, now: number): string | null {
-  const iso = recheckDate(p);
-  if (!iso) return null;
-  const start = dayOf(iso);
-  const stamp = new Date(now).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const where = p.address || p.name || '';
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Ampli//RU',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    'UID:' + icsText(p.id + '-recheck') + '@ampli',
-    'DTSTAMP:' + stamp,
-    'DTSTART;VALUE=DATE:' + ymdCompact(start),
-    'DTEND;VALUE=DATE:' + ymdCompact(start + DAY),
-    'SUMMARY:' + icsText('Проверка электрощита' + (where ? ': ' + where : '')),
-    'DESCRIPTION:' + icsText('Повторная проверка щитка и замеры: петля фаза-нуль, изоляция, время отключения УЗО. Нажмите кнопку «Т» на УЗО и дифавтоматах.' + (p.author ? ' Исполнитель: ' + p.author + '.' : '')),
-    ...(where ? ['LOCATION:' + icsText(where)] : []),
-    'BEGIN:VALARM',
-    'TRIGGER:-P14D',
-    'ACTION:DISPLAY',
-    'DESCRIPTION:' + icsText('Через две недели проверка электрощита'),
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ];
-  return lines.map(fold).join('\r\n') + '\r\n';
+  const e = recheckEvent(p);
+  return e && icsFile([e], now);
 }
 
 export function recheckMessage(p: Pick<Project, 'name' | 'address' | 'client' | 'author' | 'acts' | 'proto'>): string {
