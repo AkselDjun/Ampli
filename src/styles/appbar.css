@@ -1,5 +1,5 @@
 .appbar{position:sticky;top:0;z-index:var(--z-bar);background:var(--surface);border-bottom:1px solid var(--line-soft);padding-top:env(safe-area-inset-top,0px)}
-.appbar .in{height:var(--bar);padding:0 max(var(--s-5),env(safe-area-inset-right,0px)) 0 max(var(--s-5),env(safe-area-inset-left,0px))}
+.appbar .in{height:var(--head);padding:0 max(var(--s-5),env(safe-area-inset-right,0px)) 0 max(var(--s-5),env(safe-area-inset-left,0px))}
 .ab-main{display:flex;align-items:center;gap:var(--s-3);height:100%;min-width:0}
 .ab-main>.grow{flex:1;min-width:0}
 .logo{flex:none;width:32px;height:32px;border-radius:var(--r-s);background:var(--ink);color:var(--surface);display:grid;place-items:center}
@@ -24,6 +24,10 @@
 @media (--mouse){.ab-ib:hover{background:var(--hover);color:var(--ink)}}
 .ab-ib:active{transform:scale(var(--press))}
 .ab-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+.ab-bell{position:relative;flex:none}
+.ab-n{position:absolute;top:calc(50% - 17px);left:calc(50% + 1px);min-width:18px;height:18px;padding:0 var(--s-1);border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 2px var(--surface);font-size:var(--t-2xs);font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+.aimed{animation:aimed var(--dur-slow) var(--ease-out) 2}
+@keyframes aimed{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
 .ab-me{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:var(--r-round);background:none;cursor:pointer}
 .ab-me>span:first-child,.ab-me>svg,.ab-me>img{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-round);background:var(--accent-soft);color:var(--accent);font-size:var(--t-xs);font-weight:600;letter-spacing:.02em;transition:box-shadow var(--dur-fast)}
 .ab-me>svg{padding:6px;background:var(--hover);color:var(--ink-2)}

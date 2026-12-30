@@ -297,6 +297,16 @@ describe('schema 29: places of partial works on the plan', () => {
     const base = { id: 'x', name: 'Кухня', cfg: {}, lines: [], schema: 28, plan: { levels: [level] }, part: { scen: 'room', points: [{ id: 'q1', k: 's', zone: 'Кухня' }] } };
     expect(normProject(base)?.plan?.levels[0].pts.map(q => q.id)).toEqual(['m1']);
     expect(normProject(base)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(29);
+    expect(SCHEMA).toBeGreaterThanOrEqual(29);
+  });
+});
+
+describe('schema 30: reminders with a place and a repeat', () => {
+  it('opens a project of the previous schema and keeps the new fields', () => {
+    const base = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 29 } as Record<string, unknown>;
+    const visits = [{ id: 'a', kind: 'buy', day: '2026-12-30' }, { id: 'b', kind: 'own', day: '2026-12-31', name: 'Рамки', zone: 'Кухня', repeat: 'month', dom: 31 }];
+    expect(normProject({ ...base, visits }, true)?.visits).toEqual(visits);
+    expect(normProject(base, true)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBe(30);
   });
 });
