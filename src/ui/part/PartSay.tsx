@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { Suspense, useDeferredValue, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Part, PartAct, PartPointKind } from '../../core/partdata';
 import type { Say } from '../../core/partsay';
@@ -9,6 +9,7 @@ import { KIND_NAME } from '../../core/partpanel';
 import { fs, plural } from '../../core/format';
 import { IconClose } from '../Icons';
 import { Button, IconButton } from '../kit';
+import { Dictate } from '../parts';
 import { ActMenu } from './bits';
 import { KIND } from './kinds';
 import type { EditPart } from './usePart';
@@ -91,7 +92,8 @@ export function PartSay({ p, onEdit }: { p: Part; onEdit: EditPart }) {
       <div className="box-h"><h2><label htmlFor="sySay">Записать фразой</label></h2></div>
       <div className="pw-b">
         <textarea id="sySay" ref={box} rows={2} maxLength={SAY_MAX} value={text} aria-describedby="syHint" onChange={e => setText(e.target.value)} />
-        <p id="syHint" className={text ? 'vh' : 'sy-hint'}>Например: «на кухне добавить три розетки и духовку 3 кВт, старая линия алюминий 2,5». Можно диктовать микрофоном на клавиатуре телефона.</p>
+        {Dictate && <Suspense fallback={<div className="sy-mic" aria-busy="true" />}><Dictate onText={said => setText(was => [was.trim(), said].filter(Boolean).join(', ').slice(0, SAY_MAX))} /></Suspense>}
+        <p id="syHint" className={text ? 'vh' : 'sy-hint'}>Например: «на кухне добавить три розетки и духовку 3 кВт, старая линия алюминий 2,5».{Dictate ? '' : ' Можно диктовать микрофоном на клавиатуре телефона.'}</p>
         <p role="status" className={rows.length ? 'sy-st' : 'vh'}>{rows.length ? 'Черновик. Сверьте числа и статусы, потом запишите.' : ''}</p>
         {rows.length > 0 && (
           <ul className="sy-list" aria-label="Что записать">
