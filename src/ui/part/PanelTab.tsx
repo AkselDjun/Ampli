@@ -19,6 +19,7 @@ import { Compare } from './Compare';
 import { Rail } from './Rail';
 import { NumField } from './LineCard';
 import { ShotButton } from './ShotButton';
+import { PanelRead } from '../parts';
 import type { EditPart } from './usePart';
 
 const QUICK: readonly number[] = [10, 16, 20, 25];
@@ -29,6 +30,7 @@ const BOXES: readonly number[] = [12, 18, 24, 36];
 export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine }: { p: Part; check: PartCheck; shots: Photo[]; busy: boolean; onEdit: EditPart; onShot: (f: FileList | null) => Promise<void>; onDev: (id: string) => void; onLine: (id: string) => void }) {
   const [when, setWhen] = useState<'was' | 'now' | 'both'>('was');
   const [ask, setAsk] = useState<string | null>(null);
+  const [look, setLook] = useState<{ file: File; n: number } | null>(null);
   const urls = usePhotoUrls(shots.map(x => x.id));
   const slots = panelSlots(p, when === 'was' ? 'was' : 'now');
   const after = panelAfter(p);
@@ -51,6 +53,11 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
       return made === q ? q : bindDev(made, asked.id, made.lines[made.lines.length - 1].id);
     });
     setAsk(null);
+  };
+  const shoot = async (f: FileList | null) => {
+    const first = f?.[0];
+    await onShot(f);
+    if (PanelRead && first) setLook(was => ({ file: first, n: (was?.n ?? 0) + 1 }));
   };
   const used = when === 'was' ? after.was : after.used;
   const rows = [...check.input, ...check.panel].filter(r => r.k !== 'ok');
@@ -80,6 +87,7 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
             </div>
           </section>
         )}
+        {PanelRead && look && <PanelRead key={look.n} p={p} file={look.file} onEdit={onEdit} onRetake={shoot} onClose={() => setLook(null)} />}
         <section className="box" aria-labelledby="pwAdd">
           <div className="box-h"><h2 id="pwAdd">Что стоит в щитке</h2></div>
           <div className="pw-b">
@@ -105,7 +113,7 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
             <label className="pw-tick"><input type="checkbox" checked={!!p.panel.swap} onChange={e => setPanel({ swap: e.target.checked || undefined })} /><span>Заменить корпус щитка</span></label>
             <div className="pw-shots">
               {shots.map((s, i) => (urls[s.id] ? <a key={s.id} href={urls[s.id]} target="_blank" rel="noreferrer"><img src={urls[s.id]} alt={'Фото щитка ' + (i + 1)} /></a> : null))}
-              <ShotButton className="btn" busy={busy} testId="pw-panel-shot" onFiles={onShot}><IconCamera />Фото щитка</ShotButton>
+              <ShotButton className="btn" busy={busy} testId="pw-panel-shot" onFiles={shoot}><IconCamera />Фото щитка</ShotButton>
             </div>
           </div>
         </section>
