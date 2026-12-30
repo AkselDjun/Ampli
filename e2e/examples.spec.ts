@@ -133,7 +133,7 @@ test('план и 3D открываются на обоих этажах дом�
   await openExample(page, HOUSE);
   await at(page, '#plan');
   const plan = page.getByRole('dialog', { name: 'План дома' });
-  await plan.getByRole('radio', { name: '3D' }).click({ force: true });
+  await plan.getByRole('radio', { name: '3D' }).click();
   await expect(plan.getByRole('radio', { name: '3D' })).toBeChecked();
   await expect(plan.getByText(/^Помещений:/)).toBeVisible();
   await plan.getByRole('button', { name: '2 этаж', exact: true }).click();
