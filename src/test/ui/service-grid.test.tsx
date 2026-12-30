@@ -93,11 +93,11 @@ describe('текст заявки для магазина', () => {
     click(document.querySelector('nav.tabs') as HTMLElement, /Смета/);
     click(dlg('Смета'), 'Где купить');
     const d = dlg('Где купить');
-    fireEvent.click(within(d).getByRole('button', { name: 'Текст заявки' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Скопировать заявку' }));
     await waitFor(() => expect(toastText()).toContain('Заявка скопирована'));
     expect(String((write.mock.calls[0] as unknown[])[0])).toContain('Прошу собрать заказ');
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('нет доступа')) }, configurable: true });
-    fireEvent.click(within(d).getByRole('button', { name: 'Текст заявки' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Скопировать заявку' }));
     await waitFor(() => expect(toastText()).toContain('Прошу собрать заказ'));
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
   });

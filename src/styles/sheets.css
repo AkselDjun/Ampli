@@ -121,7 +121,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .pp-qr .qr{width:30mm;flex:none}
 .pp-qr span{font-size:var(--t-xs);color:var(--ink-2)}
 
-.pl-list,.shop-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-2)}
+.pl-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-2)}
 .pl-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:var(--s-2) var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .pl-list small{color:var(--ink-2)}
 
@@ -160,7 +160,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .sheet-body>:is(.sec-t,.sec-tip):not(:first-child){margin-top:var(--s-2)}
 .sheet[data-kind=page] .sec-t{font-size:var(--t-l);font-weight:650;letter-spacing:0}
 .sheet[data-kind=page] .box .sec-t{font-size:var(--t-base);font-weight:600}
-.sec-n,.pjh-title .muted{font-family:var(--font-num);font-size:var(--t-base);font-weight:400;color:var(--ink-2)}
+.sec-n,.pjh-title .muted{font-variant-numeric:tabular-nums;font-size:var(--t-base);font-weight:400;color:var(--ink-2)}
 
 .pj-reset{display:grid;gap:var(--s-1);margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line)}
 .pj-reset .muted{font-size:var(--t-sm)}

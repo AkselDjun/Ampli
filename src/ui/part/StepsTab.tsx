@@ -17,7 +17,7 @@ import { Empty } from '../fields';
 import { BP, useMedia } from '../media';
 import { stepOnMap } from '../../core/partmap';
 import { StepMap } from '../parts';
-import { Mark, Picks } from './bits';
+import { Mark, Picks, PartFoot } from './bits';
 import { NumField } from './LineCard';
 import { NoteList } from './NoteList';
 import { Rail } from './Rail';
@@ -141,9 +141,9 @@ export function StepsTab({ p, plan, photos, busy, onEdit, onShot, onDrop, onWork
         <p className="pw-foot-n">Порядок принят по практике. Он не заменяет наряд, инструктаж и требования охраны труда.</p>
       </div>
       {wide && <aside className="pw-side" aria-label="Шаги">{list}</aside>}
-      <div className="pw-foot" role="group" aria-label="Главное действие">
+      <PartFoot note={'Сделано ' + ready + ' из ' + steps.length}>
         {!done ? <Button variant="primary" onClick={mark}>{DONE[s.k] ?? 'Готово'}</Button> : first ? <Button variant="primary" onClick={() => go(null)}>К текущему шагу</Button> : <Button variant="primary" onClick={onReport}>Открыть отчёт</Button>}
-      </div>
+      </PartFoot>
     </div>
   );
 }

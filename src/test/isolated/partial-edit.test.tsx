@@ -30,7 +30,8 @@ const open = async (at: PartStart = { scen: 'room', room: 'Кухня' }) => {
 };
 const room = (name: string) => screen.getByRole('region', { name });
 const tab = (name: string) => click(screen.getByRole('navigation', { name: 'Разделы' }), name);
-const pick = (root: HTMLElement, group: string, name: string | RegExp) => fireEvent.click(within(within(root).getByRole('group', { name: group })).getByRole('button', { name }));
+const choice = (root: HTMLElement, name: string | RegExp) => within(root).queryByRole('radio', { name }) ?? within(root).getByRole('button', { name });
+const pick = (root: HTMLElement, group: string, name: string | RegExp) => fireEvent.click(choice(within(root).getByRole('group', { name: group }), name));
 const status = async (root: HTMLElement, of: RegExp, name: RegExp) => {
   fireEvent.click(within(root).getByRole('button', { name: of }));
   fireEvent.click(await screen.findByRole('menuitem', { name }));
@@ -177,7 +178,7 @@ describe('линия', () => {
     fireEvent.change(within(d).getByLabelText('Помещение'), { target: { value: 'Гостиная' } });
     pick(d, 'Тип линии', /Силовая/);
     pick(d, 'Откуда знаете', 'Не знаю');
-    click(d, 'Медь');
+    pick(d, 'Жилы', 'Медь');
     pick(d, 'Автомат линии в щитке', 'Другой');
     pick(d, 'Автомат линии в щитке', 'C50');
     fireEvent.click(within(d).getByRole('checkbox', { name: /Следы нагрева/ }));

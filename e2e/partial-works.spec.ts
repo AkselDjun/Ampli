@@ -13,7 +13,10 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${name}.png` });
 };
 const main = (page: Page): Locator => page.getByRole('group', { name: 'Главное действие' }).getByRole('button');
-const pick = (at: Page | Locator, group: string, name: string) => at.getByRole('group', { name: group }).getByRole('button', { name, exact: true }).click();
+const pick = async (at: Page | Locator, group: string, name: string) => {
+  const box = at.getByRole('group', { name: group });
+  await box.getByRole('radio', { name, exact: true }).or(box.getByRole('button', { name, exact: true })).first().click();
+};
 
 const start = async (page: Page, scen: string) => {
   await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
@@ -285,3 +288,15 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('главная кнопка стоит полосой по краям страницы и не закрывает содержимое', async ({ page, isMobile }) => {
+  await start(page, 'Кухня или комната');
+  const foot = page.locator('.pw-foot');
+  await expect(foot).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const bar = await foot.boundingBox();
+  const last = await page.locator('.pw-main > :last-child').first().boundingBox();
+  if (!bar || !last) throw new Error('нет полосы или списка помещений');
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+  if (!isMobile) await expect(foot).toContainText('Проверить на месте');
+});

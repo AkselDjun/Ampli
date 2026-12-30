@@ -10,7 +10,7 @@ import { Button } from '../kit';
 import { IconPrint } from '../Icons';
 import { PdfAct } from '../PdfAct';
 import { usePhotoUrls } from '../PhotoStrip';
-import { Mark } from './bits';
+import { Mark, PartFoot } from './bits';
 import { NoteList } from './NoteList';
 import { shotCaption } from './usePartPhotos';
 import type { EditPart } from './usePart';
@@ -84,7 +84,7 @@ export function PartReport({ p, a, onEdit, onPrint, onSteps }: { p: Project & { 
           <Button onClick={() => onPrint('part')}><IconPrint />Напечатать</Button>
         </Box>
       </aside>
-      <div className="pw-foot" role="group" aria-label="Главное действие"><PdfAct p={p} a={a} modes={['part']} primary onPrint={onPrint} /></div>
+      <PartFoot><PdfAct p={p} a={a} modes={['part']} primary onPrint={onPrint} /></PartFoot>
     </div>
   );
 }

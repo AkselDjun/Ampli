@@ -1,7 +1,10 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { PartAct } from '../../core/partdata';
 import type { PartRow, PartState, RowK } from '../../core/partcheck';
+import { IconMinus, IconPlus } from '../Icons';
 import { MenuButton } from '../MenuButton';
+import { Seg } from '../common';
 import { cx } from '../kit';
 import '../../styles/part.css';
 
@@ -50,13 +53,34 @@ export function CheckRow({ r, children }: { r: PartRow; children?: ReactNode }) 
   );
 }
 
-export function Picks<T extends string | number>({ label, value, items, onPick, hideLabel }: { label: string; value: T | undefined; items: readonly (readonly [T, string])[]; onPick: (v: T) => void; hideLabel?: boolean }) {
+export function Picks<T extends string | number>({ label, value, items, onPick, hideLabel, chips }: { label: string; value: T | undefined; items: readonly (readonly [T, string])[]; onPick: (v: T) => void; hideLabel?: boolean; chips?: boolean }) {
+  const uid = useId();
+  const few = !chips && items.length < 4;
   return (
     <div className="pw-f" role="group" aria-label={label}>
       {!hideLabel && <span className="lbl" aria-hidden="true">{label}</span>}
-      <div className="pw-picks">
+      {few ? <Seg<T | ''> name={uid} label={label} value={value ?? ''} items={items.map(([v, t]) => [v, t])} onChange={v => v !== '' || items.some(i => i[0] === '') ? onPick(v as T) : undefined} /> : <div className="pw-picks">
         {items.map(([v, t]) => <button key={v} type="button" className={cx('chip', 'pw-pick')} aria-pressed={v === value} onClick={() => onPick(v)}>{t}</button>)}
-      </div>
+      </div>}
+    </div>
+  );
+}
+
+export function Count({ n, of, min, max, onStep }: { n: number; of: string; min?: boolean; max?: boolean; onStep: (d: 1 | -1) => void }) {
+  return (
+    <span className="step pw-cnt">
+      <button type="button" aria-label={of + ': меньше'} disabled={min} onClick={() => onStep(-1)}><IconMinus /></button>
+      <b className="num" aria-live="polite">{n}</b>
+      <button type="button" aria-label={of + ': больше'} disabled={max} onClick={() => onStep(1)}><IconPlus /></button>
+    </span>
+  );
+}
+
+export function PartFoot({ note, children }: { note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="pw-foot">
+      {note && <span className="pw-foot-s">{note}</span>}
+      <div role="group" aria-label="Главное действие">{children}</div>
     </div>
   );
 }

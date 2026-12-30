@@ -21,7 +21,7 @@ import { WorksTable } from '../Labor';
 import { ExtrasTable } from '../report/ExtrasTable';
 import { Fold } from '../report/Fold';
 import { BP, useMedia } from '../media';
-import { Mark } from './bits';
+import { Mark, PartFoot } from './bits';
 import type { EditPart } from './usePart';
 import '../../styles/client.css';
 import '../../styles/partplan.css';
@@ -181,7 +181,7 @@ export function PartPlan({ p, dispatch, onEdit, onLine, onSteps, next }: { p: Pr
         </section>
       </div>
       {!narrow && <aside className="pw-side" aria-label="О варианте">{about}</aside>}
-      <div className="pw-foot" role="group" aria-label="Главное действие">{mine ? <Button variant="primary" onClick={onSteps}>К порядку работ</Button> : <Button variant="primary" onClick={choose}>Выбрать «{titleOf(look)}»</Button>}</div>
+      <PartFoot note={<>{titleOf(look)}: <b className="num">{money(est.total)}</b> BYN</>}>{mine ? <Button variant="primary" onClick={onSteps}>К порядку работ</Button> : <Button variant="primary" onClick={choose}>Выбрать «{titleOf(look)}»</Button>}</PartFoot>
     </div>
   );
 }
