@@ -29,6 +29,7 @@ import { normWalk } from './walk';
 import { normCall, normGrid } from './svcdata';
 import { normPlan, normRun } from './planpoints';
 import { normTeam } from './team';
+import { normPart } from './partdata';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
@@ -189,6 +190,7 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
   const plan = normPlan(x.plan, id => at.get(id));
   const lineAt = (id: string): string => at.get(id) ?? id;
   const sent = normSent(x.sent);
+  const part = normPart(x.part);
   const walk = normWalk(x.walk);
   const call = normCall(x.call);
   return {
@@ -235,7 +237,8 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
     ...(normLog(x.log) ? { log: normLog(x.log) } : {}),
     ...(plan ? { plan } : {}),
     ...(x.show3d === true ? { show3d: true as const } : {}),
-    ...(keep && normTeam(x.team) ? { team: normTeam(x.team) } : {})
+    ...(keep && normTeam(x.team) ? { team: normTeam(x.team) } : {}),
+    ...(part ? { part } : {})
   };
 }
 

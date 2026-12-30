@@ -88,7 +88,7 @@ export const unpackJson = (text: string): unknown => {
 };
 
 export function packProject(p: Project): string {
-  return packJson(slimProject(p));
+  return packJson({ ...slimProject(p), ...(p.part ? { part: p.part } : {}) });
 }
 
 export const newerGuard = (o: unknown): unknown => {

@@ -17,6 +17,7 @@ import type { LogEntry } from './worklog';
 import type { Signs } from './signs';
 import type { PlanRun, SitePlan } from './planpoints';
 import type { TeamShare } from './team';
+import type { Part } from './partdata';
 
 export type LineType = 'light' | 'socket' | 'power';
 export type Phase = 'L1' | 'L2' | 'L3' | '3';
@@ -257,6 +258,7 @@ export interface Project {
   pay?: Pay;
   visits?: Visit[];
   team?: TeamShare;
+  part?: Part;
 }
 
 export interface Content {
