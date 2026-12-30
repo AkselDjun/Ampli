@@ -23,7 +23,7 @@ const ownProject = async (page: Page) => {
 };
 
 const range = async (page: Page) => {
-  const t = await page.getByRole('region', { name: 'Материалы и работы' }).innerText();
+  const t = await page.getByRole('dialog', { name: 'Прикинуть цену' }).getByRole('status').innerText();
   const m = /([\d\s\u00a0]+)\s–\s([\d\s\u00a0]+)\sBYN/.exec(t);
   return m ? [Number(m[1].replace(/\D/g, '')), Number(m[2].replace(/\D/g, ''))] : [0, 0];
 };
@@ -41,7 +41,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const d = page.getByRole('dialog', { name: 'Прикинуть цену' });
       await d.getByRole('radio', { name: '2', exact: true }).check();
       await d.getByLabel('Площадь, м²').fill('60');
-      await expect(d.getByRole('region', { name: 'Материалы и работы' })).toContainText('BYN');
+      await expect(d.getByRole('status')).toContainText('BYN');
       const [lo, brick] = await range(page);
       expect(brick).toBeGreaterThan(lo);
       await d.getByLabel('Стены').selectOption({ label: 'Бетон, монолит' });

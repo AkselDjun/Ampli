@@ -52,7 +52,7 @@ export function WeakCard({ p, dispatch, onClose, back, backTo }: {
   const drop = (x: WeakPt, i: number) => {
     dispatch({ t: 'weakDel', id: x.id });
     toastBack('Точка удалена: ' + (x.room || WEAK_KINDS[x.kind].short), () => dispatch({ t: 'bringBack' }));
-    keepFocus('#editor .wk-row:nth-last-child(' + Math.max(1, pts.length - 1 - i) + ') .a-del', '#editor .wk-add .chip');
+    keepFocus('#editor .wk-row:nth-last-child(' + Math.max(1, pts.length - 1 - i) + ') .a-del', '#editor .nc-add .chip');
   };
   return (
     <SideCard
@@ -107,7 +107,7 @@ export function WeakCard({ p, dispatch, onClose, back, backTo }: {
               ))}
             </div>
           )}
-          <div className="wk-add" role="group" aria-label="Добавить точку">
+          <div className="nc-add" role="group" aria-label="Добавить точку">
             {WEAK_KEYS.map(k => <button key={k} type="button" className="chip" onClick={() => dispatch({ t: 'weakAdd', kind: k, room: lastRoom })}><IconPlus />{WEAK_KINDS[k].short}</button>)}
           </div>
         </div>
@@ -119,7 +119,7 @@ export function WeakCard({ p, dispatch, onClose, back, backTo }: {
         </label>
         {spec.length > 0 ? (
           <>
-            <ul className="wk-spec">
+            <ul className="nc-spec">
               {spec.map(i => <li key={i.name}><span>{i.name}</span><b>{i.qty}</b>{i.note && <small>{i.note}</small>}</li>)}
             </ul>
             <p className="ow-note">Эти позиции уже в спецификации и смете.</p>

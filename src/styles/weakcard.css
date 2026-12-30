@@ -1,20 +1,12 @@
 @import './media.css';
 .wk-app.app{grid-template-columns:minmax(0,1fr) 88px 44px;grid-template-areas:"name k k" "n len del";align-items:end}
+.wk-list+.nc-add{border-top:1px solid var(--line-soft)}
 .wk-list>:first-child{border-top:0}
 .wk-k{grid-area:k;min-width:0;text-overflow:ellipsis}
 .wk-l{grid-area:len}
 .wk-app .step{height:var(--field-h)}
 @media (--mouse){.wk-row:not(:focus-within,:hover) .wk-k{border-color:transparent;background-color:transparent;box-shadow:none}}
 @media (--touch){.wk-row:not(:focus-within) .wk-k{border-color:transparent;background-color:transparent;box-shadow:none}}
-.wk-add{display:flex;flex-wrap:wrap;gap:var(--s-2);padding-block:var(--s-3)}
-.wk-add .chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
-.wk-add .chip svg{color:var(--ink-2)}
-.wk-list+.wk-add{border-top:1px solid var(--line-soft)}
-.wk-spec{list-style:none;margin:0;padding:0}
-.wk-spec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-0-5) var(--s-3);padding-block:var(--s-2-5);border-top:1px solid var(--line-soft);font-size:var(--t-sm)}
-.wk-spec b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wk-spec small{grid-column:1/-1;font-size:var(--t-xs);color:var(--ink-2)}
-.nc .notes small{font-size:var(--t-xs)}
 @container ed (min-width:500px){
   .wk-app.app{grid-template-columns:minmax(0,1fr) 148px 116px 92px 32px;grid-template-areas:"name k n len del";align-items:center}
   .wk-app>:nth-child(2){padding-left:var(--field-px)}
