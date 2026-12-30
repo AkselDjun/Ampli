@@ -135,3 +135,5 @@
   .pw-foot .btn{flex:1;box-shadow:none}
   .pw-rail{max-width:none}
 }
+.pw-wait{min-height:320px}
+.pw-chk-a{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-1)}

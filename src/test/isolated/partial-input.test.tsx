@@ -179,3 +179,29 @@ it('частичный проект расширяется до полного �
   expect(p.lines.map(l => l.have)).toEqual([['cab'], ['cab']]);
   await screen.findByText('Параметры сети');
 });
+
+it('подсказка исправляется одним нажатием, вариант выбирается и попадает в смету', async () => {
+  await openPart();
+  const main = document.getElementById('part') as HTMLElement;
+  fireEvent.click(within(main).getByRole('button', { name: 'Подтвердить точки' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^01/ }));
+  const card = await screen.findByRole('dialog', { name: /Линия 01/ });
+  fireEvent.click(within(within(card).getByRole('group', { name: 'Жилы' })).getByRole('button', { name: 'Алюминий' }));
+  fireEvent.click(within(within(card).getByRole('group', { name: 'Сечение, мм²' })).getByRole('button', { name: '2,5' }));
+  fireEvent.click(within(within(card).getByRole('group', { name: 'Автомат линии в щитке' })).getByRole('button', { name: 'C25' }));
+  fireEvent.click(within(card).getByRole('button', { name: 'Готово' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Поставить C16' }));
+  expect(saved().part?.devs.find(d => d.line)).toMatchObject({ act: 'swap', to: { In: 16 } });
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Решение' }));
+  const table = await screen.findByRole('region', { name: 'Сравнение вариантов' });
+  fireEvent.click(within(table).getByRole('button', { name: /С запасом/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать «С запасом»' }));
+  expect(saved().part?.tier).toBe('max');
+  expect(saved().part?.devs.map(d => d.kind)).toEqual(expect.arrayContaining(['vr', 'spd']));
+  expect(screen.queryByRole('button', { name: 'Выбрать «С запасом»' })).toBeNull();
+  expect(screen.getByRole('region', { name: 'Материалы' }).textContent).toContain('Реле контроля напряжения');
+  fireEvent.click(within(table).getByRole('button', { name: /Минимум/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать «Минимум»' }));
+  expect(saved().part?.devs.some(d => d.kind === 'vr')).toBe(false);
+  expect(saved().part?.devs.find(d => d.line)).toMatchObject({ act: 'swap' });
+});

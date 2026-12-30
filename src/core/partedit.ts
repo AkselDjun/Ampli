@@ -119,7 +119,7 @@ export function patchLine(p: Part, id: string, v: LinePatch): Part {
       const told = !!v.cable && (['metal', 'sec', 'pe', 'len'] as const).some(k => v.cable?.[k] !== undefined);
       const sure = v.sure ?? (told && l.sure === 'no' ? 'yes' : l.sure);
       const { name = l.name, zone = l.zone } = v;
-      return { ...clean({ ...l, ...v, cable, sure }), name, zone };
+      return { ...clean({ ...l, ...v, ...(v.act ? { auto: undefined } : {}), cable, sure }), name, zone };
     })
   };
 }
@@ -150,7 +150,7 @@ export function patchDev(p: Part, id: string, v: Partial<PartDev>): Part {
       if (d.id !== id) return d;
       const told = 'In' in v && v.In !== undefined;
       const mod = v.mod ?? (v.kind && v.kind !== d.kind ? DEV_MODS[v.kind] : d.mod);
-      return clean({ ...d, ...v, mod, sure: v.sure ?? ('In' in v ? (told ? (d.sure === 'maybe' ? 'maybe' : 'yes') : 'no') : d.sure) });
+      return clean({ ...d, ...v, ...('act' in v || 'to' in v ? { auto: undefined } : {}), mod, sure: v.sure ?? ('In' in v ? (told ? (d.sure === 'maybe' ? 'maybe' : 'yes') : 'no') : d.sure) });
     })
   };
 }
@@ -162,13 +162,19 @@ export const bindDev = (p: Part, id: string, line: string | undefined): Part => 
   devs: p.devs.map(d => (d.id === id ? clean({ ...d, line }) : line && d.line === line ? clean({ ...d, line: undefined }) : d))
 });
 
+export const byHand = <T extends { auto?: true }>(x: T): T => {
+  const next = { ...x };
+  delete next.auto;
+  return next;
+};
+
 export function setActs(p: Part, at: { lines?: readonly string[]; points?: readonly string[]; devs?: readonly string[] }, act: PartAct): Part {
   const fixed = act === 'move' ? null : act;
   return {
     ...p,
-    lines: fixed && at.lines ? p.lines.map(l => (at.lines?.includes(l.id) ? { ...l, act: fixed } : l)) : p.lines,
+    lines: fixed && at.lines ? p.lines.map(l => (at.lines?.includes(l.id) ? byHand({ ...l, act: fixed }) : l)) : p.lines,
     points: at.points ? p.points.map(q => (at.points?.includes(q.id) ? { ...q, act } : q)) : p.points,
-    devs: fixed && at.devs ? p.devs.map(d => (at.devs?.includes(d.id) ? { ...d, act: fixed } : d)) : p.devs
+    devs: fixed && at.devs ? p.devs.map(d => (at.devs?.includes(d.id) ? byHand({ ...d, act: fixed }) : d)) : p.devs
   };
 }
 

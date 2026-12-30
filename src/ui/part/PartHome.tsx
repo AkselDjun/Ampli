@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import type { Photo, Project } from '../../core/types';
 import type { Part, PartAct, PartPoint, PartPointKind } from '../../core/partdata';
 import type { Action } from '../../store/reducer';
 import type { MassAct } from '../../core/partedit';
 import { NO_ROOM, PART_LOADS, PART_ROOMS, SCENARIOS, addLine, addPoint, addRoom, appOf, cableText, confirmPoints, draftPoints, roomLines, roomNames, roomPoints, setActs, stepPoints } from '../../core/partedit';
-import { checkPart, breakerOf, isTouched, lineName, needsOf } from '../../core/partcheck';
+import { checkPart, breakerOf, lineName, needsOf } from '../../core/partcheck';
 import type { PartCheck } from '../../core/partcheck';
+import { fixAll, partHints } from '../../core/parthints';
+import type { PartHint } from '../../core/parthints';
 import { lineNo, nextOf } from '../../core/partpanel';
 import { fs, plural } from '../../core/format';
 import { MenuButton } from '../MenuButton';
@@ -20,6 +22,7 @@ import { LineCard } from './LineCard';
 import { DevCard } from './DevCard';
 import { MassSheet } from './MassSheet';
 import { PanelTab } from './PanelTab';
+import { PartPlan } from '../parts';
 import { PhotoPoints } from './PhotoPoints';
 import { ShotButton } from './ShotButton';
 import { usePart } from './usePart';
@@ -27,7 +30,13 @@ import type { EditPart } from './usePart';
 import { PANEL_AT, roomAt, useShots } from './usePartPhotos';
 import '../../styles/part.css';
 
-export type PartTab = 'work' | 'panel';
+export type PartTab = 'work' | 'panel' | 'plan';
+
+const HEAD: Record<PartTab, [string, string]> = {
+  work: ['Частичные работы', 'Отметьте, что есть и что с этим делаем. Лишнее вводить не нужно.'],
+  panel: ['Щиток', 'Впишите только то, что видно. Неизвестное так и отметьте.'],
+  plan: ['Решение', 'Выберите вариант. Смета посчитает только демонтаж и новые работы.']
+};
 
 const POINT_ACTS: readonly PartAct[] = ['keep', 'swap', 'move', 'off', 'new'];
 
@@ -149,22 +158,32 @@ function Room({ p, zone, photos, check, others, busy, full, onEdit, onLine, onMa
   );
 }
 
-function Checks({ p, check, onPlace }: { p: Part; check: PartCheck; onPlace: (w: string) => void }) {
+function Checks({ p, check, onEdit, onPlace }: { p: Part; check: PartCheck; onEdit: EditPart; onPlace: (w: string) => void }) {
   const [all, setAll] = useState(false);
+  const [tips, setTips] = useState(false);
   const needs = needsOf(p, check);
   const shown = all ? needs : needs.slice(0, 3);
-  const bad = [
-    ...[...check.input, ...check.panel].map(r => ({ r, at: '', id: '' })),
-    ...p.lines.filter(l => isTouched(p, l)).flatMap(l => (check.lines.get(l.id)?.rows ?? []).map(r => ({ r, at: lineName(l), id: l.id })))
-  ].filter(x => x.r.k === 'bad');
+  const hints = useMemo(() => partHints(p), [p]);
+  const bad = hints.filter(h => h.k === 'bad');
+  const adv = hints.filter(h => h.k === 'adv');
+  const can = bad.filter(h => h.fix).length;
+  const row = (h: PartHint) => (
+    <CheckRow key={h.id} r={h.line ? { ...h, title: h.where + ': ' + h.title.toLowerCase() } : h}>
+      <span className="pw-chk-a">
+        {h.fix && <Button size="sm" variant="tonal" onClick={() => onEdit(q => h.fix ? h.fix.run(q) : q, h.where + ': ' + h.fix?.label.toLowerCase())}>{h.fix.label}</Button>}
+        {h.line && <Button size="sm" variant="ghost" onClick={() => h.line && onPlace(h.line)}>Открыть линию</Button>}
+      </span>
+    </CheckRow>
+  );
   return (
     <section className="box pw-checks" aria-labelledby="pwNeeds" id="pwChecks" tabIndex={-1}>
       <div className="box-h">
         <h2 id="pwNeeds">Проверки</h2>
-        <Pill tone={check.state === 'bad' ? 'bad' : check.state === 'check' ? 'warn' : check.state === 'ok' ? 'ok' : 'none'}>{bad.length ? bad.length + ' ' + plural(bad.length, ['нарушение', 'нарушения', 'нарушений']) : needs.length ? 'Данных мало' : check.state === 'ok' ? 'Норма' : 'Пусто'}</Pill>
+        <Pill tone={bad.length ? 'bad' : needs.length ? 'warn' : check.state === 'ok' ? 'ok' : 'none'}>{bad.length ? bad.length + ' ' + plural(bad.length, ['нарушение', 'нарушения', 'нарушений']) : needs.length ? 'Данных мало' : check.state === 'ok' ? 'Норма' : 'Пусто'}</Pill>
       </div>
       <div className="pw-b">
-        {bad.length > 0 && <ul className="pw-rows">{bad.map(x => <CheckRow key={x.id + x.r.id} r={x.at ? { ...x.r, title: x.at + ': ' + x.r.title.toLowerCase() } : x.r}>{x.id && <Button size="sm" variant="ghost" onClick={() => onPlace(x.id)}>Открыть линию</Button>}</CheckRow>)}</ul>}
+        {bad.length > 0 && <ul className="pw-rows">{bad.map(row)}</ul>}
+        {can > 1 && <Button onClick={() => onEdit(fixAll, 'Исправления внесены. Проверьте статусы линий')}>Исправить всё сразу</Button>}
         {needs.length > 0 && (
           <>
             <h3>Что проверить на месте</h3>
@@ -179,7 +198,9 @@ function Checks({ p, check, onPlace }: { p: Part; check: PartCheck; onPlace: (w:
             {needs.length > 3 && <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll(v => !v)}>{all ? 'Свернуть' : 'Ещё ' + (needs.length - 3)}</Button>}
           </>
         )}
-        {!bad.length && !needs.length && <p className="muted">{check.state === 'empty' ? 'Добавьте помещение или автоматы щитка.' : 'По введённым данным замечаний нет.'}</p>}
+        {adv.length > 0 && <Button size="sm" variant="ghost" aria-expanded={tips} onClick={() => setTips(v => !v)}>{tips ? 'Скрыть советы' : 'Советы: ' + adv.length}</Button>}
+        {tips && <ul className="pw-rows">{adv.map(row)}</ul>}
+        {!bad.length && !needs.length && <p className="muted">{check.state === 'empty' ? 'Добавьте помещение или автоматы щитка.' : 'По введённым данным нарушений нет.'}</p>}
         <p className="pw-foot-n">Правила прокладки кабеля не проверяются: СП 4.04.04-2023 ещё не сверен.</p>
       </div>
     </section>
@@ -209,10 +230,8 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
     if (next.k === 'confirm') onEdit(q => confirmPoints(q, next.zone), (next.zone || NO_ROOM) + ': точки подтверждены');
     else if (next.k === 'acts') setMass({ zone: part.rooms.find(r => r.on)?.name ?? rooms[0] ?? '' });
     else if (next.k === 'panel') { onTab('panel'); window.scrollTo(0, 0); }
-    else if (next.k === 'checks') {
-      if (tab !== 'work') onTab('work');
-      window.setTimeout(() => { const el = document.getElementById('pwChecks'); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); }, 0);
-    } else if (next.id) setLine(next.id);
+    else if (next.k === 'plan') { onTab('plan'); window.scrollTo(0, 0); }
+    else if (next.id) setLine(next.id);
   };
   const dropPhoto = (id: string) => {
     const was = { photos: p.photos, part };
@@ -222,12 +241,12 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
   };
   const scen = SCENARIOS.find(s => s.id === part.scen);
   const roomMenu = [{ id: 'r', items: [...PART_ROOMS.filter(r => !rooms.some(x => x.toLowerCase() === r.toLowerCase())).map(r => ({ id: r, label: r, run: () => onEdit(q => addRoom(q, r)) })), { id: 'n', label: 'Другое помещение', run: () => onEdit(q => addRoom(q, 'Помещение ' + (q.rooms.length + 1))) }] }];
-  const here = next && !(tab === 'panel' && next.k === 'panel') ? next : null;
+  const here = next && tab !== 'plan' && !(tab === 'panel' && next.k === 'panel') ? next : null;
   return (
     <main className="pw" id="part" data-tab={tab}>
       <div className="pw-top">
-        <h2>{tab === 'work' ? scen?.title ?? 'Частичные работы' : 'Щиток'}</h2>
-        <p>{tab === 'work' ? 'Отметьте, что есть и что с этим делаем. Лишнее вводить не нужно.' : 'Впишите только то, что видно. Неизвестное так и отметьте.'}</p>
+        <h2>{tab === 'work' ? scen?.title ?? HEAD.work[0] : HEAD[tab][0]}</h2>
+        <p>{HEAD[tab][1]}</p>
       </div>
       {tab === 'work' ? (
         <div className="pw-cols">
@@ -253,9 +272,11 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
             <MenuButton className="btn pw-newroom" label="Добавить помещение" trigger={<><IconPlus />Помещение<IconDown className="dd-c" /></>} groups={roomMenu} />
           </div>
           <aside className="pw-side" aria-label="Проверки">
-            <Checks p={part} check={check} onPlace={setLine} />
+            <Checks p={part} check={check} onEdit={onEdit} onPlace={setLine} />
           </aside>
         </div>
+      ) : tab === 'plan' ? (
+        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartPlan p={p} dispatch={dispatch} onEdit={onEdit} onLine={setLine} next={next?.k === 'plan' ? null : next && <Button variant="tonal" size="sm" onClick={go}>{next.label}</Button>} /></Suspense>
       ) : (
         <PanelTab p={part} check={check} shots={photos.filter(x => x.line === PANEL_AT)} busy={busy} onEdit={onEdit} onShot={f => add(f, PANEL_AT)} onDev={setDev} onLine={setLine} />
       )}

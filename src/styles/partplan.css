@@ -1,0 +1,28 @@
+@import './media.css';
+.pp-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--warn-soft);font-size:var(--t-sm);line-height:1.4}
+.pp-t{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:var(--t-sm);line-height:1.35}
+.pp-t th,.pp-t td{padding:var(--s-2-5) var(--s-2);border-top:1px solid var(--line-soft);text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+.pp-t tbody th{width:24%;padding-left:var(--s-4);color:var(--ink-2);font-weight:400}
+.pp-t thead th,.pp-t thead td{padding:0;border-top:0}
+.pp-t thead button{display:grid;width:100%;min-height:48px;padding:var(--s-2);border:0;border-bottom:2px solid transparent;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer;touch-action:manipulation}
+.pp-t thead button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}
+.pp-t thead button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pp-t thead small{color:var(--ink-2);font-size:var(--t-xs);font-weight:500}
+.pp-t thead small.on{color:var(--ok)}
+.pp-t [data-on]{background:var(--accent-soft)}
+.pp-sum td{font-family:var(--font-num);font-size:var(--t-base);font-weight:600}
+.pp-warn{color:var(--warn)}
+.pp-bad{color:var(--bad);font-weight:600}
+.pp-total{font-size:var(--t-base)}
+.pp-miss{margin:0;border-radius:var(--r-m)}
+.pp-ref{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-4)}
+.pp-where{display:flex;align-items:center;gap:var(--s-2);color:var(--ink-2);font-size:var(--t-sm)}
+.pp-where select{width:auto}
+.pp .pw-b>.btn{justify-self:start}
+@media (--tablet){
+  .pp-t tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pp-t thead td{display:none}
+  .pp-t tbody th{grid-column:1/-1;width:auto;padding:var(--s-2) var(--s-4) 0;border-bottom:0;font-size:var(--t-xs)}
+  .pp-t tbody td{padding:var(--s-1) var(--s-2) var(--s-2-5);border-top:0}
+  .pp-t tbody td:nth-child(2),.pp-t thead th:nth-child(2) button{padding-left:var(--s-4)}
+}

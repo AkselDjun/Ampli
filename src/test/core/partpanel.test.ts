@@ -64,7 +64,7 @@ describe('следующий шаг', () => {
     p = bindDev(p, p.devs[1].id, p.lines[0].id);
     expect(nextOf(p)).toMatchObject({ k: 'len', id: p.lines[0].id });
     p = patchLine(p, p.lines[0].id, { len: 10 });
-    expect(nextOf(p)?.k).toBe('checks');
+    expect(nextOf(p)?.k).toBe('plan');
   });
 
   test('изменённая старая линия сначала осматривается', () => {

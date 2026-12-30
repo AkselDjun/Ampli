@@ -59,12 +59,13 @@ export const ampOf = (metal: Metal, sec: number, three = false): number | undefi
 
 const amps = (v: number): string => fmt(v, 1).replace(/,0$/, '') + ' А';
 const kw = (w: number): string => fmt(w / 1000, 1).replace(/,0$/, '') + ' кВт';
-const live = (d: PartDev): boolean => d.act !== 'off';
-const known = (d: PartDev | undefined): number | undefined => (d && d.sure !== 'no' ? d.In : undefined);
+export const live = (d: PartDev): boolean => d.act !== 'off';
+export const known = (d: PartDev | undefined): number | undefined => (d && d.sure !== 'no' ? d.In : undefined);
 
 const toApps = (apps: PartApp[]): Appliance[] => apps.map((a, i) => ({ id: String(i), name: a.name, w: a.w, n: a.n }));
 export const devOf = (p: Part, l: PartLine): PartDev | undefined => p.devs.find(d => d.line === l.id);
 export const pointsOf = (p: Part, l: PartLine) => p.points.filter(q => q.line === l.id);
+export const lenOf = (l: PartLine): number | undefined => l.len ?? (l.act === 'swap' && l.sure !== 'no' ? l.cable.len : undefined);
 export const lineName = (l: PartLine): string => l.name.trim() || 'Без названия';
 
 export const isTouched = (p: Part, l: PartLine): boolean => {
@@ -99,7 +100,7 @@ export function asLine(p: Part, l: PartLine): Line {
   const n = pointsOf(p, l).filter(q => q.k === 's' && q.act !== 'off').reduce((s, q) => s + q.n, 0);
   const d = devOf(p, l);
   return {
-    id: l.id, name: l.name, type: l.type, phase: l.three && l.type === 'power' && p.net.supply === 3 ? '3' : 'L1', len: l.len ?? 0, apps: toApps(l.apps), zone: l.zone,
+    id: l.id, name: l.name, type: l.type, phase: l.three && l.type === 'power' && p.net.supply === 3 ? '3' : 'L1', len: lenOf(l) ?? 0, apps: toApps(l.apps), zone: l.zone,
     prot: groupRcd(p, l) === 'yes' ? 'rcd' : 'rcbo',
     ...(l.wet ? { wet: true } : {}),
     ...(l.type === 'socket' ? { sockets: n || GEN_SOCKETS, ...(l.apps.length ? {} : { perSocket: GEN_SOCKET_W }) } : {}),
@@ -117,7 +118,7 @@ const cableRange = (l: PartLine): [number, number] => {
 };
 
 const capOf = (l: PartLine): number => (l.type === 'light' ? LIGHT_IN : l.type === 'socket' ? SOCKET_IN : STD[STD.length - 1]);
-const fitIn = (l: PartLine): number | undefined => STD.filter(i => i <= Math.min(cableRange(l)[0], capOf(l))).pop();
+export const fitIn = (l: PartLine): number | undefined => STD.filter(i => i <= Math.min(cableRange(l)[0], capOf(l))).pop();
 const wantsRcd = (l: PartLine): boolean => l.type !== 'power' || !!l.wet || l.apps.some(a => needsRcd(a.name));
 
 export function breakerOf(p: Part, l: PartLine, at?: number): Breaker {
@@ -134,7 +135,7 @@ export function breakerOf(p: Part, l: PartLine, at?: number): Breaker {
   if (dev.act === 'keep') return { dev, In: known(dev), curve: dev.curve, kind: dev.kind === 'rcbo' ? 'rcbo' : 'mcb', mod: dev.mod, change: 'keep' };
   const bare = l.cable.pe !== 'yes' || l.sure === 'no';
   const kind = dev.to?.kind ?? (dev.kind === 'rcbo' || ((wantsRcd(l) || bare) && groupRcd(p, l) !== 'yes') ? 'rcbo' : 'mcb');
-  return { dev, In: dev.to?.In ?? fitIn(l), curve: l.type === 'light' ? 'B' : 'C', kind, mod: (l.three ? 3 : 1) + (kind === 'rcbo' ? 1 : 0), change: dev.act === 'new' ? 'new' : 'swap' };
+  return { dev, In: dev.to?.In ?? fitIn(l), curve: dev.to?.curve ?? (l.type === 'light' ? 'B' : 'C'), kind, mod: (l.three ? 3 : 1) + (kind === 'rcbo' ? 1 : 0), change: dev.act === 'new' ? 'new' : 'swap' };
 }
 
 const ampRow = (l: PartLine, b: Breaker): PartRow => {
@@ -150,14 +151,14 @@ const ampRow = (l: PartLine, b: Breaker): PartRow => {
   return { ...base, k: 'check', title: 'Выдержит ли кабель автомат ' + b.In + ' А', text: 'Зависит от жилы: от ' + lo + ' до ' + hi + ' А.', need: 'материал и сечение жилы' };
 };
 
-interface Amps {
+export interface Amps {
   add: number;
   lo: number;
   hi: number;
   unknown: boolean;
 }
 
-const lineAmps = (p: Part, l: PartLine): Amps => {
+export const lineAmps = (p: Part, l: PartLine): Amps => {
   const three = !!l.three && p.net.supply === 3;
   const I = (apps: PartApp[]): number => {
     const va = demand(toApps(apps)).va;
@@ -212,7 +213,7 @@ const insRow = (l: PartLine, touched: boolean): PartRow => {
     : { ...base, k: 'ok', title: 'Изоляция в норме', text: fmt(ins, 1) + ' МОм, нужно не меньше 0,5 МОм.' };
 };
 
-const extraLen = (p: Part, l: PartLine): number => pointsOf(p, l).filter(q => q.act === 'move' || q.act === 'new').reduce((m, q) => Math.max(m, q.m ?? 0), 0);
+export const extraLen = (p: Part, l: PartLine): number => pointsOf(p, l).filter(q => q.act === 'move' || q.act === 'new').reduce((m, q) => Math.max(m, q.m ?? 0), 0);
 
 const dropRow = (p: Part, l: PartLine, b: Breaker, a: Amps): PartRow => {
   const base = { id: 'drop', ref: REF_DROP };
@@ -265,11 +266,11 @@ const stateOf = (rows: PartRow[]): PartState => (rows.some(r => r.k === 'bad') ?
 const newRows = (l: PartLine, r: LineResult, first: Line): PartRow[] => {
   const rows: PartRow[] = [];
   if (r.empty) rows.push({ id: 'apps', k: 'check', title: 'Приборы не вписаны', text: 'Без нагрузки автомат и кабель не подобрать.', ref: '', need: 'приборы новой линии' });
-  if (!l.len) rows.push({ id: 'len', k: 'check', title: 'Длина не вписана', text: 'Без неё не посчитать потерю напряжения и ток замыкания.', ref: '', need: 'длина новой линии' });
+  if (!lenOf(l)) rows.push({ id: 'len', k: 'check', title: 'Длина не вписана', text: 'Без неё не посчитать потерю напряжения и ток замыкания.', ref: '', need: 'длина новой линии' });
   if (!r.empty && r.In) rows.push({ id: 'pick', k: r.status === 'bad' ? 'bad' : 'ok', title: 'Автомат ' + r.curve + r.In + (r.S ? ', кабель ' + fs(r.S) + ' мм²' : ''), text: r.status === 'bad' ? r.notes.join(' ') : 'Подобраны под ' + amps(r.I) + '.', ref: 'ТКП 339-2022' });
   else if (!r.empty) rows.push({ id: 'pick', k: 'bad', title: 'Линию не подобрать', text: r.notes.join(' '), ref: 'ТКП 339-2022' });
   if (first.perSocket && !r.empty) rows.push({ id: 'gen', k: 'adv', practice: true, title: 'Нагрузка принята', text: String(first.sockets) + ' ' + plural(Number(first.sockets), ['розетка', 'розетки', 'розеток']) + ' по ' + GEN_SOCKET_W + ' Вт. Впишите приборы, чтобы посчитать точнее.', ref: '' });
-  if (r.status !== 'bad' && l.len) r.notes.forEach((t, i) => rows.push({ id: 'note' + i, k: 'adv', title: 'Обратите внимание', text: t, ref: '' }));
+  if (r.status !== 'bad' && lenOf(l)) r.notes.forEach((t, i) => rows.push({ id: 'note' + i, k: 'adv', title: 'Обратите внимание', text: t, ref: '' }));
   return rows;
 };
 
@@ -338,10 +339,10 @@ export function checkPanel(p: Part): PartRow[] {
   else if (lost.length && adds && !a.swap) rows.push({ id: 'mods', k: 'check', title: 'Хватит ли места в щитке', text: 'Не вписаны автоматы линий: ' + lost.map(lineName).join(', ') + '.', ref: '', need: 'все аппараты в щитке' });
   else rows.push({ id: 'mods', k: 'ok', ...maybe, title: 'Место в щитке есть', text: 'Занято ' + a.used + ' из ' + mods(a.box) + ', свободно ' + a.free + '.', ref: '' });
   const input = inputOf(p);
-  p.devs.filter(d => d.kind === 'rcd' && live(d) && known(d) !== undefined).forEach(d => {
+  p.devs.filter(d => d.kind === 'rcd' && live(d) && (d.to?.In ?? known(d)) !== undefined).forEach(d => {
     const under = p.lines.filter(l => d.lines?.includes(l.id) && l.act !== 'off').map(l => breakerOf(p, l).In ?? 0);
     const top = Math.max(0, ...under);
-    const In = known(d) as number;
+    const In = (d.to?.In ?? known(d)) as number;
     if (In < top && (input === undefined || In < input)) rows.push({ id: 'rcd:' + d.id, k: 'bad', title: 'УЗО ' + In + ' А меньше автомата под ним', text: 'Под ним стоит автомат ' + top + ' А, при перегрузке УЗО сгорит раньше. Нужно не меньше ' + top + ' А.', ref: 'ТКП 339-2022' });
   });
   return rows;

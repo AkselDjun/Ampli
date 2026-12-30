@@ -51,11 +51,13 @@ export interface PartLine {
   three?: true;
   wet?: true;
   note?: string;
+  auto?: true;
 }
 
 export interface PartDevTo {
   kind?: 'mcb' | 'rcbo';
   In?: number;
+  curve?: 'B' | 'C';
 }
 
 export interface PartDev {
@@ -71,6 +73,7 @@ export interface PartDev {
   lines?: string[];
   name?: string;
   to?: PartDevTo;
+  auto?: true;
 }
 
 export interface PartPoint {
@@ -96,6 +99,7 @@ export interface PartPanel {
   sure: Sure;
   swap?: true;
   to?: number;
+  auto?: true;
 }
 
 export interface PartNet {
@@ -211,7 +215,7 @@ export const DEV_MODS: Record<PartDevKind, number> = { in: 2, rcd: 2, mcb: 1, rc
 const normTo = (v: unknown): PartDevTo | undefined => {
   const o = obj(v);
   if (!o) return undefined;
-  const to = clean({ kind: pick(o.kind, ['mcb', 'rcbo'] as const), In: pick(num(o.In, 0, 1000), DEV_IN) });
+  const to = clean({ kind: pick(o.kind, ['mcb', 'rcbo'] as const), In: pick(num(o.In, 0, 1000), DEV_IN), curve: pick(o.curve, ['B', 'C'] as const) });
   return Object.keys(to).length ? to : undefined;
 };
 
@@ -230,7 +234,8 @@ export function normPart(v: unknown): Part | undefined {
       apps: normApps(l.apps),
       three: l.three === true ? true as const : undefined,
       wet: l.wet === true ? true as const : undefined,
-      note: text(l.note, PART_MAX.text)
+      note: text(l.note, PART_MAX.text),
+      auto: l.auto === true ? true as const : undefined
     }),
     name: text(l.name, PART_MAX.name),
     zone: text(l.zone, PART_MAX.name)
@@ -256,7 +261,8 @@ export function normPart(v: unknown): Part | undefined {
       line,
       lines: under.length ? under : undefined,
       name: text(d.name, PART_MAX.name),
-      to: normTo(d.to)
+      to: normTo(d.to),
+      auto: d.auto === true ? true as const : undefined
     });
   });
   const points = list<PartPoint>(o.points, PART_MAX.points, q => ({
@@ -289,7 +295,7 @@ export function normPart(v: unknown): Part | undefined {
     lines,
     devs,
     points,
-    panel: clean({ type: pick(panel.type, ['mod', 'old', 'fuse'] as const), box: num(panel.box, 1, PART_MAX.mods), sure: pick(panel.sure, SURES) ?? 'no', swap: panel.swap === true ? true as const : undefined, to: num(panel.to, 1, PART_MAX.mods) }),
+    panel: clean({ type: pick(panel.type, ['mod', 'old', 'fuse'] as const), box: num(panel.box, 1, PART_MAX.mods), sure: pick(panel.sure, SURES) ?? 'no', swap: panel.swap === true ? true as const : undefined, to: num(panel.to, 1, PART_MAX.mods), auto: panel.auto === true ? true as const : undefined }),
     net: clean({
       supply: Number(net.supply) === 3 ? 3 as const : 1 as const,
       alloc: num(net.alloc, 1, 100),
