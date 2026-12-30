@@ -238,7 +238,7 @@ export const GroupList = memo(function GroupList({
     const kw = fmt(g.items.reduce((t, k) => t + a.rows[k].r.pd, 0) / 1000, 1);
     const worst = g.items.some(k => !a.rows[k].r.empty && a.rows[k].r.status === 'bad') ? 'bad' : (g.items.some(k => !a.rows[k].r.empty && a.rows[k].r.status === 'warn') ? 'warn' : '');
     return (
-      <h3 className={'zone-h' + (closed ? ' shut' : '')}>
+      <h3 className={'zone-h' + (closed ? ' shut' : '')} data-zone={z}>
         <button type="button" aria-expanded={!closed} aria-controls={'zone-' + gi} onClick={() => flip(z)}>
           <IconChev className="zone-chev" />
           <b>{z}</b>

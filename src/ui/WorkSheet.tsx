@@ -228,7 +228,7 @@ export function WorkSheet({
               <RecheckFields p={p} dispatch={dispatch} />
             </div>
           </Fold>
-          <Fold on title="Подписи на экране" value={signedBy.length ? 'есть: ' + signedBy.join(', ') : 'подписей нет'} open={signsOpen} onOpen={setSignsOpen}><SignsBox p={p} dispatch={dispatch} /></Fold>
+          <Fold on id="wk-signs" title="Подписи на экране" value={signedBy.length ? 'есть: ' + signedBy.join(', ') : 'подписей нет'} open={signsOpen} onOpen={setSignsOpen}><SignsBox p={p} dispatch={dispatch} /></Fold>
           <Fold on title="Для принтера наклеек" value="PNG для ленты 9–15 мм"><TapeBox p={p} a={a} /></Fold>
           <Fold on title="Паспорт для владельца" value={p.pass ? 'постоянный адрес, история работ' : 'ссылка, история работ'}>
             <p className="muted">Что на каком автомате, сколько можно включать и что делать, если выбило. Отправьте ссылкой или распечатайте с QR-кодом для дверцы щитка.</p>

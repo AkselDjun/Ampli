@@ -133,7 +133,8 @@ test('план и 3D открываются на обоих этажах дом�
   await openExample(page, HOUSE);
   await at(page, '#plan');
   const plan = page.getByRole('dialog', { name: 'План дома' });
-  await plan.getByRole('radio', { name: '3D' }).check({ force: true });
+  await plan.getByRole('radio', { name: '3D' }).click({ force: true });
+  await expect(plan.getByRole('radio', { name: '3D' })).toBeChecked();
   await expect(plan.getByText(/^Помещений:/)).toBeVisible();
   await plan.getByRole('button', { name: '2 этаж', exact: true }).click();
   await expect(plan.getByRole('option', { name: 'Гостевая' })).toBeAttached();
@@ -152,4 +153,25 @@ test('пример ничего не отправляет наружу', async (
   await expect(page.getByRole('list').getByText('Учебный магазин «Фаза»')).toBeVisible();
   await expect(page.getByRole('button', { name: /Запросить цены|Создать заявку/ })).toHaveCount(0);
   expect(out).toEqual([]);
+});
+
+test('учебные уведомления видны у открытого примера и не дают числа на колокольчике', async ({ page }) => {
+  const errs = errors(page);
+  await quiet(page);
+  await page.goto('/');
+  await current(page, FLAT);
+  const bell = page.getByRole('button', { name: /^Уведомления/ });
+  const lesson = page.getByRole('dialog', { name: 'Уведомления' }).getByRole('region', { name: /Учебные уведомления/ });
+  await bell.click();
+  await expect(lesson.getByText('Завтра в 10:00 закупка')).toBeVisible();
+  await expect(bell).toHaveAccessibleName('Уведомления');
+  await clean(page, 'уведомления примера');
+  await page.keyboard.press('Escape');
+  await openExample(page, HOUSE);
+  await bell.click();
+  await expect(lesson.getByRole('heading', { name: /Смета устарела$/ })).toBeVisible();
+  await lesson.getByRole('button', { name: /^Открыть группу: Проверить коробку/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Уведомления' })).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Название группы' })).toHaveValue('Розетки: терраса и двор');
+  expect(errs).toEqual([]);
 });

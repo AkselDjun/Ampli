@@ -213,11 +213,16 @@ function Checks({ p, check, onEdit, onPlace }: { p: Part; check: PartCheck; onEd
   );
 }
 
-export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project & { part: Part }; a: Calc; onPrint: (m: PrintMode) => void; dispatch: (a: Action) => void; tab: PartTab; onTab: (t: PartTab) => void }) {
+export function PartHome({ p, a, onPrint, dispatch, tab, onTab, at }: { at?: { line: string; n: number }; p: Project & { part: Part }; a: Calc; onPrint: (m: PrintMode) => void; dispatch: (a: Action) => void; tab: PartTab; onTab: (t: PartTab) => void }) {
   const { part } = p;
   const photos = p.photos ?? [];
   const onEdit = usePart(p, dispatch);
   const [line, setLine] = useState<string | null>(null);
+  const [aimed, setAimed] = useState(0);
+  if (at && at.n !== aimed) {
+    setAimed(at.n);
+    setLine(at.line);
+  }
   const [dev, setDev] = useState<string | null>(null);
   const [mass, setMass] = useState<{ zone: string; what?: MassAct } | null>(null);
   const [shot, setShot] = useState<string | null>(null);

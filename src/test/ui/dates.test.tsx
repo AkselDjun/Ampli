@@ -57,10 +57,10 @@ describe('даты в карточке объекта', () => {
     fireEvent.change(d.getByLabelText('Время'), { target: { value: '09:00' } });
     fireEvent.submit(document.querySelector('.dt-form') as HTMLFormElement);
     expect(of('1')).toMatchObject([{ kind: 'own', name: 'Привезти щит', day: '2026-12-30', time: '09:00' }]);
-    expect(currentToast()?.text).toBe('Дата добавлена: Привезти щит, завтра');
+    expect(currentToast()?.text).toBe('Напоминание добавлено: Привезти щит, завтра');
 
     fireEvent.click(box().getByRole('button', { name: /^Изменить: Привезти щит/ }));
-    d = within(screen.getByRole('dialog', { name: 'Изменить дату' }));
+    d = within(screen.getByRole('dialog', { name: 'Изменить напоминание' }));
     fireEvent.change(d.getByLabelText('День'), { target: { value: '' } });
     fireEvent.submit(document.querySelector('.dt-form') as HTMLFormElement);
     expect(d.getByText('Укажите день')).toBeTruthy();

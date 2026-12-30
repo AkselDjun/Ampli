@@ -32,7 +32,7 @@ describe('даты объекта из хранилища', () => {
   it('называет событие по виду, а своё по названию', () => {
     expect(visitTitle({ kind: 'panel' })).toBe('Сборка щитка');
     expect(visitTitle({ kind: 'own', name: 'Привезти щит' })).toBe('Привезти щит');
-    expect(visitTitle({ kind: 'own' })).toBe('Своё событие');
+    expect(visitTitle({ kind: 'own' })).toBe('Своё напоминание');
   });
 });
 

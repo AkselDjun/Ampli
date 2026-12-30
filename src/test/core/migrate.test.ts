@@ -302,14 +302,24 @@ describe('schema 29: places of partial works on the plan', () => {
   });
 });
 
-describe('schema 30: the mark of a training example', () => {
+describe('schema 31: the mark of a training example', () => {
   it('keeps the mark on the device and drops it from files and copies', () => {
-    const base = { ...sampleProject(), schema: 29, sample: true, demo: 'flat' as const };
+    const base = { ...sampleProject(), schema: 30, sample: true, demo: 'flat' as const };
     expect(normProject(base, true)?.demo).toBe('flat');
     expect(normProject(base)?.demo).toBeUndefined();
     expect(normProject({ ...base, sample: false }, true)?.demo).toBeUndefined();
     expect(normProject({ ...base, demo: 'other' }, true)?.demo).toBeUndefined();
     expect(normProject(base, true)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(30);
+    expect(SCHEMA).toBe(31);
+  });
+});
+
+describe('schema 30: reminders with a place and a repeat', () => {
+  it('opens a project of the previous schema and keeps the new fields', () => {
+    const base = { ...JSON.parse(JSON.stringify(sampleProject())), schema: 29 } as Record<string, unknown>;
+    const visits = [{ id: 'a', kind: 'buy', day: '2026-12-30' }, { id: 'b', kind: 'own', day: '2026-12-31', name: 'Рамки', zone: 'Кухня', repeat: 'month', dom: 31 }];
+    expect(normProject({ ...base, visits }, true)?.visits).toEqual(visits);
+    expect(normProject(base, true)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBeGreaterThanOrEqual(30);
   });
 });

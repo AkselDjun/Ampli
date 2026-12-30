@@ -5,7 +5,7 @@ import { NEW_DEVICE } from './state';
 const open = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '17');
+    localStorage.setItem('ampli-onboarding-fresh', '18');
   });
   await page.goto('/');
   await expect(page.locator('#groups .row').first()).toBeVisible();

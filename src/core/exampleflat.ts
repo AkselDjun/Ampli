@@ -121,7 +121,7 @@ export function flatExample(now = Date.now()): Project {
     ],
     visits: [
       { id: nid(), kind: 'measure', day: dayAt(now, -8), time: '18:00', done: true },
-      { id: nid(), kind: 'own', name: 'Закупка материалов', day: dayAt(now, 1), time: '10:00', note: 'Забрать кабель и щит' },
+      { id: nid(), kind: 'buy', day: dayAt(now, 1), time: '10:00', note: 'Забрать кабель и щит' },
       { id: nid(), kind: 'rough', day: dayAt(now, 5), time: '09:00' }
     ]
   }, true) as Project;

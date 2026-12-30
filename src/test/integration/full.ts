@@ -132,7 +132,7 @@ function raw(): Project {
       tier: 'opt',
       fault: { sym: 'rcd', found: 'Утечка в духовке', fix: 'Заменён прибор' }
     },
-    visits: [{ id: 'z1', kind: 'measure', day: '2026-11-03', time: '10:00', done: true }, { id: 'z2', kind: 'own', day: '2026-11-20', name: 'Привезти щит', note: 'домофон 12' }],
+    visits: [{ id: 'z1', kind: 'measure', day: '2026-11-03', time: '10:00', done: true }, { id: 'z2', kind: 'own', day: '2026-11-20', name: 'Привезти щит', note: 'домофон 12', zone: 'Кухня', repeat: 'month', dom: 31 }, { id: 'z3', kind: 'own', day: '2026-11-21', name: 'Проверить контакт', line: ids[0] }],
     walk: { pts: { [ids[0] + ':0:x']: { s: 'move', note: 'на 30 см левее' } }, adds: ['Розетка у дивана'], checks: { tags: true, ins: true }, signs: { client: SIGN } },
     call: { sym: 'rcd', date: '2026-11-20', lines: { [ids[0]]: { m: 'app', app: 'Чайник', ins: '0.3', leak: '4' } }, causes: ['app', 'wet'], done: 'Заменён чайник, коробка просушена' },
     grid: { res: 'Минский РЭС', tuNo: '12/345', tuDate: '2026-10-01', tuKw: '15', cat: 'III', done: { ask: true, bal: true } },

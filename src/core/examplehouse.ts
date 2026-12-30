@@ -105,7 +105,7 @@ export function houseExample(now = Date.now()): Project {
     client: 'Примеров Пётр Петрович',
     author: 'ИП Образцов О. О.',
     created: at(-45),
-    updated: now,
+    updated: now - 3_600_000,
     sample: true,
     demo: 'house' as const,
     market: { ref: true as const, region: 'town' as const },
@@ -158,7 +158,8 @@ export function houseExample(now = Date.now()): Project {
       { id: nid(), kind: 'measure', day: dayAt(now, -44), time: '10:00', done: true },
       { id: nid(), kind: 'rough', day: dayAt(now, -28), time: '09:00', done: true },
       { id: nid(), kind: 'panel', day: dayAt(now, -9), time: '09:30', done: true },
-      { id: nid(), kind: 'own', name: 'Проверить коробку на террасе', day: dayAt(now, -1), time: '16:00', note: 'Просрочено: петля выше расчётной' },
+      { id: nid(), kind: 'own', name: 'Проверить коробку на террасе', line: slow.id, day: dayAt(now, -1), time: '16:00', note: 'Петля выше расчётной' },
+      { id: nid(), kind: 'own', name: 'Снять показания счётчика', zone: 'Котельная', day: dayAt(now, 0), time: '18:00', repeat: 'month' },
       { id: nid(), kind: 'handover', day: dayAt(now, 3), time: '11:00', note: 'Взять схему, протокол и акт' }
     ],
     team: {

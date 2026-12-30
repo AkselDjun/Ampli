@@ -12,7 +12,7 @@ const scan = async (page: Page) => {
 const start = async (page: Page) => {
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '17');
+    localStorage.setItem('ampli-onboarding-fresh', '18');
   });
   await page.goto('/');
   await expect(page.locator('.rows .row').first()).toBeVisible();

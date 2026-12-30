@@ -109,9 +109,6 @@ button.pjh-norms-g{min-height:24px;color:var(--accent);text-decoration:underline
 .pjh-facts dt{flex:none;color:var(--ink-2)}
 .pjh-facts dd .muted{font-size:inherit}
 .pjh-facts dd{margin:0;min-width:0;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
-.pjh-data{display:grid;gap:var(--s-2)}
-.pjh-data-h{display:flex;align-items:center;justify-content:space-between}
-.pjh-data-h h4{margin:0;font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}
 .pjh-card-f{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-top:1px solid var(--line)}
 .pjh-card-f>.send-p{grid-column:1/-1}
 @media (--upto-380){.pjh-card-f>.btn{grid-column:1/-1}}

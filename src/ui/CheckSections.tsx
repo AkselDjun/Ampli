@@ -12,7 +12,7 @@ export function CheckSections({ checks, onCheck, scope = 'wk-g', children }: { c
           </div>
           <ul className="ck">
             {g.items.map(it => (
-              <li key={it.id} className={checks[it.id] ? 'on' : undefined}>
+              <li key={it.id} className={checks[it.id] ? 'on' : undefined} data-check={it.id}>
                 <label>
                   <input type="checkbox" checked={!!checks[it.id]} onChange={e => onCheck(it.id, e.target.checked)} />
                   <span className="ck-t">

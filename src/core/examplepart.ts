@@ -18,11 +18,11 @@ const app = (name: string, w: number, was = false): PartApp => ({ name, w, n: 1,
 
 export function partExample(now = Date.now()): Project {
   const at = (days: number): number => now + days * DAY;
-  const line = (x: Omit<PartLine, 'id' | 'sure' | 'type'> & { type?: PartLine['type'] }): PartLine => ({ id: nid(), sure: 'yes', type: 'socket', ...x });
+  const line = (x: Omit<PartLine, 'id' | 'sure' | 'type'> & Partial<Pick<PartLine, 'sure' | 'type'>>): PartLine => ({ id: nid(), sure: 'yes', type: 'socket', ...x });
   const al = { metal: 'al' as const, sec: 2.5, pe: 'no' as const };
   const cu = { metal: 'cu' as const, sec: 2.5, pe: 'yes' as const };
   const rooms = line({ name: 'Розетки: гостиная и спальня', zone: 'Гостиная', act: 'keep', cable: { ...al, len: 22, ins: 6, zs: 1.1 }, apps: [app('Телевизор', 150, true), app('Компьютер', 450, true), app('Утюг', 2200, true)], note: TEACH + ' Старый алюминий 2,5 мм² под автоматом 25 А' });
-  const light = line({ name: 'Свет: вся квартира', type: 'light', zone: 'Коридор', act: 'keep', cable: { ...al, len: 20, ins: 8, zs: 1.2 }, apps: [app('Светильники', 300, true)] });
+  const light = line({ name: 'Свет: вся квартира', type: 'light', zone: 'Коридор', act: 'keep', sure: 'no', cable: { ...al, len: 20 }, apps: [app('Светильники', 300, true)], note: TEACH + ' Коробки света ещё не вскрывали, линию нужно осмотреть' });
   const kitchenOld = line({ name: 'Старые розетки кухни', zone: 'Кухня', act: 'off', cable: { ...al, len: 11, bad: true }, apps: [app('Чайник', 2200, true), app('Холодильник', 150, true)], note: 'Изоляция крошится, линию снимаем' });
   const bath = line({ name: 'Розетка: санузел', zone: 'Санузел', act: 'keep', wet: true, cable: { ...cu, len: 8, ins: 120, zs: 0.8 }, apps: [app('Фен', 1800, true)], note: TEACH + ' Розетка в санузле без УЗО' });
   const kitchen = line({ name: 'Розетки: кухня', zone: 'Кухня', act: 'new', cable: {}, len: 9, apps: [app('Чайник', 2200), app('Холодильник', 150)], meas: { ins: 420 } });

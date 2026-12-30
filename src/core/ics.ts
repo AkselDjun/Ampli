@@ -4,6 +4,7 @@ export interface IcsEvent {
   uid: string;
   day: string;
   time?: string;
+  rule?: string;
   title: string;
   where?: string;
   note?: string;
@@ -33,8 +34,14 @@ export const dayOf = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), 
 
 const compact = (ms: number): string => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-const when = ({ day, time }: IcsEvent): string[] => {
+const floating = (day: string, time: string): string[] => {
+  const at = (add: number): string => compact(dayOf(day) + (Number(time.slice(0, 2)) + add) * HOUR + Number(time.slice(3)) * 60_000).replace('Z', '');
+  return ['DTSTART:' + at(0), 'DTEND:' + at(1)];
+};
+
+const when = ({ day, time, rule }: IcsEvent): string[] => {
   if (!isTime(time)) return ['DTSTART;VALUE=DATE:' + compact(dayOf(day)).slice(0, 8), 'DTEND;VALUE=DATE:' + compact(dayOf(day) + DAY).slice(0, 8)];
+  if (rule) return floating(day, time);
   const at = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), Number(time.slice(0, 2)), Number(time.slice(3))).getTime();
   return ['DTSTART:' + compact(at), 'DTEND:' + compact(at + HOUR)];
 };
@@ -51,6 +58,7 @@ export function icsFile(events: readonly IcsEvent[], now: number): string {
       'DTSTAMP:' + compact(now),
       'SEQUENCE:' + Math.floor(now / 1000),
       ...when(e),
+      ...(e.rule ? ['RRULE:' + e.rule] : []),
       'SUMMARY:' + icsText(e.title),
       ...(e.note ? ['DESCRIPTION:' + icsText(e.note)] : []),
       ...(e.where ? ['LOCATION:' + icsText(e.where)] : []),

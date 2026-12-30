@@ -56,6 +56,7 @@ export interface NavActions {
   network: () => void;
   problem: () => void;
   library: () => void;
+  notices: () => void;
   tour: () => void;
   whatsNew?: () => void;
   plan: () => void;
