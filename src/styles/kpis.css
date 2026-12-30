@@ -34,4 +34,4 @@ button.ks-c:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
   .ks-c:nth-child(n+3){border-top:1px solid var(--line-soft)}
   .ks-v{font-size:var(--t-l)}
 }
-@media (--narrow) and (max-height:640px){.mb .pmb-top{display:none}}
+@media (--narrow) and (max-height:640px){.mb :is(.pmb-top,.pv-find){display:none}}
