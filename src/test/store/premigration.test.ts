@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { BOOT_KEY, PREMIGRATE_KEY, writeProjects } from '../../store/storage';
+import { sample } from '../demo';
 
 describe('копия перед первой миграцией', () => {
   it('содержит все старые проекты, а не только открытый', async () => {

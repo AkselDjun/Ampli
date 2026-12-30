@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import type { Project } from '../../core/types';
 import type { Action } from '../../store/reducer';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { reducer } from '../../store/reducer';
 import { removedLine } from '../../store/removed';
 import { applyMarks, stampOwn } from '../../store/teammarks';
+import { sample } from '../demo';
 
 const T = Date.parse('2026-12-24T10:00:00Z');
 const MIN = 60_000;

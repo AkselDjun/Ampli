@@ -3,10 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useReducer } from 'react';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { init, reducer } from '../../store/reducer';
 import { LogBox } from '../../ui/LogBox';
 import { Toaster } from '../../ui/common';
+import { sample } from '../demo';
 
 function Page() {
   const start = () => {

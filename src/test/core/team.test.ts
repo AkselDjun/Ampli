@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { newProject, normProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Project } from '../../core/types';
 import { fullProject } from '../integration/full';
 import { MARKS_MAX, TASKS_MAX, normTeam } from '../../core/team';
 import { crewStats, journal, mayMark, tasksOf, teamCopy, teamMark, valuesOf } from '../../core/teamwork';
+import { sample } from '../demo';
 
 const flat = (over: Partial<Project> = {}): Project => ({ ...newProject({ ...sample(), sample: false, address: 'Минск, Мира 5', client: 'Петров Пётр' }, 'Квартира'), ...over });
 

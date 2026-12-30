@@ -7,8 +7,7 @@ import { ApprovalSheet } from '../../ui/ApprovalSheet';
 import { PassFind } from '../../ui/PassFind';
 import { OwnerView } from '../../ui/Passport';
 import { OldObsList } from '../../ui/OldObs';
-import { newProject, sampleProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { newProject } from '../../core/project';
 import { calcAll } from '../../core/calc';
 import { APPROVE_PREFIX, packApproval } from '../../core/links';
 import { checkReply, signReply } from '../../core/signcode';
@@ -18,6 +17,7 @@ import { KEY } from '../../store/storage';
 import { LIB_KEY } from '../../store/lib';
 import { click, dlg, isOpen, openMeas, toastText, wide, openProjects } from './util';
 import { stored } from '../stored';
+import { sample, sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

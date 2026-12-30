@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { Fragment, Suspense, memo, useEffect, useRef, useState } from 'react';
 import { uzoTag } from '../core/protection';
-import type { Calc, CfgN, LineType, Project, Row } from '../core/types';
+import type { Calc, CfgN, DemoKind, LineType, Project, Row } from '../core/types';
 import type { AddKind } from '../core/gensock';
 import { NB, fmt, groupNo, plural } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
@@ -116,7 +116,7 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, weak = false, warm = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
+  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onExample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, weak = false, warm = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
 }: {
   whole?: Calc;
   all?: Project;
@@ -151,8 +151,7 @@ export const GroupList = memo(function GroupList({
   onPlan?: () => void;
   onNew?: () => void;
   onBlank: () => void;
-  onSample?: () => void;
-  onHouseSample?: () => void;
+  onExample?: (kind: DemoKind) => void;
 }) {
   const c = a.c;
   const phone = useMedia(BP.tablet);
@@ -273,7 +272,7 @@ export const GroupList = memo(function GroupList({
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
       {p.sample && (!desk || showsStage(p)) && (
         <div className="sample">
-          <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span>{p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
+          <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span>{p.demo ? <span className="sample-t">Это учебный пример, меняйте что угодно. В общие суммы он не входит, и наружу ничего не отправляется</span> : p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}
@@ -390,8 +389,8 @@ export const GroupList = memo(function GroupList({
                   <button key={t} className="start-ty" type="button" data-t={t} onClick={() => onAdd(t)}>{TYPE_IC[t]}{TYPES[t].short}</button>
                 ))}
               </div>
-              {onSample && <button className="link start-s" type="button" onClick={onSample}>Посмотреть на примере двухкомнатной квартиры</button>}
-              {onHouseSample && <button className="link start-s" type="button" onClick={onHouseSample}>Открыть пример частного дома</button>}
+              {onExample && <button className="link start-s" type="button" onClick={() => onExample('flat')}>Открыть пример квартиры</button>}
+              {onExample && <button className="link start-s" type="button" onClick={() => onExample('house')}>Открыть пример дома</button>}
             </div>
           )}
         </div>

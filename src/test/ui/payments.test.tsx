@@ -6,7 +6,6 @@ import type { Pay } from '../../core/payments';
 import { calcAll } from '../../core/calc';
 import { billOf } from '../../core/payments';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { packEstimate, unpackEstimate } from '../../core/share';
 import { init, reducer } from '../../store/reducer';
 import { LibContext } from '../../store/LibContext';
@@ -19,6 +18,7 @@ import { estimateShareOf } from '../../ui/estimateShare';
 import { payLeftOf } from './paytext';
 import { projBill, leftToGet } from '../../ui/payLeft';
 import { currentToast, dismissToast } from '../../ui/toast';
+import { sample } from '../demo';
 
 const NOW = new Date(2026, 11, 29, 12).getTime();
 const seen: { p: Project | null } = { p: null };
@@ -125,7 +125,7 @@ describe('payment card in the estimate', () => {
 });
 
 const noop = () => undefined;
-const go: HubActions = { open: noop, act: noop, link: noop, nudge: noop, save: noop, tpl: noop, file: noop, drop: noop, backup: noop, saving: false, create: noop, houseSample: noop, sample: noop, blank: noop, lib: noop };
+const go: HubActions = { open: noop, act: noop, link: noop, nudge: noop, save: noop, tpl: noop, file: noop, drop: noop, backup: noop, saving: false, create: noop, demos: { show: noop, renew: noop, drop: noop }, blank: noop, lib: noop };
 
 describe('the same sums everywhere', () => {
   it.each([['agreed', { deal }], ['not agreed yet', {}]])('%s: estimate, projects and client show one rest', (_name, o) => {

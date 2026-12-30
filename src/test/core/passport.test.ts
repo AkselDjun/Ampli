@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { passportInput, passportRows, watts } from '../../core/passport';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
-import { sampleProject, normProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { OWNER_PREFIX, ownerUrl, packProject, readOwnerHash, unpackProject } from '../../core/share';
 import type { Line } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const line = (name: string, apps: [string, number, number][], extra: Partial<Line> = {}): Line => ({
   ...mkLine(name, extra.type ?? 'socket', 10, apps, extra.phase),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll, balanceLines } from '../core/calc';
-import { sample, tplLines } from '../core/templates';
+import { tplLines } from '../core/templates';
 import { buildSpec } from '../core/spec';
 
 describe('sample apartment', () => {
@@ -33,7 +33,6 @@ describe('sample apartment', () => {
 });
 
 import { init, reducer, cur } from '../store/reducer';
-import { sampleProject } from '../core/project';
 
 describe('reducer', () => {
   const base = () => {
@@ -63,6 +62,7 @@ describe('reducer', () => {
 
 import { calcLine, cfgN, shortCircuit, calcAll as calcAll2 } from '../core/calc';
 import { mkLine, defaultCfg } from '../core/templates';
+import { sample, sampleProject } from './demo';
 
 describe('norm checks', () => {
   const cfg = cfgN(defaultCfg());

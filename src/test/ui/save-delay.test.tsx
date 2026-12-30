@@ -3,9 +3,9 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { BOOT_KEY, deletedIds, markDeleted, readProjects, saveBoot, writeProjects } from '../../store/storage';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { SAVE_DELAY_MS } from '../../app/useProjectPersistence';
 import { byLabel, change } from './util';
+import { sample } from '../demo';
 
 const wait = (ms: number) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
 const bootWrites = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter(c => c[0] === BOOT_KEY).length;

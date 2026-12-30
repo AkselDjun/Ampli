@@ -12,6 +12,7 @@ const DB_NAME = 'ampli-autobackup';
 const COPIES = 'copies';
 const META = 'meta';
 const FOLDER = 'folder';
+const OLD_SAMPLES = 'old-samples';
 
 export type FolderPerm = 'granted' | 'prompt' | 'denied';
 export type FolderResult = 'none' | 'written' | 'prompt' | 'failed';
@@ -242,6 +243,29 @@ export async function claimCopies(uid: string): Promise<void> {
     localStorage.removeItem(AUTO_OF);
   } catch (e) {
     void e;
+  }
+}
+
+export async function keepOldSamples(list: Project[], now = Date.now()): Promise<boolean> {
+  try {
+    const own = list.map(p => ({ ...p, sample: false }));
+    const { text } = await backupArchive(own, now);
+    if (storeClosed()) return false;
+    const rec: Stored = { day: autoDay(now), at: now, projects: own.length, photos: referencedPhotoIds(own).size, size: new Blob([text]).size, text };
+    await run(META, 'readwrite', s => s.put(rec, OLD_SAMPLES));
+    return (await oldSamples())?.at === now;
+  } catch (e) {
+    void e;
+    return false;
+  }
+}
+
+export async function oldSamples(): Promise<(AutoCopy & { text: string }) | null> {
+  try {
+    return (await run<Stored | undefined>(META, 'readonly', s => s.get(OLD_SAMPLES))) ?? null;
+  } catch (e) {
+    void e;
+    return null;
   }
 }
 

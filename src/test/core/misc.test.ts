@@ -6,10 +6,11 @@ import { cableName, poles, protFull, protName } from '../../core/protection';
 import { hasMeasurements, protocolRows, VERDICT } from '../../core/protocol';
 import { parseApps } from '../../core/quick';
 import { calcAll, calcLine, cfgN } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import { keepId, nid, pid } from '../../core/ids';
 import { CLIMITS, STATUS, TYPE_KEYS, TYPES } from '../../core/norms';
 import type { Calc, Cfg, Line, LineResult, Project } from '../../core/types';
+import { sample } from '../demo';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), ...o });
 const proj = (lines: Line[], o: Partial<Cfg> = {}): Project => ({

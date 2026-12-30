@@ -3,13 +3,14 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
 import { putPhoto, photoKeys } from '../../store/photos';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { PHOTO_LIMIT } from '../../core/photos';
 import type { Photo, Project } from '../../core/types';
 import { download } from '../../ui/download';
 import { scalePhoto } from '../../ui/photoScale';
 import { byLabel, change, click, dlg, edTab, wide, toastText, printOne } from '../ui/util';
 import { stored } from '../stored';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

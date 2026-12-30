@@ -3,12 +3,11 @@ import type { Project } from '../../core/types';
 import { calcAll } from '../../core/calc';
 import { emptyProfile } from '../../core/profile';
 import { newProject, normProject } from '../../core/project';
-import { houseSample } from '../../core/houseSample';
-import { sample } from '../../core/templates';
 import { newLive, openLive, sealLive } from '../../core/live';
 import { packEstimate, packProject, unpackProject } from '../../core/share';
 import { LOG_MAX, LOG_TEXT_MAX, logAdd, logDrop, normLog } from '../../core/worklog';
 import { CALL_REASONS, callText, masterOf, mailUrl, passMark, packPass, passPage, passUrl, readPassHash, smsUrl, telUrl, telegramChat, unpackPass, viberChat, workHistory } from '../../core/panelpass';
+import { houseSample, sample } from '../demo';
 
 const flat = (over: Partial<Project> = {}): Project => ({ ...newProject({ ...sample(), sample: false }, 'Квартира'), address: 'Минск, Сурганова 1', client: 'Иванова А. А.', ...over });
 const calcOf = (p: Project) => calcAll(p.lines, p.cfg);

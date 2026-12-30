@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Photo, Project } from '../../core/types';
 import { DAY, backupArchive } from '../../store/backup';
 import { LIB_KEY, normLib } from '../../store/lib';
@@ -10,6 +9,7 @@ import { getPhoto, putPhotos } from '../../store/photos';
 import { KEY } from '../../store/storage';
 import { currentToast } from '../../ui/toast';
 import { btn, dlg, openProjects, toastText } from './util';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

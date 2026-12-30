@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cardGroups, findCards, NORM_CARDS, NORM_DOCS, sourceText } from '../../core/normcards';
 import { calcAll } from '../../core/calc';
-import { sample } from '../../core/templates';
 import type { Line } from '../../core/types';
+import { sample } from '../demo';
 
 const ids = (q: string) => findCards(q).exact.map(c => c.id);
 describe('карточки норм', () => {

@@ -313,7 +313,7 @@ describe('GroupList', () => {
     expect(h.onRooms).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Силовая|Мощный/ }));
     expect(h.onAdd).toHaveBeenCalledWith('power');
-    expect(screen.queryByRole('button', { name: /на примере/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Открыть пример/ })).toBeNull();
     expect(document.querySelector('.list-head .count')).toBeNull();
   });
   it('shows project info, row details, flags, and routes the buttons', async () => {

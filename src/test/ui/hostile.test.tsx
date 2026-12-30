@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { BOOT_KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { scalePhoto, PHOTO_MAX_BYTES } from '../../ui/photoScale';
 import { scaleStamp, STAMP_MAX_BYTES } from '../../ui/stampImage';
 import { MAX_FILE } from '../../core/pricelist';
 import { click, dlg, toastText } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

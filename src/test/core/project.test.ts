@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { newProject, normProject, sampleProject, slug, uniqName } from '../../core/project';
+import { newProject, normProject, slug, uniqName } from '../../core/project';
 import { assemble, LIGHT_CAP_W, makeRoom, MERGE_MAX_ROOMS, ROOM_PRESETS, SOCKET_CAP_W } from '../../core/rooms';
 import { buildSpec, estimate } from '../../core/spec';
-import { blank, contentFor, defaultCfg, mkLine, sample, TPL_LIST, TPL_NAME, tplLines } from '../../core/templates';
+import { blank, contentFor, defaultCfg, mkLine, TPL_LIST, TPL_NAME, tplLines } from '../../core/templates';
 import type { TplKey } from '../../core/templates';
 import { whyRows } from '../../core/why';
 import { dropText, reportText } from '../../core/report';
 import { calcAll, calcLine, cfgN } from '../../core/calc';
 import type { Cfg, Line, Project, Room } from '../../core/types';
+import { sample, sampleProject } from '../demo';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), ...o });
 

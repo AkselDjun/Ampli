@@ -1,8 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { calcAll } from '../../core/calc';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import { MeasBoard } from '../../ui/MeasBoard';
+import { sample } from '../demo';
 
 it('у линии питания подщитка без УЗО замер утечки не сравнивается с пределом 0 мА', () => {
   const feed = { ...roomLine('Баня', 'power', 30, '', []), feed: {}, meas: { zs: '0.5', ins: '120', leak: '0.6' } };

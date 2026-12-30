@@ -6,7 +6,8 @@ import { planLens } from '../../core/floorplan';
 import { fillPlan } from '../../core/planfill';
 import { newProject } from '../../core/project';
 import { rectAt } from '../../core/roomplan';
-import { mkLine, sample } from '../../core/templates';
+import { mkLine } from '../../core/templates';
+import { sample } from '../demo';
 
 const plan: SitePlan = {
   levels: [{

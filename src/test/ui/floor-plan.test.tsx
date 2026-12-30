@@ -8,7 +8,7 @@ import { PrintDoc } from '../../ui/PrintDoc';
 import { assumptionsOf } from '../../ui/Assumptions';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import type { Line, Project } from '../../core/types';
 import type { PlanLevel, SitePlan } from '../../core/planpoints';
 import { blankLevel } from '../../core/floorplan';
@@ -16,6 +16,7 @@ import type { State } from '../../store/reducer';
 import { reducer } from '../../store/reducer';
 import { currentToast } from '../../ui/toast';
 import { change, toastText } from './util';
+import { sample } from '../demo';
 
 const project = (lines: Line[], more: Partial<Project> = {}): Project => ({ ...newProject({ ...sample(), lines }, 'Кирова 5'), lines, ...more });
 const light = () => roomLine('Свет', 'light', 9, 'Комнаты', [['Люстра', 60, 1]], { lenTyp: true });
@@ -571,7 +572,7 @@ describe('план в остальных разделах', () => {
 
   it('список групп показывает строку плана, только когда он есть', () => {
     const open = vi.fn();
-    const list = (p: Project) => <GroupList p={p} a={calcAll(p.lines, p.cfg)} sel={null} onSelect={nop} onAdd={nop} onOpenProj={nop} onOpenNet={nop} onOpenOld={nop} onOpenFloorPlan={open} onSample={nop} onRooms={nop} onBlank={nop} onDelete={nop} onFix={nop} />;
+    const list = (p: Project) => <GroupList p={p} a={calcAll(p.lines, p.cfg)} sel={null} onSelect={nop} onAdd={nop} onOpenProj={nop} onOpenNet={nop} onOpenOld={nop} onOpenFloorPlan={open} onExample={nop} onRooms={nop} onBlank={nop} onDelete={nop} onFix={nop} />;
     const { rerender } = render(list(drawn));
     press(/^План квартиры ?, 1.из.2 длин по плану/);
     expect(open).toHaveBeenCalled();

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { balanceLines, calcAll, calcLine, cfgN, loopOhm, pack, shortCircuit } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Device, Line } from '../../core/types';
+import { sample } from '../demo';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcbo', ...o });
 const run = (l: Line, o: Partial<Cfg> = {}) => calcLine(l, cfgN(cfg(o)));

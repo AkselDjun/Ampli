@@ -4,8 +4,9 @@ import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
 import { rectAt } from '../../core/roomplan';
 import { fillPlan } from '../../core/planfill';
-import { mkLine, sample } from '../../core/templates';
+import { mkLine } from '../../core/templates';
 import { roomViews, spread, stagger, wallName } from '../../core/wallview';
+import { sample } from '../demo';
 
 const room = (id: string, name: string, box: Rect) => ({ id, name, at: rectAt(box) });
 const line = (id: string, type: Line['type'] = 'socket', more: Partial<Line> = {}): Line => ({ ...mkLine('Розетки ' + id, type, 10, [['Чайник', 2000, 1]]), id, ...more });

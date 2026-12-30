@@ -3,8 +3,8 @@ import { OWN_SHOPS_MAX, bestOffers, matches, norm, normShops, ownShop, parseAttr
 import { spdName } from '../../core/protection';
 import { buildSpec } from '../../core/spec';
 import { calcAll } from '../../core/calc';
-import { sampleProject } from '../../core/project';
 import type { SpecItem } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const it_ = (name: string, n: number | null = 1, unit = 'шт'): SpecItem => ({ name, qty: '', note: '', n, unit });
 

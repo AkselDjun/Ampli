@@ -4,7 +4,7 @@ import { packApproval, packOrderReply, unpackApproval, unpackOrderReply } from '
 import { newLive } from '../../core/live';
 import { newProject, normProject } from '../../core/project';
 import { packEstimate, packProject, unpackEstimate } from '../../core/share';
-import { sample } from '../../core/templates';
+import { sample } from '../demo';
 
 const yes = { ref: 'p1', name: 'Дом', tier: 'base' as const, drop: [], total: 100, at: 1765000000000 };
 

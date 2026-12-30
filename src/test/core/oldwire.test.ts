@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { OLD_EMPTY, normOld, oldAmp, oldGroups, oldMaxBreaker, oldStarted, oldVerdict } from '../../core/oldwire';
 import { calcAll } from '../../core/calc';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { cur, init, reducer } from '../../store/reducer';
 import type { OldWiring } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const a = () => calcAll([
   mkLine('Свет', 'light', 10, [['Люстра', 200, 1]]),

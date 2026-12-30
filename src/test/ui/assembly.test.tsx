@@ -6,7 +6,7 @@ import { AssemblyView } from '../../ui/AssemblyView';
 import { calcAll } from '../../core/calc';
 import { assembly } from '../../core/assembly';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { sample } from '../demo';
 
 const proj = () => ({ ...newProject({ ...sample(), sample: false }, 'Квартира'), address: 'Минск, ул. Короля, 3' });
 

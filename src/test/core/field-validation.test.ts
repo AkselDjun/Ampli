@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TEXT_MAX, actDatesErr, bicErr, dateErr, emailErr, fieldErr, phoneErr, protoDateErr } from '../../core/limits';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { cur, init, reducer } from '../../store/reducer';
+import { sampleProject } from '../demo';
 
 describe('dates', () => {
   it('accept real calendar dates and empty fields', () => {

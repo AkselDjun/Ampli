@@ -2,13 +2,13 @@ import { expect, it } from 'vitest';
 import type { Pay } from '../../core/payments';
 import { addPayment, defaultPay, dropPart, dropPayment } from '../../core/payments';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Action } from '../../store/reducer';
 import { init, reducer } from '../../store/reducer';
 import { teamCopy } from '../../core/teamwork';
 import { packProject } from '../../core/share';
 import { startOver } from '../../core/swaplines';
 import { fullProject } from '../integration/full';
+import { sample } from '../demo';
 
 const start = (pay?: Pay) => {
   const one = { ...newProject({ ...sample(), sample: false }, 'Дом Анны'), ...(pay ? { pay } : {}) };

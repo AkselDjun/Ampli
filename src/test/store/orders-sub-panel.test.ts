@@ -5,8 +5,9 @@ import { calcAll } from '../../core/calc';
 import { changeList } from '../../core/changes';
 import { newProject } from '../../core/project';
 import { snapshot } from '../../core/sent';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import { reducer } from '../../store/reducer';
+import { sample } from '../demo';
 
 const start = () => {
   const feed = { ...roomLine('Баня', 'power', 30, '', []), feed: {} };

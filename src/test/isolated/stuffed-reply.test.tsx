@@ -7,7 +7,6 @@ import { links, look, publish, sendReply, setGate } from '../../cloud/liverest';
 import { fakeFirestore, fetchFrom } from '../firestore';
 import type { Project } from '../../core/types';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { packApproval } from '../../core/links';
 import { newLive, sealLive, sealReplies } from '../../core/live';
 import { packEstimate } from '../../core/share';
@@ -37,6 +36,7 @@ vi.mock('../../ui/account', async load => ({ ...(await load<typeof import('../..
 
 import { estimateShareOf } from '../../ui/estimateShare';
 import { LiveLink } from '../../ui/LiveLink';
+import { sample } from '../demo';
 
 const onReply = vi.fn();
 

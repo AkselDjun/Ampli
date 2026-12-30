@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NormSheet } from '../../ui/NormSheet';
 import { calcAll } from '../../core/calc';
-import { sample } from '../../core/templates';
+import { sample } from '../demo';
 
 const s = sample();
 const a = calcAll(s.lines, s.cfg);

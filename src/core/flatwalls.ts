@@ -36,6 +36,7 @@ export interface Shell {
 const SNAP = 1e4;
 const EPS = 4e-4;
 const TINY = 1e-5;
+const WELD = 1e-3;
 const SHAFT = 1.5;
 const MITER = 3;
 const IN = -1;
@@ -43,6 +44,15 @@ const OUT = -2;
 const FILL = -3;
 
 const snap = (v: number): number => Math.round(v * SNAP) / SNAP;
+function welder(values: number[]): (v: number) => number {
+  const to = new Map<number, number>();
+  let from = -Infinity;
+  [...new Set(values)].sort((a, b) => a - b).forEach(v => {
+    if (v - from > WELD) from = snap(v);
+    to.set(v, from);
+  });
+  return v => to.get(v) ?? snap(v);
+}
 const keyOf = (p: P2): string => p[0] + ' ' + p[1];
 const cross = (o: P2, a: P2, b: P2): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 export const ringArea = (at: P2[]): number => at.reduce((s, p, i) => {
@@ -168,8 +178,13 @@ function nest(all: P2[][]): Ring[] {
   return out;
 }
 
-export function shellOf(rooms: P2[][], sides: Side[][], cuts: P2[][] = []): Shell {
-  const quads = rooms.flatMap((at, i) => facesOf(at, sides[i].map(s => s.thick)).map((q, k) => ({ ...q, low: sides[i][k].low, ext: sides[i][k].ext === true })));
+export function shellOf(rough: P2[][], sides: Side[][], slots: P2[][] = []): Shell {
+  const drawn = rough.flatMap((at, i) => facesOf(at, sides[i].map(s => s.thick)).map((q, k) => ({ ...q, low: sides[i][k].low, ext: sides[i][k].ext === true })));
+  const all = [...rough.flat(), ...slots.flat(), ...drawn.flatMap(q => q.quad)];
+  const [wx, wy] = [welder(all.map(p => p[0])), welder(all.map(p => p[1]))];
+  const weld = (at: P2[]): P2[] => at.map(([x, y]): P2 => [wx(x), wy(y)]);
+  const [rooms, cuts] = [rough.map(weld), slots.map(weld)];
+  const quads = drawn.map(q => ({ ...q, quad: weld(q.quad) }));
   const order = quads.map((_q, i) => i).sort((a, b) => Number(quads[a].low) - Number(quads[b].low) || Number(quads[b].ext) - Number(quads[a].ext) || a - b);
   const loop = (at: P2[]): [P2, P2][] => at.map((p, i) => [[snap(p[0]), snap(p[1])], [snap(at[(i + 1) % at.length][0]), snap(at[(i + 1) % at.length][1])]]);
   const segs = [...rooms, ...quads.map(q => q.quad), ...cuts].flatMap(loop).filter(([a, b]) => keyOf(a) !== keyOf(b));

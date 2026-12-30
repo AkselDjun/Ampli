@@ -4,8 +4,9 @@ import type { Rect } from '../../core/roomplan';
 import { rectAt } from '../../core/roomplan';
 import { fillPlan } from '../../core/planfill';
 import { calcAll } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import { gearFor, groupsFor } from '../../core/plangroups';
+import { sample } from '../demo';
 
 const room = (id: string, name: string, box: Rect) => ({ id, name, at: rectAt(box) });
 const door = (id: string, x: number, y: number, v = false) => ({ id, k: 'door' as const, x, y, w: 80, ...(v ? { v: true as const } : {}) });

@@ -4,8 +4,8 @@ import { projectTotals } from '../../core/totals';
 import { normSent, snapshot } from '../../core/sent';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Project, Row } from '../../core/types';
+import { sample } from '../demo';
 
 const row = (id: string, name: string, pd: number, In: number, len: number): Row => ({
   l: { id, name, zone: 'Кухня', len } as Row['l'],

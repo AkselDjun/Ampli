@@ -1,6 +1,7 @@
 import type { DragEvent, ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import type { Project } from '../core/types';
+import type { Demos } from '../app/useDemos';
 import type { Action } from '../store/reducer';
 import type { StageAct } from '../core/stage';
 import { STAGES, stageNext, stageOf } from '../core/stage';
@@ -63,8 +64,7 @@ export interface HubActions {
   backup: () => void;
   saving: boolean;
   create: () => void;
-  houseSample: () => void;
-  sample: () => void;
+  demos: Demos;
   blank: () => void;
   lib: () => void;
   auto?: () => void;
@@ -133,7 +133,7 @@ function menuOf(p: Project, cur: string, now: number, go: HubActions, dispatch: 
         ...(p.part ? [] : [{ id: 'link', label: 'Ссылка для заказчика', hint: 'Смета, этапы и оплата без регистрации', icon: <IconShare />, run: () => go.link(p.id) }]),
         ...(p.part ? [{ id: 'full', label: 'Расширить до полного', hint: 'Новый проект всего объекта, этот останется', icon: <IconGrid />, run: () => void expandProject(p, dispatch) }] : []),
         ...(waitInfo(p, now) ? [{ id: 'nudge', label: 'Напомнить о смете', hint: 'Готовый текст для Viber или Telegram', icon: <IconSend />, run: () => go.nudge(p.id) }] : []),
-        ...(go.team && !p.part && !p.sample && !arch ? [{ id: 'team', label: crewLabel(p), hint: 'Кто работает, задачи и отметки с объекта', icon: <IconUser />, run: () => go.team?.({ id: p.id }) }] : []),
+        ...(go.team && !p.part && (p.demo ? p.team : !p.sample) && !arch ? [{ id: 'team', label: crewLabel(p), hint: 'Кто работает, задачи и отметки с объекта', icon: <IconUser />, run: () => go.team?.({ id: p.id }) }] : []),
         { id: 'save', label: 'Сохранить файлом', icon: <IconDownload />, run: () => go.save(p) },
         { id: 'dup', label: 'Копировать проект', icon: <IconCopy />, run: () => void copyProject(p, dispatch) },
         ...(p.part ? [] : [{ id: 'tpl', label: 'Сохранить как шаблон', icon: <IconGrid />, run: () => go.tpl(p) }])
@@ -184,7 +184,7 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
   const set = (field: 'name' | 'address' | 'client' | 'author') => (e: { target: { value: string } }) => dispatch({ t: 'meta', id: p.id, field, value: e.target.value });
   const [swap, setSwap] = useState(false);
   const more = menuOf(p, cur ? p.id : '', now, go, dispatch, onDel).map(g => ({ ...g, items: g.items.filter(x => !SENDS.includes(x.id)) }));
-  if (cur && !p.part) more.splice(1, 0, { id: 'swap', items: [{ id: 'swap', label: 'Заменить группы…', hint: 'Примером квартиры или пустым списком', icon: <IconGrid />, run: () => setSwap(true) }] });
+  if (cur && !p.part) more.splice(1, 0, { id: 'swap', items: [{ id: 'swap', label: 'Начать с нуля…', hint: 'Убрать группы и смету, оставить название и адрес', icon: <IconGrid />, run: () => setSwap(true) }] });
   const facts: [string, ReactNode][] = [];
   if (m) facts.push([m.agreed ? 'Смета согласована' : 'Смета отправлена', money(m.total - extra) + ' BYN']);
   if (p.deal) facts.push(['Вариант', TIER_TITLE[p.deal.tier] + ' · ' + whenLabel(p.deal.at, now)]);
@@ -236,9 +236,8 @@ function Card({ p, cur, now, go, dispatch, onDel }: { p: Project; cur: boolean; 
         </section>
         {swap && cur && (
           <section className="pjh-swap" aria-labelledby={'pjh-swap-' + p.id}>
-            <h4 id={'pjh-swap-' + p.id}>Заменить группы этого проекта</h4>
+            <h4 id={'pjh-swap-' + p.id}>Начать этот проект с нуля</h4>
             <div className="data-row">
-              <ArmButton size="sm" label="Загрузить пример" armedLabel="Заменить группы примером?" onRun={go.sample} />
               <ArmButton size="sm" variant="danger" label="Начать с нуля" armedLabel="Удалить группы и смету?" onRun={go.blank} />
               <Button size="sm" variant="quiet" onClick={() => setSwap(false)}>Отмена</Button>
             </div>
@@ -312,7 +311,8 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
       { id: 'file', label: 'Открыть файл', hint: desk ? 'Или перетащите его в окно' : 'Проект или резервная копия .json', icon: <IconFolder />, run: go.file },
       { id: 'backup', label: 'Сохранить резервную копию', hint: 'Все проекты, фото и «Мои данные»', icon: <IconDownload />, run: go.backup },
       ...(go.auto ? [{ id: 'auto', label: 'Автокопии', hint: 'Копии за последние 7 дней', icon: <IconFolder />, run: go.auto }] : []),
-      { id: 'house', label: 'Открыть пример частного дома', hint: 'Отдельный проект на этапе приёмки', run: go.houseSample },
+      { id: 'demos', label: list.some(p => p.demo) ? 'Создать примеры заново' : 'Создать примеры', hint: 'Дом, квартира и частичный ремонт', run: go.demos.renew },
+      ...(list.some(p => p.demo) ? [{ id: 'nodemos', label: 'Удалить примеры', hint: 'Ваши проекты останутся', icon: <IconTrash />, run: go.demos.drop }] : []),
       { id: 'lib', label: 'Мои данные', hint: 'Реквизиты, шаблоны и цены', icon: <IconBook />, run: go.lib }
     ]
   }];

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { clientNotes } from '../../core/explain';
-import { contentFor, defaultCfg, mkLine, sample } from '../../core/templates';
+import { contentFor, defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Line } from '../../core/types';
+import { sample } from '../demo';
 
 const notes = (ls: Line[], cfg: Partial<Cfg> = {}, skip?: Set<string>) => clientNotes(calcAll(ls, { ...defaultCfg(), ...cfg }), skip);
 const text = (ns: ReturnType<typeof notes>, id: string): string => ns.find(x => x.id === id)?.text ?? '';

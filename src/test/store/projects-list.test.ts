@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Action, State } from '../../store/reducer';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { blank } from '../../core/templates';
+import { sampleProject } from '../demo';
 
 const mk = (): State => {
   const a = sampleProject();

@@ -4,7 +4,7 @@ import { calcAll } from '../../core/calc';
 import { exportTables } from '../../core/export';
 import { fmtQty } from '../../core/format';
 import { autoQty, laborEstimate, unitQty } from '../../core/labor';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { refPrice } from '../../core/refprices';
 import { packEstimate, unpackEstimate } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
@@ -16,6 +16,7 @@ import { LibContext } from '../../store/LibContext';
 import { emptyLib } from '../../store/lib';
 import { EstimateView } from '../../ui/EstimateView';
 import { PrintDoc } from '../../ui/PrintDoc';
+import { sampleProject } from '../demo';
 
 const START = sampleProject();
 const base = (o: Partial<Project> = {}): Project => normProject({ ...START, sample: false, market: { ref: true, region: 'minsk' }, ...o }, true) as Project;

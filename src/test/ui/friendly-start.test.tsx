@@ -5,11 +5,12 @@ import { currentToast } from '../../ui/toast';
 import { canShareProject, shareProjectFile } from '../../ui/projectFile';
 import { useWakeLock } from '../../ui/wakeLock';
 import { blank, mkLine } from '../../core/templates';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import type { Line, Project } from '../../core/types';
 import { KEY } from '../../store/storage';
 import { stored } from '../stored';
 import { byLabel, change, wide } from './util';
+import { sampleProject } from '../demo';
 
 const seed = (lines: Line[], cfg: Partial<Project['cfg']> = {}): Project => {
   const p = newProject({ ...blank(), lines, cfg: { ...blank().cfg, ...cfg } }, 'Объект');

@@ -7,11 +7,11 @@ import { keepFresh } from '../../ui/floorplan/freshPlans';
 import { calcAll } from '../../core/calc';
 import { blankLevel } from '../../core/floorplan';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Project } from '../../core/types';
 import type { State } from '../../store/reducer';
 import { reducer } from '../../store/reducer';
 import { toastText } from '../ui/util';
+import { sample } from '../demo';
 
 const io = vi.hoisted(() => ({ read: vi.fn(), photo: vi.fn(), put: vi.fn() }));
 vi.mock('../../ui/floorplan/planReader', () => ({ readFloor: io.read }));

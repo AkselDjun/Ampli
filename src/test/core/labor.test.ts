@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { WORKS, autoQty, grandTotal, isWorkKey, laborEstimate, normWork } from '../../core/labor';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { ESTIMATE_PREFIX, estimateUrl, packEstimate, packProject, readEstimateHash, unpackEstimate, unpackProject } from '../../core/share';
 import { exportTables, laborTable } from '../../core/export';
 import { emptyLib, libReducer, normLib } from '../../store/lib';
 import { cur, init, reducer } from '../../store/reducer';
+import { sampleProject } from '../demo';
 
 const lines = () => [
   mkLine('Свет', 'light', 20, [['Люстра', 100, 2], ['Бра', 40, 1]]),

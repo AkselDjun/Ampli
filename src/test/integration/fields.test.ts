@@ -8,8 +8,8 @@ const missing = (keys: Record<string, 1>, items: object[]): string[] =>
 describe('full project fixture', () => {
   const p = fullProject();
 
-  it('fills every field of the project model', () => {
-    expect(missing(PROJECT_KEYS, [p])).toEqual([]);
+  it('fills every field of the project model except the mark of a training example', () => {
+    expect(missing(PROJECT_KEYS, [p])).toEqual(['demo']);
     expect(missing(CFG_KEYS, [p.cfg])).toEqual([]);
     expect(missing(LINE_KEYS, p.lines)).toEqual([]);
     expect(missing(APP_KEYS, p.lines.flatMap(l => l.apps))).toEqual([]);

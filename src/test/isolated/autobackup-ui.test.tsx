@@ -4,13 +4,13 @@ vi.mock('../../core/flags', async real => ({ ...await real<object>(), PWA_ENABLE
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { AUTO_BACKUP_DELAY_MS } from '../../app/useProjectPersistence';
 import { autoBackup, autoCopies } from '../../store/autobackup';
 import { lastBackup } from '../../store/backup';
 import { currentToast } from '../../ui/toast';
 import { btn, click, dlg, isOpen, openProjects, toastText } from '../ui/util';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

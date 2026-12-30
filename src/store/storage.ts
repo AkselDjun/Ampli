@@ -1,5 +1,7 @@
 import type { Project } from '../core/types';
-import { normProject, sampleProject } from '../core/project';
+import { newProject, normProject } from '../core/project';
+import { blank } from '../core/templates';
+import { bootDemos } from './demos';
 import { SCHEMA, needsMigration } from '../core/migrate';
 
 export { SCHEMA };
@@ -82,6 +84,8 @@ const fromBoot = (): Boot | null => {
   return { list: [pr], cur: pr.id, order: order.includes(pr.id) ? order : [...order, pr.id], source: 'boot' };
 };
 
+export const emptySample = (): Project => newProject({ ...blank(), sample: true }, 'Новый проект');
+
 export function loadBoot(): Boot {
   try {
     const legacy = fromLegacy();
@@ -101,9 +105,19 @@ export function loadBoot(): Boot {
   } catch (e) {
     void e;
   }
-  const pr = sampleProject();
-  return { list: [pr], cur: pr.id, order: [pr.id], source: 'empty' };
+  const made = bootDemos();
+  const list = made.length ? made : [emptySample()];
+  return { list, cur: list[0].id, order: list.map(x => x.id), source: 'empty' };
 }
+
+export const isFirstRun = (): boolean => {
+  try {
+    return ![KEY, OLDKEY, BOOT_KEY, REVISION_KEY].some(k => localStorage.getItem(k) !== null);
+  } catch (e) {
+    void e;
+    return true;
+  }
+};
 
 export function loadStore(): Store {
   const { list, cur } = loadBoot();

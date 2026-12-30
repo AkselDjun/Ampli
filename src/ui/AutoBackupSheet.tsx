@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Project } from '../core/types';
 import { AUTO_KEEP } from '../core/autobackup';
-import { plural } from '../core/format';
+import { dfmt, plural } from '../core/format';
 import { whenLabel } from '../core/recent';
-import { allowFolder, autoBackup, autoCopies, autoCopyText, chooseFolder, folderInfo, folderSupported, forgetFolder } from '../store/autobackup';
+import { allowFolder, autoBackup, autoCopies, autoCopyText, chooseFolder, folderInfo, folderSupported, forgetFolder, oldSamples } from '../store/autobackup';
 import type { AutoCopy, FolderPerm } from '../store/autobackup';
 import { ArmButton, DoneFoot, Sheet } from './common';
 import { download } from './download';
@@ -19,7 +19,7 @@ const time = (t: number): string => {
   return two(d.getHours()) + ':' + two(d.getMinutes());
 };
 const size = (b: number): string => (b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' КБ' : (b / 1048576).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' МБ');
-const readState = () => Promise.all([autoCopies(), folderInfo()]);
+const readState = () => Promise.all([autoCopies(), folderInfo(), oldSamples()]);
 const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
 export function copyTitle(c: AutoCopy, now: number): string {
@@ -36,20 +36,23 @@ export function copySub(c: AutoCopy): string {
 export function AutoBackupSheet({ open, onClose, list, onRestore }: { open: boolean; onClose: () => void; list: Project[]; onRestore: (text: string) => void | Promise<void> }) {
   const [copies, setCopies] = useState<AutoCopy[] | null>(null);
   const [folder, setFolder] = useState<{ name: string; perm: FolderPerm } | null>(null);
+  const [old, setOld] = useState<(AutoCopy & { text: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
   const can = folderSupported();
-  const reload = () => readState().then(([c, f]) => {
+  const reload = () => readState().then(([c, f, o]) => {
     setCopies(c);
+    setOld(o);
     setFolder(f);
     setNow(Date.now());
   });
   useEffect(() => {
     if (!open) return;
     let live = true;
-    void readState().then(([c, f]) => {
+    void readState().then(([c, f, o]) => {
       if (!live) return;
       setCopies(c);
+      setOld(o);
       setFolder(f);
       setNow(Date.now());
     });
@@ -127,6 +130,16 @@ export function AutoBackupSheet({ open, onClose, list, onRestore }: { open: bool
           <p className="abk-none">«Вернуть удалённые» добавляет проекты из копии, которых нет на устройстве. Проекты, которые есть, не меняются.</p>
           {own && <div className="data-row"><Button busy={busy} onClick={() => void makeNow()}>{busy ? 'Сохраняю…' : 'Сохранить копию сейчас'}</Button></div>}
         </section>
+        {old && (
+          <section className="abk-sec" aria-labelledby="abkOldT">
+            <SecTitle id="abkOldT">Прежние примеры</SecTitle>
+            <p className="abk-none">Копия сделана {dfmt(old.at)} перед заменой на новые примеры. После возврата они станут обычными проектами.</p>
+            <div className="data-row">
+              <Button size="sm" onClick={() => void onRestore(old.text)}>Вернуть прежние примеры</Button>
+              <Button size="sm" variant="ghost" aria-label="Скачать копию прежних примеров" onClick={() => download('ampli-old-examples.json', old.text, 'application/json')}><IconDownload />Скачать</Button>
+            </div>
+          </section>
+        )}
       </div>
     </Sheet>
   );

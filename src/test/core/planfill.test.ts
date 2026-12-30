@@ -4,8 +4,9 @@ import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import { PLAN_POINTS } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
 import { insideRoom, rectAt } from '../../core/roomplan';
-import { roomLine, sample, tplLines } from '../../core/templates';
+import { roomLine, tplLines } from '../../core/templates';
 import type { Line } from '../../core/types';
+import { sample } from '../demo';
 
 const room = (id: string, name: string, box: Rect) => ({ id, name, at: rectAt(box) });
 const door = (id: string, x: number, y: number, v = false, w = 80) => ({ id, k: 'door' as const, x, y, w, ...(v ? { v: true as const } : {}) });

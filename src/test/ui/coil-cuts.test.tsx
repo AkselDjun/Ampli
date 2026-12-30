@@ -2,8 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CoilCuts } from '../../ui/CoilCuts';
 import { calcAll } from '../../core/calc';
-import { sample } from '../../core/templates';
 import { defaultCfg } from '../../core/templates';
+import { sample } from '../demo';
 
 afterEach(() => vi.unstubAllGlobals());
 

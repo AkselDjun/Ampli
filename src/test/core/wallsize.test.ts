@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PLACE_ERR_MAX, orderCorners, refProblem, segText, traceSegs, wallPlane, wallSnap } from '../../core/wallsize';
 import { normRef } from '../../core/traces';
 import { normPhotos } from '../../core/photos';
-import { sampleProject } from '../../core/project';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Photo, WallRef } from '../../core/types';
+import { sampleProject } from '../demo';
 
 type Pt = [number, number];
 const view = (yaw: number, pitch = 0, dist = 3000) => ([x, y]: Pt): Pt => {

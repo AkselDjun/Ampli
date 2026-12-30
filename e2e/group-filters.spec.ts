@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { calcAll } from '../src/core/calc';
 import { newProject } from '../src/core/project';
 import { snapshot } from '../src/core/sent';
-import { sample } from '../src/core/templates';
+import { sample } from '../src/test/demo';
 
 const manyFilters = () => {
   const base = newProject({ ...sample(), sample: false }, 'Много фильтров');

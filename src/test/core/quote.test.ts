@@ -4,7 +4,8 @@ import { WORKS, WALLS, wallK, laborEstimate } from '../../core/labor';
 import { REF_LABOR } from '../../core/refprices';
 import { QUOTE_AREA, quote, quoteText, quoteTpl } from '../../core/quote';
 import type { QuoteIn } from '../../core/quote';
-import { defaultCfg, sample } from '../../core/templates';
+import { defaultCfg } from '../../core/templates';
+import { sample } from '../demo';
 
 const base: QuoteIn = { house: false, rooms: 2, area: 60, elec: true, walls: 'brick', demolish: false, region: 'minsk' };
 

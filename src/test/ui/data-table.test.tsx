@@ -3,8 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { DataTable, MoneyInput } from '../../ui/kit';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { click, dlg, openCompare } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

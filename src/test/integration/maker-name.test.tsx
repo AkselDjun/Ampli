@@ -2,11 +2,12 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { calcAll } from '../../core/calc';
 import { emptyProfile } from '../../core/profile';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import type { Project } from '../../core/types';
 import { LibContext } from '../../store/LibContext';
 import { emptyLib } from '../../store/lib';
 import { PrintDoc } from '../../ui/PrintDoc';
+import { sampleProject } from '../demo';
 
 const NAME = 'Токарев Илья Петрович';
 const project = normProject({ ...sampleProject(), sample: false, author: '' }, true) as Project;

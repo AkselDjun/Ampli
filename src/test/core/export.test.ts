@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildXlsx, colName, estimateTable, exportName, exportTables, groupsTable, sheetXml, toCsv } from '../../core/export';
 import { calcAll } from '../../core/calc';
-import { sampleProject } from '../../core/project';
 import { buildSpec } from '../../core/spec';
+import { sampleProject } from '../demo';
 
 const a = calcAll(sampleProject().lines, sampleProject().cfg);
 

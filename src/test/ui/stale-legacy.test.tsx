@@ -4,11 +4,11 @@ import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
 import type { Photo, Project } from '../../core/types';
 import { IDBObjectStore } from 'fake-indexeddb';
-import { sample } from '../../core/templates';
 import { DELETED_KEY, KEY, readProjects, saveBoot, writeProjects } from '../../store/storage';
 import { photoKeys, putPhoto } from '../../store/photos';
 import { flushSaves } from '../stored';
 import { byLabel, change, toastText } from './util';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

@@ -4,17 +4,20 @@ import type { Project } from '../../core/types';
 import type { CrewTab } from '../../core/teamwork';
 import type { Action } from '../../store/reducer';
 import type { TeamPlace } from '../CloudSync';
+import type { TeamRole, TeamShare } from '../../core/team';
 import { crewTabs } from '../../core/teamwork';
 import { pullTeam } from '../../cloud/team';
 import { useCloudUid, useCloudView } from '../../store/cloudstate';
-import { lookAt, openTeam, useTeamBox } from '../../store/teambox';
+import type { TeamBox } from '../../store/teambox';
+import { freshTeam, lookAt, openTeam, useTeamBox } from '../../store/teambox';
 import { useAccount } from '../account';
 import { openAccount } from '../accountDialog';
 import { useBackClose } from '../back';
 import { Sheet, TabPanel, Tabs } from '../common';
 import type { TabDef } from '../common';
 import { Empty } from '../fields';
-import { Button } from '../kit';
+import { Button, IconButton } from '../kit';
+import { IconBack } from '../Icons';
 import { toastBad } from '../toast';
 import { CrewHome } from './CrewHome';
 import { CrewObjectView } from './CrewObjectView';
@@ -25,6 +28,14 @@ import { TeamState } from './TeamState';
 import '../../styles/report.css';
 import '../../styles/kpis.css';
 import '../../styles/team.css';
+
+const DEMO_ROLES: TeamRole[] = ['work', 'meas'];
+
+const demoBox = (team: TeamShare): TeamBox => ({
+  ...freshTeam('demo'),
+  lead: { name: 'Учебная бригада', people: team.who.map((uid, i) => ({ uid, name: team.names[uid] ?? 'Участник', role: DEMO_ROLES[i % 2] })), invites: [], objects: [] },
+  objects: []
+});
 
 export const TEAM_POLL_MS = 60_000;
 
@@ -83,6 +94,19 @@ export function TeamSheet({ open, onClose, list, dispatch, place, onPlace, onPro
   const onTab = (t: string) => (crew ? goTab(t as CrewTab) : onPlace({ id: '', ...(t === 'crew' ? { lead: '' } : {}) }));
 
   const body = (): ReactNode => {
+    if (own?.demo && own.team) {
+      const crewBox = demoBox(own.team);
+      return (
+        <>
+          <div className="tm-head">
+            <IconButton label="К списку объектов" tip="К списку объектов" onClick={home}><IconBack /></IconButton>
+            <div className="tm-head-t"><h3 tabIndex={-1}>{own.name}</h3><p>{own.address}</p></div>
+          </div>
+          <p className="muted">Это пример: люди придуманы, бригаде ничего не отправляется. В своём проекте отметки приходят с телефонов монтажника и замерщика.</p>
+          <LeadObject key={own.id} box={crewBox} p={own} dispatch={dispatch} onOpen={() => onProject(own.id)} onHome={home} />
+        </>
+      );
+    }
     if (!account) {
       return (
         <Empty action={<><Button variant="primary" onClick={() => openAccount('up')}>Создать аккаунт</Button><Button onClick={() => openAccount('in')}>Войти</Button></>}>

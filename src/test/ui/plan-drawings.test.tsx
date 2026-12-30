@@ -7,7 +7,7 @@ import { WorkSheet } from '../../ui/WorkSheet';
 import { WallArt, wallFrame } from '../../ui/floorplan/WallArt';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import { MAX_LINES } from '../../core/limits';
 import type { Cfg, Line, Project } from '../../core/types';
 import type { PlanLevel, PlanPoint } from '../../core/planpoints';
@@ -19,6 +19,7 @@ import type { State } from '../../store/reducer';
 import { reducer } from '../../store/reducer';
 import { currentToast } from '../../ui/toast';
 import { change, toastText } from './util';
+import { sample } from '../demo';
 
 const nop = () => undefined;
 const sockets = () => ({ ...roomLine('Розетки: кухня', 'socket', 8, 'Кухня', [['Чайник', 2200, 1]], { lenTyp: true }), id: 'a' });

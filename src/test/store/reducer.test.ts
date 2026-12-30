@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cur, init, normProject, reducer, withoutTraining } from '../../store/reducer';
 import type { Action, State } from '../../store/reducer';
-import { newProject, sampleProject } from '../../core/project';
-import { blank, defaultCfg, mkLine, sample } from '../../core/templates';
+import { newProject } from '../../core/project';
+import { blank, defaultCfg, mkLine } from '../../core/templates';
 import { makeRoom, ROOM_PRESETS } from '../../core/rooms';
 import type { Line, Project, Room } from '../../core/types';
+import { sample, sampleProject } from '../demo';
 
 const mk = (supply = 1): State => {
   const p = sampleProject();

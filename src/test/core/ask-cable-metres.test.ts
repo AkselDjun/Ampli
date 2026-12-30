@@ -3,7 +3,8 @@ import { calcAll } from '../../core/calc';
 import { askItems } from '../../core/priceask';
 import { newProject } from '../../core/project';
 import { buildSpec } from '../../core/spec';
-import { contentFor, sample } from '../../core/templates';
+import { contentFor } from '../../core/templates';
+import { sample } from '../demo';
 
 it('в заявке магазину остаются метры кабеля группы, когда ввод такого же сечения', () => {
   const p = newProject({ ...sample(), sample: false }, 'Квартира');

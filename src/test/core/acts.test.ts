@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ACTS, actDate, actsOf, actsSummary, cableRuns, hiddenMaterials, hiddenWorks, normActs, ruDate, warrantyText } from '../../core/acts';
 import { calcAll } from '../../core/calc';
-import { newProject, normProject, sampleProject } from '../../core/project';
+import { newProject, normProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Cfg, Line } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const lines = (): Line[] => [
   mkLine('Свет', 'light', 10, [['Люстра', 200, 2]]),

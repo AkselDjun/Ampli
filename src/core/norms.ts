@@ -25,7 +25,7 @@ export const RCD_STD_REF = 'ГОСТ IEC 61008-1 и ГОСТ IEC 61009-1, таб
 export const LEAK_PER_M_MA = 0.01;
 export const LEAK_PER_A_MA = 0.4;
 export const SIZES = [12, 18, 24, 36, 48, 72];
-const HEAT_RX = /водонагрев|бойлер|кот[её]л|т[её]плый пол|конвектор|электроотоп|полотенцесуш|проточн/i;
+const HEAT_RX = /водонагрев|бойлер|кот[её]л(?!ьн)|т[её]плый пол|конвектор|электроотоп|полотенцесуш|проточн/i;
 const FUEL_RX = /газов|твердотоплив|твёрдотоплив|пеллет|дизель/i;
 export const isHeat = (name: string): boolean => HEAT_RX.test(name) && !FUEL_RX.test(name);
 export const HEAT_PLUG_KW = 5;

@@ -3,9 +3,10 @@ import { applyCloud, dropLost, noteDeleted, planPull, planPush } from '../../cor
 import { freshCloud, normCloud } from '../../core/cloudtypes';
 import type { CloudDoc, CloudState } from '../../core/cloudtypes';
 import { newProject } from '../../core/project';
-import { blank, sample } from '../../core/templates';
+import { blank } from '../../core/templates';
 import { SCHEMA } from '../../core/migrate';
 import type { Project } from '../../core/types';
+import { sample } from '../demo';
 
 const make = (id: string, updated: number, name = id): Project => ({ ...newProject(blank(), name), id, updated, sample: false });
 const doc = (p: Project): CloudDoc => ({ id: p.id, updated: p.updated, gone: false, data: JSON.stringify(p) });

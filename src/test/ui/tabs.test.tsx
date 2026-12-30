@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { App } from '../../ui/App';
 import { Sheet, TabPanel, Tabs } from '../../ui/common';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { click, dlg, openProjects } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

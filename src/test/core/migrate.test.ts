@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SCHEMA, migrate, needsMigration, schemaOf } from '../../core/migrate';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { BOOT_KEY, KEY, PREMIGRATE_KEY, keepPremigration, loadBoot, readProjects, writeProjects } from '../../store/storage';
+import { sampleProject } from '../demo';
 
 const v1 = () => ({
   id: 'p-old',
@@ -297,6 +298,18 @@ describe('schema 29: places of partial works on the plan', () => {
     const base = { id: 'x', name: 'Кухня', cfg: {}, lines: [], schema: 28, plan: { levels: [level] }, part: { scen: 'room', points: [{ id: 'q1', k: 's', zone: 'Кухня' }] } };
     expect(normProject(base)?.plan?.levels[0].pts.map(q => q.id)).toEqual(['m1']);
     expect(normProject(base)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(29);
+    expect(SCHEMA).toBeGreaterThanOrEqual(29);
+  });
+});
+
+describe('schema 30: the mark of a training example', () => {
+  it('keeps the mark on the device and drops it from files and copies', () => {
+    const base = { ...sampleProject(), schema: 29, sample: true, demo: 'flat' as const };
+    expect(normProject(base, true)?.demo).toBe('flat');
+    expect(normProject(base)?.demo).toBeUndefined();
+    expect(normProject({ ...base, sample: false }, true)?.demo).toBeUndefined();
+    expect(normProject({ ...base, demo: 'other' }, true)?.demo).toBeUndefined();
+    expect(normProject(base, true)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBe(30);
   });
 });

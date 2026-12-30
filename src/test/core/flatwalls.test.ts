@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { P2, Shell } from '../../core/flatwalls';
+import type { Block, P2, Shell, Side } from '../../core/flatwalls';
 import { ringArea, shellOf, within } from '../../core/flatwalls';
 import * as fc from 'fast-check';
 
@@ -79,5 +79,21 @@ describe('стены одним телом', () => {
       }
       return true;
     }), { numRuns: 60 });
+  });
+});
+
+describe('a balcony exactly as wide as the room behind it', () => {
+  const holed = (b: Block, x: number, y: number): boolean => b.rings.some(r => within(r.at, x, y) && !r.holes.some(h => within(h, x, y)));
+
+  it.each([0, 0.00003, 0.00006, 0.0004])('fills the wall between them when the edges differ by %f m', off => {
+    const kitchen: P2[] = [[1.52, -3.66995], [4.92003, -3.66995], [4.92003, 0.23], [1.52, 0.23]];
+    const balcony: P2[] = [[1.52, -5.27], [4.92003, -5.27], [4.92003, -4.06995 - off], [1.52, -4.06995 - off]];
+    const thick = (v: number, low = false, ext = false): Side => ({ thick: v, low, ext });
+    const { blocks } = shellOf([kitchen, balcony], [[thick(0.4), thick(0.4, false, true), thick(0.4), thick(0.4)], [thick(0.1, true, true), thick(0.1, true, true), thick(0.4), thick(0.1, true, true)]]);
+    const missed: string[] = [];
+    for (let x = 1.55; x < 4.9; x += 0.05) for (let y = -4.06; y < -3.68; y += 0.02) if (!blocks.some(b => holed(b, x, y))) missed.push(x.toFixed(2) + ' ' + y.toFixed(2));
+    expect(missed).toEqual([]);
+    const corners = blocks.filter(b => b.owner === 0).flatMap(b => b.rings.flatMap(r => r.at));
+    expect(corners.length).toBeGreaterThanOrEqual(4);
   });
 });

@@ -3,7 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { calcAll } from '../../core/calc';
 import type { Markup } from '../../core/links';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { priceBook } from '../../core/refprices';
 import { SHARE_VERSION, packEstimate, unpackEstimate } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
@@ -11,6 +11,7 @@ import { buildSpec } from '../../core/spec';
 import { PERKS, tierEstimates, tierPriceNames, tierPrices, tierSales } from '../../core/tiers';
 import type { Project } from '../../core/types';
 import { EstimateView } from '../../ui/EstimateView';
+import { sampleProject } from '../demo';
 
 const MARKUP: Markup = [10, 20, 30];
 const p = normProject({ ...sampleProject(), sample: false, id: 'p' }, true) as Project;

@@ -32,7 +32,7 @@ describe('поиск неисправности и подключение к с�
   it('просит включить «Частный дом» для квартиры', async () => {
     const { GridCard } = await import('../../ui/GridCard');
     const { calcAll } = await import('../../core/calc');
-    const { sampleProject } = await import('../../core/project');
+    const { sampleProject } = await import('../demo');
     const p = sampleProject();
     render(<GridCard onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} onPrint={() => undefined} onNet={() => undefined} />);
     const d = screen.getByRole('region', { name: 'Подключение к сети' });
@@ -45,7 +45,7 @@ describe('печать вызова, обращения в РЭС и компл�
   it('печатает документы частного дома с данными ТУ и нагрузкой', async () => {
     const { PrintDoc } = await import('../../ui/PrintDoc');
     const { calcAll } = await import('../../core/calc');
-    const { houseSample } = await import('../../core/houseSample');
+    const { houseSample } = await import('../demo');
     const p = houseSample();
     const a = calcAll(p.lines, p.cfg);
     const call = { sym: 'rcd' as const, date: '2026-12-20', lines: { [p.lines[0].id]: { m: 'trip' as const, ins: '0.2' } }, causes: ['wet'], done: 'Просушили коробку' };
@@ -68,7 +68,7 @@ describe('печать без заполненных данных', () => {
   it('оставляет места для ручного заполнения в квартире без вызова и ТУ', async () => {
     const { PrintDoc } = await import('../../ui/PrintDoc');
     const { calcAll } = await import('../../core/calc');
-    const { sampleProject } = await import('../../core/project');
+    const { sampleProject } = await import('../demo');
     const p = { ...sampleProject(), client: '', address: '' };
     const a = calcAll(p.lines, p.cfg);
     const { container, unmount } = render(<><PrintDoc p={{ ...p, call: { sym: 'off' } }} a={a} mode="call" /><PrintDoc p={p} a={a} mode="res" /><PrintDoc p={p} a={a} mode="gegn" /></>);
@@ -107,8 +107,8 @@ describe('печать: другие сочетания данных', () => {
   it('показывает прибор, зону, существующий щиток, провалы замеров и ТУ без даты', async () => {
     const { PrintDoc } = await import('../../ui/PrintDoc');
     const { calcAll } = await import('../../core/calc');
-    const { houseSample } = await import('../../core/houseSample');
-    const { sampleProject } = await import('../../core/project');
+    const { houseSample } = await import('../demo');
+    const { sampleProject } = await import('../demo');
     const h = houseSample();
     const bad = { ...h, cfg: { ...h.cfg, haveBox: 'on', haveIn: 'on' }, grid: { tuNo: '7' }, lines: h.lines.map((l, i) => i === 0 ? { ...l, meas: { ...(l.meas ?? {}), zs: '9' } } : i === 1 ? { ...l, meas: {} } : l) };
     const s = sampleProject();

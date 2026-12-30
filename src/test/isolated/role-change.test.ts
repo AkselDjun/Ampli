@@ -9,9 +9,9 @@ import { teamWork } from '../../cloud/teamrest';
 import { TEAM_GAP_MS, resetTeamSync, syncTeam } from '../../cloud/teamsync';
 import { closeTeamBox, editObject, openTeam } from '../../store/teambox';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { INVITE_DAYS } from '../../core/teamtypes';
 import { fakeFirestore, fetchFrom } from '../firestore';
+import { sample } from '../demo';
 
 const CODE = 'abcdefghijklmnopqrstuA';
 const T = Date.parse('2026-12-23T10:00:00Z');

@@ -3,9 +3,9 @@ import { orderText } from '../../core/shop';
 import { WIRE_RMAX, isCalcId, wireCalc } from '../../core/calcs';
 import { groupRange, stickerRows } from '../../core/stickers';
 import { calcAll } from '../../core/calc';
-import { sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { SpecItem } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const item = (name: string, qty: string, n: number | null = 1, unit = 'шт'): SpecItem => ({ name, qty, note: '', n, unit });
 

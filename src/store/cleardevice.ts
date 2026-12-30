@@ -4,6 +4,7 @@ import { unsaved } from '../core/cloudsync';
 import { dropAutoCopies } from './autobackup';
 import { ASK_DRAFTS_KEY } from './askdrafts';
 import { BACKUP_AT, BACKUP_SNOOZE } from './backup';
+import { DEMOS_KEY } from './demos';
 import { forgetCloud, readCloud } from './cloudstate';
 import { LIB_KEY, emptyLib } from './lib';
 import type { Lib } from './lib';
@@ -50,6 +51,6 @@ export async function clearDevice(withLib: boolean): Promise<void> {
   await dropTeams();
   forgetCloud();
   const old = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter(k => k.startsWith(PREMIGRATE));
-  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, LIVE_CLOSE_KEY, PASS_CACHE_KEY, ASK_DRAFTS_KEY, TEAM_DB, NET_WAIT_KEY, ...old, ...(withLib ? [LIB_KEY, LIB_CLOUD_KEY, PL_KEY, PICKS_KEY] : [])].forEach(k => localStorage.removeItem(k));
+  [KEY, OLDKEY, BOOT_KEY, DELETED_KEY, BACKUP_AT, BACKUP_SNOOZE, LIVE_CLOSE_KEY, PASS_CACHE_KEY, ASK_DRAFTS_KEY, TEAM_DB, NET_WAIT_KEY, DEMOS_KEY, ...old, ...(withLib ? [LIB_KEY, LIB_CLOUD_KEY, PL_KEY, PICKS_KEY] : [])].forEach(k => localStorage.removeItem(k));
   localStorage.setItem(CLEARED_KEY, String(Date.now()));
 }

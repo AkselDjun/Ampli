@@ -70,7 +70,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
   });
 
   const adoptStored = useStable(async (): Promise<boolean> => {
-    const untouched = () => latest.current.list.length === 1 && !!latest.current.list[0].sample;
+    const untouched = () => latest.current.list.every(p => p.sample && (!p.demo || boot.list.includes(p) || disk.current.prev.includes(p)));
     if (!untouched()) return false;
     const seen = localStorage.getItem(REVISION_KEY);
     const { projects, complete } = await readStoredProjects();

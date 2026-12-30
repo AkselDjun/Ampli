@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { houseSample } from '../src/core/houseSample';
 import { newProject } from '../src/core/project';
-import { sample } from '../src/core/templates';
 import type { Project } from '../src/core/types';
+import { houseSample, sample } from '../src/test/demo';
 
 interface SeedOptions {
   theme?: 'light' | 'dark' | 'auto';

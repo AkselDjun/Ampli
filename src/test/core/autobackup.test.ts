@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { blank } from '../../core/templates';
 import { AUTO_GAP, AUTO_KEEP, autoDay, autoDue, autoFileName, autoPrune, isAutoFile } from '../../core/autobackup';
+import { sampleProject } from '../demo';
 
 const now = new Date(2026, 11, 18, 15, 30).getTime();
 const project = (updated: number) => ({ ...newProject(blank(), 'Объект'), created: updated, updated });

@@ -5,7 +5,7 @@ vi.mock('../../ui/photoScale', () => ({ PHOTO_MAX_SIDE: 1280, scalePhoto: async 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
-import { blank, sample } from '../../core/templates';
+import { blank } from '../../core/templates';
 import { startPart } from '../../core/partedit';
 import type { PartStart } from '../../core/partedit';
 import type { Project } from '../../core/types';
@@ -13,6 +13,7 @@ import { KEY } from '../../store/storage';
 import { currentToast, dismissToast } from '../../ui/toast';
 import { btn, click, dlg, drawer, openProjects, toastText, wide } from '../ui/util';
 import { stored } from '../stored';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 20000 });
 beforeEach(() => { dismissToast(); wide(true); });

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { waitInfo } from '../../core/nudge';
 import type { Action, State } from '../../store/reducer';
 import { init, reducer } from '../../store/reducer';
+import { sample } from '../demo';
 
 const DAY = 86_400_000;
 const T = Date.parse('2026-12-01T09:00:00Z');

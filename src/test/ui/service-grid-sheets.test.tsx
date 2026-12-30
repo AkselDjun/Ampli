@@ -3,9 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CallSheet } from '../../ui/CallSheet';
 import { GridCard } from '../../ui/GridCard';
 import { calcAll } from '../../core/calc';
-import { houseSample } from '../../core/houseSample';
-import { sampleProject } from '../../core/project';
 import type { Project } from '../../core/types';
+import { houseSample, sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

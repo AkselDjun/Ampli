@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { QR_MARGIN, QR_MAX_BYTES, qrFits, qrShape, qrText } from '../../core/qr';
 import { estimateUrl, ownerUrl, shareUrl } from '../../core/share';
-import { sampleProject } from '../../core/project';
 import { normWork } from '../../core/labor';
+import { sampleProject } from '../demo';
 
 const BASE = 'https://akseldjun.github.io/Ampli/';
 

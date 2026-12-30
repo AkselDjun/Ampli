@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { deflateSync, strToU8, zipSync } from 'fflate';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { calcAll, calcLine, cfgN } from '../../core/calc';
 import { fixFor, maxLenFor } from '../../core/fixes';
 import { assemble } from '../../core/rooms';
@@ -12,6 +12,7 @@ import { CLIMITS } from '../../core/norms';
 import { pn } from '../../core/format';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Line, Project } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const obj = { x: 1 };
 const raw = (): Record<string, unknown> => JSON.parse(JSON.stringify(sampleProject()));

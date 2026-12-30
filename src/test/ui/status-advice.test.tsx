@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { calcAll } from '../../core/calc';
-import { sampleProject } from '../../core/project';
 import { checksOf, checksState } from '../../core/checks';
 import { edMsgs, wide } from './util';
+import { sampleProject } from '../demo';
 
 describe('advice without violations', () => {
   it('lists groups with advice as information that does not count as a remark', () => {

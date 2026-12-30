@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cabPay, cabinetOf } from '../../core/cabinet';
 import { baseTotal, makeOrder } from '../../core/changes';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Action } from '../../store/reducer';
 import { init, reducer } from '../../store/reducer';
+import { sample } from '../demo';
 
 const T = Date.parse('2026-12-01T09:00:00Z');
 const HOUR = 3600_000;

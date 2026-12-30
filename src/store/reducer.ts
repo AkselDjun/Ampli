@@ -24,7 +24,7 @@ import { GEN_LEN, generalSockets } from '../core/gensock';
 import { autoName, newLineFrom } from '../core/autofill';
 import type { AddKind } from '../core/gensock';
 import { nid } from '../core/ids';
-import { SAMPLE_NAME, newProject, normProject, uniqName } from '../core/project';
+import { newProject, normProject, uniqName } from '../core/project';
 import type { WorkKey } from '../core/labor';
 import { pn, round2 } from '../core/format';
 import { APP_MAX, LINE_MAX, MAX_APPS, MAX_LINES, MAX_PROJECTS, MAX_ROOMS, MEAS_MAX, OLD_AGE_CAP, OLD_INS_CAP, PROTO_MAX, TEXT_MAX, clip, numIn } from '../core/limits';
@@ -206,6 +206,7 @@ export type Action =
   | { t: 'trainOn'; project: Project }
   | { t: 'trainOff' }
   | { t: 'importProjects'; projects: Project[] }
+  | { t: 'demos'; add: Project[]; drop: string[]; open?: string }
   | { t: 'sync'; n: number; from: Project[]; list: Project[] }
   | { t: 'hydrate'; projects: Project[]; order: string[]; replace: boolean };
 
@@ -225,11 +226,11 @@ const keepMarks = (was: Project, now: Project): Project => {
 
 const patch = (s: State, fn: (p: Project) => Project): State => ({
   ...s,
-  list: s.list.map(p => (p.id === s.cur ? { ...keepMarks(p, fn(p)), sample: s.train?.id === p.id, updated: bump(p) } : p))
+  list: s.list.map(p => (p.id === s.cur ? { ...keepMarks(p, fn(p)), sample: s.train?.id === p.id || !!p.demo, updated: bump(p) } : p))
 });
 
 const patchOf = (s: State, id: string, fn: (p: Project) => Project): State =>
-  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: s.train?.id === p.id, updated: bump(p) } : p)) } : s;
+  s.list.some(p => p.id === id) ? { ...s, list: s.list.map(p => (p.id === id ? { ...fn(p), sample: s.train?.id === p.id || !!p.demo, updated: bump(p) } : p)) } : s;
 
 const setLog = (s: State, fn: (log: LogEntry[]) => LogEntry[] | undefined, id = s.cur): State => {
   const was = s.list.find(p => p.id === id)?.log ?? [];
@@ -934,7 +935,11 @@ function reduce(s: State, a: Action): State {
     case 'nudged':
       return patchOf(s, a.id, q => ({ ...q, nudged: a.at }));
     case 'replace': {
-      const next = patch(s, q => ({ ...startOver(q, a.content), ...(!a.content.sample && q.name === SAMPLE_NAME ? { name: 'Новый проект' } : {}) }));
+      if (p.demo) {
+        const own = { ...newProject(a.content, 'Новый проект'), id: p.id, updated: bump(p) };
+        return { ...s, list: s.list.map(x => (x.id === p.id ? own : x)), sel: firstId(own) };
+      }
+      const next = patch(s, q => ({ ...startOver(q, a.content), ...(!a.content.sample && q.sample ? { name: 'Новый проект' } : {}) }));
       const np = cur(next);
       return { ...next, list: next.list.map(x => (x.id === np.id ? { ...x, sample: a.content.sample } : x)), sel: firstId(np) };
     }
@@ -994,6 +999,15 @@ function reduce(s: State, a: Action): State {
       const last = add[add.length - 1];
       return { ...s, list: [...s.list, ...add], cur: last.id, sel: firstId(last) };
     }
+    case 'demos': {
+      const left = s.list.filter(x => !a.drop.includes(x.id));
+      const fresh = a.add.filter(x => !left.some(y => y.id === x.id));
+      const both = [...left, ...fresh];
+      const list = both.length ? both : [newProject(blank(), 'Новый проект')];
+      const to = a.open ? list.find(x => x.id === a.open) : undefined;
+      const at = to ?? list.find(x => x.id === s.cur) ?? fresh[0] ?? list[0];
+      return { ...s, list, cur: at.id, sel: at.id === s.cur ? s.sel : firstId(at) };
+    }
     case 'sync': {
       if (s.list !== a.from) return s;
       const at = a.list.find(x => x.id === s.cur) ?? a.list[0];
@@ -1001,7 +1015,7 @@ function reduce(s: State, a: Action): State {
     }
     case 'hydrate': {
       if (!a.projects.length) return s;
-      const swap = a.replace && s.list.length === 1 && s.list[0].sample;
+      const swap = a.replace && s.list.every(x => x.sample);
       const stored = new Map(a.projects.map(x => [x.id, x]));
       const mem = swap ? [] : s.list.map(x => {
         const d = stored.get(x.id);

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { APP_MAX, BOUNDS, LINE_MAX, MEAS_MAX, asLabel, cfgErr, fieldErr, rangeErr } from '../../core/limits';
 import { CLIMITS, PRESETS } from '../../core/norms';
-import { TPL_LIST, contentFor, sample } from '../../core/templates';
+import { TPL_LIST, contentFor } from '../../core/templates';
 import type { Content } from '../../core/types';
+import { sample } from '../demo';
 
 describe('field bounds', () => {
   it('stay inside the hard caps used when importing and typing', () => {

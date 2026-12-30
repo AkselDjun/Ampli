@@ -5,9 +5,9 @@ import { orderReplyUrl, packApproval, packOrderReply, readApprovalHash, unpackAp
 import { estimateUrl, unpackEstimate } from '../../core/share';
 import { normOrders } from '../../core/changes';
 import type { Order } from '../../core/changes';
-import { sampleProject } from '../../core/project';
 import { reducer } from '../../store/reducer';
 import type { State } from '../../store/reducer';
+import { sampleProject } from '../demo';
 
 const SIGN = 'data:image/png;base64,iVBORw0KGgo=';
 const T = 1765000000000;

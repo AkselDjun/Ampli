@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { calcAll, lineRcd } from '../../core/calc';
 import { assembly } from '../../core/assembly';
 import { buildSpec } from '../../core/spec';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Cfg, Line } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const z = (l: Line, zone: string, o: Partial<Line> = {}): Line => ({ ...l, zone, ...o });
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), ...o });

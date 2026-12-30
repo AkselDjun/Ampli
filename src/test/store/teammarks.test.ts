@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Project } from '../../core/types';
 import type { TeamMark } from '../../core/team';
 import { valuesOf } from '../../core/teamwork';
@@ -8,6 +7,7 @@ import { applyMarks, diffMarks, mergeCrew, newestMarks, stampOwn } from '../../s
 import { reducer } from '../../store/reducer';
 import { planPull } from '../../core/cloudsync';
 import { freshCloud } from '../../core/cloudtypes';
+import { sample } from '../demo';
 
 const base = (over: Partial<Project> = {}): Project => ({ ...newProject({ ...sample(), sample: false }, 'Квартира'), stage: 2, team: { who: ['u2', 'u3'], names: { u2: 'Иван', u3: 'Пётр' }, tasks: [{ id: 't1', text: 'Собрать щиток' }] }, ...over });
 const m = (v: string, at: number, by = 'u2'): TeamMark => ({ v, at, by });

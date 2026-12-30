@@ -3,9 +3,10 @@ import { USAGE_LIMIT, byUsage, catalog, normName, searchCatalog, topUsed } from 
 import type { CatItem } from '../../core/catalog';
 import { PRESETS } from '../../core/norms';
 import { PHOTO_LIMIT, PHOTO_TAG_LABEL, PHOTO_TAGS, normPhotos, photoCaption, referencedPhotoIds } from '../../core/photos';
-import { normProject, newProject, sampleProject } from '../../core/project';
+import { normProject, newProject } from '../../core/project';
 import { blank, defaultCfg } from '../../core/templates';
 import type { Line, Photo } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const item = (name: string, w: number, tags: string): CatItem => ({ key: name + w, name, w, tags });
 

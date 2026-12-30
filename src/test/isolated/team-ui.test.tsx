@@ -13,7 +13,6 @@ import { closeTeamBox, dropTeams, openTeam } from '../../store/teambox';
 import { resetCloudView, saveCloud, setCloudHand, setCloudView } from '../../store/cloudstate';
 import { freshCloud } from '../../core/cloudtypes';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { readTeamHash } from '../../core/links';
 import { INVITE_DAYS } from '../../core/teamtypes';
 import { emptyLib } from '../../store/lib';
@@ -30,6 +29,7 @@ import { JoinSheet } from '../../ui/team/JoinSheet';
 import { Toaster } from '../../ui/common';
 import { saveAccount } from '../../ui/account';
 import { dismissToast } from '../../ui/toast';
+import { sample } from '../demo';
 
 const CODE = 'abcdefghijklmnopqrstuA';
 const DAY = 86_400_000;

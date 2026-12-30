@@ -8,8 +8,9 @@ import { combRuns } from '../../core/panelrel';
 import { refPrice } from '../../core/refprices';
 import { bestOffers, shopQuery } from '../../core/shop';
 import { buildSpec } from '../../core/spec';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import type { Calc, Cfg, Line } from '../../core/types';
+import { sample } from '../demo';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcd', ...o });
 const inKitchen = (l: Line, o: Partial<Line> = {}): Line => ({ ...l, zone: 'Кухня', ...o });

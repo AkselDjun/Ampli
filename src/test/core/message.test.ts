@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shareText, telegramUrl, viberUrl } from '../../core/message';
-import { sampleProject } from '../../core/project';
+import { sampleProject } from '../demo';
 
 const proj = (o: { name?: string; address?: string; client?: string } = {}) => ({ ...sampleProject(), name: '', address: '', client: '', ...o });
 

@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HomeCard, ProjectStrip, TodoBox, TodoSheet } from '../../ui/Cockpit';
 import { calcAll } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import { newProject } from '../../core/project';
 import { pulse } from '../../core/todo';
 import type { Project } from '../../core/types';
+import { sample } from '../demo';
 
 const over = () => calcAll([mkLine('Плита', 'power', 5, [['x', 3500, 1]]), mkLine('Розетки', 'socket', 90, [['Обогреватель', 3000, 1]])], { ...defaultCfg(), alloc: 15 });
 const proj = (stage?: number, isSample = false): Project => {

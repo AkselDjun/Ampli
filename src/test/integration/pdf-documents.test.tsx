@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { calcAll } from '../../core/calc';
-import { houseSample } from '../../core/houseSample';
 import type { Block, Piece, Run } from '../../core/pdflayout';
 import { layout } from '../../core/pdflayout';
 import { PdfDoc } from '../../core/pdf';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import type { Project } from '../../core/types';
 import { LibContext } from '../../store/LibContext';
 import { emptyLib } from '../../store/lib';
@@ -13,6 +12,7 @@ import { PrintDoc } from '../../ui/PrintDoc';
 import { blocksOf, imagesOf } from '../../ui/pdfBlocks';
 import { bold, reg } from '../pdffaces';
 import { SIGN, fullProject } from './full';
+import { houseSample, sampleProject } from '../demo';
 
 const lib = () => {
   const l = emptyLib();

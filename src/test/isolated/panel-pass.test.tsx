@@ -8,7 +8,6 @@ import { fakeFirestore, fetchFrom } from '../firestore';
 import type { Project } from '../../core/types';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { emptyProfile } from '../../core/profile';
 import { readPassHash } from '../../core/links';
 import { packPass, passPage } from '../../core/panelpass';
@@ -51,6 +50,7 @@ import { qrShape } from '../../core/qr';
 import { Toaster } from '../../ui/common';
 import { closeWithProject, syncLinks } from '../../cloud/live';
 import { parseLocation } from '../../app/location';
+import { sample } from '../demo';
 
 let db = fakeFirestore();
 const shown: { p: Project | null } = { p: null };

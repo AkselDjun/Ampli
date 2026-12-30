@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Project } from '../../core/types';
 import { validateBackup } from '../../store/backup';
 import { getPhoto, putPhotos } from '../../store/photos';
 import { readProjects, writeProjects } from '../../store/storage';
 import { Boundary } from '../../ui/Boundary';
+import { sample } from '../demo';
 
 const files: Blob[] = [];
 const Broken = () => { throw new Error('broken project'); };

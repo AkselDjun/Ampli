@@ -3,7 +3,7 @@ import { allRows, boardName, panelView } from '../core/boards';
 import { calcAll } from '../core/calc';
 import type { AddKind } from '../core/gensock';
 import { GEN_NAME } from '../core/gensock';
-import { blank, sample } from '../core/templates';
+import { blank, trainContent } from '../core/templates';
 import { cur, init, reducer, withoutTraining } from '../store/reducer';
 import { TYPES } from '../core/norms';
 import { HoverTips, Toaster } from './common';
@@ -30,7 +30,7 @@ import { oldStarted, oldVerdict } from '../core/oldwire';
 import { progress } from '../core/checklist';
 import { IncomingSheet } from './IncomingSheet';
 import { LockedLinkSheet } from './LockedLinkSheet';
-import { HOUSE_SAMPLE_NAME, newProject, uniqName } from '../core/project';
+import { newProject, uniqName } from '../core/project';
 import { SENT_STAGE, STAGES, deliveredAt, stageOf } from '../core/stage';
 import type { StageAct } from '../core/stage';
 import { snapshot } from '../core/sent';
@@ -53,6 +53,7 @@ import { SHEET_TITLE } from '../app/navigation';
 import type { NetTab } from './NetCard';
 import { useAppLocation } from '../app/useAppLocation';
 import { useProjectPersistence } from '../app/useProjectPersistence';
+import { useDemos } from '../app/useDemos';
 import { useTour } from '../app/useTour';
 import { usePrint } from '../app/usePrint';
 import { StatsSlot } from './StatsSlot';
@@ -118,6 +119,7 @@ export function App() {
   const [replyOf, setReplyOf] = useState<{ id: string; n: number } | null>(null);
   const kept = useMemo(() => withoutTraining(state), [state]);
   const { saveStatus, ready, onSaved } = useProjectPersistence({ boot, state: kept, dispatch, viewOnly });
+  const demos = useDemos({ state: kept, dispatch, ready, viewOnly });
   const { printing, printModes, doPrint } = usePrint(p);
 
   useEffect(() => {
@@ -349,21 +351,6 @@ export function App() {
     dispatch({ t: 'replace', content: blank() });
     toastUndo('Проект очищен', () => dispatch({ t: 'putBack', project: p }));
   });
-  const onSample = useStable(() => {
-    dispatch({ t: 'replace', content: sample() });
-    toastUndo('Загружен пример', () => dispatch({ t: 'putBack', project: p }));
-  });
-  const onHouseSample = useStable(() => {
-    const have = state.list.find(x => x.sample && x.name.startsWith(HOUSE_SAMPLE_NAME));
-    if (have) {
-      dispatch({ t: 'openProject', id: have.id });
-      return;
-    }
-    void import('../core/houseSample').then(m => {
-      dispatch({ t: 'importProjects', projects: [m.houseSample()] });
-      toastOk('Открыт пример частного дома');
-    }, () => toastBad('Не удалось загрузить пример. Проверьте интернет и попробуйте ещё раз'));
-  });
   const openTodo = useStable(() => setTodo(true));
   const closeTodo = useCallback(() => setTodo(false), []);
   const onCheckFix = useStable((f: CheckFix) => (f === 'net' ? openNet() : dispatch({ t: 'cfg', field: 'supply', value: f === 'phase3' ? 3 : 1 })));
@@ -380,7 +367,7 @@ export function App() {
     onNew: openNewFor,
     onTrainOff
   });
-  const onTrain = useStable(() => dispatch({ t: 'trainOn', project: newProject(sample(), 'Учебный пример') }));
+  const onTrain = useStable(() => dispatch({ t: 'trainOn', project: newProject(trainContent(), 'Учебный пример') }));
   const switchProject = useStable((id: string) => {
     if (id === state.cur) return;
     setSheet(null);
@@ -543,8 +530,7 @@ export function App() {
             onPlan={openPlan}
             onNew={openNew}
             onBlank={onBlank}
-            onSample={onSample}
-            onHouseSample={onHouseSample}
+            onExample={demos.show}
             onTodo={openTodo}
           />
           <div className="main-col">
@@ -608,7 +594,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
         <Hold open={sheet === APP_SHEET.NORMS}><NormSheet open={sheet === APP_SHEET.NORMS} onClose={closeSheet} a={a} onGroup={openGroup} /></Hold>
         <Hold open={sheet === APP_SHEET.CALL}><CallSheet key={pk} open={sheet === APP_SHEET.CALL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>
-        <Hold open={sheet === APP_SHEET.PROJECTS} wait="page"><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} onSample={onSample} onHouseSample={onHouseSample} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} onNudge={setNudge} onTeam={openTeamAt} /></Hold>
+        <Hold open={sheet === APP_SHEET.PROJECTS} wait="page"><ProjectsSheet open={sheet === APP_SHEET.PROJECTS} onClose={closeSheet} state={state} p={p} dispatch={dispatch} onLib={() => pushSheet(APP_SHEET.LIBRARY)} onNew={openNew} onBlank={onBlank} demos={demos} onAct={onStageAct} onEstimate={() => setSheet(APP_SHEET.ESTIMATE)} onNudge={setNudge} onTeam={openTeamAt} /></Hold>
         <Hold open={sheet === APP_SHEET.TEAM} wait="page"><TeamSheet open={sheet === APP_SHEET.TEAM} onClose={closeSheet} list={state.list} dispatch={dispatch} place={teamAt} onPlace={setTeamAt} onProject={id => { setSheet(null); if (id !== state.cur) dispatch({ t: 'openProject', id }); }} /></Hold>
         <Hold open={sheet === APP_SHEET.PLAN}><PlanSheet key={pk} open={sheet === APP_SHEET.PLAN} onClose={closeSheet} p={p} dispatch={dispatch} gas={planGas} onFloorPlan={openFloorPlan} /></Hold>
         <Hold open={sheet === APP_SHEET.FLOOR_PLAN}><FloorPlan key={pk} open={sheet === APP_SHEET.FLOOR_PLAN} onClose={closeSheet} p={p} a={a} sel={state.sel} dispatch={dispatch} onPrint={doPrint} /></Hold>
@@ -627,7 +613,7 @@ export function App() {
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK} wait="page"><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} onAdd={() => { setSheet(null); addGroup('socket'); }} /></Hold>
         </SheetNavContext.Provider>
-        <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onExpand={() => void expandProject(p, dispatch)} onFile={() => saveProjectFile(p)} onTeam={ACCOUNT_ON && !p.sample ? () => openTeamAt({ id: p.id }) : undefined} /></Hold>
+        <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onExpand={() => void expandProject(p, dispatch)} onFile={() => saveProjectFile(p)} onTeam={p.demo ? (p.team ? () => openTeamAt({ id: p.id }) : undefined) : ACCOUNT_ON && !p.sample ? () => openTeamAt({ id: p.id }) : undefined} /></Hold>
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />
