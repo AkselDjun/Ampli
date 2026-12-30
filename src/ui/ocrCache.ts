@@ -6,6 +6,8 @@ const PDF_ALL = [...PDF, 'jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm'];
 
 const NET = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'plan.onnx.gz'];
 
+const PANEL = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'panel-find.onnx.gz', 'panel-read.onnx.gz'];
+
 const at = (file: string): string => new URL('ocr/' + file, document.baseURI).href;
 
 async function kept(): Promise<string[]> {
@@ -25,6 +27,11 @@ export const pdfReady = async (): Promise<boolean> => hasPdf(await kept());
 const hasNet = (files: string[]): boolean => NET.every(f => files.includes(f));
 
 export const netReady = async (): Promise<boolean> => hasNet(await kept());
+export const panelNetReady = async (): Promise<boolean> => {
+  const files = await kept();
+  return PANEL.every(f => files.includes(f));
+};
+
 export const readerReady = async (): Promise<boolean> => {
   const files = await kept();
   return hasPdf(files) && hasPhoto(files) && hasNet(files);

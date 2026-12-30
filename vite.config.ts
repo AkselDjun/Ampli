@@ -70,7 +70,8 @@ const need = createRequire(import.meta.url);
 const pkgDir = (name: string): string => dirname(need.resolve(name + '/package.json'));
 const ORT = join(process.cwd(), 'node_modules/onnxruntime-web/dist');
 const PLAN_NET = join(process.cwd(), 'assets/plan.onnx');
-const PACKED: Record<string, string> = { 'ort.wasm.gz': join(ORT, 'ort-wasm-simd-threaded.wasm'), 'plan.onnx.gz': PLAN_NET };
+const PANEL_NETS = process.env.VITE_PANEL_READ === '1' ? ['panel-find.onnx', 'panel-read.onnx'] : [];
+const PACKED: Record<string, string> = { 'ort.wasm.gz': join(ORT, 'ort-wasm-simd-threaded.wasm'), 'plan.onnx.gz': PLAN_NET, ...Object.fromEntries(PANEL_NETS.map(f => [f + '.gz', join(process.cwd(), 'assets', f)])) };
 const gz = new Map<string, Buffer>();
 const packed = (file: string): Buffer => {
   const got = gz.get(file) ?? gzipSync(readFileSync(file), { level: 9 });
@@ -89,7 +90,8 @@ const OCR: Record<string, string> = {
 };
 
 const OCR_VERSION = ['tesseract.js', 'pdfjs-dist', 'onnxruntime-web'].map(n => (JSON.parse(readFileSync(join(process.cwd(), 'node_modules', n, 'package.json'), 'utf8')) as { version: string }).version).join('-');
-const OCR_CACHE = 'workbox-ocr-' + OCR_VERSION + '-' + createHash('sha256').update(readFileSync(PLAN_NET)).digest('hex').slice(0, 8);
+const nets = [PLAN_NET, ...PANEL_NETS.map(f => join(process.cwd(), 'assets', f))];
+const OCR_CACHE = 'workbox-ocr-' + OCR_VERSION + '-' + nets.reduce((sum, f) => sum.update(readFileSync(f)), createHash('sha256')).digest('hex').slice(0, 8);
 
 const ocrAssets = (): Plugin => {
   const serve = (server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) => {
