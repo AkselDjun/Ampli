@@ -24,7 +24,7 @@ import { LineCard } from './LineCard';
 import { DevCard } from './DevCard';
 import { MassSheet } from './MassSheet';
 import { PanelTab } from './PanelTab';
-import { PartPlan, PartReport, PartSay, PartSteps } from '../parts';
+import { MapCard, PartMap, PartPlan, PartReport, PartSay, PartSteps } from '../parts';
 import { PhotoPoints } from './PhotoPoints';
 import { ShotButton } from './ShotButton';
 import { usePart } from './usePart';
@@ -219,6 +219,7 @@ export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project &
   const [dev, setDev] = useState<string | null>(null);
   const [mass, setMass] = useState<{ zone: string; what?: MassAct } | null>(null);
   const [shot, setShot] = useState<string | null>(null);
+  const [map, setMap] = useState(false);
   const check = useMemo(() => checkPart(part), [part]);
   const next = nextOf(part);
   const { busy, add } = useShots(photos.length, ph => dispatch({ t: 'edit', id: p.id, run: q => ({ ...q, photos: [...(q.photos ?? []), ph] }) }));
@@ -278,12 +279,13 @@ export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project &
           </div>
           <aside className="pw-side" aria-label="Проверки">
             <Checks p={part} check={check} onEdit={onEdit} onPlace={setLine} />
+            <Suspense fallback={null}><MapCard p={part} plan={p.plan} onOpen={() => setMap(true)} /></Suspense>
           </aside>
         </div>
       ) : tab === 'plan' ? (
         <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartPlan p={p} dispatch={dispatch} onEdit={onEdit} onLine={setLine} onSteps={() => open('steps')} next={next?.k === 'plan' || next?.k === 'steps' || next?.k === 'report' ? null : next && <Button variant="tonal" size="sm" onClick={go}>{next.label}</Button>} /></Suspense>
       ) : tab === 'steps' ? (
-        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartSteps p={part} photos={photos} busy={busy} onEdit={onEdit} onShot={add} onDrop={dropPhoto} onWork={() => open('work')} onReport={() => open('report')} /></Suspense>
+        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartSteps p={part} plan={p.plan} photos={photos} busy={busy} onEdit={onEdit} onShot={add} onDrop={dropPhoto} onWork={() => open('work')} onReport={() => open('report')} /></Suspense>
       ) : tab === 'report' ? (
         <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartReport p={p} a={a} onEdit={onEdit} onPrint={onPrint} onSteps={() => open('steps')} /></Suspense>
       ) : (
@@ -293,6 +295,7 @@ export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project &
       {curLine && <LineCard key={curLine.id} p={part} l={curLine} check={check.lines.get(curLine.id)} onEdit={onEdit} onClose={() => setLine(null)} />}
       {curDev && <DevCard key={curDev.id} p={part} d={curDev} onEdit={onEdit} onClose={() => setDev(null)} />}
       {mass && <MassSheet p={part} zone={mass.zone} first={mass.what} onEdit={onEdit} onClose={() => setMass(null)} />}
+      {map && <Suspense fallback={null}><PartMap p={p} a={a} dispatch={dispatch} onClose={() => setMap(false)} /></Suspense>}
       {curShot && <PhotoPoints key={curShot.id} p={part} zone={shotZone} photo={curShot} onEdit={onEdit} onDelPhoto={() => dropPhoto(curShot.id)} onClose={() => setShot(null)} />}
     </main>
   );

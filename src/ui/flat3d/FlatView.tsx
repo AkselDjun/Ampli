@@ -28,6 +28,13 @@ import type { Spot, Step, Tool3 } from './scene';
 import '../../styles/linecards.css';
 import '../../styles/flat3d.css';
 
+export interface FlatBadge {
+  sign: string;
+  act: string;
+  text: string;
+  hot?: true;
+}
+
 interface Shared {
   plan: SitePlan;
   i: number;
@@ -84,7 +91,8 @@ function lightDress(flat: Flat3, items: Item3[]) {
   return goods;
 }
 
-export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false, spare, onLevel }: Shared & {
+export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false, badges, spare, onLevel }: Shared & {
+  badges?: Map<string, FlatBadge>;
   act?: { label: string; run: (id: string) => void };
   bare?: boolean;
   spare?: ReactNode;
@@ -172,8 +180,8 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
   };
   const held = useRef<Body | null>(null);
 
-  const now = useRef({ flat, on, onSel, item, rule, drag });
-  useEffect(() => { now.current = { flat, on, onSel, item, rule, drag }; });
+  const now = useRef({ flat, on, onSel, item, rule, drag, badges });
+  useEffect(() => { now.current = { flat, on, onSel, item, rule, drag, badges }; });
 
   useEffect(() => {
     const el = stage.current;
@@ -199,7 +207,7 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
       for (const q of tags.current?.children ?? []) {
         const m = f.marks[Number((q as HTMLElement).dataset.i)];
         if (!m) continue;
-        const s = sc.inside && !sc.flying ? sc.spotOf(m, true) : { x: 0, y: 0, on: false };
+        const s = (sc.inside || now.current.badges) && !sc.flying ? sc.spotOf(m, sc.inside) : { x: 0, y: 0, on: false };
         put(q as HTMLElement, s, s.on && free(s, TAG_W, TAG_H));
       }
       const dots = now.current.rule.map(p => sc.pointSpot(p));
@@ -454,8 +462,10 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
                 ))}
               </div>
               <div className="v3-over" ref={tags} aria-hidden="true">
-                {cable && flat.marks.map((m, k) => {
+                {(cable || badges) && flat.marks.map((m, k) => {
                   const t = groups.get(m.line);
+                  const b = badges?.get(m.id);
+                  if (badges) return b ? <span key={m.id} className="v3-tag" data-i={k} data-t={t?.type} data-act={b.act} data-hot={b.hot}><b>{b.sign}{t?.no && ' ' + t.no}</b></span> : null;
                   return t && m.k !== 'box' && (!lit || lit === m.line) ? <span key={m.id} className="v3-tag" data-i={k} data-t={t.type}><b>{t.no.replace(/^.* /, '')}</b></span> : null;
                 })}
               </div>
@@ -491,6 +501,7 @@ export function FlatView({ plan, i, lines, groups, sel, onSel, act, bare = false
               <div>
                 <b>{markText(on)}</b>
                 <span>{[on.room >= 0 ? roomName(flat, on.room) : '', highText(on, on.room >= 0 ? flat.rooms[on.room].h : flat.h)].filter(Boolean).join(', ')}</span>
+                {badges?.get(on.id) && <span>{badges.get(on.id)?.text}</span>}
                 {g && <span>{g.no} {g.name}{g.dev && ', ' + g.dev}</span>}
               </div>
               <IconButton label="Закрыть карточку точки" onClick={() => onSel('')}><IconClose /></IconButton>

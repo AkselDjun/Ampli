@@ -204,3 +204,84 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot(page, scheme + '-6-said');
   });
 }
+
+const planOf = async (page: Page) => {
+  await page.getByRole('region', { name: 'План', exact: true }).getByRole('button', { name: 'Добавить план' }).click();
+  const walls = page.getByRole('dialog', { name: 'План квартиры' });
+  await walls.getByLabel('Ширина, м').fill('5');
+  await walls.getByLabel('Длина, м').fill('4');
+  await walls.getByRole('button', { name: 'Открыть чистый лист' }).click();
+  await walls.getByRole('button', { name: 'Добавить помещение 3 × 3 м в центре' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(walls.getByRole('radio', { name: 'Чертежи' })).toHaveCount(0);
+  await walls.getByRole('button', { name: 'Готово', exact: true }).last().click();
+  const map = page.getByRole('dialog', { name: 'План работ' });
+  await expect(map).toBeVisible();
+  return map;
+};
+
+const tapAt = async (page: Page, map: Locator, x: number, y: number) => {
+  const sheet = map.getByRole('group', { name: /^План: / });
+  let was = '';
+  await expect.poll(async () => { const now = JSON.stringify(await sheet.boundingBox()); const same = now === was; was = now; return same; }).toBe(true);
+  const b = await sheet.boundingBox();
+  if (!b) throw new Error('no plan');
+  await page.mouse.click(b.x + b.width * x, b.y + b.height * y);
+};
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`точки на плане: было, стало, 3D и шаги, тема ${scheme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await start(page, 'Кухня или комната');
+    await toSteps(page);
+    await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Работы' }).click();
+    const map = await planOf(page);
+    await map.getByRole('button', { name: 'Поставить щиток' }).click();
+    await tapAt(page, map, 0.25, 0.8);
+    const places = [[0.3, 0.13], [0.45, 0.13], [0.6, 0.13], [0.75, 0.13], [0.79, 0.35], [0.79, 0.6], [0.5, 0.5], [0.35, 0.86], [0.6, 0.86], [0.21, 0.4], [0.7, 0.86], [0.5, 0.3]];
+    const tray = map.getByRole('group', { name: 'Что поставить на план' });
+    for (const [x, y] of places) {
+      if (!await tray.getByRole('button', { name: /осталось/ }).count()) break;
+      await tapAt(page, map, x, y);
+    }
+    await expect(tray.getByRole('button', { name: /осталось/ })).toHaveCount(0);
+    await tapAt(page, map, 0.3, 0.13);
+    const own = map.getByRole('region', { name: 'Выбранная точка' });
+    await own.getByRole('group', { name: 'Что делаем' }).getByRole('button', { name: /Перенос/ }).click();
+    await expect(map.getByText(/^Нажмите на новое место/)).toBeVisible();
+    await expect(tray.getByRole('button', { name: /новое место/ })).toHaveCount(1);
+    await tapAt(page, map, 0.21, 0.25);
+    await expect(tray.getByRole('button', { name: /новое место/ })).toHaveCount(0);
+    expect(await scan(page)).toEqual([]);
+    await shot(page, scheme + '-7-map');
+    await map.getByRole('radio', { name: 'Было и стало' }).check();
+    const edge = map.getByRole('slider', { name: /Граница/ });
+    await edge.press('Home');
+    await expect(map.getByRole('button', { name: /перенос, старое место/ })).toHaveCount(0);
+    await expect(map.getByRole('button', { name: /перенос, новое место/ })).toHaveCount(1);
+    await edge.press('End');
+    await expect(map.getByRole('button', { name: /перенос, старое место/ })).toHaveCount(1);
+    await expect(map.getByRole('button', { name: /перенос, новое место/ })).toHaveCount(0);
+    await edge.fill('50');
+    await shot(page, scheme + '-8-split');
+    await map.getByLabel('Только изменения').check();
+    await expect(map.getByRole('button', { name: /перенос/ })).toHaveCount(2);
+    expect(await scan(page)).toEqual([]);
+    await shot(page, scheme + '-9-diff');
+    await map.getByRole('radio', { name: '3D' }).check();
+    await expect(map.locator('.v3-stage')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await shot(page, scheme + '-10-flat');
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    await map.getByRole('button', { name: 'Готово', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Порядок' }).click();
+    const step = page.getByRole('region', { name: 'Шаг на плане' });
+    await throughSteps(page, async title => {
+      if (!/^(Обесточить|Отключить|Демонт|Снять|Проложить|Поставить)/.test(title)) return;
+      await expect(step).toBeVisible();
+      await step.scrollIntoViewIfNeeded();
+      expect(await scan(page)).toEqual([]);
+      await shot(page, scheme + '-11-' + title.replace(/\W+/g, '') + title.length);
+    });
+  });
+}

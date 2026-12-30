@@ -97,6 +97,9 @@ export const preloadParts = (): Promise<unknown> => Promise.all(all.map(f => f()
 
 export const PartPlan = part(() => import('./part/PartPlan').then(m => m.PartPlan));
 export const PartSteps = part(() => import('./part/StepsTab').then(m => m.StepsTab));
+export const PartMap = part(() => import('./part/PartMap').then(m => m.PartMap));
+export const MapCard = part(() => import('./part/MapCard').then(m => m.MapCard));
+export const StepMap = part(() => import('./part/StepMap').then(m => m.StepMap));
 export const PartReport = part(() => import('./part/PartReport').then(m => m.PartReport));
 export const PartSay = part(() => import('./part/PartSay').then(m => m.PartSay));
 export const PanelRead = import.meta.env.VITE_PANEL_READ === '1' ? part(() => import('./part/PanelRead').then(m => m.PanelRead)) : null;
