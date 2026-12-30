@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ObsLevel, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { OBS_LABEL, OBS_LEVELS, OBS_MAX, OBS_PRESETS, obsCounts } from '../core/oldwire';
+import { Err, errAttrs } from './common';
 import { Button, IconButton } from './kit';
 import { IconPlus, IconTrash } from './Icons';
 import { PhotoStrip } from './PhotoStrip';
@@ -11,12 +12,24 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
   const list = p.old?.obs ?? [];
   const photos = p.photos ?? [];
   const [text, setText] = useState('');
+  const id = useId();
+  const [asked, setAsked] = useState(false);
+  const lack = asked && !text.trim() ? { msg: 'Напишите, что увидели', hard: true } : null;
   const c = obsCounts(list);
   const full = list.length >= OBS_MAX;
   const add = (t: string, lvl: ObsLevel) => {
     if (!t.trim() || full) return;
     dispatch({ t: 'obsAdd', text: t.trim(), lvl });
     toastOk('Замечание добавлено');
+  };
+  const own = () => {
+    setAsked(!text.trim());
+    if (!text.trim()) {
+      document.getElementById(id)?.focus();
+      return;
+    }
+    add(text, 'fix');
+    setText('');
   };
   return (
     <section className="obs" aria-label="Замечания осмотра">
@@ -69,10 +82,11 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
           <div className="obs-add">
             <label className="f">
               <span className="lbl">Своё замечание</span>
-              <input type="text" maxLength={300} value={text} placeholder="Что увидели" onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(text, 'fix'); setText(''); } }} />
+              <input type="text" maxLength={300} value={text} placeholder="Что увидели" onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); own(); } }} {...errAttrs(lack, id + 'e')} id={id} />
             </label>
-            <Button disabled={!text.trim()} onClick={() => { add(text, 'fix'); setText(''); }}>Добавить</Button>
+            <Button onClick={own}>Добавить</Button>
           </div>
+          <Err e={lack} id={id + 'e'} />
           <div className="obs-pre" role="group" aria-label="Частые замечания">
             {OBS_PRESETS.filter(([t]) => !list.some(o => o.text === t)).map(([t, lvl]) => (
               <button key={t} type="button" className={'chip obs-chip k-' + lvl} onClick={() => add(t, lvl)}><IconPlus />{t}</button>

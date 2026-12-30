@@ -26,7 +26,12 @@ export function OldLock({ onDone }: { onDone: () => void }) {
   const byCode = mode === 'code';
   const secret = byCode ? code : pass;
   const submit = async () => {
-    if (busy || !secret) return;
+    if (busy) return;
+    if (!secret) {
+      setErr(bad(byCode ? 'Введите код восстановления' : 'Введите пароль'));
+      document.getElementById(byCode ? 'lockCode' : 'lockPass')?.focus();
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
@@ -60,7 +65,7 @@ export function OldLock({ onDone }: { onDone: () => void }) {
           </Field>
         )}
         <div className="lock-act">
-          <Button variant="primary" type="submit" disabled={!secret || busy}>{busy ? 'Расшифровываю…' : 'Открыть данные'}</Button>
+          <Button variant="primary" type="submit" disabled={busy}>{busy ? 'Расшифровываю…' : 'Открыть данные'}</Button>
           <Button variant="ghost" onClick={() => swap(byCode ? 'pass' : 'code')}>{byCode ? 'Назад' : 'Забыли пароль?'}</Button>
         </div>
       </form>

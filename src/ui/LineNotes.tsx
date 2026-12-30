@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Note } from '../core/notes';
 import { NOTE_MAX, NOTES_MAX, openNotes } from '../core/notes';
 import { plural } from '../core/format';
 import { whenLabel } from '../core/recent';
 import { IconTrash } from './Icons';
+import { Err, errAttrs } from './common';
 import { Button } from './kit';
 import '../styles/notes.css';
 
@@ -15,12 +16,21 @@ export function LineNotes({ notes, now, onAdd, onToggle, onDel }: {
   onDel: (id: string) => void;
 }) {
   const [text, setText] = useState('');
+  const id = useId();
+  const [asked, setAsked] = useState(false);
+  const lack = asked && !text.trim() ? { msg: 'Напишите заметку', hard: true } : null;
   const left = openNotes(notes);
   const full = notes.length >= NOTES_MAX;
   const add = () => {
-    if (!text.trim() || full) return;
+    if (full) return;
+    if (!text.trim()) {
+      setAsked(true);
+      document.getElementById(id)?.focus();
+      return;
+    }
     onAdd(text);
     setText('');
+    setAsked(false);
   };
   return (
     <div className="gn">
@@ -40,9 +50,10 @@ export function LineNotes({ notes, now, onAdd, onToggle, onDel }: {
         </ul>
       )}
       <form className="gn-add" onSubmit={e => { e.preventDefault(); add(); }}>
-        <input type="text" aria-label="Новая заметка" placeholder={full ? 'Заметок уже ' + NOTES_MAX + ', удалите лишние' : 'Например, перенести розетку к окну'} maxLength={NOTE_MAX} value={text} disabled={full} onChange={e => setText(e.target.value)} />
-        <Button type="submit" disabled={full || !text.trim()}>Добавить</Button>
+        <input id={id} type="text" aria-label="Новая заметка" {...errAttrs(lack, id + 'e')} placeholder={full ? 'Заметок уже ' + NOTES_MAX + ', удалите лишние' : 'Например, перенести розетку к окну'} maxLength={NOTE_MAX} value={text} disabled={full} onChange={e => setText(e.target.value)} />
+        <Button type="submit" disabled={full}>Добавить</Button>
       </form>
+      <Err e={lack} id={id + 'e'} />
     </div>
   );
 }
