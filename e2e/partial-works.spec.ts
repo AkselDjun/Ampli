@@ -189,6 +189,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await start(page, 'Кухня или комната');
     const box = page.getByLabel('Записать фразой');
+    await expect(page.getByRole('button', { name: 'Продиктовать' })).toBeVisible();
     await box.fill('На кухне добавить три розетки и духовку три с половиной киловатта, старая линия розеток алюминий 2,5 без заземления. Искрит выключатель у двери');
     const cards = page.getByRole('list', { name: 'Что записать' }).getByRole('listitem');
     await expect(cards).toHaveCount(4);
@@ -204,6 +205,41 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot(page, scheme + '-6-said');
   });
 }
+
+const drawnPanel = async (page: Page): Promise<Buffer> => Buffer.from(await page.evaluate(() => {
+  const c = document.createElement('canvas');
+  c.width = 1200;
+  c.height = 700;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#8a8f94';
+  g.fillRect(0, 0, 1200, 700);
+  ['C25', 'C16', 'C10'].forEach((t, i) => {
+    g.fillStyle = '#f4f4f2';
+    g.fillRect(180 + i * 280, 120, 260, 460);
+    g.fillStyle = '#22262a';
+    g.font = '600 54px Arial, sans-serif';
+    g.fillText(t, 210 + i * 280, 240);
+    g.fillRect(270 + i * 280, 330, 80, 150);
+  });
+  return c.toDataURL('image/png').split(',')[1];
+}), 'base64');
+
+test('номиналы с фото щитка становятся черновиком и попадают в щиток после подтверждения', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page, 'Замена щитка');
+  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Щиток' }).click();
+  await page.getByTestId('pw-panel-shot').setInputFiles({ name: 'panel.png', mimeType: 'image/png', buffer: await drawnPanel(page) });
+  const box = page.getByRole('region', { name: 'Аппараты с фото' });
+  await expect(box.getByRole('status')).toContainText('Нашли 3 аппарата', { timeout: 60_000 });
+  await expect(box.getByRole('combobox', { name: 'Номинал, аппарат 2' }).locator('option:checked')).toHaveText('C16 А');
+  expect(await scan(page)).toEqual([]);
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  await shot(page, 'light-7-photo');
+  await box.getByRole('button', { name: 'Всё верно, добавить 3' }).click();
+  await expect(box).toBeHidden();
+  await expect(page.getByRole('main')).toContainText('C16');
+});
 
 const planOf = async (page: Page) => {
   await page.getByRole('region', { name: 'План', exact: true }).getByRole('button', { name: 'Добавить план' }).click();

@@ -111,6 +111,23 @@ describe('reading plans without the network', () => {
     await settle();
     expect(screen.getByText(/загрузится при первом использовании/)).toBeInTheDocument();
   });
+  it('loads panel reading and dictation as separate packs', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      files = [...files, url.split('/').pop()!];
+      return Promise.resolve(new Response('x'));
+    }));
+    render(<><ReaderBlock what="panel" /><ReaderBlock what="voice" /></>);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Загрузить чтение щитка, около 13 МБ' }));
+    await settle();
+    expect(screen.getByText('Чтение щитка по фото загружено и работает без интернета.')).toBeInTheDocument();
+    expect(files).toContain('panel-read.onnx.gz');
+    expect(files).not.toContain('voice-sound.onnx.gz');
+    fireEvent.click(screen.getByRole('button', { name: 'Загрузить диктовку, около 25 МБ' }));
+    await settle();
+    expect(screen.getByText('Распознавание диктовки загружено и работает без интернета.')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
   it('blames the network for a PDF only when its reader is missing', async () => {
     line = false;
     expect(await pdfFail('плана')).toContain('нужен интернет');

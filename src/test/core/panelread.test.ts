@@ -64,6 +64,45 @@ describe('аппараты щитка по надписям на снимке', 
   });
 });
 
+describe('надписи с настоящих снимков', () => {
+  const rated = (t: string) => devsOf([word(t, 100)]).map(d => (d.curve ?? '') + (d.In ?? '?'));
+
+  it('номинал после марки аппарата', () => {
+    expect(['V3 C63', 'C60H-DC C 6A', 'C80H-DC C 10A'].map(rated)).toEqual([['C63'], ['C6'], ['C10']]);
+    expect(rated('2.5 kA with D40')).toEqual([]);
+  });
+
+  it('знак CE, слипшийся с номиналом', () => {
+    expect(['C32CE', 'C2OCE', 'CIOCE', 'C1OCE'].map(rated)).toEqual([['C32'], ['C20'], ['C10'], ['C10']]);
+    expect(rated('C6OCE')).toEqual(['C?']);
+  });
+
+  it('подчёркивание и точка рядом с номиналом', () => {
+    expect(devsOf([word('B6_I Δn= 0.03 A', 100)]).map(name)).toEqual(['rcbo B6 30 x2']);
+    expect(devsOf([word('63.A/IΔn0.03A', 100)]).map(name)).toEqual(['rcd 63 30 x2']);
+  });
+
+  it('клеммы C1 и C2 не автоматы, а два автомата C2 остаются с неизвестным номиналом', () => {
+    expect(devsOf([word('C20', 100), word('C1', 400), word('C2', 470)]).map(d => d.In)).toEqual([20]);
+    expect(devsOf([word('C20', 100), word('C1 C2', 500)]).map(d => d.In)).toEqual([20]);
+    expect(devsOf([word('C16', 100), word('C2', 300), word('C2', 500)]).map(d => d.In)).toEqual([16, undefined, undefined]);
+  });
+
+  it('ток утечки остаётся у своего дифавтомата, а не уходит к соседу справа', () => {
+    const w = [word('C16', 521, 388, 15), word('an:0.03A', 670, 437, 14), word('C10', 777, 389, 15), word('C10', 858, 389, 15)];
+    expect(devsOf(w).map(d => d.ma)).toEqual([30, undefined, undefined]);
+  });
+
+  it('отключающая способность справа на дифавтомате не даёт лишнего аппарата', () => {
+    const w = [
+      word('B16', 290, 853, 26), word('IAn-0.03A', 356, 915, 20), word('6000', 442, 831, 21),
+      word('B 16', 820, 855, 25), word('0.03A', 886, 917, 20), word('6000', 971, 834, 20),
+      word('B16', 1186, 617, 30), word('6000', 1193, 700, 25), word('B10', 1373, 617, 31), word('6000', 1377, 701, 23)
+    ];
+    expect(devsOf(w).map(d => (d.In ?? '?') + (d.ma ? '/' + d.ma : ''))).toEqual(['16/30', '16/30', '16', '10']);
+  });
+});
+
 describe('перенос в проект', () => {
   const seen = devsOf(MIXED);
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PWA_ENABLED } from '../core/flags';
+import { PANEL_READ_ENABLED, PWA_ENABLED, VOICE_ENABLED } from '../core/flags';
 import { InstallBlock } from './InstallBlock';
 import { ReaderBlock } from './ReaderBlock';
 import type { ReactNode } from 'react';
@@ -617,6 +617,8 @@ export function LibSheet({ open, onClose }: { open: boolean; onClose: () => void
                 <Card title="Работа без интернета" sub="Расчёт, замеры и документы работают без сети. Интернет нужен для аккаунта, бригады, коротких ссылок, заявок и поиска в магазинах">
                   <div className="md-pad md-install"><InstallBlock /></div>
                   <div className="md-pad md-install"><ReaderBlock /></div>
+                  {PANEL_READ_ENABLED && <div className="md-pad md-install"><ReaderBlock what="panel" /></div>}
+                  {VOICE_ENABLED && <div className="md-pad md-install"><ReaderBlock what="voice" /></div>}
                 </Card>
               )}
               {STATS_ID && (
