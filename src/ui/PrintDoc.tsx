@@ -32,6 +32,7 @@ import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } f
 import { useNow } from './now';
 import { normsEdition, stamp } from '../core/version';
 import { AssemblyView } from './AssemblyView';
+import { PartDocBody } from './part/PartDoc';
 import { BuildStepsDoc } from './BuildSteps';
 import { FloorPlanDoc } from './floorplan/PlanDocs';
 import { WallDrawingsDoc } from './floorplan/WallDocs';
@@ -282,6 +283,7 @@ function TagsDoc({ p, a }: { p: Project; a: Calc }) {
 }
 
 export function PrintDoc({ p, a, mode = 'report' }: { p: Project; a: Calc; mode?: PrintMode }) {
+  if (p.part && (mode === 'part' || (mode === 'report' && !p.lines.length))) return <div className="printdoc" aria-hidden="true"><BrandHead /><h1>Отчёт о работах</h1><p className="pd-sub">{p.name || 'Без названия'}</p><Meta p={p} /><PartDocBody p={{ ...p, part: p.part }} /><SignBlock p={p} /><DocFoot p={p} /></div>;
   if (mode === 'proto') return <div className="printdoc" aria-hidden="true"><ProtoDoc p={p} a={a} /></div>;
   if (mode === 'stickers') return <div className="printdoc" aria-hidden="true"><StickersDoc p={p} a={a} /></div>;
   if (mode === 'passport') return <div className="printdoc" aria-hidden="true"><BrandHead /><PassportDoc p={p} a={a} /><DocFoot p={p} /></div>;

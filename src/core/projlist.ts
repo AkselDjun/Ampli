@@ -10,7 +10,7 @@ import { plainText } from './roomkinds';
 import { dfmt } from './format';
 import { normImpact } from './normdiff';
 import { waitInfo, waitLabel } from './nudge';
-import { nextOf } from './partpanel';
+import { nextOf } from './partnext';
 
 export const PROJ_FILTERS = ['all', 'work', 's0', 's1', 's2', 's3', 's4', 'due', 'norms', 'archive'] as const;
 export type ProjFilter = typeof PROJ_FILTERS[number];

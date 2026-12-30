@@ -42,3 +42,9 @@ export function useShots(total: number, onAdd: (ph: Photo) => void): { busy: boo
   };
   return { busy, add };
 }
+
+export const shotCaption = (ph: Photo): string => {
+  if (ph.line === PANEL_AT) return 'Щиток';
+  const zone = ph.line.replace(/^part:/, '');
+  return zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : 'Без помещения';
+};

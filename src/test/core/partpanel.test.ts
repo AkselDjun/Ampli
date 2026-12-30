@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { newPart } from '../../core/partdata';
 import type { Part } from '../../core/partdata';
 import { addBreaker, addDev, addLine, bindDev, patchDev, patchLine, setActs, startPart } from '../../core/partedit';
-import { devName, nextOf, panelSlots } from '../../core/partpanel';
+import { devName, panelSlots } from '../../core/partpanel';
+import { nextOf } from '../../core/partnext';
 import { panelAfter } from '../../core/partcheck';
 import { withPhotos } from '../../core/photos';
 

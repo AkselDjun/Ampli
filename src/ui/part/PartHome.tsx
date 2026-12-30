@@ -1,5 +1,6 @@
 import { Suspense, useMemo, useState } from 'react';
-import type { Photo, Project } from '../../core/types';
+import type { Calc, Photo, Project } from '../../core/types';
+import type { PrintMode } from '../WorkSheet';
 import type { Part, PartAct, PartPoint, PartPointKind } from '../../core/partdata';
 import type { Action } from '../../store/reducer';
 import type { MassAct } from '../../core/partedit';
@@ -8,7 +9,8 @@ import { checkPart, breakerOf, lineName, needsOf } from '../../core/partcheck';
 import type { PartCheck } from '../../core/partcheck';
 import { fixAll, partHints } from '../../core/parthints';
 import type { PartHint } from '../../core/parthints';
-import { lineNo, nextOf } from '../../core/partpanel';
+import { lineNo } from '../../core/partpanel';
+import { nextOf } from '../../core/partnext';
 import { fs, plural } from '../../core/format';
 import { MenuButton } from '../MenuButton';
 import { IconCamera, IconDown, IconPlus } from '../Icons';
@@ -22,7 +24,7 @@ import { LineCard } from './LineCard';
 import { DevCard } from './DevCard';
 import { MassSheet } from './MassSheet';
 import { PanelTab } from './PanelTab';
-import { PartPlan } from '../parts';
+import { PartPlan, PartReport, PartSteps } from '../parts';
 import { PhotoPoints } from './PhotoPoints';
 import { ShotButton } from './ShotButton';
 import { usePart } from './usePart';
@@ -30,12 +32,14 @@ import type { EditPart } from './usePart';
 import { PANEL_AT, roomAt, useShots } from './usePartPhotos';
 import '../../styles/part.css';
 
-export type PartTab = 'work' | 'panel' | 'plan';
+export type PartTab = 'work' | 'panel' | 'plan' | 'steps' | 'report';
 
 const HEAD: Record<PartTab, [string, string]> = {
   work: ['Частичные работы', 'Отметьте, что есть и что с этим делаем. Лишнее вводить не нужно.'],
   panel: ['Щиток', 'Впишите только то, что видно. Неизвестное так и отметьте.'],
-  plan: ['Решение', 'Выберите вариант. Смета посчитает только демонтаж и новые работы.']
+  plan: ['Решение', 'Выберите вариант. Смета посчитает только демонтаж и новые работы.'],
+  steps: ['Порядок работ', 'Отмечайте шаги по ходу дела: из них соберётся отчёт.'],
+  report: ['Отчёт', 'Так его увидит заказчик.']
 };
 
 const POINT_ACTS: readonly PartAct[] = ['keep', 'swap', 'move', 'off', 'new'];
@@ -207,7 +211,7 @@ function Checks({ p, check, onEdit, onPlace }: { p: Part; check: PartCheck; onEd
   );
 }
 
-export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Part }; dispatch: (a: Action) => void; tab: PartTab; onTab: (t: PartTab) => void }) {
+export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project & { part: Part }; a: Calc; onPrint: (m: PrintMode) => void; dispatch: (a: Action) => void; tab: PartTab; onTab: (t: PartTab) => void }) {
   const { part } = p;
   const photos = p.photos ?? [];
   const onEdit = usePart(p, dispatch);
@@ -225,12 +229,12 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
   const curDev = part.devs.find(d => d.id === dev);
   const curShot = photos.find(x => x.id === shot);
   const shotZone = curShot ? rooms.find(z => roomAt(z) === curShot.line) ?? '' : '';
+  const open = (t: PartTab) => { onTab(t); window.scrollTo(0, 0); };
   const go = () => {
     if (!next) return;
     if (next.k === 'confirm') onEdit(q => confirmPoints(q, next.zone), (next.zone || NO_ROOM) + ': точки подтверждены');
     else if (next.k === 'acts') setMass({ zone: part.rooms.find(r => r.on)?.name ?? rooms[0] ?? '' });
-    else if (next.k === 'panel') { onTab('panel'); window.scrollTo(0, 0); }
-    else if (next.k === 'plan') { onTab('plan'); window.scrollTo(0, 0); }
+    else if (next.k === 'panel' || next.k === 'plan' || next.k === 'steps' || next.k === 'report') open(next.k);
     else if (next.id) setLine(next.id);
   };
   const dropPhoto = (id: string) => {
@@ -241,7 +245,7 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
   };
   const scen = SCENARIOS.find(s => s.id === part.scen);
   const roomMenu = [{ id: 'r', items: [...PART_ROOMS.filter(r => !rooms.some(x => x.toLowerCase() === r.toLowerCase())).map(r => ({ id: r, label: r, run: () => onEdit(q => addRoom(q, r)) })), { id: 'n', label: 'Другое помещение', run: () => onEdit(q => addRoom(q, 'Помещение ' + (q.rooms.length + 1))) }] }];
-  const here = next && tab !== 'plan' && !(tab === 'panel' && next.k === 'panel') ? next : null;
+  const here = next && (tab === 'work' || tab === 'panel') && !(tab === 'panel' && next.k === 'panel') ? next : null;
   return (
     <main className="pw" id="part" data-tab={tab}>
       <div className="pw-top">
@@ -257,7 +261,7 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
                 key={z}
                 p={part}
                 zone={z}
-                photos={photos.filter(x => x.line === roomAt(z))}
+                photos={photos.filter(x => x.line === roomAt(z) && x.tag !== 'after' && x.tag !== 'wall')}
                 check={check}
                 others={zones.length > 1}
                 busy={busy}
@@ -276,11 +280,15 @@ export function PartHome({ p, dispatch, tab, onTab }: { p: Project & { part: Par
           </aside>
         </div>
       ) : tab === 'plan' ? (
-        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartPlan p={p} dispatch={dispatch} onEdit={onEdit} onLine={setLine} next={next?.k === 'plan' ? null : next && <Button variant="tonal" size="sm" onClick={go}>{next.label}</Button>} /></Suspense>
+        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartPlan p={p} dispatch={dispatch} onEdit={onEdit} onLine={setLine} onSteps={() => open('steps')} next={next?.k === 'plan' || next?.k === 'steps' || next?.k === 'report' ? null : next && <Button variant="tonal" size="sm" onClick={go}>{next.label}</Button>} /></Suspense>
+      ) : tab === 'steps' ? (
+        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartSteps p={part} photos={photos} busy={busy} onEdit={onEdit} onShot={add} onDrop={dropPhoto} onWork={() => open('work')} onReport={() => open('report')} /></Suspense>
+      ) : tab === 'report' ? (
+        <Suspense fallback={<div className="box pw-wait" aria-busy="true" />}><PartReport p={p} a={a} onEdit={onEdit} onPrint={onPrint} onSteps={() => open('steps')} /></Suspense>
       ) : (
-        <PanelTab p={part} check={check} shots={photos.filter(x => x.line === PANEL_AT)} busy={busy} onEdit={onEdit} onShot={f => add(f, PANEL_AT)} onDev={setDev} onLine={setLine} />
+        <PanelTab p={part} check={check} shots={photos.filter(x => x.line === PANEL_AT && x.tag !== 'after')} busy={busy} onEdit={onEdit} onShot={f => add(f, PANEL_AT)} onDev={setDev} onLine={setLine} />
       )}
-      {here && <div className="pw-foot"><Button variant="primary" onClick={go}>{here.label}</Button></div>}
+      {here && <div className="pw-foot" role="group" aria-label="Главное действие"><Button variant="primary" onClick={go}>{here.label}</Button></div>}
       {curLine && <LineCard key={curLine.id} p={part} l={curLine} check={check.lines.get(curLine.id)} onEdit={onEdit} onClose={() => setLine(null)} />}
       {curDev && <DevCard key={curDev.id} p={part} d={curDev} onEdit={onEdit} onClose={() => setDev(null)} />}
       {mass && <MassSheet p={part} zone={mass.zone} first={mass.what} onEdit={onEdit} onClose={() => setMass(null)} />}

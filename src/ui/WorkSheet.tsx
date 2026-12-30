@@ -45,7 +45,7 @@ import { NotesTab } from './report/NotesTab';
 import '../styles/report.css';
 import '../styles/kpis.css';
 
-export type PrintMode = 'report' | 'estimate' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'walls' | 'door';
+export type PrintMode = 'report' | 'estimate' | 'proto' | 'stickers' | 'tags' | 'passport' | 'a3' | 'hidden' | 'wiring' | 'accept' | 'old' | 'assembly' | 'steps' | 'order' | 'walk' | 'call' | 'gegn' | 'res' | 'plan' | 'walls' | 'door' | 'part';
 
 
 export function WorkSheet({

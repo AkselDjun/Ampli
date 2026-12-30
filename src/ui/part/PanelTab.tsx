@@ -1,53 +1,36 @@
 import { useState } from 'react';
-import type { Device, Photo } from '../../core/types';
+import type { Photo } from '../../core/types';
 import type { Metal, Part, PartDevKind, PartNet, PartPanel } from '../../core/partdata';
 import { DEV_IN, PART_SECS } from '../../core/partdata';
 import type { PartCheck } from '../../core/partcheck';
 import { inputDev, lineName, panelAfter } from '../../core/partcheck';
 import { byHand, addBreaker, addDev, addLine, bindDev, patchDev } from '../../core/partedit';
-import type { PanelSlot } from '../../core/partpanel';
 import { KIND_NAME, devName, lineNo, panelSlots } from '../../core/partpanel';
 import { WALLS } from '../../core/walls';
 import { fs, plural } from '../../core/format';
 import { Fold, Seg } from '../common';
 import { Empty } from '../fields';
-import { DevFace } from '../DevFace';
 import { MenuButton } from '../MenuButton';
 import { IconCamera, IconDown } from '../Icons';
 import { cx } from '../kit';
 import { usePhotoUrls } from '../PhotoStrip';
-import { ACT, ActTag, CheckRow, Picks } from './bits';
+import { ActTag, CheckRow, Picks } from './bits';
+import { Compare } from './Compare';
+import { Rail } from './Rail';
 import { NumField } from './LineCard';
 import { ShotButton } from './ShotButton';
 import type { EditPart } from './usePart';
 
-const FACE: Record<PartDevKind, Device['kind']> = { in: 'in', rcd: 'rcd', mcb: 'mcb', rcbo: 'mcb', vr: 'vr', spd: 'spd', other: 'mcb' };
 const QUICK: readonly number[] = [10, 16, 20, 25];
 const INPUTS: readonly number[] = [16, 20, 25, 32, 40, 50, 63];
 const ADD: readonly PartDevKind[] = ['rcd', 'rcbo', 'vr', 'spd', 'other'];
 const BOXES: readonly number[] = [12, 18, 24, 36];
 
-const slotTitle = (s: PanelSlot): string => {
-  const what = s.dev && (s.act === 'keep' || s.act === 'off') ? devName(s.dev) : KIND_NAME[s.kind] + ' ' + s.label;
-  return [what, s.line ? 'линия ' + s.no + ' ' + lineName(s.line) : s.kind === 'mcb' || s.kind === 'rcbo' ? 'линия неизвестна' : '', ACT[s.act].name.toLowerCase(), s.draft ? 'номинал не проверен' : ''].filter(Boolean).join(', ');
-};
-
-function Slot({ s, onOpen }: { s: PanelSlot; onOpen: () => void }) {
-  return (
-    <li className="pw-slot" data-act={s.act} style={{ gridColumn: 'span ' + Math.min(12, s.mod) }}>
-      <button type="button" aria-label={slotTitle(s)} onClick={onOpen}>
-        <span className="pw-face"><DevFace d={{ kind: FACE[s.kind], mod: s.mod, label: s.label, sub: s.sub, title: '', ...(s.dev?.ma ? { ma: s.dev.ma } : {}) }} sub={s.sub} dead={false} /></span>
-        <span className="pw-tagl num" aria-hidden="true">{s.act !== 'keep' && <i>{ACT[s.act].sign}</i>}{s.no || (s.kind === 'mcb' || s.kind === 'rcbo' ? '?' : '')}</span>
-      </button>
-    </li>
-  );
-}
-
 export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine }: { p: Part; check: PartCheck; shots: Photo[]; busy: boolean; onEdit: EditPart; onShot: (f: FileList | null) => Promise<void>; onDev: (id: string) => void; onLine: (id: string) => void }) {
-  const [when, setWhen] = useState<'was' | 'now'>('was');
+  const [when, setWhen] = useState<'was' | 'now' | 'both'>('was');
   const [ask, setAsk] = useState<string | null>(null);
   const urls = usePhotoUrls(shots.map(x => x.id));
-  const slots = panelSlots(p, when);
+  const slots = panelSlots(p, when === 'was' ? 'was' : 'now');
   const after = panelAfter(p);
   const input = inputDev(p);
   const asked = p.devs.find(d => d.id === ask);
@@ -77,10 +60,10 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
         <section className="box pw-din" aria-labelledby="pwDin">
           <div className="box-h">
             <h2 id="pwDin">Щиток</h2>
-            <Seg name="pwWhen" label="Какой щиток показать" value={when} items={[['was', 'Сейчас'], ['now', 'После']]} onChange={setWhen} />
+            <Seg name="pwWhen" label="Какой щиток показать" value={when} items={[['was', 'Сейчас'], ['now', 'После'], ['both', 'Сравнить']]} onChange={setWhen} />
           </div>
           <div className="pw-din-b">
-            {slots.length ? <ul className="pw-rail" aria-label={when === 'was' ? 'Аппараты сейчас' : 'Аппараты после работ'}>{slots.map(s => <Slot key={s.key} s={s} onOpen={() => (s.dev ? onDev(s.dev.id) : s.line && onLine(s.line.id))} />)}</ul> : <Empty>Добавьте аппараты кнопками ниже.</Empty>}
+            {when === 'both' ? <Compare p={p} /> : slots.length ? <Rail slots={slots} label={when === 'was' ? 'Аппараты сейчас' : 'Аппараты после работ'} onOpen={s => (s.dev ? onDev(s.dev.id) : s.line && onLine(s.line.id))} /> : <Empty>Добавьте аппараты кнопками ниже.</Empty>}
             <p className="pw-mods">Занято {used} {plural(used, ['модуль', 'модуля', 'модулей'])}{after.box !== undefined ? ' из ' + (when === 'was' ? p.panel.box ?? '?' : after.box) : ', размер корпуса не указан'}</p>
             {when === 'now' && slots.some(s => s.act !== 'keep') && <p className="pw-key">{(['swap', 'new', 'off'] as const).filter(a => slots.some(s => s.act === a)).map(a => <ActTag key={a} act={a} />)}</p>}
           </div>
@@ -110,7 +93,7 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
             </div>
             <div className="pw-row">
               <MenuButton className="btn sm" label="Добавить другой номинал" trigger={<>Другой номинал<IconDown className="dd-c" /></>} groups={[{ id: 'in', items: DEV_IN.filter(n => !QUICK.includes(n)).map(n => ({ id: String(n), label: 'C' + n, run: () => add(n) })) }]} />
-              <MenuButton className="btn sm" label="Добавить УЗО или другой аппарат" trigger={<>УЗО и другое<IconDown className="dd-c" /></>} groups={[{ id: 'k', items: ADD.map(k => ({ id: k, label: KIND_NAME[k], run: () => { const next = addDev(p, { kind: k, ...(k === 'rcd' || k === 'rcbo' ? { ma: 30 } : {}) }); if (next !== p) { onEdit(() => next); onDev(next.devs[next.devs.length - 1].id); } } })) }]} />
+              <MenuButton className="btn sm" label="УЗО и другое, добавить" trigger={<>УЗО и другое<IconDown className="dd-c" /></>} groups={[{ id: 'k', items: ADD.map(k => ({ id: k, label: KIND_NAME[k], run: () => { const next = addDev(p, { kind: k, ...(k === 'rcd' || k === 'rcbo' ? { ma: 30 } : {}) }); if (next !== p) { onEdit(() => next); onDev(next.devs[next.devs.length - 1].id); } } })) }]} />
             </div>
           </div>
         </section>

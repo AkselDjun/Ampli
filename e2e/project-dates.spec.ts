@@ -15,7 +15,7 @@ const open = async (page: Page): Promise<Locator> => {
   await page.clock.setFixedTime(new Date('2026-12-29T09:00:00Z'));
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '16');
+    localStorage.setItem('ampli-onboarding-fresh', '17');
   });
   await page.goto('/');
   await go(page, 'Проекты');
