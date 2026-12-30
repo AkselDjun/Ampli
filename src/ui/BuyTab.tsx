@@ -9,8 +9,8 @@ import { BRANDS, OWN_SHOPS_MAX, SHOPS, byGroup, lookUp, packsOf, searchUrl, shop
 import { useLib } from '../store/LibContext';
 import type { Buy, BuyRow } from './useBuyRows';
 import { Tip } from './common';
-import { IconOut } from './Icons';
-import { Button } from './kit';
+import { IconOut, IconTrash } from './Icons';
+import { Button, IconButton } from './kit';
 import { keep, kept } from './keep';
 import { toast, toastBack, toastBad, toastOk } from './toast';
 
@@ -232,7 +232,7 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
             {own.map(x => (
               <li key={x.id}>
                 <span><b>{x.name}</b></span>
-                <Button variant="quiet" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}>Удалить</Button>
+                <IconButton label={'Удалить магазин ' + x.name} tip="Удалить" onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}><IconTrash /></IconButton>
               </li>
             ))}
           </ul>

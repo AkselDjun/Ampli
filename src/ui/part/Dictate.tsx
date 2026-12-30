@@ -5,6 +5,8 @@ import { voiceReady } from '../ocrCache';
 import { NeedNet } from '../NeedNet';
 import { IconMic } from '../Icons';
 import { Button } from '../kit';
+import '../../styles/part.css';
+import '../../styles/partsay.css';
 
 type State = { k: 'idle' | 'ask' | 'on' | 'read' | 'done' } | { k: 'bad'; why: VoiceWhy };
 

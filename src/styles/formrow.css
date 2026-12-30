@@ -1,0 +1,5 @@
+@import './media.css';
+
+.np-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3) var(--s-4)}
+.np-f{display:grid;gap:var(--s-1-5);min-width:0}
+@media (--tablet){.np-row{grid-template-columns:minmax(0,1fr)}}

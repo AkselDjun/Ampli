@@ -2,8 +2,8 @@
 .cab-eyebrow{margin:0;font-size:var(--t-xs);font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent)}
 .cab-tabs{margin:var(--s-4) 0 var(--s-2)}
 .cab-tabs .tabbar{padding:0;background:transparent}
-.cab-wait{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);margin:var(--s-3) 0 0;padding:var(--s-2-5) var(--s-3);border-left:3px solid var(--warn);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm);color:var(--ink)}
-.cab-done{margin:var(--s-3) 0 0;padding:var(--s-2-5) var(--s-3);border-left:3px solid var(--ok);border-radius:var(--r-s);background:var(--ok-soft);font-size:var(--t-sm);color:var(--ink)}
+.cab-wait{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);margin:var(--s-3) 0 0;padding:var(--s-2-5) var(--s-3);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm);color:var(--ink)}
+.cab-done{margin:var(--s-3) 0 0;padding:var(--s-2-5) var(--s-3);border-radius:var(--r-s);background:var(--ok-soft);font-size:var(--t-sm);color:var(--ink)}
 .cab-sec h2{margin-top:var(--s-4)}
 .cab-steps{display:grid;margin:0;padding:0;list-style:none}
 .cab-step{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:start;gap:var(--s-3);padding:0 0 var(--s-5)}
@@ -23,7 +23,7 @@
 .cab-order-h h3{margin:0;font-size:var(--t-base)}
 .cab-order-h small{font-weight:400;font-size:var(--t-sm);color:var(--ink-2)}
 .cab-items{display:grid;gap:var(--s-1);margin:0;padding:0;list-style:none;font-size:var(--t-sm)}
-.cab-items li{padding:var(--s-1-5) var(--s-2-5);border-left:3px solid var(--accent);border-radius:var(--r-xs);background:var(--accent-soft);color:var(--ink)}
+.cab-items li{padding:var(--s-1-5) var(--s-2-5);border-radius:var(--r-xs);background:var(--accent-soft);color:var(--ink)}
 .cab-sums{display:grid;gap:var(--s-1);margin:0;font-size:var(--t-sm)}
 .cab-sums>div{display:flex;justify-content:space-between;gap:var(--s-3)}
 .cab-sums dt{color:var(--ink-2)}

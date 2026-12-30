@@ -29,7 +29,7 @@
 .printdoc .schem{max-width:100%;color:var(--print-black)}
 
 .sheet{position:fixed;inset:0;z-index:var(--z-sheet);display:flex;align-items:center;justify-content:center;background:var(--scrim);padding:var(--s-6)}
-.sheet-panel{background:var(--bg);border-radius:var(--r-l);width:min(880px,100%);height:calc(100vh - 32px);height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--sh-2),0 24px 80px rgba(0,0,0,0.25);animation:sheet-in var(--dur) var(--ease-out)}
+.sheet-panel{background:var(--bg);border-radius:var(--r-l);width:min(880px,100%);height:calc(100vh - 32px);height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--sh-2);animation:sheet-in var(--dur) var(--ease-out)}
 .sheet-close svg{width:22px;height:22px}
 .sheet-head h2:focus{outline:none}
 @media (--mouse){.sheet-close:hover{background:var(--surface-2);color:var(--ink)}}
@@ -192,10 +192,10 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .ow-signs legend{padding:0;margin-bottom:var(--s-1-5)}
 .ow-signs label{display:flex;gap:var(--s-3);align-items:center;min-height:44px;padding:var(--s-2) var(--s-3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);cursor:pointer}
 .ow-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-2)}
-.ow-f{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3);border:1px solid var(--line);border-left-width:4px;border-radius:var(--r-m);background:var(--surface)}
-.ow-f.k-ok{border-left-color:var(--ok)}
-.ow-f.k-warn{border-left-color:var(--warn)}
-.ow-f.k-bad{border-left-color:var(--bad)}
+.ow-f{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3);border-radius:var(--r-s);background:var(--subtle)}
+.ow-f.k-ok{background:var(--ok-soft)}
+.ow-f.k-warn{background:var(--warn-soft)}
+.ow-f.k-bad{background:var(--bad-soft)}
 .ow-i{width:20px;height:20px;flex:none;margin-top:var(--s-0-5)}
 .ow-f.k-ok .ow-i{color:var(--ok)}
 .ow-f.k-warn .ow-i{color:var(--warn)}
@@ -219,7 +219,7 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .sheet-back svg{width:22px;height:22px}
 @media (--mouse){.sheet-back:hover{background:var(--field)}}
 .sheet-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ow-f.k-tip{border-left-color:var(--accent)}
+.ow-f.k-tip{background:var(--accent-soft)}
 .ow-f.k-tip .ow-i{color:var(--accent)}
 .fl-room{display:grid;gap:var(--s-3)}
 .fl-room .card-head{margin-bottom:0}
@@ -389,3 +389,4 @@ html:has(.sheet[data-kind=page]:not([hidden])) .addmenu.fab{visibility:hidden}
 .sheet[data-kind=page] .sheet-hint{width:calc(100% - 2 * var(--gutter));max-width:calc(var(--page-max) - 2 * var(--gutter));margin:var(--s-4) auto 0}
 .sheet-body .tablewrap{box-shadow:var(--sh-1)}
 
+.sheet-q{margin:0;font-size:var(--t-base)}

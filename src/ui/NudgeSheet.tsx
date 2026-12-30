@@ -25,7 +25,7 @@ export function NudgeSheet({ p, dispatch, onClose }: { p: Project; dispatch: (a:
       title="Напомнить о смете"
       kind="dialog"
       historyLayer={false}
-      footer={<><span className="foot-st" /><Button variant="primary" onClick={onClose}>Готово</Button></>}
+      footer={<><span className="foot-st" /><Button onClick={onClose}>Готово</Button></>}
     >
       <p><b>{p.name || 'Без названия'}</b>{facts && ': ' + facts}</p>
       {w && <p className="muted" role="status">{waitLabel(w)}{seen ? '. Заказчик открыл смету ' + dfmt(seen) : ''}</p>}

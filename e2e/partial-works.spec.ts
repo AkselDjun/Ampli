@@ -45,7 +45,7 @@ const answer = async (page: Page, label: string) => {
     const ask = page.getByRole('region', { name: 'Куда идёт автомат' });
     const known = ask.getByRole('button', { name: /^\d\d / });
     if (await known.count()) await known.first().click();
-    else await ask.getByRole('button', { name: '+ Розетки' }).click();
+    else await ask.getByRole('button', { name: 'Розетки' }).click();
     await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Работы' }).click();
     return;
   }
@@ -57,7 +57,7 @@ const answer = async (page: Page, label: string) => {
     await pick(d, 'Сечение, мм²', '2,5');
     await pick(d, 'Защитный проводник PE', 'Есть');
   });
-  else if (label.startsWith('Вписать приборы')) await card(page, d => d.getByRole('button', { name: '+ Водонагреватель' }).click());
+  else if (label.startsWith('Вписать приборы')) await card(page, d => d.getByRole('button', { name: 'Водонагреватель' }).click());
   else if (label.startsWith('Вписать длину')) await card(page, d => d.getByLabel('Длина нового кабеля, м').fill('12'));
   else if (label.startsWith('Вписать метры')) await card(page, async d => {
     const f = d.getByRole('group', { name: 'Кабель до новых точек' }).getByRole('textbox');

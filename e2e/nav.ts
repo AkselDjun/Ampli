@@ -45,7 +45,7 @@ export const go = async (page: Page, to: string): Promise<void> => {
   }
   if (to === 'Сравнить варианты') {
     await section(page, 'Смета');
-    await unfold(page, 'Варианты для клиента');
+    await unfold(page, 'Варианты для заказчика');
     await page.getByRole('dialog', { name: 'Смета' }).getByRole('button', { name: 'Сравнить состав щитка' }).click();
     return;
   }

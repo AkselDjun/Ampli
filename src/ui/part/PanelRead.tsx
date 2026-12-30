@@ -15,6 +15,7 @@ import { canReadPanel, readPanel } from './panelReader';
 import { ShotButton } from './ShotButton';
 import type { EditPart } from './usePart';
 import '../../styles/panelread.css';
+import '../../styles/part.css';
 
 type Row = SeenDev & { key: number };
 type State = { st: 'run'; share: number } | { st: 'bad'; why: 'none' | 'net' | 'fail' } | { st: 'done'; rows: Row[] };

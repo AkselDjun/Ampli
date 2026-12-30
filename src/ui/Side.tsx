@@ -25,6 +25,7 @@ import { faultCase, faultLines } from '../core/fault';
 import type { FaultKind } from '../core/fault';
 import { FaultBox, FaultHead } from './FaultBox';
 import '../styles/panel-live.css';
+import { Empty } from './fields';
 
 export const Summary = memo(function Summary({ a, onBalance, solo = false }: { a: Calc; onBalance: () => void; solo?: boolean }) {
   const mx = a.phases ? Math.max(a.phases.L1, a.phases.L2, a.phases.L3, 0.001) : 1;
@@ -532,7 +533,7 @@ export const PanelPane = memo(function PanelPane({ a, marks = NO_MARKS, zoom = 1
           <p className="muted">
             Аппаратам на {a.modSum} мод. тесно даже в корпусе на <b>{a.size}</b> мод. с запасом 20 %: разделите щиток на два.
           </p>
-        )) : <p className="muted bd-empty">Щиток соберётся, когда в проекте появится группа с приборами.</p>)}
+        )) : <Empty>Щиток соберётся, когда в проекте появится группа с приборами.</Empty>)}
         {mode === 'off' && (
           <div className="pp-out" aria-live="polite">
             {out.groups.length ? (

@@ -4,7 +4,7 @@ import { PLAN_ROOMS_MAX } from '../core/plan';
 import { ROOM_CHOICES } from '../core/roomkinds';
 import { TEXT_MAX } from '../core/limits';
 import { fmt } from '../core/format';
-import { IconClose } from './Icons';
+import { IconClose, IconPlus } from './Icons';
 import { IconButton } from './kit';
 
 const OWN = '+';
@@ -80,8 +80,8 @@ export function PlanRooms({ rows, onRows, newId }: { rows: PlanRow[]; onRows: (r
       )}
       {full ? <p className="muted plan-skip">Больше {PLAN_ROOMS_MAX} помещений в черновик не входит</p> : (
         <div className="chips room-add" role="group" aria-label="Добавить помещение">
-          {ROOM_CHOICES.slice(0, all ? undefined : QUICK).map(c => <button key={c} type="button" className="chip" onClick={() => add(c)}>+ {c}</button>)}
-          <button type="button" className="chip" onClick={() => add('', true)}>+ Своё</button>
+          {ROOM_CHOICES.slice(0, all ? undefined : QUICK).map(c => <button key={c} type="button" className="chip" onClick={() => add(c)}><IconPlus />{c}</button>)}
+          <button type="button" className="chip" onClick={() => add('', true)}><IconPlus />Своё</button>
           <button type="button" className="chip" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : 'Ещё ' + (ROOM_CHOICES.length - QUICK)}</button>
         </div>
       )}

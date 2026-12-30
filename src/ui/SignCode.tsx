@@ -3,6 +3,7 @@ import { newSignCode, showCode } from '../core/signcode';
 import { Tip } from './common';
 import { Button } from './kit';
 import { toast, toastOk } from './toast';
+import '../styles/client.css';
 
 export function SignCode({ p, busy = false, onNew }: { p: Project; busy?: boolean; onNew?: (code: string) => void }) {
   const code = p.signCode;

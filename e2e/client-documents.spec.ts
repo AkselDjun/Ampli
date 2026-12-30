@@ -77,7 +77,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('согласование клиента по ссылке записывает вариант «Надёжный» в проект', async ({ page }) => {
+test('согласование заказчика по ссылке записывает вариант «Надёжный» в проект', async ({ page }) => {
   await ownProject(page);
   const id = await projectId(page);
   expect(id).not.toBe('');
@@ -85,7 +85,7 @@ test('согласование клиента по ссылке записыва
   const d = page.getByRole('dialog', { name: 'Заказчик согласовал смету' });
   await expect(d).toContainText('вариант «Надёжный»');
   await d.getByRole('button', { name: 'Записать в проект' }).click();
-  await expect(page.getByRole('dialog', { name: 'Смета' }).getByRole('heading', { name: 'Согласовано клиентом' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Смета' }).getByRole('heading', { name: 'Согласовано заказчиком' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Группы' }).click();
   await expect(await stagePill(page, 'Смета отправлена')).toBeVisible();
 });
@@ -105,7 +105,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await scan(page, '[role="dialog"]:has(.deal-ask)')).toEqual([]);
     await ask.getByRole('button', { name: 'Убрать защиту' }).click();
     await expect(ask).toHaveCount(0);
-    await expect(est.getByRole('heading', { name: 'Согласовано клиентом' })).toHaveCount(0);
+    await expect(est.getByRole('heading', { name: 'Согласовано заказчиком' })).toHaveCount(0);
     await expect(page.getByText('Согласование снято, защита убрана')).toBeVisible();
     await expect(est.locator('table').filter({ hasText: 'УЗИП' })).toHaveCount(0);
   });

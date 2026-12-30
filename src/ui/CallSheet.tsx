@@ -12,8 +12,8 @@ import { ChoiceField, Empty, SecTitle } from './fields';
 import { IconAlert, IconDone } from './Icons';
 import type { PrintMode } from './WorkSheet';
 import { Button } from './kit';
-import { toastOk } from './toast';
 import '../styles/service.css';
+import { toastBack } from './toast';
 
 const pillK = (k: string): string => (k === 'none' ? 'warn' : k === 'found' ? 'bad' : 'ok');
 
@@ -28,7 +28,7 @@ export function CallSheet({ open, onClose, p, a, dispatch, onPrint }: { open: bo
     <Sheet open={open} onClose={onClose} title="Поиск неисправности" sub={p.name || 'Без названия'} footer={(
       <>
         <span className="foot-st" role="status">{v.label}</span>
-        <Button variant="ghost" onClick={onClose}>Готово</Button>
+        <Button onClick={onClose}>Готово</Button>
         <Button variant="primary" disabled={v.status === 'none'} onClick={() => onPrint('call')}>Печать заключения</Button>
       </>
     )} tip="Работа по вызову: что отключается, проверка групп по одной, замеры изоляции и утечки, найденная причина и заключение для заказчика. Группы берутся из проекта: внесите щиток как есть.">
@@ -124,7 +124,7 @@ export function CallSheet({ open, onClose, p, a, dispatch, onPrint }: { open: bo
         )}
         {c && (
           <div className="copy-row">
-            <ArmButton label="Очистить вызов" onRun={() => { dispatch({ t: 'callReset' }); toastOk('Данные вызова очищены'); }} />
+            <ArmButton variant="quiet" label="Очистить вызов" armedLabel="Очистить данные вызова?" onRun={() => { dispatch({ t: 'callReset' }); toastBack('Данные вызова очищены', () => dispatch({ t: 'bringBack' })); }} />
           </div>
         )}
       </div>

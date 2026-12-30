@@ -15,6 +15,7 @@ import { NoteList } from './NoteList';
 import { shotCaption } from './usePartPhotos';
 import type { EditPart } from './usePart';
 import '../../styles/partsteps.css';
+import '../../styles/part.css';
 
 const Box = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => <section className="box" aria-labelledby={id}><div className="box-h"><h2 id={id}>{title}</h2></div><div className="pw-b">{children}</div></section>;
 const List = ({ items }: { items: readonly string[] }) => <ul className="pr-list">{items.map((t, i) => <li key={i}>{t}</li>)}</ul>;

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { Device } from '../core/types';
 import type { Mark } from '../core/panelcard';
 import { DevFace, MW } from './DevFace';
+import '../styles/devmark.css';
 
 const SHAPE = {
   bad: 'M-2.1-5H2.1L5-2.1V2.1L2.1 5H-2.1L-5 2.1V-2.1Z',

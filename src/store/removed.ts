@@ -23,7 +23,7 @@ export interface Gone {
   role?: SignRole;
 }
 
-const REMOVALS = ['photoDel', 'roomDel', 'roomAppDel', 'obsDel', 'extraDel', 'weakDel', 'noteDel', 'delApp', 'payDel', 'visitDel'];
+const REMOVALS = ['photoDel', 'roomDel', 'roomAppDel', 'obsDel', 'extraDel', 'weakDel', 'noteDel', 'delApp', 'payDel', 'visitDel', 'floorDel', 'callReset', 'oldReset'];
 
 export const isRemoval = (a: { t: string; img?: string | null }): boolean => REMOVALS.includes(a.t) || (a.t === 'sign' && a.img === null);
 
@@ -55,6 +55,8 @@ export function bringBack(q: Project, { was, role }: Gone): Project {
     ...(was.visits ? { visits: mend(q.visits, was.visits).slice(0, VISIT_MAX) } : {}),
     ...(was.extras ? { extras: mend(q.extras, was.extras) } : {}),
     ...(was.weak ? { weak: { ...was.weak, ...q.weak, pts: mend(q.weak?.pts, was.weak.pts) } } : {}),
-    ...(was.old?.obs ? { old: { ...was.old, ...q.old, obs: mend(q.old?.obs, was.old.obs) } } : {})
+    ...(was.floor ? { floor: mend(q.floor, was.floor) } : {}),
+    ...(was.call && !q.call ? { call: was.call } : {}),
+    ...(was.old && !q.old ? { old: was.old } : was.old?.obs ? { old: { ...was.old, ...q.old, obs: mend(q.old?.obs, was.old.obs) } } : {})
   };
 }

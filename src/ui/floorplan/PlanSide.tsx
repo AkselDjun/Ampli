@@ -17,6 +17,7 @@ import { Button, Field } from '../kit';
 import { AddMenu } from '../AddMenu';
 import { MARKS, MARK_NAME } from './PlanArt';
 import { cableOf, gapText, isManual, metresText } from './planText';
+import '../../styles/floorplan.css';
 
 const CM = 10;
 const WAYS: [CableWay, string][] = [['ceil', 'По потолку'], ['wall', 'Вдоль стен'], ['floor', 'По полу']];

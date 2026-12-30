@@ -25,6 +25,7 @@ import { PlacePhotos, ShotRow, shotsOf } from './Shots';
 import { PANEL_AT, roomAt } from './usePartPhotos';
 import type { EditPart } from './usePart';
 import '../../styles/partsteps.css';
+import '../../styles/part.css';
 
 const DONE: Partial<Record<StepK, string>> = { shoot: 'Дальше', find: 'Неисправность найдена', cut: 'Отключил и проверил', off: 'Демонтаж готов', route: 'Кабель проложен', hide: 'Дальше', put: 'Точки установлены', board: 'Щиток собран', meas: 'Дальше', on: 'Включено, проверено', last: 'Готово' };
 const SYMS = (['rcd', 'mcb', 'off', 'heat'] as const).map(k => [k, SYM[k]] as const);

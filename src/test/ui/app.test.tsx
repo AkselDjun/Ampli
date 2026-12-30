@@ -184,7 +184,7 @@ describe('App', () => {
     render(<App />);
     openProjects();
     const d = dlg('Проекты');
-    click(d, '+ Новый проект');
+    click(d, 'Новый проект');
     const np = dlg('Новый проект');
     fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
     fireEvent.click(within(np).getByRole('radio', { name: /Студия/ }));
@@ -197,7 +197,7 @@ describe('App', () => {
     localStorage.setItem(LIB_KEY, JSON.stringify({ defs: { prot: 'rcbo', grpCable: 'nym', method: 'open' } }));
     render(<App />);
     openProjects();
-    click(dlg('Проекты'), '+ Новый проект');
+    click(dlg('Проекты'), 'Новый проект');
     const np = dlg('Новый проект');
     fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
     fireEvent.click(within(np).getByRole('radio', { name: /Студия/ }));

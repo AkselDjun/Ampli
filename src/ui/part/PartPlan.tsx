@@ -25,6 +25,8 @@ import { Mark } from './bits';
 import type { EditPart } from './usePart';
 import '../../styles/client.css';
 import '../../styles/partplan.css';
+import '../../styles/part.css';
+import '../../styles/report.css';
 
 const HINTS: Partial<Record<WorkKey, string>> = {
   demolish: 'точки, которые снимаем, меняем или переносим',

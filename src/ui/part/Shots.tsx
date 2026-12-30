@@ -6,6 +6,7 @@ import { IconCamera, IconClose } from '../Icons';
 import { ACT } from './bits';
 import { KIND } from './kinds';
 import { ShotButton } from './ShotButton';
+import '../../styles/part.css';
 
 export function ShotRow({ title, photos, busy, full, testId, onShot, onDrop }: { title: string; photos: readonly Photo[]; busy: boolean; full: boolean; testId: string; onShot: (f: FileList | null) => Promise<void>; onDrop: (id: string) => void }) {
   const urls = usePhotoUrls(photos.map(x => x.id));

@@ -6,7 +6,7 @@ import { fmt } from '../../core/format';
 import { fieldErr, isNumText } from '../../core/limits';
 import { Err, errAttrs } from '../common';
 import { Button, DataTable, IconButton, MoneyInput } from '../kit';
-import { IconTrash } from '../Icons';
+import { IconPlus, IconTrash } from '../Icons';
 import { toastBack } from '../toast';
 
 const draft = (v: number | null): string => (v === null ? '' : String(v).replace('.', ','));
@@ -53,7 +53,7 @@ export function ExtrasTable({ extras, dispatch }: { extras: readonly Extra[]; di
           ))}
         </DataTable>
       )}
-      <Button size="sm" variant="quiet" onClick={() => dispatch({ t: 'extraAdd', items: [newExtra()] })}>+ Работа</Button>
+      <Button size="sm" variant="quiet" onClick={() => dispatch({ t: 'extraAdd', items: [newExtra()] })}><IconPlus />Работа</Button>
     </>
   );
 }

@@ -26,7 +26,7 @@ const ownProjectWithOrder = async (page: Page) => {
   const r = page.getByRole('dialog', { name: 'Смета' });
   await unfold(page, 'Изменения после сметы');
   const card = r.getByRole('region', { name: 'Изменения после сметы' });
-  await card.getByRole('button', { name: '+ Работа' }).click();
+  await card.getByRole('button', { name: 'Работа' }).click();
   await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');
   const price = card.getByRole('textbox', { name: 'Цена: Перенос розетки' });
   await price.fill('25');

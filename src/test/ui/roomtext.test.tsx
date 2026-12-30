@@ -11,7 +11,7 @@ describe('Rooms from a client message', () => {
     click(lst, 'Добавить группу');
     click(lst, /\|Из комнат /);
     const d = dlg('Комнаты');
-    click(d, 'Из сообщения клиента');
+    click(d, 'Из сообщения заказчика');
     expect(within(d).queryByRole('button', { name: /Диктовать/ })).toBeNull();
     const ta = byLabel(d, 'Комнаты и приборы текстом');
     change(ta, 'Кухня: плита 7 кВт, чайник 2200\nВанная: бойлер 2 кВт\nнепонятно');

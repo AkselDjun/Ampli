@@ -1,0 +1,8 @@
+.dv-m-b{stroke:var(--mt-frame);stroke-width:1;stroke-linejoin:round}
+.dv-m.m-bad .dv-m-b{fill:var(--mk-bad)}
+.dv-m.m-warn .dv-m-b{fill:var(--mk-warn)}
+.dv-m.m-tip .dv-m-b{fill:var(--mk-tip)}
+.dv-m-i{fill:none;stroke:var(--mk-ink);stroke-width:1.5;stroke-linecap:round}
+.dv-m-d{fill:var(--mk-ink);stroke:none}
+.dv-m.m-warn .dv-m-i{stroke:var(--mk-ink-2)}
+.dv-m.m-warn .dv-m-d{fill:var(--mk-ink-2)}

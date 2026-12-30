@@ -14,6 +14,7 @@ import { ActMenu } from './bits';
 import { KIND } from './kinds';
 import type { EditPart } from './usePart';
 import '../../styles/partsay.css';
+import '../../styles/part.css';
 
 type Fix = { act?: PartAct; n?: number };
 

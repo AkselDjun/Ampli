@@ -83,8 +83,8 @@ export function TierSettings({ p, dispatch, book, onCompare }: { p: Project; dis
   return (
     <section className="tier-set" aria-labelledby="tier-set-t">
       <div className="lbl-row">
-        <h3 className="sec-t" id="tier-set-t">Три варианта для клиента</h3>
-        <Tip label="О вариантах">Клиент по ссылке увидит варианты «Базовый», «Надёжный» и «Максимум» и сам выберет. Базовый это проект как есть. Остальные только добавляют защиту: реле напряжения, УЗИП, УЗДП на розетки. Наценка учитывает аппараты более дорогого бренда.</Tip>
+        <h3 className="sec-t" id="tier-set-t">Три варианта для заказчика</h3>
+        <Tip label="О вариантах">Заказчик по ссылке увидит варианты «Базовый», «Надёжный» и «Максимум» и сам выберет. Базовый это проект как есть. Остальные только добавляют защиту: реле напряжения, УЗИП, УЗДП на розетки. Наценка учитывает аппараты более дорогого бренда.</Tip>
       </div>
       {list.length < 2 && <p className="muted">В проекте уже включена вся дополнительная защита, поэтому вариант один. Задайте наценку, чтобы варианты отличались классом аппаратов.</p>}
       <TierCards list={list} cur={cur.def.id} onPick={setPick} name="tier-own" brief />
@@ -94,7 +94,7 @@ export function TierSettings({ p, dispatch, book, onCompare }: { p: Project; dis
       </div>
       <label className="tier-on">
         <input type="checkbox" checked={lib.tiers.on} onChange={e => libDispatch({ t: 'tiersOn', on: e.target.checked })} />
-        <span>Показывать варианты в ссылке для клиента</span>
+        <span>Показывать варианты в ссылке для заказчика</span>
       </label>
       {(lib.tiers.on || lib.tiers.markup.some(m => m > 0)) && (
         <fieldset className="tier-mk">

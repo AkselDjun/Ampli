@@ -115,7 +115,7 @@ describe('RoomsSheet', () => {
     const r = rooms[0] as HTMLElement;
     change(byLabel(r, 'Название комнаты'), 'Зал');
     const pick = (q: string, name: RegExp) => {
-      click(r, '+ Прибор из списка');
+      click(r, 'Прибор из списка');
       change(byLabel(r, 'Найти прибор для комнаты Зал'), q);
       fireEvent.click(Array.from(r.querySelectorAll<HTMLElement>('.pick li button')).find(b => name.test(b.textContent ?? '')) as HTMLElement);
     };
@@ -123,12 +123,12 @@ describe('RoomsSheet', () => {
     pick('чайн', /Чайник/);
     pick('водонагр', /Водонагреватель/);
     pick('люстр', /Люстра/);
-    click(r, '+ Прибор из списка');
+    click(r, 'Прибор из списка');
     change(byLabel(r, 'Найти прибор для комнаты Зал'), 'абракадабра');
     expect(r.querySelector('.pick-none')).not.toBeNull();
-    click(r, '+ Прибор из списка');
+    click(r, 'Прибор из списка');
     expect(r.querySelector('.pick')).toBeNull();
-    fireEvent.click(Array.from(r.querySelectorAll('.room-tools button')).find(b => b.textContent === '+ Свой прибор') as HTMLElement);
+    fireEvent.click(Array.from(r.querySelectorAll('.room-tools button')).find(b => b.textContent === 'Свой прибор') as HTMLElement);
     const apps = r.querySelectorAll('.room-app');
     expect(apps.length).toBeGreaterThan(3);
     const a = apps[apps.length - 1] as HTMLElement;
@@ -138,8 +138,7 @@ describe('RoomsSheet', () => {
     change(byLabel(a, 'Тип нагрузки'), 'l');
     fireEvent.click(byLabel(apps[0] as HTMLElement, 'Удалить прибор'));
     expect(asm().disabled).toBe(false);
-    click(d, 'Удалить');
-    click(d, 'Точно?');
+    click(d, /^Удалить комнату: /);
     expect(d.querySelectorAll('.room').length).toBe(2);
     click(d, /Собрать группы/);
     click(d, 'Заменить текущие группы?');
@@ -202,8 +201,7 @@ describe('LibSheet', () => {
     fireEvent.change(tn, { target: { value: 'Моя двушка' } });
     fireEvent.blur(tn);
     expect(lib().templates[0].name).toBe('Моя двушка');
-    click(d, 'Удалить');
-    click(d, 'Точно?');
+    click(d, /^Удалить шаблон: /);
     expect(lib().templates.length).toBe(0);
     fireEvent.keyDown(document, { key: 'Escape' });
     click(nav(), /Смета/);
@@ -224,8 +222,10 @@ describe('LibSheet', () => {
     change(d.querySelector('#mdTier1') as HTMLElement, '15');
     expect(lib().tiers.markup).toEqual([0, 15, 0]);
     click(d, 'Очистить все цены');
-    click(d, 'Точно очистить?');
+    click(d, 'Очистить 1 цену?');
     expect(lib().prices).toEqual({});
+    click(document, 'Вернуть');
+    expect(Object.values(lib().prices)).toEqual([7.5]);
   });
 
   it('sets defaults for new projects and keeps own shops', () => {
@@ -245,7 +245,7 @@ describe('LibSheet', () => {
     fireEvent.change(site, { target: { value: 'https://elektrika.by/catalog' } });
     fireEvent.submit(site.closest('form') as HTMLFormElement);
     expect(lib().shops.map((x: { site: string }) => x.site)).toEqual(['elektrika.by']);
-    click(d, 'Удалить');
+    click(d, /^Удалить магазин /);
     expect(lib().shops).toEqual([]);
   });
 
@@ -254,7 +254,7 @@ describe('LibSheet', () => {
     const d = openLib();
     click(d, /\|Замеры и гарантия/);
     expect(d.textContent).toContain('Добавьте прибор');
-    click(d, '+ Добавить прибор');
+    click(d, 'Добавить прибор');
     const t = lib().brand.tools[0];
     change(d.querySelector('#mdTn' + t.id) as HTMLElement, 'MI 3125 BT');
     change(d.querySelector('#mdTs' + t.id) as HTMLElement, '23170412');
@@ -265,9 +265,10 @@ describe('LibSheet', () => {
     change(d.querySelector('#mdWar') as HTMLElement, '24');
     change(d.querySelector('#mdRe') as HTMLElement, '3');
     expect(lib().brand).toMatchObject({ warranty: 24, recheck: 3 });
-    click(d, 'Удалить');
-    click(d, 'Точно?');
+    click(d, /^Удалить прибор: /);
     expect(lib().brand.tools).toEqual([]);
+    click(document, 'Вернуть');
+    expect(lib().brand.tools).toMatchObject([{ name: 'MI 3125 BT', serial: '23170412' }]);
   });
 
   it('uploads, replaces and removes a stamp', async () => {

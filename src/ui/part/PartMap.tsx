@@ -24,6 +24,7 @@ import { KIND } from './kinds';
 import { badgesOf, groupsOf, markText, nosOf, skinOf } from './mapSkin';
 import '../../styles/floorplan.css';
 import '../../styles/partmap.css';
+import '../../styles/part.css';
 
 type Mode = 'points' | 'diff' | 'flat';
 type Brush = { k: 'left'; id: string; to: boolean } | { k: 'add' } | { k: 'panel' } | { k: 'none' };

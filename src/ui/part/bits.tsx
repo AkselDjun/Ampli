@@ -3,6 +3,7 @@ import type { PartAct } from '../../core/partdata';
 import type { PartRow, PartState, RowK } from '../../core/partcheck';
 import { MenuButton } from '../MenuButton';
 import { cx } from '../kit';
+import '../../styles/part.css';
 
 export const ACT: Record<PartAct, { sign: string; name: string; hint: string }> = {
   keep: { sign: '●', name: 'Остаётся', hint: 'Не трогаем' },

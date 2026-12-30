@@ -25,8 +25,8 @@ describe('floor heating sheet', () => {
     extra('Тёплый пол');
     const d = dlg('Тёплый пол');
     expect(d.querySelector('.empty')).not.toBeNull();
-    click(d, '+ Ванная');
-    click(d, '+ Комната');
+    click(d, 'Ванная');
+    click(d, 'Комната');
     const card = d.querySelectorAll<HTMLElement>('.fl-room')[0];
     expect(card.querySelector('.fl-wait')?.textContent).toContain('Введите свободную площадь');
     expect((within(card).getByLabelText('Мощность, Вт/м²') as HTMLInputElement).disabled).toBe(true);
