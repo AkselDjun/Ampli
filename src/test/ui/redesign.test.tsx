@@ -236,7 +236,7 @@ describe('AddMenu', () => {
     const { onAdd } = setup({ fab: true });
     const b = screen.getByRole('button', { name: 'Добавить группу' });
     expect(b).toHaveClass('fab-b');
-    expect(b.textContent).toBe('+');
+    expect(b.querySelector('svg')).toBeTruthy();
     expect(document.querySelector('.addmenu')).toHaveClass('fab');
     await user.click(b);
     await user.click(screen.getByRole('menuitem', { name: /^Розетки (?!общего)/ }));

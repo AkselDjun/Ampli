@@ -167,7 +167,8 @@ describe('план квартиры', () => {
     expect(screen.getByText('Теперь нажмите на конец отрезка')).toBeTruthy();
     tap(...at(6, 1));
     change(screen.getByLabelText('Длина отрезка, м'), '0,1');
-    expect((screen.getByRole('button', { name: 'Сохранить масштаб' }) as HTMLButtonElement).disabled).toBe(true);
+    press('Сохранить масштаб');
+    expect(document.activeElement).toBe(screen.getByLabelText('Длина отрезка, м'));
     change(screen.getByLabelText('Длина отрезка, м'), '4,2');
     press('Сохранить масштаб');
     expect(last.plan?.levels[0].cal).toEqual([100, 100, 600, 100, 4200]);

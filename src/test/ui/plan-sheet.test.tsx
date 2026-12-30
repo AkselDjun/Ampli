@@ -68,7 +68,9 @@ describe('PlanSheet', () => {
     click(d, 'Взять новый список');
     expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Коридор']);
     for (let i = 0; i < 5; i++) click(d, /^Убрать помещение 1:/);
-    expect((btn(d, 'Собрать черновик') as HTMLButtonElement).disabled).toBe(true);
+    click(d, 'Собрать черновик');
+    expect(d.querySelector('.foot-st')?.textContent).toBe('Добавьте фото, описание или помещение');
+    expect(document.activeElement).toBe(byLabel(d, 'Коротко о квартире и пожеланиях заказчика'));
     click(d, /\|Ещё \d+$/);
     click(d, 'Гараж');
     expect(roomNames(d)).toEqual(['Гараж']);

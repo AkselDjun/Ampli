@@ -119,6 +119,7 @@ export function PlanSheet({
   gas?: boolean;
 }) {
   const [step, setStep] = useState<Step>(0);
+  const [asked, setAsked] = useState(false);
   const [text, setText] = useState('');
   const [own, setOwn] = useState<{ rows: PlanRow[]; from: string } | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -315,11 +316,16 @@ export function PlanSheet({
   });
   const zones = [...byZone.entries()];
   const had = p.lines.length;
+  const lack = asked && step === 0 && !rows.length;
+  const guide = () => {
+    setAsked(true);
+    document.getElementById(uid + 't')?.focus();
+  };
   const footer = (
     <>
-      <span className="foot-st">{step === 1 ? (had ? 'Заменит ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + ' проекта' : lines + ' ' + plural(lines, ['группа', 'группы', 'групп']) + ' в черновике') : 'Шаг 1 из 2'}</span>
+      <span className={'foot-st' + (lack ? ' bad' : '')} role={lack ? 'alert' : undefined}>{lack ? 'Добавьте фото, описание или помещение' : step === 1 ? (had ? 'Заменит ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + ' проекта' : lines + ' ' + plural(lines, ['группа', 'группы', 'групп']) + ' в черновике') : 'Шаг 1 из 2'}</span>
       {step > 0 && <Button variant="ghost" onClick={() => setStep(0)}>Назад</Button>}
-      {step === 0 && <Button variant="primary" disabled={!rows.length} onClick={() => setStep(1)}>Собрать черновик</Button>}
+      {step === 0 && <Button variant="primary" onClick={() => { if (rows.length) setStep(1); else guide(); }}>Собрать черновик</Button>}
       {step === 1 && (had
         ? <ArmButton variant="primary" label="Заменить группы" armedLabel={'Заменить ' + had + ' ' + plural(had, ['группу', 'группы', 'групп']) + '?'} disabled={!lines || saving} onRun={() => void apply()} />
         : <Button variant="primary" disabled={!lines || saving} onClick={() => void apply()}>Добавить группы</Button>)}

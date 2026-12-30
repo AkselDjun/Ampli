@@ -35,3 +35,4 @@
 .cn-list p{margin:0 0 var(--s-2);font-size:var(--t-sm)}
 .cn-list .btn{margin-bottom:var(--s-3)}
 @media (--touch){.cn-list summary{padding-block:var(--s-3)}}
+.cn-list summary::after{margin-left:auto}

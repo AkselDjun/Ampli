@@ -382,7 +382,9 @@ describe('Приглашение в бригаду', () => {
     await press('Войти');
     expect(enter).toHaveBeenCalledWith('in');
     act(() => enterAs('petr'));
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Вступить' }).disabled).toBe(true);
+    await press('Вступить');
+    expect(screen.getByText('Впишите имя: по нему вас узнает руководитель')).toBeTruthy();
+    expect(joined).not.toHaveBeenCalled();
     type('Ваше имя для бригады', 'Пётр Сидоров');
     await press('Вступить');
     await waitFor(() => expect(joined).toHaveBeenCalledOnce());
