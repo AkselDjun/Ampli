@@ -116,7 +116,7 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
+  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onSample, onHouseSample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, weak = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
 }: {
   whole?: Calc;
   all?: Project;
@@ -125,6 +125,7 @@ export const GroupList = memo(function GroupList({
   onAddBoard?: () => void;
   net?: boolean;
   old?: boolean;
+  weak?: boolean;
   onTodo?: () => void;
   onRenumber?: () => void;
   onStage?: (n: number) => void;
@@ -253,17 +254,17 @@ export const GroupList = memo(function GroupList({
     const x = a.rows[i];
     return <GroupRow key={x.l.id} x={x} i={i} c={c} phase={three ? (x.r.three ? '3Ф' : x.l.phase) : ''} show={sort} sel={x.l.id === sel} hot={x.l.id === hot} tour={i === 0} onHot={onHot} onSelect={onSelect} onDelete={onDelete} onFix={onFix} chg={showChg && chg.has(x.l.id)} notes={openNotes(x.l.notes)} />;
   };
-  const extra = (label: string, text: string, icon: JSX.Element, run: () => void) => !board && text && (
-    <button type="button" className="nrow xrow" onClick={run}>
+  const extra = (label: string, text: string, icon: JSX.Element, run: () => void, on = false, cls = '') => !board && (text || on) && (
+    <button type="button" className={'nrow xrow' + cls + (on ? ' sel' : '')} aria-current={on || undefined} onClick={run}>
       <span className="no nc-no" aria-hidden="true">{icon}</span>
       <span className="row-main"><span className="row-name">{label}</span></span>
-      <span className="row-i"><span className="vh">, </span>{text}</span>
+      <span className="row-i"><span className="vh">, </span>{text || 'точек нет'}</span>
     </button>
   );
   const extras = (
     <>
       {extra('Тёплый пол', floorSummary(p.floor), <IconHeat />, onOpenFloor)}
-      {extra('Слаботочка', weakCount(p.weak), <IconLan />, onOpenWeak)}
+      {extra('Слаботочка', weakCount(p.weak), <IconLan />, onOpenWeak, weak, ' wrow')}
     </>
   );
   return (
