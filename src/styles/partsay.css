@@ -1,0 +1,26 @@
+@import './media.css';
+@layer components{
+.sy{overflow:clip}
+.sy .pw-b{gap:var(--s-2-5)}
+.sy textarea{width:100%;resize:vertical;field-sizing:content}
+.sy-hint{color:var(--ink-2);font-size:var(--t-sm);line-height:1.4}
+.sy-st{font-size:var(--t-sm);font-weight:600}
+.sy-list{display:grid;gap:var(--s-2)}
+.sy-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-1) var(--s-2);padding:var(--s-2-5) var(--s-3);border:1.5px dashed var(--line-strong);border-radius:var(--r-m)}
+.sy-t{display:grid;gap:var(--s-0-5);min-width:0;line-height:1.35;overflow-wrap:anywhere}
+.sy-t span{font-weight:600}
+.sy-t b{font-size:var(--t-l);font-weight:700}
+.sy-t small{color:var(--ink-2);font-size:var(--t-sm)}
+.sy-t .sy-left{color:var(--warn)}
+.sy-do{display:flex;grid-column:1/-1;flex-wrap:wrap;align-items:center;gap:var(--s-3)}
+.sy-x{align-self:start}
+@media (--tablet){
+  .sy-go{position:sticky;bottom:calc(var(--tabs) + var(--s-4) + env(safe-area-inset-bottom,0px));z-index:var(--z-local-2);margin:0 calc(-1*var(--s-4)) calc(-1*var(--s-4));padding:var(--s-2-5) var(--s-4);border-top:1px solid var(--line);border-radius:0 0 var(--r-l) var(--r-l);background:var(--surface)}
+  .sy-go .btn:first-child{flex:1;min-height:48px}
+}
+@media (--desktop){
+  .sy-list li{grid-template-columns:minmax(0,1fr) auto auto}
+  .sy-do{grid-row:1;grid-column:2}
+  .sy-x{grid-column:3;align-self:center}
+}
+}

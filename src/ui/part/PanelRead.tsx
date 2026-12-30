@@ -72,15 +72,15 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
   };
   const again = <ShotButton className="btn" testId="pw-read-shot" onFiles={onRetake}><IconCamera />Снять ближе</ShotButton>;
   return (
-    <section className="box pr" aria-labelledby="prHead">
+    <section className="box pnr" aria-labelledby="prHead">
       <div className="box-h">
         <h2 id="prHead" ref={head} tabIndex={-1}>Аппараты с фото</h2>
-        {state.st === 'done' && <span className="pr-draft">Черновик</span>}
+        {state.st === 'done' && <span className="pnr-draft">Черновик</span>}
       </div>
       <div className="pw-b">
-        <div className="pr-shot">
+        <div className="pnr-shot">
           <img ref={show} alt="Снимок щитка" />
-          {rows.map((d, i) => <span key={d.key} className="pr-dot num" aria-hidden="true" data-blind={RATED.includes(d.kind) && d.In === undefined ? '' : undefined} style={{ left: d.x * 100 + '%', top: d.y * 100 + '%' }}>{i + 1}</span>)}
+          {rows.map((d, i) => <span key={d.key} className="pnr-dot num" aria-hidden="true" data-blind={RATED.includes(d.kind) && d.In === undefined ? '' : undefined} style={{ left: d.x * 100 + '%', top: d.y * 100 + '%' }}>{i + 1}</span>)}
         </div>
         <p role="status">
           {state.st === 'run' && (state.share ? 'Читаем номиналы…' : 'Готовим чтение. В первый раз загрузится около 13 МБ.')}
@@ -89,7 +89,7 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
         </p>
         {state.st === 'run' && (
           <>
-            <progress className="pr-bar" max={1} value={state.share} aria-label="Чтение снимка щитка" />
+            <progress className="pnr-bar" max={1} value={state.share} aria-label="Чтение снимка щитка" />
             <div className="pw-row"><Button onClick={close}>Остановить</Button></div>
           </>
         )}
@@ -103,13 +103,13 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
           </>
         )}
         {rows.length > 0 && (
-          <ol className="pr-list" aria-label="Аппараты со снимка">
+          <ol className="pnr-list" aria-label="Аппараты со снимка">
             {rows.map((d, i) => {
               const of = 'аппарат ' + (i + 1);
               const rated = RATED.includes(d.kind);
               return (
                 <li key={d.key} data-blind={rated && d.In === undefined ? '' : undefined}>
-                  <span className="pr-n num" aria-hidden="true">{i + 1}</span>
+                  <span className="pnr-n num" aria-hidden="true">{i + 1}</span>
                   <select aria-label={'Вид, ' + of} value={d.kind} onChange={e => {
                     const kind = e.target.value as PartDevKind;
                     change(d.key, { kind, mod: DEV_MODS[kind], ma: LEAKY.includes(kind) ? d.ma ?? 30 : undefined, ...(RATED.includes(kind) ? {} : { In: undefined, curve: undefined }) });
@@ -127,7 +127,7 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
                       {[10, 30, 100, 300].map(n => <option key={n} value={n}>{n + ' мА'}</option>)}
                     </select>
                   )}
-                  <IconButton className="pr-x" label={'Убрать ' + of} onClick={() => drop(d.key)}><IconClose /></IconButton>
+                  <IconButton className="pnr-x" label={'Убрать ' + of} onClick={() => drop(d.key)}><IconClose /></IconButton>
                 </li>
               );
             })}

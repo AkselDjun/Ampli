@@ -98,6 +98,7 @@ export const preloadParts = (): Promise<unknown> => Promise.all(all.map(f => f()
 export const PartPlan = part(() => import('./part/PartPlan').then(m => m.PartPlan));
 export const PartSteps = part(() => import('./part/StepsTab').then(m => m.StepsTab));
 export const PartReport = part(() => import('./part/PartReport').then(m => m.PartReport));
+export const PartSay = part(() => import('./part/PartSay').then(m => m.PartSay));
 export const PanelRead = import.meta.env.VITE_PANEL_READ === '1' ? part(() => import('./part/PanelRead').then(m => m.PanelRead)) : null;
 export const PartHome = part(() => import('./part/PartHome').then(m => m.PartHome));
 export const ObjectDrawer = part(() => import('../app/ObjectDrawer').then(m => m.ObjectDrawer));

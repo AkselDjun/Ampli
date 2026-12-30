@@ -136,7 +136,9 @@
   .pw-foot .btn{flex:1;box-shadow:none}
   .pw-rail{max-width:none}
 }
+.pw:has(.sy-list,.pnr) .pw-foot{display:none}
 .pw-wait{min-height:320px}
+.pw-say-wait{min-height:164px}
 .pw-chk-a{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-1)}
 .pw-slot>div{display:grid;gap:var(--s-1)}
 .pw-slot[data-off] .pw-face{opacity:.6}

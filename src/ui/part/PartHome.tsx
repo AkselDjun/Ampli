@@ -24,7 +24,7 @@ import { LineCard } from './LineCard';
 import { DevCard } from './DevCard';
 import { MassSheet } from './MassSheet';
 import { PanelTab } from './PanelTab';
-import { PartPlan, PartReport, PartSteps } from '../parts';
+import { PartPlan, PartReport, PartSay, PartSteps } from '../parts';
 import { PhotoPoints } from './PhotoPoints';
 import { ShotButton } from './ShotButton';
 import { usePart } from './usePart';
@@ -252,6 +252,7 @@ export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project &
         <h2>{tab === 'work' ? scen?.title ?? HEAD.work[0] : HEAD[tab][0]}</h2>
         <p>{HEAD[tab][1]}</p>
       </div>
+      {(tab === 'work' || tab === 'panel') && <Suspense fallback={<div className="box pw-say-wait" aria-busy="true" />}><PartSay p={part} onEdit={onEdit} /></Suspense>}
       {tab === 'work' ? (
         <div className="pw-cols">
           <div className="pw-main">
