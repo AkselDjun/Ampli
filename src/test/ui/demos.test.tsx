@@ -91,6 +91,15 @@ describe('managing the examples', () => {
     await waitFor(async () => expect(await kinds()).toEqual(['flat', 'house', 'own', 'part']));
   });
 
+  it('says so when the examples cannot be created', async () => {
+    vi.mocked(demos.loadDemos).mockRejectedValue(new Error('offline'));
+    seed(own());
+    render(<App />);
+    menu(/Создать примеры/);
+    await waitFor(() => expect(document.querySelector('.toast')?.textContent).toContain('Не удалось загрузить примеры'));
+    expect(await kinds()).toEqual(['own']);
+  });
+
   it('stays an example after an edit', async () => {
     setBootDemos(() => made);
     render(<App />);
