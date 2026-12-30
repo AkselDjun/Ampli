@@ -13,7 +13,7 @@ import { readLocation } from './app/location';
 import type { LinkKind } from './app/location';
 import { loadCodec } from './ui/linkCodec';
 import { isFirstRun } from './store/storage';
-import { loadDemos, markDemos, setBootDemos } from './store/demos';
+import { loadDemos, setBootDemos } from './store/demos';
 import { installKeyGuard } from './app/keyGuard';
 import { installErrorCapture } from './store/errcatch';
 
@@ -46,7 +46,6 @@ const bootLink = readLocation().link;
 const firstDemos = async (): Promise<void> => {
   const list = await loadDemos();
   setBootDemos(() => list);
-  markDemos();
 };
 
 const waits: Promise<unknown>[] = [];

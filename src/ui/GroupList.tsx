@@ -272,7 +272,7 @@ export const GroupList = memo(function GroupList({
       <h2 className="vh list-h" tabIndex={-1}>Группы линий</h2>
       {p.sample && (!desk || showsStage(p)) && (
         <div className="sample">
-          <span className="sample-s">Это пример: нажмите на группу, чтобы изменить</span>{p.demo ? <span className="sample-t">Это учебный пример, меняйте что угодно. В общие суммы он не входит, и наружу ничего не отправляется</span> : p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
+          <span className="sample-s">{p.demo ? 'Учебный пример, замечания оставлены нарочно' : 'Это пример: нажмите на группу, чтобы изменить'}</span>{p.demo ? <span className="sample-t">Учебный пример, замечания в нём оставлены нарочно. Меняйте что угодно: в общие суммы он не входит, наружу ничего не отправляется</span> : p.cfg.obj === 'house' ? <span className="sample-t">Пример частного дома на этапе приёмки: замеры, акты и смета уже заполнены. Нажмите на группу, чтобы изменить её</span> : <span className="sample-t">Пример двухкомнатной квартиры. Нажмите на группу, чтобы изменить её<span className="sample-x">, или <ArmButton link className="js-blank" label="Начать с нуля" onRun={onBlank} /></span></span>}
           {onNew && <Button size="sm" variant="primary" className="sample-new" onClick={onNew}><IconPlus />Создать свой<span className="sample-x"> проект</span></Button>}
         </div>
       )}

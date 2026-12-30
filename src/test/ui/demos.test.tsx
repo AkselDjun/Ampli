@@ -50,6 +50,13 @@ describe('replacing the old examples on a device', () => {
     expect(await oldSamples()).toBeNull();
   });
 
+  it('completes the set when the first launch was cut short', async () => {
+    seed(made[0]);
+    render(<App />);
+    await waitFor(async () => expect(await kinds()).toEqual(['flat', 'house', 'part']));
+    await waitFor(() => expect(localStorage.getItem(DEMOS_KEY)).not.toBeNull(), { timeout: 5000 });
+  });
+
   it('changes nothing when the new examples do not load', async () => {
     vi.mocked(demos.loadDemos).mockRejectedValue(new Error('offline'));
     seed(own(), sampleProject());

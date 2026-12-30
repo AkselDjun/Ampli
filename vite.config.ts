@@ -194,7 +194,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,ttf}'],
         globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\/calc\//, /\/__\//, /\/(account|privacy|sync)(\.html)?$/],

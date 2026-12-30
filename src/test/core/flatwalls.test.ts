@@ -97,3 +97,19 @@ describe('a balcony exactly as wide as the room behind it', () => {
     expect(corners.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('two rooms sharing an outer wall', () => {
+  const box = (l: number, t: number, r: number, b: number): P2[] => [[l, t], [r, t], [r, b], [l, b]];
+  const side = (ext: boolean): Side => ({ thick: 0.4, low: false, ext });
+  const inside = (b: Block, x: number, y: number): boolean => b.rings.some(r => within(r.at, x, y) && !r.holes.some(h => within(h, x, y)));
+
+  it.each([0, 0.0001, 0.0002, 0.0003, 0.0007])('covers the whole wall when the partition is off by %f m', off => {
+    const [bath, hall] = [box(-1.05, 2.16, 0.75 - off, 4.06), box(0.87, 2.16, 4.57, 4.06)];
+    const { blocks } = shellOf([bath, hall], [[side(true), side(false), side(true), side(true)], [side(true), side(true), side(true), side(false)]]);
+    const missed: string[] = [];
+    for (let x = -1.43; x < 4.95; x += 0.031) for (let y = 1.78; y < 4.45; y += 0.029) {
+      if (!within(bath, x, y) && !within(hall, x, y) && !blocks.some(b => inside(b, x, y))) missed.push(x.toFixed(2) + ' ' + y.toFixed(2));
+    }
+    expect(missed).toEqual([]);
+  });
+});

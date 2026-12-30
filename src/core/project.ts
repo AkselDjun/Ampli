@@ -245,7 +245,7 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
   };
 }
 
-const DEMOS: readonly unknown[] = ['house', 'flat', 'part'];
+export const DEMOS: readonly unknown[] = ['house', 'flat', 'part'];
 const isDemo = (v: unknown): v is DemoKind => DEMOS.includes(v);
 
 export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto; part?: Part; plan?: SitePlan; photos?: Photo[] }) | Project, name: string, shots = false): Project {

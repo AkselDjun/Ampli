@@ -108,8 +108,9 @@ export function TeamSheet({ open, onClose, list, dispatch, place, onPlace, onPro
       );
     }
     if (!account) {
+      const shown = list.find(p => p.demo && p.team);
       return (
-        <Empty action={<><Button variant="primary" onClick={() => openAccount('up')}>Создать аккаунт</Button><Button onClick={() => openAccount('in')}>Войти</Button></>}>
+        <Empty action={<><Button variant="primary" onClick={() => openAccount('up')}>Создать аккаунт</Button><Button onClick={() => openAccount('in')}>Войти</Button>{shown && <Button onClick={() => onPlace({ id: shown.id })}>Посмотреть на примере</Button>}</>}>
           Бригада работает через аккаунт: так объект, задачи и отметки видны на телефонах всех, кого вы пригласили.
         </Empty>
       );

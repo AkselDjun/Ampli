@@ -37,6 +37,7 @@ const SNAP = 1e4;
 const EPS = 4e-4;
 const TINY = 1e-5;
 const WELD = 1e-3;
+const NEAR = 2.5e-4;
 const SHAFT = 1.5;
 const MITER = 3;
 const IN = -1;
@@ -94,13 +95,24 @@ const facesOf = (at: P2[], thick: number[]): { quad: P2[]; n: P2 }[] => {
 };
 
 function splitAll(segs: [P2, P2][]): [P2, P2][] {
-  const cuts = segs.map(() => [0, 1]);
-  const at = (s: [P2, P2], t: number): P2 => [snap(s[0][0] + (s[1][0] - s[0][0]) * t), snap(s[0][1] + (s[1][1] - s[0][1]) * t)];
+  const known = new Map<string, P2>();
+  const cell = (v: number): number => Math.floor(v / NEAR);
+  const one = (p: P2): P2 => {
+    const [cx, cy] = [cell(p[0]), cell(p[1])];
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) {
+      const q = known.get(x + ' ' + y);
+      if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) < NEAR) return q;
+    }
+    known.set(cx + ' ' + cy, p);
+    return p;
+  };
+  segs.forEach(s => s.forEach(one));
+  const cuts = segs.map(([a, b]): [number, P2][] => [[0, one(a)], [1, one(b)]]);
   const lens = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
   const drop = (i: number, p: P2): void => {
     const [a, b] = segs[i];
     const t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (lens[i] * lens[i]);
-    if (t > 0 && t < 1 && Math.abs(cross(a, b, p)) / lens[i] < 1.5 / SNAP) cuts[i].push(t);
+    if (t > 0 && t < 1 && Math.abs(cross(a, b, p)) / lens[i] < 1.5 / SNAP) cuts[i].push([t, one(p)]);
   };
   for (let i = 0; i < segs.length; i++) {
     const [a, b] = segs[i];
@@ -117,14 +129,15 @@ function splitAll(segs: [P2, P2][]): [P2, P2][] {
       const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / det;
       const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / det;
       if (t > 0 && t < 1 && u > 0 && u < 1) {
-        cuts[i].push(t);
-        cuts[k].push(u);
+        const p = one([snap(a[0] + (b[0] - a[0]) * t), snap(a[1] + (b[1] - a[1]) * t)]);
+        cuts[i].push([t, p]);
+        cuts[k].push([u, p]);
       }
     }
   }
   const seen = new Set<string>();
-  return segs.flatMap((s, i) => {
-    const pts = [...new Set(cuts[i])].sort((x, y) => x - y).map(t => at(s, t));
+  return cuts.flatMap(list => {
+    const pts = list.sort((x, y) => x[0] - y[0]).map(([, p]) => p);
     return pts.slice(1).flatMap((q, k): [P2, P2][] => {
       const p = pts[k];
       const [ka, kb] = [keyOf(p), keyOf(q)];
