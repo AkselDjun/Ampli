@@ -8,7 +8,7 @@ import { sample } from '../../core/templates';
 import { init, reducer } from '../../store/reducer';
 import type { Action } from '../../store/reducer';
 import { emptyLib } from '../../store/lib';
-import { editBox, forgetBox } from '../../store/noticebox';
+import { currentBox, editBox, forgetBox } from '../../store/noticebox';
 import { NoticeCenter } from '../../ui/NoticeCenter';
 import { useNoticeCount } from '../../ui/noticeCount';
 import { currentToast, dismissToast } from '../../ui/toast';
@@ -110,5 +110,65 @@ describe('центр уведомлений', () => {
     expect(document.querySelector('.ab-note')).toBeNull();
     wait(60_000);
     expect(document.querySelector('.ab-note')).toBeNull();
+  });
+
+  it('отложенное уходит в свой раздел и возвращается кнопкой', () => {
+    show([proj('1', buy('2026-12-30'))]);
+    fireEvent.click(box().getByRole('button', { name: /^Отложить: Сегодня закупка/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'На час' }));
+    expect(within(box().getByRole('region', { name: 'Отложенные' })).getByText('Отложено до 13:00')).toBeTruthy();
+    fireEvent.click(box().getByRole('button', { name: /^Вернуть сейчас/ }));
+    expect(box().queryByRole('region', { name: 'Отложенные' })).toBeNull();
+    fireEvent.click(box().getByRole('button', { name: /^Отложить: Сегодня закупка/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'На неделю' }));
+    act(() => currentToast()?.run?.());
+    expect(box().queryByRole('region', { name: 'Отложенные' })).toBeNull();
+    expect(rows('Сегодня закупка')).toHaveLength(1);
+  });
+
+  it('«Прочитать все» обнуляет число, но нарушение остаётся в списке', () => {
+    show([proj('1', buy('2026-12-30'))]);
+    wait(100);
+    expect(noticeCount()).toBe(2);
+    fireEvent.click(box().getByRole('button', { name: 'Прочитать все' }));
+    expect(noticeCount()).toBe(0);
+    expect(box().getByRole('region', { name: 'Критичные' })).toBeTruthy();
+    expect(box().queryByRole('button', { name: 'Прочитать все' })).toBeNull();
+  });
+
+  it('при первом запуске старое лежит одной сводкой', () => {
+    forgetBox();
+    localStorage.clear();
+    show([proj('1', buy('2026-12-20')), proj('2', buy('2026-12-21'))]);
+    expect(box().getByRole('region', { name: 'Накопилось раньше' }).textContent).toContain('2 просроченные даты');
+    fireEvent.click(box().getByRole('button', { name: 'Отметить прочитанным' }));
+    expect(box().queryByRole('region', { name: 'Накопилось раньше' })).toBeNull();
+    expect(noticeCount()).toBe(0);
+  });
+
+  it('настройки выключают вид и меняют тихие часы, а нарушения выключить нельзя', () => {
+    show([proj('1', buy('2026-12-30'))]);
+    fireEvent.click(box().getByRole('radio', { name: 'Настройки' }));
+    expect(box().getByRole<HTMLInputElement>('checkbox', { name: /^Опасные нарушения/ }).disabled).toBe(true);
+    fireEvent.click(box().getByRole('checkbox', { name: /^Даты объектов/ }));
+    fireEvent.change(box().getByLabelText('С'), { target: { value: '20:00' } });
+    expect(currentBox().quiet.from).toBe('20:00');
+    fireEvent.change(box().getByLabelText('С'), { target: { value: '' } });
+    expect(currentBox().quiet.from).toBe('20:00');
+    fireEvent.click(box().getByRole('checkbox', { name: /^Не показывать сообщения/ }));
+    expect(box().queryByLabelText('С')).toBeNull();
+    fireEvent.click(box().getByRole('radio', { name: 'Список' }));
+    expect(rows('Сегодня закупка')).toHaveLength(0);
+    expect(box().getByRole('region', { name: 'Критичные' })).toBeTruthy();
+  });
+
+  it('сообщение открывает то же место и отмечает запись прочитанной', () => {
+    show([proj('1', { lines: [], visits: [{ id: 'b', kind: 'buy', day: '2026-12-30', time: '12:30' }] })], false);
+    wait(5000);
+    expect(noticeCount()).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Где купить' }));
+    expect(go).toHaveBeenLastCalledWith('1', { k: 'shop' });
+    expect(document.querySelector('.ab-note')).toBeNull();
+    expect(noticeCount()).toBe(0);
   });
 });
