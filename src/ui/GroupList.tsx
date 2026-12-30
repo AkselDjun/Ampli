@@ -352,7 +352,7 @@ export const GroupList = memo(function GroupList({
           {count && !shown.length ? (
             <div className="rows-none">
               <p>Нет групп с таким отбором.</p>
-              <button type="button" className="link" onClick={() => { setFilter(null); setRoom(null); }}>Показать все группы</button>
+              <Button size="sm" variant="tonal" onClick={() => { setFilter(null); setRoom(null); }}>Показать все группы</Button>
             </div>
           ) : count ? (
             shown.map((g, gi) => (

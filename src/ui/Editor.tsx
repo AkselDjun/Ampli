@@ -9,7 +9,7 @@ import { cableAmps, whyRows } from '../core/why';
 import { lineReserve, reserveWText } from '../core/reserve';
 import type { Action } from '../store/reducer';
 import { dismissToast, toastBack, toastOk } from './toast';
-import { IconChev, IconClose, IconDown, IconPlus, IconSearch, IconTrash } from './Icons';
+import { IconChev, IconClose, IconDown, IconMinus, IconPlus, IconSearch, IconTrash } from './Icons';
 import { usePop } from './pop';
 import { useMenuKeys, usePopLayer } from './menu';
 import { PhotoStrip } from './PhotoStrip';
@@ -305,7 +305,7 @@ export function Editor({
                     </ul>
                     {!r.empty && r.tips.length > 0 && (
                       <details className="tips-fold" open>
-                        <summary>{'Советы · ' + r.tips.length}<IconDown /></summary>
+                        <summary>{'Советы · ' + r.tips.length}</summary>
                         <ul className="notes">
                           {r.tips.map(n => <li key={n} className="tip-n">{n}</li>)}
                         </ul>
@@ -313,7 +313,7 @@ export function Editor({
                     )}
                     {!r.empty && r.rcd && !r.rcbo && uzoTips.length > 0 && (
                       <details className="tips-fold" open>
-                        <summary>{'Для всего УЗО «' + r.zone + '»'}<IconDown /></summary>
+                        <summary>{'Для всего УЗО «' + r.zone + '»'}</summary>
                         <ul className="notes">
                           {uzoTips.map(n => <li key={n} className="tip-n">{n}</li>)}
                         </ul>
@@ -394,9 +394,9 @@ export function Editor({
                       <div className="a-n">
                         <span className="lbl a-lbl">Штук</span>
                         <div className="step">
-                          <button type="button" aria-label="Меньше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) - 1)) })}>−</button>
+                          <button type="button" aria-label="Меньше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) - 1)) })}><IconMinus /></button>
                           <input aria-label="Количество" type="text" inputMode="numeric" min={0} step={1} {...at('n')} value={String(ap.n)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: e.target.value })} />
-                          <button type="button" aria-label="Больше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) + 1)) })}>+</button>
+                          <button type="button" aria-label="Больше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) + 1)) })}><IconPlus /></button>
                         </div>
                       </div>
                     )}

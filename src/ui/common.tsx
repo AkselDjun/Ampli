@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { createPortal } from 'react-dom';
 import { useBackClose } from './back';
 import type { KeyboardEvent as ReactKeyEvent, ReactNode } from 'react';
-import { IconAlert, IconBack, IconClose, IconDone, IconDown, IconInfo } from './Icons';
+import { IconAlert, IconBack, IconClose, IconDone, IconDown, IconInfo, IconMinus, IconPlus } from './Icons';
 import { useSheetNav } from './sheetnav';
 import { currentToast, dismissToast, subscribeToast, toastLife } from './toast';
 import { haptic } from './haptic';
@@ -69,7 +69,7 @@ export function Stepper({
 }) {
   return (
     <div className={'step' + (plain ? ' plain' : '')}>
-      {!plain && <button type="button" onClick={() => onStep(-d)} aria-label={less}>−</button>}
+      {!plain && <button type="button" onClick={() => onStep(-d)} aria-label={less}><IconMinus /></button>}
       <input type="text" inputMode="decimal" min={min} max={max} step={step} aria-label={label} {...errAttrs(err, errId ?? '')} value={numIn(value)} onChange={e => onChange(e.target.value)} onBlur={() => {
         const raw = String(value).trim().replace(',', '.');
         const v = Number(raw);
@@ -79,7 +79,7 @@ export function Stepper({
         const cl = Math.min(hi, Math.max(lo, v));
         if (cl !== v) onChange(String(cl));
       }} />
-      {!plain && <button type="button" onClick={() => onStep(d)} aria-label={more}>+</button>}
+      {!plain && <button type="button" onClick={() => onStep(d)} aria-label={more}><IconPlus /></button>}
     </div>
   );
 }
@@ -424,6 +424,9 @@ export function Fold({
   );
 }
 
+const TOAST_GAP = 12;
+const HEAD_BARS = '.sheet-head,.sheet-head+:not(.sheet-body,.sheet-hint),.fp-bar,.fp-mode';
+
 export function Toaster() {
   const t = useSyncExternalStore(subscribeToast, currentToast);
   const [holdId, setHoldId] = useState<number | null>(null);
@@ -435,9 +438,24 @@ export function Toaster() {
     const tm = window.setTimeout(() => dismissToast(id), toastLife(t));
     return () => window.clearTimeout(tm);
   }, [t, hold]);
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!t || !el) return;
+    const place = () => {
+      const head = [...document.querySelectorAll<HTMLElement>('.sheet:not([hidden],[data-kind=page]) .sheet-head')].pop();
+      const top = head?.getBoundingClientRect().top ?? Infinity;
+      const bars = [...(head?.closest('.sheet')?.querySelectorAll<HTMLElement>(HEAD_BARS) ?? [])].map(b => b.getBoundingClientRect().bottom).filter(y => y < window.innerHeight / 2);
+      el.style.setProperty('--toast-top', bars.length > 0 && top < el.offsetHeight + TOAST_GAP * 2 ? Math.round(Math.max(...bars) + TOAST_GAP) + 'px' : TOAST_GAP + 'px');
+    };
+    place();
+    document.addEventListener('focusin', place);
+    return () => document.removeEventListener('focusin', place);
+  }, [t]);
   const card = t && (
     <div
       key={t.id}
+      ref={box}
       className={'toast ' + t.tone}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setHold(true); }}
       onPointerLeave={e => { if (e.pointerType === 'mouse') setHold(false); }}

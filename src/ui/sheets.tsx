@@ -133,7 +133,12 @@ export function ProjectsSheet({
     note((restore ? 'Восстановлено проектов: ' : 'Добавлено проектов: ') + added.length + (takeLib ? ' и «Мои данные»' : ''));
   };
   const openLocked = async () => {
-    if (!locked || !unlock || busy) return;
+    if (!locked || busy) return;
+    if (!unlock) {
+      setUnlockErr('Введите пароль');
+      document.getElementById('unlockPass')?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const text = await unseal(locked, unlock);
@@ -214,7 +219,7 @@ export function ProjectsSheet({
         <Err e={unlockErr ? { msg: unlockErr, hard: true } : null} id="unlockErr" />
       </Field>
       <div className="data-row">
-        <Button type="submit" variant="primary" busy={busy} disabled={!unlock}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+        <Button type="submit" variant="primary" busy={busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
         <Button variant="ghost" onClick={() => { setLocked(null); setUnlock(''); setUnlockErr(null); }}>Отмена</Button>
       </div>
     </form>

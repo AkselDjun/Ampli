@@ -74,3 +74,45 @@ test.describe('на телефоне', () => {
     expect(list && sum && list.y < sum.y).toBe(true);
   });
 });
+
+test('фильтры «Проектов» переносятся и не прокручиваются вбок', async ({ page }) => {
+  await seed(page, [flatProject(), houseProject()]);
+  await page.goto('/');
+  await go(page, 'Проекты');
+  const row = page.locator('.pjh-chips');
+  await expect(row).toBeVisible();
+  expect(await row.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('окно «Мои данные» не меняет высоту при смене раздела', async ({ page }) => {
+  await seed(page, [flatProject()]);
+  await page.goto('/');
+  await go(page, 'Мои данные');
+  const my = page.getByRole('dialog', { name: 'Мои данные' });
+  await settled(page);
+  const all = my.getByRole('button', { name: 'Все разделы' });
+  const tall: number[] = [];
+  for (const name of [/^Цены и наценки/, /^Перенос и копия/]) {
+    if (await all.isVisible()) await all.click();
+    await my.getByRole('button', { name }).first().click();
+    tall.push(Math.round((await my.boundingBox())?.height ?? 0));
+  }
+  expect(tall[0]).toBeGreaterThan(300);
+  expect(tall[1]).toBe(tall[0]);
+});
+
+test('сообщение не закрывает заголовок и кнопку закрытия окна', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'на компьютере сообщение стоит сбоку от окна');
+  await seed(page, [flatProject()]);
+  await page.goto('/');
+  await go(page, 'Мои данные');
+  const my = page.getByRole('dialog', { name: 'Мои данные' });
+  await my.getByRole('button', { name: /^Перенос и копия/ }).first().click();
+  await my.getByRole('button', { name: 'Сохранить «Мои данные»' }).click();
+  const say = page.locator('.toast');
+  await expect(say).toBeVisible();
+  await settled(page);
+  const head = await my.locator('.sheet-head').boundingBox();
+  const box = await say.boundingBox();
+  expect((box?.y ?? 0) >= (head?.y ?? 0) + (head?.height ?? 0) || (box?.y ?? 0) + (box?.height ?? 0) <= (head?.y ?? 0)).toBe(true);
+});

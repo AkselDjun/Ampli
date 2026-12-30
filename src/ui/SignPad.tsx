@@ -76,6 +76,10 @@ export function SignPad({ role, open, onSave, onClose }: { role: SignRole; open:
     setDrawn(false);
   };
   const save = () => {
+    if (!drawn) {
+      toastBad('Подписи ещё нет. Распишитесь в рамке');
+      return;
+    }
     const c = cv.current;
     const img = c && exportSign(c);
     if (!img) {
@@ -95,7 +99,7 @@ export function SignPad({ role, open, onSave, onClose }: { role: SignRole; open:
           <Button variant="ghost" onClick={clear} disabled={!drawn}>Очистить</Button>
           <span className="foot-st" />
           <Button variant="ghost" onClick={onClose}>Отмена</Button>
-          <Button variant="primary" onClick={save} disabled={!drawn}>Сохранить подпись</Button>
+          <Button variant="primary" onClick={save}>Сохранить подпись</Button>
         </>
       )}
     >

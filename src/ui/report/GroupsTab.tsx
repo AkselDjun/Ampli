@@ -7,7 +7,7 @@ import { LOAD_WARN, STATUS, TYPES } from '../../core/norms';
 import { cableName, inOf, protName } from '../../core/protection';
 import { NO_ZONE, OTHER, groupBars, inputUse, roomShares, sortBars, typeShares } from '../../core/repstats';
 import type { BarSort, GroupBar, Share } from '../../core/repstats';
-import { DataTable } from '../kit';
+import { Button, DataTable } from '../kit';
 import { BarChart, Donut, Ring } from './charts';
 import type { BarDatum } from './charts';
 import { BP, useMedia } from '../media';
@@ -141,8 +141,8 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
                 onPick={pickRow}
               />
               <div className="ch-foot">
-                <button type="button" className="link" onClick={() => setSort(sort === 'no' ? byView : 'no')}>{sort === 'no' ? 'Сначала самые загруженные' : 'По номеру группы'}</button>
-                {bars.length > TOP && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : 'Все ' + bars.length}</button>}
+                <Button size="sm" variant="quiet" onClick={() => setSort(sort === 'no' ? byView : 'no')}>{sort === 'no' ? 'Сначала самые загруженные' : 'По номеру группы'}</Button>
+                {bars.length > TOP && <Button size="sm" variant="quiet" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : 'Все ' + bars.length}</Button>}
               </div>
             </>
           )}

@@ -17,13 +17,20 @@ export function LogBox({ p, a, dispatch }: { p: Project; a: Calc; dispatch: (x: 
   const id = useId();
   const [date, setDate] = useState(() => localDay(Date.now()));
   const [text, setText] = useState('');
+  const [asked, setAsked] = useState(false);
+  const lack = asked && !text.trim() ? { msg: 'Напишите, что сделано', hard: true } : null;
   const items = workHistory(p, a);
   const err = date ? dateErr(date) : { msg: 'Укажите дату работы', hard: true };
   const full = (p.log?.length ?? 0) >= LOG_MAX;
   const add = () => {
-    if (err || !text.trim()) return;
+    setAsked(true);
+    if (err || !text.trim()) {
+      document.getElementById(id + (err ? 'd' : 't'))?.focus();
+      return;
+    }
     dispatch({ t: 'logAdd', date, text });
     setText('');
+    setAsked(false);
   };
   const drop = (x: HistoryItem) => {
     const entry = p.log?.find(e => e.id === x.own);
@@ -40,9 +47,10 @@ export function LogBox({ p, a, dispatch }: { p: Project; a: Calc; dispatch: (x: 
       {full ? <p className="muted">Записано {LOG_MAX} работ, это предел. Удалите старую запись, чтобы добавить новую.</p> : (
         <form className="log-new" onSubmit={e => { e.preventDefault(); add(); }}>
           <Field id={id + 'd'} label="Дата"><input id={id + 'd'} type="date" min={DATE_MIN} max={DATE_MAX} {...errAttrs(err, id + 'e')} value={date} onChange={e => setDate(e.target.value)} /></Field>
-          <Field id={id + 't'} label="Что сделано"><input id={id + 't'} type="text" autoComplete="off" maxLength={LOG_TEXT_MAX} value={text} placeholder="Например: протянуты клеммы, заменено УЗО кухни" onChange={e => setText(e.target.value)} /></Field>
-          <Button type="submit" disabled={!text.trim() || !!err}>Добавить запись</Button>
+          <Field id={id + 't'} label="Что сделано"><input id={id + 't'} type="text" autoComplete="off" maxLength={LOG_TEXT_MAX} value={text} placeholder="Например: протянуты клеммы, заменено УЗО кухни" {...errAttrs(lack, id + 'l')} onChange={e => setText(e.target.value)} /></Field>
+          <Button type="submit">Добавить запись</Button>
           <Err e={err} id={id + 'e'} />
+          <Err e={err ? null : lack} id={id + 'l'} />
         </form>
       )}
     </section>

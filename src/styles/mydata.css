@@ -115,6 +115,10 @@ p.md-err{font-size:var(--t-sm)}
 }
 .md-install{display:grid;justify-items:start;gap:var(--s-3)}
 .md-install p{margin:0}
+@media (--tablet){
+  .sheet[data-kind=screen] .sheet-panel:has(.md){height:94dvh}
+  .md-row:has(.money-in){grid-template-columns:minmax(0,1fr) 140px;align-items:center;gap:var(--s-3)}
+}
 @media (--above-tablet){.sheet[data-kind=screen] .sheet-panel:has(.md){height:min(960px,calc(100dvh - 48px))}}
 @media (--desktop){
   .sheet-body:has(>.md){overflow:hidden}

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { currentToast } from '../../ui/toast';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { EstimateView } from '../../ui/EstimateView';
@@ -173,7 +174,9 @@ describe('documents tab', () => {
     fireEvent.click(within(signs).getAllByRole('button', { name: 'Подписать' })[0]);
     expect(isOpen('Подпись: заказчик')).toBe(true);
     const pad = dlg('Подпись: заказчик');
-    expect((within(pad).getByRole('button', { name: 'Сохранить подпись' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(pad).getByRole('button', { name: 'Сохранить подпись' }));
+    expect(currentToast()?.text).toBe('Подписи ещё нет. Распишитесь в рамке');
+    expect(isOpen('Подпись: заказчик')).toBe(true);
     const tape = d.querySelector('.tape-box') as HTMLElement;
     expect(tape.textContent).toMatch(/Скачать PNG · \d+ файл/);
     fireEvent.click(within(tape).getByRole('radio', { name: 'По аппаратам' }));

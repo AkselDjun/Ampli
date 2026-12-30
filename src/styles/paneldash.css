@@ -7,7 +7,7 @@
 button.pd-c{cursor:pointer}
 @media (--mouse){button.pd-c:hover{background:var(--disp-hover)}}
 button.pd-c:focus-visible{outline:2px solid var(--disp-lit);outline-offset:-4px}
-.pd-k{display:flex;align-items:center;gap:var(--s-2);min-width:0;font-size:var(--t-xs);font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--disp-dim)}
+.pd-k{display:flex;align-items:center;gap:var(--s-2);min-width:0;font-size:var(--t-xs);font-weight:500;color:var(--disp-dim)}
 .pd-g .pd-k{letter-spacing:0;text-transform:none}
 .pd-g::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--disp-lit)}
 .pd-g[data-t=light]::before{background:var(--ty-light)}
@@ -58,9 +58,6 @@ button.pd-c:focus-visible{outline:2px solid var(--disp-lit);outline-offset:-4px}
 .pd-sv small{display:block;color:var(--disp-dim)}
 .pd-n summary{display:flex;align-items:center;gap:var(--s-1-5);font-weight:600;list-style:none}
 .pd-sv summary{display:flex;align-items:center;gap:var(--s-1-5);list-style:none}
-.pd-c summary::-webkit-details-marker{display:none}
-.pd-c summary::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-.pd-c details[open] summary::after{transform:rotate(225deg)}
 .pd-n summary i{display:grid;place-items:center;width:18px;height:18px;border-radius:var(--r-round);background:var(--disp-dim);color:var(--disp-bg);font:700 var(--t-xs)/1 var(--font-num)}
 .pd-n.n-bad summary{color:var(--disp-bad)}
 .pd-n.n-bad summary i{border-radius:var(--r-xs);background:var(--disp-bad)}

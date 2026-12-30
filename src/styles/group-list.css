@@ -68,6 +68,7 @@
 .addmenu.down .am-list{bottom:auto;top:calc(100% + 6px)}
 .addmenu.fab{display:none}
 .fab-b{width:56px;height:56px;border:0;border-radius:var(--r-xl);background:var(--accent);color:var(--accent-ink);font-size:var(--t-3xl);font-weight:400;line-height:1;box-shadow:var(--sh-2);cursor:pointer;transition:transform var(--dur-pop) var(--ease-pop),opacity var(--dur)}
+.fab-b svg{display:block;width:26px;height:26px;margin:auto}
 .fab-b:active{transform:scale(var(--press))}
 .addmenu.fab .am-list{left:auto;right:0}
 .addmenu.fab.hide .fab-b{transform:translateY(140%);opacity:0;pointer-events:none}

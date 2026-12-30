@@ -74,7 +74,7 @@ describe('photos', () => {
     boot();
     edTab('Замеры');
     expect(strip().querySelector('.photo-list')).toBeNull();
-    fireEvent.click(within(strip()).getByRole('button', { name: /Фото/ }));
+    fireEvent.click(within(strip()).getByRole('button', { name: 'Добавить фото' }));
     fireEvent.click(strip().querySelector('input[name="ptag-line"][value="after"]') as HTMLElement);
     await attach(jpg());
     await waitFor(() => expect(strip().querySelector('.photo-list img')).toBeTruthy());
@@ -119,7 +119,7 @@ describe('photos', () => {
     });
     boot();
     edTab('Замеры');
-    const b = within(strip()).getByRole('button', { name: /Фото/ });
+    const b = within(strip()).getByRole('button', { name: 'Добавить фото' });
     expect(b).toBeDisabled();
     expect(strip().textContent).toContain('это предел');
   });

@@ -1,3 +1,4 @@
+import { Button } from './kit';
 import type { CloudView } from '../store/cloudstate';
 import { readCloud, useCloudView } from '../store/cloudstate';
 import { plural } from '../core/format';
@@ -36,7 +37,7 @@ export function CloudLine({ offer }: { offer: boolean }) {
   return (
     <p className={'cloud-line' + (account && cloudBad(v) ? ' warn' : '')}>
       <span>{account ? cloudText(v) : out ? TEXT['signed-out'] : 'Эти проекты есть только на этом устройстве. С аккаунтом они откроются и на другом телефоне или компьютере'}</span>
-      <button type="button" className="link" onClick={() => openAccount(account || out ? 'in' : 'up')}>{out ? 'Войти' : account ? 'Аккаунт' : 'Создать аккаунт'}</button>
+      <Button size="sm" variant="quiet" onClick={() => openAccount(account || out ? 'in' : 'up')}>{out ? 'Войти' : account ? 'Аккаунт' : 'Создать аккаунт'}</Button>
     </p>
   );
 }

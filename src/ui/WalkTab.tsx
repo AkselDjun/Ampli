@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { PrintMode } from './WorkSheet';
@@ -9,7 +9,7 @@ import { Button, IconButton } from './kit';
 import { MenuButton } from './MenuButton';
 import { IconPrint, IconTrash } from './Icons';
 import { SignPad } from './SignPad';
-import { Tip } from './common';
+import { Err, Tip, errAttrs } from './common';
 import { toast, toastBack, toastOk } from './toast';
 import '../styles/client.css';
 import '../styles/kpis.css';
@@ -22,6 +22,9 @@ function NoteInput({ label, value, onCommit }: { label: string; value: string; o
 
 export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Action) => void; onPrint?: (m: PrintMode) => void }) {
   const [add, setAdd] = useState('');
+  const fid = useId();
+  const [asked, setAsked] = useState(false);
+  const lack = asked && !add.trim() ? { msg: 'Напишите, какую точку добавить', hard: true } : null;
   const [pad, setPad] = useState(false);
   const items = walkPoints(p.lines);
   const w = p.walk;
@@ -37,7 +40,11 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
   };
   const addPoint = () => {
     const t = add.trim();
-    if (!t) return;
+    setAsked(!t);
+    if (!t) {
+      document.getElementById(fid)?.focus();
+      return;
+    }
     dispatch({ t: 'walkAdd', text: t });
     setAdd('');
   };
@@ -114,9 +121,10 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
             </ul>
           )}
           <form className="walk-new" onSubmit={e => { e.preventDefault(); addPoint(); }}>
-            <input type="text" maxLength={120} aria-label="Новая точка" placeholder="Например, розетка у дивана" value={add} onChange={e => setAdd(e.target.value)} disabled={st.adds >= WALK_ADD_MAX} />
-            <Button size="sm" type="submit" disabled={!add.trim() || st.adds >= WALK_ADD_MAX}>Добавить</Button>
+            <input id={fid} type="text" maxLength={120} aria-label="Новая точка" {...errAttrs(lack, fid + 'e')} placeholder="Например, розетка у дивана" value={add} onChange={e => setAdd(e.target.value)} disabled={st.adds >= WALK_ADD_MAX} />
+            <Button size="sm" type="submit" disabled={st.adds >= WALK_ADD_MAX}>Добавить</Button>
           </form>
+          <Err e={lack} id={fid + 'e'} />
         </section>
         {onPrint && (
           <section className="box wk-sec" aria-labelledby="walk-act-h">

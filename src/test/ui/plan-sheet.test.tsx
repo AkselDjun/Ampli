@@ -1,3 +1,4 @@
+import { currentToast } from '../../ui/toast';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
@@ -33,7 +34,10 @@ describe('PlanSheet', () => {
     act(() => {});
     expect(d.textContent).toContain('Найдено в описании');
     expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Коридор']);
-    click(d, 'Убрать помещение 3: Спальня 2');
+    click(d, 'Удалить помещение 3: Спальня 2');
+    act(() => currentToast()?.run?.());
+    expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Коридор']);
+    click(d, 'Удалить помещение 3: Спальня 2');
     click(d, 'Гардеробная');
     change(byLabel(d, 'Помещение 6'), 'Балкон');
     click(d, 'Своё');
@@ -67,8 +71,10 @@ describe('PlanSheet', () => {
     expect(d.textContent).toContain('теперь другой список: 5 помещений');
     click(d, 'Взять новый список');
     expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Коридор']);
-    for (let i = 0; i < 5; i++) click(d, /^Убрать помещение 1:/);
-    expect((btn(d, 'Собрать черновик') as HTMLButtonElement).disabled).toBe(true);
+    for (let i = 0; i < 5; i++) click(d, /^Удалить помещение 1:/);
+    click(d, 'Собрать черновик');
+    expect(d.querySelector('.foot-st')?.textContent).toBe('Добавьте фото, описание или помещение');
+    expect(document.activeElement).toBe(byLabel(d, 'Коротко о квартире и пожеланиях заказчика'));
     click(d, /\|Ещё \d+$/);
     click(d, 'Гараж');
     expect(roomNames(d)).toEqual(['Гараж']);

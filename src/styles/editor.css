@@ -49,6 +49,7 @@
 .ph-img img{width:100%;height:100%;object-fit:cover}
 .ph-tag{position:absolute;left:6px;top:6px;padding:1px var(--s-2);border-radius:var(--r-pill);background:var(--on-photo);color:var(--on-fill);font-size:var(--t-xs);font-weight:600}
 .ph-del{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:var(--r-round);background:var(--on-photo);color:var(--on-fill);display:grid;place-items:center}
+.ph-del::before{content:'';position:absolute;inset:-6px}
 .ph-del svg{width:18px;height:18px}
 
 .found{list-style:none;margin:0 0 var(--s-2);padding:0;border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
@@ -95,9 +96,6 @@
 .room-app .fld input{padding-right:var(--s-7)}
 .tips-fold{margin:0}
 
-.tips-fold>summary::-webkit-details-marker{display:none}
-.tips-fold>summary svg{width:16px;height:16px;transition:transform var(--dur-fast)}
-.tips-fold[open]>summary svg{transform:rotate(180deg)}
 .tips-fold>.notes{margin-top:var(--s-1)}
 .photos,.photo-add{min-width:0}
 @media (--upto-359){.seg[data-n="5"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}

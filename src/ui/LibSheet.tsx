@@ -146,7 +146,12 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
     setFound(l);
   };
   const open = async () => {
-    if (!locked || !unlock || busy) return;
+    if (!locked || busy) return;
+    if (!unlock) {
+      setUnlockErr('Введите пароль');
+      document.getElementById('mdUnlock')?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const text = await unseal(locked, unlock);
@@ -191,7 +196,7 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
               <input id="mdUnlock" type="password" autoComplete="current-password" maxLength={128} value={unlock} aria-invalid={unlockErr ? true : undefined} aria-describedby={unlockErr ? 'mdUnlockH mdUnlockE' : 'mdUnlockH'} onChange={e => { setUnlock(e.target.value); setUnlockErr(''); }} />
             </Row>
             <div className="md-pad md-add">
-              <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+              <Button type="submit" variant="primary" busy={busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
               <Button variant="quiet" onClick={reset}>Отмена</Button>
             </div>
           </form>

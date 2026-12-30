@@ -66,7 +66,7 @@ describe('floor plan photo', () => {
     expect(d.textContent).toContain('Спальня × 2');
     expect(names(d)).toEqual(['Гостиная', 'Спальня', 'Спальня', 'Детская', 'Кухня', 'Ванная', 'Санузел', 'Гардеробная', 'Балкон', 'Коридор']);
     expect(about(d, 0)).toBe('18,4 м² · по подписи');
-    click(d, /^Убрать помещение 9:/);
+    click(d, /^Удалить помещение 9:/);
     click(d, 'Собрать черновик');
     click(d, 'Добавить группы');
     await settle();
@@ -185,9 +185,12 @@ describe('floor plan photo', () => {
     await settle();
     expect(d.querySelector('.plan-pic img')?.getAttribute('src')).toBe('blob:plan');
     expect(d.textContent).toContain('Читаем подписи и площади');
-    click(d, 'Убрать');
+    click(d, /^Удалить снимок/);
     expect(stop).toHaveBeenCalled();
     expect(d.querySelector('.plan-pic')).toBeNull();
     expect(btn(d, 'Собрать черновик')).toBeTruthy();
+    act(() => currentToast()?.run?.());
+    await settle();
+    expect(d.querySelector('.plan-pic')).toBeTruthy();
   });
 });
