@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../core/flags', () => ({ PWA_ENABLED: false, PART_ENABLED: true }));
+vi.mock('../../core/flags', async real => ({ ...await real<object>(), PWA_ENABLED: false }));
 vi.mock('../../ui/photoScale', () => ({ PHOTO_MAX_SIDE: 1280, scalePhoto: async (f: File) => { if (f.name === 'big.jpg') throw new Error('too large'); if (f.name === 'bad.jpg') throw new Error('decode'); return new Blob(['x'], { type: 'image/jpeg' }); } }));
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';

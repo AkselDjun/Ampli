@@ -9,7 +9,7 @@ import { KIND_NAME } from '../../core/partpanel';
 import { fs, plural } from '../../core/format';
 import { IconClose } from '../Icons';
 import { Button, IconButton } from '../kit';
-import { Dictate } from '../parts';
+import { Dictate } from './smart';
 import { ActMenu, Count } from './bits';
 import { KIND } from './kinds';
 import type { EditPart } from './usePart';

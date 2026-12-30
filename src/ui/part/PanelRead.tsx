@@ -5,12 +5,13 @@ import type { SeenDev } from '../../core/panelread';
 import { addSeen } from '../../core/panelread';
 import { KIND_NAME } from '../../core/partpanel';
 import { plural } from '../../core/format';
-import { IconCamera, IconClose } from '../Icons';
+import { IconCamera, IconTrash } from '../Icons';
 import { Button, IconButton } from '../kit';
 import { keepFocus } from '../keepFocus';
 import { NeedNet } from '../NeedNet';
 import { panelNetReady } from '../ocrCache';
 import { isOnline } from '../online';
+import { dismissToast, toastBack } from '../toast';
 import { canReadPanel, readPanel } from './panelReader';
 import { ShotButton } from './ShotButton';
 import type { EditPart } from './usePart';
@@ -59,9 +60,12 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
   const own = p.devs.filter(d => d.kind !== 'in').length;
   const room = PART_MAX.devs - p.devs.length;
   const change = (key: number, v: Partial<SeenDev>) => setState({ st: 'done', rows: rows.map(d => (d.key === key ? { ...d, ...v } : d)) });
-  const drop = (key: number) => {
+  const drop = (key: number, of: string) => {
+    const gone = rows.find(d => d.key === key);
+    if (!gone) return;
     setState({ st: 'done', rows: rows.filter(d => d.key !== key) });
     head.current?.focus();
+    toastBack('Удалён из списка: ' + of, () => setState(now => (now.st === 'done' && !now.rows.some(d => d.key === key) ? { st: 'done', rows: [...now.rows, gone].sort((a, b) => a.key - b.key) } : now)));
   };
   const close = () => {
     onClose();
@@ -86,7 +90,7 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
         <p role="status">
           {state.st === 'run' && (state.share ? 'Читаем номиналы…' : 'Готовим чтение. В первый раз загрузится около 13 МБ.')}
           {state.st === 'bad' && WHY[state.why]}
-          {state.st === 'done' && (rows.length ? 'Нашли ' + devs(rows.length) + (blind ? ', у ' + blind + ' номинал не видно' : '') + '. Сверьте каждый со щитком и исправьте.' : 'Все аппараты убраны из списка.')}
+          {state.st === 'done' && (rows.length ? 'Нашли ' + devs(rows.length) + (blind ? ', у ' + blind + ' номинал не видно' : '') + '. Сверьте каждый со щитком и исправьте.' : 'Все аппараты удалены из списка.')}
         </p>
         {state.st === 'run' && (
           <>
@@ -128,7 +132,7 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
                       {[10, 30, 100, 300].map(n => <option key={n} value={n}>{n + ' мА'}</option>)}
                     </select>
                   )}
-                  <IconButton className="pnr-x" label={'Убрать ' + of} onClick={() => drop(d.key)}><IconClose /></IconButton>
+                  <IconButton className="pnr-x" label={'Удалить ' + of} onClick={() => drop(d.key, of)}><IconTrash /></IconButton>
                 </li>
               );
             })}
@@ -137,11 +141,11 @@ export function PanelRead({ p, file, onEdit, onRetake, onClose }: { p: Part; fil
         {state.st === 'done' && (
           <>
             {rows.length > 0 && own > 0 && <p className="muted">В щитке уже вписано: {devs(own)}. Новые добавятся к ним, поэтому один ряд дважды не добавляйте.</p>}
-            {rows.length > room && <p className="muted">В щиток поместится ещё {devs(Math.max(0, room))}, уберите лишние.</p>}
+            {rows.length > room && <p className="muted">В щиток поместится ещё {devs(Math.max(0, room))}, удалите лишние.</p>}
             <div className="pw-row">
               {rows.length > 0 && <Button variant="primary" disabled={rows.length > room} onClick={add}>Всё верно, добавить {rows.length}</Button>}
               {again}
-              <Button variant="ghost" onClick={close}>Не добавлять</Button>
+              <Button variant="ghost" onClick={() => { dismissToast(); close(); }}>Не добавлять</Button>
             </div>
           </>
         )}

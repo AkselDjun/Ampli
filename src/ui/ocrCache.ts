@@ -45,12 +45,24 @@ export const readerReady = async (): Promise<boolean> => {
 
 export const canKeepReader = (): boolean => !!(navigator.serviceWorker as ServiceWorkerContainer | undefined)?.controller;
 
+const keep = (names: readonly string[]): Promise<void>[] => names.map(async f => {
+  const r = await fetch(at(f));
+  if (!r.ok) throw new Error(f);
+  await r.arrayBuffer();
+});
+
 export async function keepReader(): Promise<boolean> {
   const { warmReader } = await import('./planOcr');
-  await Promise.all([warmReader(), ...[...PDF_ALL, ...NET].map(async f => {
-    const r = await fetch(at(f));
-    if (!r.ok) throw new Error(f);
-    await r.arrayBuffer();
-  })]);
+  await Promise.all([warmReader(), ...keep([...PDF_ALL, ...NET])]);
   return readerReady();
+}
+
+export async function keepPanel(): Promise<boolean> {
+  await Promise.all(keep(PANEL));
+  return panelNetReady();
+}
+
+export async function keepVoice(): Promise<boolean> {
+  await Promise.all(keep(VOICE));
+  return voiceReady();
 }

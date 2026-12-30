@@ -7,6 +7,7 @@ import { PanelRead } from '../../ui/part/PanelRead';
 import type { SeenDev } from '../../core/panelread';
 import type { Part } from '../../core/partdata';
 import { addBreaker, startPart } from '../../core/partedit';
+import { currentToast } from '../../ui/toast';
 import { click } from '../ui/util';
 
 const SEEN: SeenDev[] = [
@@ -40,10 +41,20 @@ describe('аппараты с фото', () => {
     const { after, edit, box } = await open();
     fireEvent.change(within(box).getByRole('combobox', { name: 'Номинал, аппарат 2' }), { target: { value: '25' } });
     fireEvent.change(within(box).getByRole('combobox', { name: 'Вид, аппарат 1' }), { target: { value: 'in' } });
-    click(box, 'Убрать аппарат 3');
+    click(box, 'Удалить аппарат 3');
     click(box, 'Всё верно, добавить 2');
     expect(after().devs.map(d => [d.kind, d.In, d.sure])).toEqual([['in', 16, 'yes'], ['mcb', 25, 'yes']]);
     expect(edit.mock.calls[0][1]).toBe('Добавлено с фото: 2 аппарата');
+  });
+
+  it('удалённый аппарат возвращается на своё место', async () => {
+    const { after, box } = await open();
+    click(box, 'Удалить аппарат 1');
+    expect(within(box).getAllByRole('listitem')).toHaveLength(2);
+    expect(currentToast()?.text).toBe('Удалён из списка: аппарат 1');
+    act(() => currentToast()?.run?.());
+    click(box, 'Всё верно, добавить 3');
+    expect(after().devs.filter(d => d.kind !== 'in').map(d => d.kind)).toEqual(['mcb', 'mcb', 'rcd']);
   });
 
   it('непрочитанный номинал остаётся неизвестным', async () => {

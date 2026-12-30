@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../core/flags', () => ({ PWA_ENABLED: true }));
+vi.mock('../../core/flags', async real => ({ ...await real<object>(), PWA_ENABLED: true }));
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';

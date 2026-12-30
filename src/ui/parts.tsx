@@ -102,8 +102,6 @@ export const MapCard = part(() => import('./part/MapCard').then(m => m.MapCard))
 export const StepMap = part(() => import('./part/StepMap').then(m => m.StepMap));
 export const PartReport = part(() => import('./part/PartReport').then(m => m.PartReport));
 export const PartSay = part(() => import('./part/PartSay').then(m => m.PartSay));
-export const Dictate = import.meta.env.VITE_VOICE === '1' ? part(() => import('./part/Dictate').then(m => m.Dictate)) : null;
-export const PanelRead = import.meta.env.VITE_PANEL_READ === '1' ? part(() => import('./part/PanelRead').then(m => m.PanelRead)) : null;
 export const PartHome = part(() => import('./part/PartHome').then(m => m.PartHome));
 export const ObjectDrawer = part(() => import('../app/ObjectDrawer').then(m => m.ObjectDrawer));
 export const ProblemSheet = part(() => import('./ProblemSheet').then(m => m.ProblemSheet));
