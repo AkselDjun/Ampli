@@ -59,7 +59,7 @@ describe('порядок работ', () => {
 
   it('шаг отмечается, снимается, а работа без отключения предупреждает', async () => {
     await open(part());
-    expect(main().textContent).toBe('Дальше');
+    expect(main().textContent).toBe('Снимки сделаны');
     click(main());
     expect(screen.getByRole('heading', { name: 'Обесточить линии' })).toBeTruthy();
     expect(screen.getByText('Отключено: Розетки')).toBeTruthy();

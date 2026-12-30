@@ -4,8 +4,9 @@ import { PLAN_ROOMS_MAX } from '../core/plan';
 import { ROOM_CHOICES } from '../core/roomkinds';
 import { TEXT_MAX } from '../core/limits';
 import { fmt } from '../core/format';
-import { IconClose, IconPlus } from './Icons';
+import { IconPlus, IconTrash } from './Icons';
 import { IconButton } from './kit';
+import { toastBack } from './toast';
 
 const OWN = '+';
 const QUICK = 8;
@@ -57,18 +58,21 @@ function Row({ r, i, onChange, onRemove }: { r: PlanRow; i: number; onChange: (r
         )}
         {about.length > 0 && <small>{about.join(' · ')}</small>}
       </span>
-      <IconButton label={'Убрать помещение ' + (i + 1) + ': ' + (r.name || 'без названия')} onClick={onRemove}><IconClose /></IconButton>
+      <IconButton label={'Удалить помещение ' + (i + 1) + ': ' + (r.name || 'без названия')} tip="Удалить помещение" onClick={onRemove}><IconTrash /></IconButton>
     </li>
   );
 }
 
-export function PlanRooms({ rows, onRows, newId }: { rows: PlanRow[]; onRows: (rows: PlanRow[]) => void; newId: () => string }) {
+export function PlanRooms({ rows, onRows, onBack, newId }: { rows: PlanRow[]; onRows: (rows: PlanRow[]) => void; onBack: (row: PlanRow, at: number) => void; newId: () => string }) {
   const [all, setAll] = useState(false);
   const full = rows.length >= PLAN_ROOMS_MAX;
   const box = useRef<HTMLDivElement>(null);
   const add = (name: string, own = false) => onRows([...rows, { id: newId(), name, ...(own ? { own } : {}) }]);
   const remove = (id: string) => {
+    const at = rows.findIndex(x => x.id === id);
+    const row = rows[at];
     onRows(rows.filter(x => x.id !== id));
+    if (row) toastBack('Помещение удалено', () => onBack(row, at));
     box.current?.focus();
   };
   return (

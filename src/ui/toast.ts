@@ -8,6 +8,8 @@ export interface ToastMsg {
   run?: () => void;
 }
 
+const COVERED_MS = 1000;
+
 let cur: ToastMsg | null = null;
 let seq = 0;
 const subs = new Set<() => void>();
@@ -38,7 +40,13 @@ export function subscribeToast(f: () => void): () => void {
   };
 }
 
+const covered = (): boolean => document.querySelector('.sheet:not([hidden],[data-kind=page],[data-kind=panel])') !== null;
+
 export function toastWhenFree(...a: Parameters<typeof toast>): void {
+  if (!cur && covered()) {
+    setTimeout(() => toastWhenFree(...a), COVERED_MS);
+    return;
+  }
   if (!cur) {
     toast(...a);
     return;

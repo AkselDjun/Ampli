@@ -78,8 +78,8 @@ export function PhotoStrip({
     <div className="photos">
       <div className="photo-add">
         {tags.length > 1 && <Seg name={'ptag-' + name} label="Что на фото" value={tag} items={PHOTO_TAGS.filter(t => tags.includes(t[0]))} onChange={setTag} />}
-        <Button variant="ghost" busy={busy} disabled={full} onClick={() => input.current?.click()}>
-          <IconCamera /> Фото
+        <Button variant="tonal" busy={busy} disabled={full} onClick={() => input.current?.click()}>
+          <IconCamera />Добавить фото
         </Button>
         {full && <span className="muted">В проекте уже {PHOTO_LIMIT} фото, это предел. Удалите лишние, чтобы добавить новые.</span>}
         <input

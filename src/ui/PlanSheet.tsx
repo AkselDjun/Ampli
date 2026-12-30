@@ -16,9 +16,9 @@ import { fmt, groupNo, plural } from '../core/format';
 import { TYPES } from '../core/norms';
 import type { Action } from '../store/reducer';
 import { ArmButton, Sheet } from './common';
-import { Button, Field } from './kit';
-import { IconClose, IconPlan } from './Icons';
-import { toast, toastBad, toastOk } from './toast';
+import { Button, Field, IconButton } from './kit';
+import { IconPlan, IconTrash } from './Icons';
+import { toast, toastBack, toastBad, toastOk } from './toast';
 import type { SitePlan } from '../core/planpoints';
 import { CEIL_DEF } from '../core/planpoints';
 import { keepFresh } from './floorplan/freshPlans';
@@ -270,8 +270,17 @@ export function PlanSheet({
       job.current.job.stop();
       job.current = null;
     }
+    const at = live.current.findIndex(x => x.id === id);
+    const ph = live.current[at];
     put(live.current.filter(x => x.id !== id));
     next();
+    if (!ph) return;
+    const mine = turn.current;
+    toastBack('Снимок удалён', () => {
+      if (mine !== turn.current || live.current.length >= PLAN_PHOTOS || live.current.some(x => x.id === id)) return;
+      put([...live.current.slice(0, at), { ...ph, url: URL.createObjectURL(ph.file), scan: ph.scan.st === 'done' ? ph.scan : { st: 'wait' } }, ...live.current.slice(at)]);
+      next();
+    });
   };
   const choose = (id: string | null) => {
     swap.current = id;
@@ -356,7 +365,7 @@ export function PlanSheet({
                   <figcaption>
                     <span className="muted">{ph.name}</span>
                     <Button size="sm" onClick={() => choose(ph.id)}>Заменить</Button>
-                    <Button size="sm" variant="ghost" onClick={() => dropPhoto(ph.id)}><IconClose />Убрать</Button>
+                    <IconButton label={'Удалить снимок: ' + ph.name} tip="Удалить снимок" onClick={() => dropPhoto(ph.id)}><IconTrash /></IconButton>
                   </figcaption>
                 </figure>
                 <ScanBox scan={ph.scan} onAgain={() => again(ph)} />
@@ -404,7 +413,7 @@ export function PlanSheet({
               </div>
             )}
             {guessed && <p className="plan-warn">Где на плане нет названия, назначение помещения угадано по площади. Сверьте площади с планом и поправьте названия.</p>}
-            <PlanRooms rows={rows} onRows={setRows} newId={nid} />
+            <PlanRooms rows={rows} onRows={setRows} onBack={(row, at) => setOwn(o => (o && !o.rows.some(x => x.id === row.id) ? { ...o, rows: [...o.rows.slice(0, at), row, ...o.rows.slice(at)] } : o))} newId={nid} />
             {house && <p className="muted plan-skip">«{OUTDOOR}» добавится сама: освещение двора и уличная розетка.</p>}
           </section>
         </div>

@@ -7,7 +7,7 @@
 button.pd-c{cursor:pointer}
 @media (--mouse){button.pd-c:hover{background:var(--disp-hover)}}
 button.pd-c:focus-visible{outline:2px solid var(--disp-lit);outline-offset:-4px}
-.pd-k{display:flex;align-items:center;gap:var(--s-2);min-width:0;font-size:var(--t-xs);font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--disp-dim)}
+.pd-k{display:flex;align-items:center;gap:var(--s-2);min-width:0;font-size:var(--t-xs);font-weight:500;color:var(--disp-dim)}
 .pd-g .pd-k{letter-spacing:0;text-transform:none}
 .pd-g::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--disp-lit)}
 .pd-g[data-t=light]::before{background:var(--ty-light)}
