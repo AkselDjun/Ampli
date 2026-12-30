@@ -64,7 +64,7 @@ export function InviteBox({ lead, uid }: { lead: LeadDoc; uid: string }) {
                 <div className="tm-inv-r">
                   <span>{roleName(x.role)}<small>ждёт до {dfmt(x.till)}</small></span>
                   <Button size="sm" variant="tonal" aria-expanded={shown?.code === x.code} onClick={() => open(x)}>{shown?.code === x.code ? 'Скрыть ссылку' : 'Отправить'}</Button>
-                  <ArmButton size="sm" variant="quiet" label="Отменить" armedLabel="Отменить приглашение?" onRun={() => void cancel(x.code)} />
+                  <ArmButton size="sm" label="Отменить" armedLabel="Отменить приглашение?" onRun={() => void cancel(x.code)} />
                 </div>
                 {shown?.code === x.code && <SendText id={id + x.code} text={shown.text} url={urlOf(x.code)} onText={text => setShown({ code: x.code, text })} />}
               </li>

@@ -244,6 +244,7 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .sheet-sub{margin:0;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--pad);padding-bottom:max(var(--s-3),env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
 .sheet-foot>.foot-st{flex:1 1 160px;min-width:0;font-size:var(--t-sm);color:var(--ink-2)}
+.sheet-foot>.foot-st.bad{color:var(--bad);font-weight:500}
 .sheet-foot>.foot-st b{color:var(--ink);font-variant-numeric:tabular-nums}
 .sheet-foot>.btn{flex:none}
 .sheet-foot>.btn:first-child{margin-left:auto}
@@ -292,13 +293,6 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
 .money-in{position:relative;display:inline-flex;align-items:center}
 .money-in input.price-in{padding-right:var(--s-10)}
 .money-u{position:absolute;right:var(--field-px);font-size:var(--t-xs);font-weight:500;color:var(--ink-2);pointer-events:none}
-.cmp-t tr.same td{color:var(--ink-2)}
-.cmp-t tr.same .c-t{font-weight:500}
-.cmp-t tr.diff .cmp{font-weight:700}
-.cmp-w{margin-left:var(--s-1-5);font-size:var(--t-xs);font-weight:600}
-.cmp-w.worse{color:var(--bad)}
-.cmp-w.better{color:var(--ok)}
-.cmp-lead{margin:0}
 @media (--desktop){.dt-wrap{overflow:clip}}
 @media (--above-tablet) and (--narrow){
   .dt th:first-child,.dt td:first-child{position:sticky;left:0;z-index:var(--z-local-1);background:var(--surface);box-shadow:inset -1px 0 0 var(--line)}
@@ -334,14 +328,6 @@ input.price-in{height:var(--field-h-s);width:104px;font-family:var(--font-num);t
   .gt-i{display:inline-flex;align-items:center;gap:var(--s-1);white-space:nowrap}
 }
 .sheet-body .dt th{top:calc(-1 * var(--pad))}
-.cmp-grid,.cmp-res,.cmp-pick{display:grid;gap:var(--s-3);align-content:start}
-.cmp-grid{gap:var(--pad)}
-@media (--above-tablet){
-  .cmp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pick res"}
-  .cmp-res{grid-area:res;position:sticky;top:0}
-  .cmp-pick{grid-area:pick}
-  .cmp-t{min-width:0}
-}
 
 .problem-act a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .sheet[data-kind=page]{top:calc(var(--bar) + var(--tabs) + env(safe-area-inset-top,0px));z-index:var(--z-page);display:block;padding:0;background:var(--bg);pointer-events:auto}

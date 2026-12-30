@@ -81,6 +81,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .flag.warn{background:var(--warn-soft);color:var(--warn)}
 .flag.bad{background:var(--bad-soft);color:var(--bad)}
 .empty{padding:var(--s-7) var(--s-4);text-align:center;color:var(--ink-2);border:0;border-radius:var(--r-l);background:var(--surface);transition:border-color var(--dur-fast) ease,background-color var(--dur-fast) ease,box-shadow var(--dur-fast) ease}
+.sheet-body>.empty{border:1px solid var(--line)}
 .empty-h{margin:0 0 var(--s-1);font-size:var(--t-base);font-weight:600;color:var(--ink)}
 .empty-t{margin:0 auto;max-width:44ch;text-wrap:pretty}
 .empty-a{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s-2);margin-top:var(--s-4)}

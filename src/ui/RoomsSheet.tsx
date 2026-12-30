@@ -71,6 +71,12 @@ export function RoomsSheet({
   const addApp = (rid: string, app: RoomApp) => dispatch({ t: 'roomAppAdd', rid, app });
   const [text, setText] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+  const [ask, setAsk] = useState(false);
+  const need = rooms.length ? 'Впишите прибор хотя бы в одну комнату' : 'Сначала добавьте комнату';
+  const guide = () => {
+    setAsk(true);
+    document.querySelector<HTMLElement>(rooms.length ? '.room .room-tools button' : '.room-add .chip')?.focus();
+  };
   const fromText = () => {
     const r = parseRooms(text ?? '');
     r.rooms.forEach(room => dispatch({ t: 'roomAdd', room }));
@@ -81,13 +87,13 @@ export function RoomsSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Комнаты" tourId="rooms" footer={(
       <>
-        <span className="foot-st">{rooms.length ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : 'Сначала добавьте комнату'}</span>
-        <ArmButton variant="primary" label={'Собрать группы' + (planned ? ': ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп']) : '')} armedLabel="Заменить текущие группы?" disabled={planned === 0} onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />
+        <span className={'foot-st' + (ask && !planned ? ' bad' : '')} role="status">{planned ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : need}</span>
+        {planned === 0 ? <Button variant="primary" onClick={guide}>Собрать группы</Button> : <ArmButton variant="primary" label={'Собрать группы: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])} armedLabel="Заменить текущие группы?" onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />}
       </>
     )} tip="Опишите комнаты и приборы, группы соберутся сами: свет и розетки по комнатам, мощные приборы отдельными линиями. Потом группы можно поправить вручную.">
       <AddChips label="Добавить комнату" items={ROOM_PRESETS.map((r): [string, string] => [r.key, r.title])} onAdd={k => { const r = ROOM_PRESETS.find(x => x.key === k); if (r) dispatch({ t: 'roomAdd', room: makeRoom(r) }); }} />
       <div className="room-text">
-        <Button size="sm" variant="ghost" aria-expanded={text !== null} onClick={() => { setText(text === null ? '' : null); setMsg(''); }}>{text === null ? 'Из сообщения заказчика' : 'Скрыть ввод текстом'}</Button>
+        <Button size="sm" variant="tonal" aria-expanded={text !== null} onClick={() => { setText(text === null ? '' : null); setMsg(''); }}>{text === null ? 'Из сообщения заказчика' : 'Скрыть ввод текстом'}</Button>
         {text !== null && (
           <div className="quick">
             <textarea aria-label="Комнаты и приборы текстом" rows={4} placeholder={'Кухня: плита 7 кВт, духовка 3,5 кВт, посудомойка\nВанная: бойлер 2 кВт, стиральная машина'} value={text} onChange={e => setText(e.target.value)} />

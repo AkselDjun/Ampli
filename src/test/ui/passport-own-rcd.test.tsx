@@ -12,7 +12,7 @@ const find = async (lines: Line[], q: string) => {
   const cells = [...container.querySelectorAll('.pp-cell')];
   const hit = cells.findIndex(c => c.classList.contains('hit'));
   expect(hit).toBeGreaterThan(0);
-  const own = cells.slice(0, hit).reverse().find(c => c.textContent === 'УЗО');
+  const own = cells.slice(0, hit).reverse().find(c => c.querySelector('b')?.textContent === 'УЗО');
   expect(own).toBeDefined();
   return cells.filter(c => c.classList.contains('up')).map(c => (c === own ? 'своё УЗО' : 'чужое УЗО'));
 };

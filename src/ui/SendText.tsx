@@ -28,10 +28,10 @@ export function SendText({ id, text, url = '', onText, onSent }: { id: string; t
       <textarea id={id} className="send-text" value={text} onChange={e => onText(e.target.value)} />
       <NeedNet>Скопируйте текст и отправьте его, когда появится связь.</NeedNet>
       <div className="data-row">
-        <a className="btn ghost send-viber" href={viberUrl(text)} onClick={onSent}>Viber</a>
-        <a className="btn ghost send-tg" href={telegramUrl(text, url)} target="_blank" rel="noopener noreferrer" onClick={onSent}>Telegram</a>
-        {typeof navigator.share === 'function' && <Button variant="ghost" onClick={() => void other()}>Другое приложение</Button>}
-        <Button variant="ghost" onClick={() => void copy()}>Копировать текст</Button>
+        <a className="btn tonal send-viber" href={viberUrl(text)} onClick={onSent}>Viber</a>
+        <a className="btn tonal send-tg" href={telegramUrl(text, url)} target="_blank" rel="noopener noreferrer" onClick={onSent}>Telegram</a>
+        {typeof navigator.share === 'function' && <Button onClick={() => void other()}>Другое приложение</Button>}
+        <Button onClick={() => void copy()}>Копировать текст</Button>
       </div>
     </div>
   );

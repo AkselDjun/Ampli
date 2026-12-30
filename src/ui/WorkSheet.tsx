@@ -168,7 +168,7 @@ export function WorkSheet({
     ) : tab === 'calc' ? (
       <>
         <Button onClick={copy}>Скопировать отчёт</Button>
-        <Button variant="primary" onClick={() => onPrint('report')}>Печать / PDF</Button>
+        <Button variant="primary" onClick={() => onPrint('report')}>Печать</Button>
       </>
     ) : (
       <>

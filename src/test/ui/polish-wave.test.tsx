@@ -69,22 +69,22 @@ describe('empty project', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Расчёт' }));
     const d = dlg('Приёмка');
     expect(d.querySelector('.rep-empty')).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Печать / PDF' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Печать' })).toBeNull();
   });
 });
 
 describe('comparison of variants', () => {
-  it('summarizes what changes on top and mutes unchanged rows', async () => {
+  it('summarizes what changes on top and folds unchanged rows', async () => {
     boot([mkLine('Свет', 'light', 10, [['Люстра', 100, 1]]), mkLine('Плита', 'power', 5, [['Электроплита', 7000, 1]])]);
     render(<App />);
     await openCompare();
     const d = dlg('Сравнение вариантов');
     const sum = d.querySelector('.cmp-res') as HTMLElement;
-    expect(sum.textContent).toContain('Отметьте в списке');
+    expect(sum.textContent).toContain('Отметьте, что добавить или убрать');
     fireEvent.click(screen.getByRole('checkbox', { name: /02 Плита/ }));
     expect(sum.textContent).toMatch(/Меняется показателей: \d+ из \d+/);
     expect(sum.querySelectorAll('tr.diff').length).toBeGreaterThan(0);
-    expect(sum.querySelectorAll('tr.same').length).toBeGreaterThan(0);
+    expect(sum.querySelector('details')?.textContent).toContain('Без изменений');
     expect(sum.compareDocumentPosition(d.querySelector('.ck') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

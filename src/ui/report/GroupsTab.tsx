@@ -208,7 +208,7 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
             <tr key={x.l.id} id={'gt-' + x.l.id} className={on ? 'gt-on' : undefined} onPointerEnter={() => setHot(x.l.id)} onPointerLeave={() => setHot(null)}>
               {head}
               <td className="num c-m">{fmt(r.pInst, 0)}<span className="dt-u"> Вт</span></td>
-              <td className="num c-m"><span className="gt-i">{fmt(r.I, 1)}<span className="dt-u"> А</span>{r.In ? <span className="gt-bar" aria-hidden="true"><i className={r.load > 1 ? 'bad' : r.load > LOAD_WARN ? 'warn' : undefined} style={{ width: Math.min(100, r.load * 100) + '%' }} /></span> : null}</span></td>
+              <td className="num c-m"><span className="gt-i"><span>{fmt(r.I, 1)}<span className="dt-u"> А</span></span>{r.In ? <span className="gt-bar" aria-hidden="true"><i className={r.load > 1 ? 'bad' : r.load > LOAD_WARN ? 'warn' : undefined} style={{ width: Math.min(100, r.load * 100) + '%' }} /></span> : null}</span></td>
               <td className="mono c-v">{r.In ? protName(r) : '—'}</td>
               <td className="mono c-m" data-k={brand || undefined}>{r.In ? (brand ? cableName(r).slice(brand.length + 1) : cableName(r)) : '—'}</td>
               <td className="num c-m" data-k="ΔU">{r.In ? fmt(r.drop, 1) : '—'}<span className="dt-u"> %</span></td>

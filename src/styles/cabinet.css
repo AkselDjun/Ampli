@@ -1,5 +1,5 @@
 @import './media.css';
-.cab-eyebrow{margin:0;font-size:var(--t-xs);font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent)}
+.cab-of{margin:0;font-size:var(--t-sm);color:var(--ink-2)}
 .cab-tabs{margin:var(--s-4) 0 var(--s-2)}
 .cab-tabs .tabbar{padding:0;background:transparent}
 .cab-wait{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);margin:var(--s-3) 0 0;padding:var(--s-2-5) var(--s-3);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm);color:var(--ink)}
