@@ -80,8 +80,10 @@ describe('порядок работ', () => {
     const input = screen.getByTestId('ps-part:кухня');
     fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
     const del = await screen.findByRole('button', { name: 'Удалить фото 1: Кухня' });
-    const s = stored();
-    expect(s.list.find(x => x.id === s.cur)?.photos).toMatchObject([{ tag: 'before', line: 'part:кухня' }]);
+    await waitFor(() => {
+      const s = stored();
+      expect(s.list.find(x => x.id === s.cur)?.photos).toMatchObject([{ tag: 'before', line: 'part:кухня' }]);
+    });
     click(del);
     expect(screen.queryByRole('button', { name: 'Удалить фото 1: Кухня' })).toBeNull();
     click(await screen.findByRole('button', { name: 'Вернуть' }));
