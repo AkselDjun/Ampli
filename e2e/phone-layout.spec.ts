@@ -27,8 +27,8 @@ test('в «Поиске неисправности» на экране 320 px в
   const last = sheet.getByText('Отключает с прибором', { exact: true }).first();
   await last.scrollIntoViewIfNeeded();
   const words = [await textBox(sheet.getByText('Держит', { exact: true }).first()), await textBox(last)];
-  const field = await sheet.getByLabel(/Изоляция/).first().boundingBox();
-  if (!field) throw new Error('нет поля изоляции');
+  const field = await sheet.getByRole('list', { name: 'Группы щитка' }).boundingBox();
+  if (!field) throw new Error('нет списка групп');
   expect(Math.round(words[1].right)).toBeLessThanOrEqual(Math.round(field.x + field.width));
   expect(Math.round(words[0].left)).toBeGreaterThanOrEqual(Math.round(field.x));
 });

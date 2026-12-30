@@ -26,16 +26,16 @@ describe('поиск неисправности и подключение к с�
     expect(within(net).queryByRole('button', { name: /^Подключение к сети/ })).toBeNull();
     fireEvent.click(within(net).getByRole('radio', { name: 'Дом' }));
     fireEvent.click(within(net).getByRole('button', { name: /^Подключение к сети/ }));
-    expect(within(dlg('Подключение к сети')).getByRole('list', { name: 'Шаги подключения' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Подключение к сети' })).getByRole('list', { name: 'Шаги подключения' })).toBeTruthy();
   });
 
   it('просит включить «Частный дом» для квартиры', async () => {
-    const { GridSheet } = await import('../../ui/GridSheet');
+    const { GridCard } = await import('../../ui/GridCard');
     const { calcAll } = await import('../../core/calc');
     const { sampleProject } = await import('../../core/project');
     const p = sampleProject();
-    render(<GridSheet open onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} onPrint={() => undefined} onNet={() => undefined} />);
-    const d = dlg('Подключение к сети');
+    render(<GridCard onClose={() => undefined} p={p} a={calcAll(p.lines, p.cfg)} dispatch={() => undefined} onPrint={() => undefined} onNet={() => undefined} />);
+    const d = screen.getByRole('region', { name: 'Подключение к сети' });
     expect(within(d).getByRole('button', { name: 'Включить «Частный дом»' })).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Шаги подключения' })).toBeTruthy();
   });

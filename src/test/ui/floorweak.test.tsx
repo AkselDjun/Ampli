@@ -18,13 +18,14 @@ const extra = (name: string) => {
   fireEvent.click(screen.getByRole('menuitem', { name }));
 };
 
-describe('floor heating sheet', () => {
+describe('floor heating card', () => {
   it('picks a product, checks it and writes it into a group', () => {
     render(<App />);
     expect(within(box()).queryByRole('button', { name: /^Тёплый пол/ })).toBeNull();
     extra('Тёплый пол');
-    const d = dlg('Тёплый пол');
-    expect(d.querySelector('.empty')).not.toBeNull();
+    const d = document.getElementById('editor') as HTMLElement;
+    expect(d.querySelector('.ed-empty')).not.toBeNull();
+    expect(document.querySelector('.hrow')).toHaveClass('sel');
     click(d, 'Ванная');
     click(d, 'Комната');
     const card = d.querySelectorAll<HTMLElement>('.fl-room')[0];
@@ -33,9 +34,11 @@ describe('floor heating sheet', () => {
     fireEvent.change(within(card).getByLabelText('Свободная площадь, м²'), { target: { value: '0.3' } });
     expect(card.querySelector('.fl-wait')?.textContent).toContain('меньше самого маленького мата');
     fireEvent.change(within(card).getByLabelText('Свободная площадь, м²'), { target: { value: '3.2' } });
-    expect(card.querySelector('.fl-prod')?.textContent).toBe('Нагревательный мат 150 Вт/м²3 м²');
+    expect(card.querySelector('.fl-prod')?.textContent).toBe('Нагревательный мат 150 Вт/м² 3 м²');
     expect(card.textContent).toContain('ГОСТ 30331.11');
-    expect(card.textContent).toContain('СН 4.04.01-2019 п.16.3.3');
+    edTab('Проверки');
+    expect(d.querySelector('.ow-list')?.textContent).toContain('СН 4.04.01-2019 п.16.3.3');
+    edTab('Помещения');
     const target = within(card).getByLabelText('Записать в группу') as HTMLSelectElement;
     expect(target.value).toBe('new');
     fireEvent.click(within(card).getByRole('button', { name: 'Записать' }));
@@ -45,24 +48,27 @@ describe('floor heating sheet', () => {
     expect(nl).toMatchObject({ name: 'Тёплый пол: Ванная', wet: true });
     expect((within(card).getByLabelText('Записать в группу') as HTMLSelectElement).value).toBe(nl.id);
     fireEvent.change(within(card).getByLabelText('Система'), { target: { value: 'cable' } });
-    expect(card.textContent).toContain('Шаг укладки');
+    expect(card.textContent).toContain('шаг укладки');
+    expect(d.querySelector('.ed-res')?.textContent).toContain('В группах щитка0из 1');
     fireEvent.click(within(card).getByRole('button', { name: 'Записать' }));
     expect(toastText()).toMatch(/^Записано в Г\d+: \d+ Вт/);
     fireEvent.change(within(card).getByLabelText('Система'), { target: { value: 'film' } });
-    expect(card.querySelector('.ow-f.k-bad')?.textContent).toContain('Плёнку в ванной не применяют');
+    expect(card.querySelector('.notes.bad')?.textContent).toContain('Плёнку в ванной не применяют');
     const room = d.querySelectorAll<HTMLElement>('.fl-room')[1];
     change(byLabel(room, 'Название помещения'), 'Спальня');
     fireEvent.change(within(room).getByLabelText('Свободная площадь, м²'), { target: { value: '30' } });
     fireEvent.change(within(room).getByLabelText('Мощность, Вт/м²'), { target: { value: '220' } });
-    expect(room.querySelector('.ow-f.k-warn')?.textContent).toContain('через контактор');
+    expect(room.querySelector('.notes')?.textContent).toContain('через контактор');
     fireEvent.change(within(room).getByLabelText('Записать в группу'), { target: { value: nl.id } });
-    click(room, 'Удалить');
-    click(room, 'Точно?');
+    click(room, 'Удалить помещение: Спальня');
     expect(stored().list[0].floor).toHaveLength(1);
+    click(document, 'Вернуть');
+    expect(stored().list[0].floor.map((x: { name: string }) => x.name)).toEqual(['Ванная', 'Спальня']);
+    click(d, 'Удалить помещение: Спальня');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(within(box()).getByRole('button', { name: /^Тёплый пол ?, 1 помещение, \d+ Вт$/ })).toBeTruthy();
     extra('Тёплый пол');
-    expect(dlg('Тёплый пол')).toBeTruthy();
+    expect(document.getElementById('editor')).toHaveAccessibleName('Тёплый пол');
   });
 
   it('adds the floor work to the estimate only when there is heating', () => {
@@ -103,12 +109,12 @@ describe('weak current sheet', () => {
     expect(d.querySelector('.ed-sub .pill')).toHaveClass('ok');
     expect(d.querySelector('.ed-res')?.textContent).toContain('Точки4');
     edTab('Материалы');
-    const spec = Array.from(d.querySelectorAll('.wk-spec li span')).map(s => s.textContent);
+    const spec = Array.from(d.querySelectorAll('.nc-spec li span')).map(s => s.textContent);
     expect(spec).toContain('Коммутатор 5 портов PoE');
     expect(spec).toContain('Розетка компьютерная RJ45 cat.5e');
     fireEvent.click(screen.getByLabelText('Оптический терминал провайдера в слаботочном щитке'));
     expect(stored().list[0].weak.ont).toBe(false);
-    expect(d.querySelector('.wk-spec li small')?.textContent).not.toContain('оптический терминал');
+    expect(d.querySelector('.nc-spec li small')?.textContent).not.toContain('оптический терминал');
     edTab('Точки');
     click(rows()[2], 'Удалить точку');
     expect(rows()).toHaveLength(2);

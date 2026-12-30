@@ -186,7 +186,7 @@ describe('price range by area', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     render(withLib(<QuoteSheet open onClose={() => undefined} p={proj()} />));
     const d = screen.getByRole('dialog', { name: 'Прикинуть цену' });
-    const res = within(d).getByRole('region', { name: 'Материалы и работы' });
+    const res = within(d).getByRole('status');
     const first = res.textContent;
     fireEvent.click(within(d).getByRole('radio', { name: 'Студия' }));
     expect(res.textContent).not.toBe(first);
