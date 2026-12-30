@@ -12,6 +12,7 @@ import { Sheet, Tip } from './common';
 import { NeedNet } from './NeedNet';
 import { SendMenu } from './SendMenu';
 import { toast, toastBad, toastOk } from './toast';
+import '../styles/client.css';
 
 const FAIL: Record<PassFail, string> = {
   offline: 'Нет связи с сервером. Проверьте интернет и нажмите ещё раз',
@@ -112,8 +113,8 @@ export function PassBox({ p, a, dispatch, onSticker, onBrand }: { p: Project; a:
         </>
       )}>
         {ask === 'close'
-          ? <p className="pjh-del">Ссылка и QR-код на дверце перестанут работать, и вернуть этот адрес нельзя. Проект и история работ останутся у вас.</p>
-          : <p className="pjh-del">Паспорт получит новый адрес, а старая ссылка и наклейка перестанут работать у прежнего владельца. Щиток и история работ сохранятся. Наклейку на дверце нужно заменить.</p>}
+          ? <p className="sheet-q">Ссылка и QR-код на дверце перестанут работать, и вернуть этот адрес нельзя. Проект и история работ останутся у вас.</p>
+          : <p className="sheet-q">Паспорт получит новый адрес, а старая ссылка и наклейка перестанут работать у прежнего владельца. Щиток и история работ сохранятся. Наклейку на дверце нужно заменить.</p>}
       </Sheet>
     </div>
   );

@@ -13,7 +13,7 @@ const pick = (d: HTMLElement, name: string | RegExp) => fireEvent.click(within(d
 
 const openNew = (): HTMLElement => {
   openProjects();
-  click(dlg('Проекты'), '+ Новый проект');
+  click(dlg('Проекты'), 'Новый проект');
   return dlg('Новый проект');
 };
 
@@ -34,9 +34,9 @@ describe('PlanSheet', () => {
     expect(d.textContent).toContain('Найдено в описании');
     expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Коридор']);
     click(d, 'Убрать помещение 3: Спальня 2');
-    click(d, '+ Гардеробная');
+    click(d, 'Гардеробная');
     change(byLabel(d, 'Помещение 6'), 'Балкон');
-    click(d, '+ Своё');
+    click(d, 'Своё');
     change(byLabel(d, 'Помещение 8, название'), 'Серверная');
     expect(roomNames(d)).toEqual(['Гостиная', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Балкон', 'Гардеробная', 'Серверная']);
     click(d, 'Собрать черновик');
@@ -70,7 +70,7 @@ describe('PlanSheet', () => {
     for (let i = 0; i < 5; i++) click(d, /^Убрать помещение 1:/);
     expect((btn(d, 'Собрать черновик') as HTMLButtonElement).disabled).toBe(true);
     click(d, /\|Ещё \d+$/);
-    click(d, '+ Гараж');
+    click(d, 'Гараж');
     expect(roomNames(d)).toEqual(['Гараж']);
   });
 

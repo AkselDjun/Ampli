@@ -84,7 +84,7 @@ describe('окно поиска неисправности', () => {
     expect(onPrint).toHaveBeenCalledWith('call');
     const reset = within(d).getByRole('button', { name: 'Очистить вызов' });
     fireEvent.click(reset);
-    fireEvent.click(within(d).getByRole('button', { name: /Очистить вызов|Нажмите ещё раз|Точно/ }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Очистить данные вызова?' }));
     expect(dispatch).toHaveBeenCalledWith({ t: 'callReset' });
   });
 

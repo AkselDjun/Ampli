@@ -3,7 +3,7 @@ import type { ObsLevel, Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import { OBS_LABEL, OBS_LEVELS, OBS_MAX, OBS_PRESETS, obsCounts } from '../core/oldwire';
 import { Button, IconButton } from './kit';
-import { IconTrash } from './Icons';
+import { IconPlus, IconTrash } from './Icons';
 import { PhotoStrip } from './PhotoStrip';
 import { toastBack, toastOk } from './toast';
 
@@ -75,7 +75,7 @@ export function OldObsList({ p, dispatch }: { p: Project; dispatch: (x: Action) 
           </div>
           <div className="obs-pre" role="group" aria-label="Частые замечания">
             {OBS_PRESETS.filter(([t]) => !list.some(o => o.text === t)).map(([t, lvl]) => (
-              <button key={t} type="button" className={'chip obs-chip k-' + lvl} onClick={() => add(t, lvl)}>+ {t}</button>
+              <button key={t} type="button" className={'chip obs-chip k-' + lvl} onClick={() => add(t, lvl)}><IconPlus />{t}</button>
             ))}
           </div>
         </>

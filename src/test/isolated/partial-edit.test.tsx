@@ -109,9 +109,9 @@ describe('щиток и сеть', () => {
     tab('Щиток');
     fireEvent.click(screen.getByRole('button', { name: 'Добавить другой номинал' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'C32' }));
-    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), '+ Прибор');
+    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Прибор');
     click(main, 'Добавить автомат C10');
-    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), '+ Свет');
+    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Свет');
     const { part } = saved();
     expect(part.lines.map(l => l.type)).toEqual(['power', 'light']);
     expect(part.devs.filter(d => d.line).map(d => d.In)).toEqual([32, 10]);
@@ -206,7 +206,7 @@ describe('решение', () => {
     click(dlg('Линия 01'), 'Готово');
     tab('Решение');
     await screen.findByRole('region', { name: 'Сравнение вариантов' });
-    click(main, '+ Работа');
+    click(main, 'Работа');
     fireEvent.change(within(main).getByLabelText('Работа 1'), { target: { value: 'Снять плитку' } });
     const price = within(main).getByLabelText('Цена: Снять плитку');
     fireEvent.change(price, { target: { value: '100' } });
@@ -227,7 +227,7 @@ describe('решение', () => {
     expect(saved().part.tier).toBe('opt');
     tab('Щиток');
     click(main, 'Добавить автомат C25');
-    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), '+ Розетки');
+    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Розетки');
     tab('Работы');
     fireEvent.click(within(main).getAllByRole('button').find(b => /Розетки/.test(b.textContent ?? '') && b.className.includes('pw-ln')) as HTMLElement);
     const d = dlg('Линия 02');

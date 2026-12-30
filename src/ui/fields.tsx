@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Err, Seg, Stepper, Tip } from './common';
 import { cx } from './kit';
 import type { FieldErr } from '../core/limits';
+import { IconPlus } from './Icons';
 
 export function FieldLabel({ id, label, tip, tipLabel }: { id?: string; label: ReactNode; tip?: ReactNode; tipLabel?: string }) {
   if (!tip) return <span className="lbl" id={id}>{label}</span>;
@@ -70,9 +71,10 @@ export function StepField({
   );
 }
 
-export function Empty({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
+export function Empty({ title, children, action, className }: { title?: string; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cx('empty', className)}>
+      {title && <h3 className="empty-h">{title}</h3>}
       <p className="empty-t">{children}</p>
       {action && <div className="empty-a">{action}</div>}
     </div>
@@ -83,7 +85,7 @@ export function AddChips<K extends string>({ label, items, onAdd }: { label: str
   return (
     <div className="chips room-add" role="group" aria-label={label}>
       {items.map(([k, text]) => (
-        <button key={k} className="chip" type="button" onClick={() => onAdd(k)}>+ {text}</button>
+        <button key={k} className="chip" type="button" onClick={() => onAdd(k)}><IconPlus />{text}</button>
       ))}
     </div>
   );

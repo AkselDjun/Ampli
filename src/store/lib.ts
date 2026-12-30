@@ -120,6 +120,7 @@ export type LibAction =
   | { t: 'delTpl'; id: string }
   | { t: 'price'; name: string; value: string }
   | { t: 'clearPrices' }
+  | { t: 'libBack'; tpl?: { x: UserTpl; at: number }; tool?: { x: Tool; at: number }; prices?: Record<string, number> }
   | { t: 'labor'; key: WorkKey; value: string }
   | { t: 'use'; name: string; at?: number }
   | { t: 'clearUsage' }
@@ -141,6 +142,8 @@ export type LibAction =
   | { t: 'storedLib'; lib: Lib }
   | { t: 'cloudLib'; base: string | null; theirs: string }
   | { t: 'cloudImages'; base: Images | null; theirs: Images };
+
+const putAt = <T extends { id: string }>(list: T[], { x, at }: { x: T; at: number }): T[] => (list.some(y => y.id === x.id) ? list : [...list.slice(0, at), x, ...list.slice(at)]);
 
 export function libReducer(l: Lib, a: LibAction): Lib {
   switch (a.t) {
@@ -180,6 +183,13 @@ export function libReducer(l: Lib, a: LibAction): Lib {
     }
     case 'clearPrices':
       return { ...l, prices: {} };
+    case 'libBack':
+      return {
+        ...l,
+        ...(a.tpl ? { templates: putAt(l.templates, a.tpl).slice(0, TPL_MAX) } : {}),
+        ...(a.tool ? { brand: { ...l.brand, tools: putAt(l.brand.tools, a.tool).slice(0, TOOLS_MAX) } } : {}),
+        ...(a.prices ? { prices: { ...a.prices, ...l.prices } } : {})
+      };
     case 'labor': {
       const labor = { ...l.labor };
       const v = a.value.trim();

@@ -19,6 +19,7 @@ import { SendMenu } from './SendMenu';
 import { SignCode } from './SignCode';
 import { toastBad, toastOk } from './toast';
 import { useNow } from './now';
+import '../styles/client.css';
 
 export const LOOK_MS = 20_000;
 

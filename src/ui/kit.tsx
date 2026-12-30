@@ -93,14 +93,6 @@ export function Meter({ done, total, tone, label }: { done: number; total: numbe
   );
 }
 
-export function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
-  return (
-    <dl className="rep-facts">
-      {items.map(([k, v, muted]) => <div key={k}><dt>{k}</dt><dd className={muted ? 'muted' : undefined}>{v}</dd></div>)}
-    </dl>
-  );
-}
-
 export function KpiStrip({ label, className, children, ...rest }: { label: string; className?: string; children: ReactNode } & Omit<ComponentProps<'section'>, 'aria-label' | 'className' | 'children'>) {
   return <section className={cx('ks', className)} aria-label={label} {...rest}>{children}</section>;
 }

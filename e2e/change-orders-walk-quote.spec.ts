@@ -83,7 +83,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const r = page.getByRole('dialog', { name: 'Смета' });
       await unfold(page, 'Изменения после сметы');
       const card = r.getByRole('region', { name: 'Изменения после сметы' });
-      await card.getByRole('button', { name: '+ Работа' }).click();
+      await card.getByRole('button', { name: 'Работа' }).click();
       await card.getByRole('textbox', { name: 'Работа 1', exact: true }).fill('Перенос розетки');
       const qty = card.getByRole('textbox', { name: 'Количество: Перенос розетки' });
       await qty.fill('2');

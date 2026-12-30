@@ -13,6 +13,7 @@ import { Tip } from './common';
 import { toast, toastBack, toastOk } from './toast';
 import '../styles/client.css';
 import '../styles/kpis.css';
+import { Empty } from './fields';
 
 function NoteInput({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
     dispatch({ t: 'extraAdd', items: due });
     if ((p.extras?.length ?? 0) + due.length <= EXTRA_MAX) toastOk('В изменения к смете добавлено: ' + due.length + ' ' + plural(due.length, ['работа', 'работы', 'работ']) + '. Цены впишите в «Смете»');
   };
-  if (!items.length) return <p className="muted wk-walk-empty">Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</p>;
+  if (!items.length) return <Empty>Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</Empty>;
   return (
     <div className="ks-page">
       <section className="box walk-sum" aria-label="Итог обхода">

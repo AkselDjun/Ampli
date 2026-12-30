@@ -144,9 +144,9 @@ function Room({ p, zone, photos, check, others, busy, full, onEdit, onLine, onMa
         <div className="pw-add">
           <Picks<string> hideLabel label="Что добавляем" value={act} items={[['keep', 'Уже есть'], ['new', 'Новое']]} onPick={v => setFresh(v === 'new')} />
           <div className="chips">
-            {(['s', 'w', 'l'] as const).map(k => <button key={k} type="button" className="chip" onClick={() => onEdit(q => stepPoints(q, zone, k, act, 1))}>+ {KIND[k].one}</button>)}
-            <button type="button" className="chip" onClick={newLine}>+ Линия</button>
-            <MenuButton className="chip pw-load" label="Добавить прибор с отдельной линией" trigger={<>+ Прибор<IconDown className="dd-c" /></>} groups={[{ id: 'l', title: 'Новая линия под прибор', items: PART_LOADS.map(x => ({ id: x, label: x, run: () => newLoad(x) })) }]} />
+            {(['s', 'w', 'l'] as const).map(k => <button key={k} type="button" className="chip" onClick={() => onEdit(q => stepPoints(q, zone, k, act, 1))}><IconPlus />{KIND[k].one}</button>)}
+            <button type="button" className="chip" onClick={newLine}><IconPlus />Линия</button>
+            <MenuButton className="chip pw-load" label="Добавить прибор с отдельной линией" trigger={<><IconPlus />Прибор<IconDown className="dd-c" /></>} groups={[{ id: 'l', title: 'Новая линия под прибор', items: PART_LOADS.map(x => ({ id: x, label: x, run: () => newLoad(x) })) }]} />
           </div>
         </div>
         <div className="pw-shots">

@@ -78,7 +78,7 @@ test('из «Сметы» открываются сравнение и заку�
   await tabs(page).getByRole('button', { name: /^Смета/ }).click();
   const estimate = page.getByRole('dialog', { name: 'Смета' });
   for (const [button, title] of [['Сравнить состав щитка', 'Сравнение вариантов'], ['Где купить', 'Где купить']]) {
-    if (button.startsWith('Сравнить')) await unfold(page, 'Варианты для клиента');
+    if (button.startsWith('Сравнить')) await unfold(page, 'Варианты для заказчика');
     await estimate.getByRole('button', { name: button, exact: true }).click();
     await expect(page.getByRole('dialog', { name: title })).toBeVisible();
     await page.getByRole('button', { name: 'Назад: Смета' }).click();

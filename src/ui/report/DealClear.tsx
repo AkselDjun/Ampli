@@ -28,7 +28,7 @@ export function DealClear({ p, dispatch }: { p: Project; dispatch: (x: Action) =
           <div className="deal-ask">
             <p>{sure ? 'Вариант «' + TIER_TITLE[p.deal.tier] + '» добавил в проект защиту: ' + names + '.' : 'В вариант «' + TIER_TITLE[p.deal.tier] + '» входит защита: ' + names + '. Она могла быть в проекте и до согласования.'}</p>
             <p>Если её убрать, изменятся щиток, спецификация и сумма сметы.</p>
-            {p.deal.drop.length > 0 && <p>Позиции, которые убрал клиент, вернутся в смету в любом случае.</p>}
+            {p.deal.drop.length > 0 && <p>Позиции, которые убрал заказчик, вернутся в смету в любом случае.</p>}
           </div>
         )}
       </Sheet>

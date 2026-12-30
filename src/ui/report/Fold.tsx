@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import '../../styles/fold.css';
 
 export function Fold({ on, title, n, value, open, onOpen, children }: { on: boolean; title: string; n?: number; value?: ReactNode; open?: boolean; onOpen?: (v: boolean) => void; children: ReactNode }) {
   if (!on) return children;

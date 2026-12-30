@@ -141,7 +141,7 @@ describe('щиток', () => {
     click(main, 'Вписать автоматы щитка');
     fireEvent.click(within(screen.getByRole('group', { name: 'Вводной автомат, А' })).getByRole('button', { name: '25' }));
     click(main, 'Добавить автомат C16');
-    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), '+ Розетки');
+    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Розетки');
     click(main, 'Добавить автомат, номинал неизвестен');
     click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Не знаю');
     const part = saved().part;

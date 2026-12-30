@@ -15,7 +15,8 @@ import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { BuyTab } from './BuyTab';
 import { useBuyRows } from './useBuyRows';
 import { toast, toastBack, toastBad, toastOk, toastUndo } from './toast';
-import { Button } from './kit';
+import { IconTrash } from './Icons';
+import { Button, IconButton } from './kit';
 import { AskTab } from './parts';
 import { NeedNet } from './NeedNet';
 import { CoilCuts } from './CoilCuts';
@@ -148,7 +149,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
           {lists.map(l => (
             <li key={l.id}>
               <span><b>{l.name}</b> <small>{l.offers.length} поз.</small></span>
-              <Button variant="ghost" size="sm" aria-label={'Удалить прайс ' + l.name} onClick={() => removeList(l.id)}>Удалить</Button>
+              <IconButton label={'Удалить прайс ' + l.name} tip="Удалить" onClick={() => removeList(l.id)}><IconTrash /></IconButton>
             </li>
           ))}
         </ul>

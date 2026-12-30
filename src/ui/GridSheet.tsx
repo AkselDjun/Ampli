@@ -8,7 +8,8 @@ import type { Action } from '../store/reducer';
 import { DoneFoot, Seg, Sheet } from './common';
 import { SecTitle } from './fields';
 import type { PrintMode } from './WorkSheet';
-import { Button, Facts, Meter } from './kit';
+import { Button, Meter } from './kit';
+import { Facts } from './Facts';
 import '../styles/report.css';
 import '../styles/service.css';
 

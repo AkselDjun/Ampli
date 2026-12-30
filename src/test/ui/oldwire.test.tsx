@@ -50,7 +50,7 @@ describe('old wiring survey', () => {
     expect(row).toHaveAttribute('aria-current', 'true');
     const d2 = oldCard();
     fireEvent.click(screen.getByRole('button', { name: 'Очистить ответы' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Нажмите ещё раз' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Очистить все ответы?' }));
     expect(stored().list[0].old).toBeUndefined();
     expect(d2.textContent).toContain('Не обследована');
     vi.useRealTimers();

@@ -4,6 +4,7 @@ import type { PlanGap, PlanLevel, PlanMark, PlanRoom } from '../../core/planpoin
 import { PLAN_GRID } from '../../core/planpoints';
 import { gapWay } from '../../core/roomplan';
 import type { Leg } from '../../core/floorplan';
+import '../../styles/floorplan.css';
 
 export type GlyphKind = PlanMark | 'panel' | 'riser' | 'box' | 'sel' | 'scale' | 'room' | 'path' | 'door' | 'win' | 'corner' | 'mid';
 

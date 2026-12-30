@@ -33,7 +33,7 @@ const openPlan = (): HTMLElement => {
   render(<App />);
   openProjects();
   const pr = dlg('Проекты');
-  click(pr, '+ Новый проект');
+  click(pr, 'Новый проект');
   click(dlg('Новый проект'), 'Далее');
   return dlg('Черновик по фото или описанию');
 };

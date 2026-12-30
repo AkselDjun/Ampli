@@ -168,7 +168,7 @@ describe('ProjectsSheet', () => {
     render(<App />);
     const radio = (d: HTMLElement, name: string | RegExp) => fireEvent.click(within(d).getByRole('radio', { name }));
     const make = (pickTpl: string | RegExp, gas = false) => {
-      click(open('Проекты'), '+ Новый проект');
+      click(open('Проекты'), 'Новый проект');
       const np = dlg('Новый проект');
       radio(np, /Вручную/);
       if (gas) radio(np, 'Газовая');
@@ -220,7 +220,7 @@ describe('ProjectsSheet', () => {
   it('opens, duplicates, archives and deletes projects', () => {
     render(<App />);
     let d = open('Проекты');
-    click(d, '+ Новый проект');
+    click(d, 'Новый проект');
     const np = dlg('Новый проект');
     fireEvent.click(within(np).getByRole('radio', { name: /Вручную/ }));
     click(np, 'Создать проект');
@@ -417,7 +417,7 @@ describe('estimate and calculation', () => {
     expect(d.textContent).toContain('Фаза');
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[0]);
-    fireEvent.click(btn(document.querySelector('.col-edit') as HTMLElement, '+ Свой прибор'));
+    fireEvent.click(btn(document.querySelector('.col-edit') as HTMLElement, 'Свой прибор'));
     change(byLabel(document.querySelector('.col-edit') as HTMLElement, 'Мощность, Вт'), '90000');
     d = openCalc();
     expect(d.textContent).toContain('—');

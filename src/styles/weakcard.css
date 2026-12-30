@@ -8,7 +8,7 @@
 @media (--touch){.wk-row:not(:focus-within) .wk-k{border-color:transparent;background-color:transparent;box-shadow:none}}
 .wk-add{display:flex;flex-wrap:wrap;gap:var(--s-2);padding-block:var(--s-3)}
 .wk-add .chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
-.wk-add .chip svg{width:16px;height:16px;color:var(--ink-2)}
+.wk-add .chip svg{color:var(--ink-2)}
 .wk-list+.wk-add{border-top:1px solid var(--line-soft)}
 .wk-spec{list-style:none;margin:0;padding:0}
 .wk-spec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-0-5) var(--s-3);padding-block:var(--s-2-5);border-top:1px solid var(--line-soft);font-size:var(--t-sm)}

@@ -16,16 +16,18 @@ import { DataTable } from './kit';
 import { PriceInput } from './PriceInput';
 import { dropSet, workOpt } from '../core/deal';
 import type { PriceBook } from '../core/refprices';
+import '../styles/price.css';
+import { IconPlus, IconTick } from './Icons';
 
 export function OptMark({ name, p, dispatch }: { name: string; p: Project; dispatch: (x: Action) => void }) {
   const on = !!p.opt?.includes(name);
   const out = dropSet(p.deal).has(name);
   return (
     <span className="opt-m">
-      <button type="button" className={'opt-chip' + (on ? ' on' : '')} aria-pressed={on} aria-label={'По выбору клиента: ' + name} onClick={() => dispatch({ t: 'opt', name, on: !on })}>
-        {on ? '✓ ' : '+ '}по выбору клиента
+      <button type="button" className={'opt-chip' + (on ? ' on' : '')} aria-pressed={on} aria-label={'По выбору заказчика: ' + name} onClick={() => dispatch({ t: 'opt', name, on: !on })}>
+        {on ? <IconTick /> : <IconPlus />}по выбору заказчика
       </button>
-      {out && <b className="opt-out">Клиент убрал</b>}
+      {out && <b className="opt-out">Заказчик убрал</b>}
     </span>
   );
 }

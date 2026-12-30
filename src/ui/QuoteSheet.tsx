@@ -9,9 +9,11 @@ import { TPL_NAME } from '../core/templates';
 import { fmt, plural } from '../core/format';
 import { Err, Seg, Sheet, Tip, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
-import { Button, Facts } from './kit';
+import { Button } from './kit';
+import { Facts } from './Facts';
 import { toast, toastOk } from './toast';
 import '../styles/quote.css';
+import '../styles/formrow.css';
 
 const ROOMS: [string, string][] = [['0', 'Студия'], ['1', '1'], ['2', '2'], ['3', '3+']];
 
