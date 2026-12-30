@@ -16,6 +16,11 @@ import { Button, Field } from './kit';
 import { IconList, IconPlan } from './Icons';
 import { toastOk } from './toast';
 import { track } from './stats';
+import { PART_ENABLED } from '../core/flags';
+import { partTitle, startPart } from '../core/partedit';
+import { partCfg } from '../core/partcheck';
+import { START, StartForm, startOf, startPhotos } from './part/StartForm';
+import type { StartValue } from './part/StartForm';
 import '../styles/newproject.css';
 
 export type NewWay = 'plan' | 'hand';
@@ -35,6 +40,8 @@ export function NewProjectSheet({
   const { lib } = useLib();
   const uid = useId();
   const [way, setWay] = useState<NewWay>('plan');
+  const [some, setSome] = useState(false);
+  const [start, setStart] = useState<StartValue>(START);
   const [house, setHouse] = useState(forHouse);
   const [ko, setKo] = useState<string | null>(null);
   const [elec, setElec] = useState(true);
@@ -47,6 +54,8 @@ export function NewProjectSheet({
     setWasOpen(open);
     if (open) {
       setWay('plan');
+      setSome(false);
+      setStart(START);
       setHouse(forHouse);
       setKo(null);
       setElec(true);
@@ -68,6 +77,15 @@ export function NewProjectSheet({
   const koErr = cfgErr('ko', koVal);
   const koOwn = way === 'hand' && !!mine;
   const setKoStep = (d: number) => setKo(fs(Math.min(CLIMITS.ko[1], Math.max(CLIMITS.ko[0], round2(pn(koVal, koDef) + d)))));
+  const createPart = () => {
+    track('new_project', { way: 'part', object: 'flat' });
+    const at = startOf(start);
+    const made = startPart(at);
+    const title = partTitle({ ...at, address: start.address });
+    dispatch({ t: 'addProject', content: { sample: false, cfg: partCfg(made), lines: [] }, part: made, photos: startPhotos(start), name: title, address: start.address.trim(), ...newProjectDefaults(lib.brand, localDay(Date.now())) });
+    onClose();
+    toastOk('Создан проект: ' + title);
+  };
   const create = () => {
     track('new_project', { way, object: house ? 'house' : 'flat' });
     const meta = { address: address.trim(), client: client.trim(), ...newProjectDefaults(lib.brand, localDay(Date.now())) };
@@ -98,13 +116,15 @@ export function NewProjectSheet({
       onClose={onClose}
       title="Новый проект"
       kind="dialog"
-      footer={
+      footer={some ? <Button variant="primary" className="pw-wide" onClick={createPart}>Собрать черновик</Button> : (
         <>
           <span className="foot-st">{way === 'plan' ? 'Дальше: фото или описание' : 'Группы можно поправить после создания'}</span>
           <Button variant="primary" onClick={create}>{way === 'plan' ? 'Далее' : 'Создать проект'}</Button>
         </>
-      }
+      )}
     >
+      {PART_ENABLED && <div className="np-kind"><Seg<string> name={uid + 'kind'} label="Вид работ" value={some ? 'part' : 'full'} items={[['full', 'С нуля'], ['part', 'Частичные работы']]} onChange={v => setSome(v === 'part')} /></div>}
+      {some ? <StartForm v={start} onChange={setStart} /> : (
       <div className="np">
         <fieldset className="np-ways">
           <legend className="sec-t">Как заполнить группы</legend>
@@ -178,6 +198,7 @@ export function NewProjectSheet({
           <small className="muted np-note">Печатаются в смете, актах и паспорте. Можно заполнить потом в «Проектах»</small>
         </div>
       </div>
+      )}
     </Sheet>
   );
 }

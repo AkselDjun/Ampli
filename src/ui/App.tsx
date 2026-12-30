@@ -19,7 +19,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { AskView, CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, TeamSheet, JoinSheet, preloadParts } from './parts';
+import { AskView, CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PartHome, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, TeamSheet, JoinSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton, PageSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -42,6 +42,9 @@ import { APP_SHEET, APP_VIEW } from '../app/types';
 import type { AppSheet, AppView, NavActions } from '../app/types';
 import { AppHeader } from '../app/AppHeader';
 import { AppTabs } from '../app/AppTabs';
+import { PartTabs } from '../app/PartTabs';
+import { expandProject } from './part/expand';
+import type { PartTab } from './part/PartHome';
 
 import { saveProjectFile } from './projectFile';
 import { removedLine } from '../store/removed';
@@ -62,6 +65,8 @@ import { jumpTo } from './useScrollHide';
 import { BP, mediaMatches, useMedia } from './media';
 import { keepFocus } from './keepFocus';
 
+const PART_SHEETS: readonly AppSheet[] = [APP_SHEET.PROJECTS, APP_SHEET.LIBRARY, APP_SHEET.NEW_PROJECT, APP_SHEET.TEAM, APP_SHEET.NORMS, APP_SHEET.QUOTE];
+
 const FULL_TEXT: Record<FullKind, string> = {
   projects: 'Больше ' + MAX_PROJECTS + ' проектов хранить нельзя. Сохраните старые в файл и удалите их',
   lines: 'В проекте не больше ' + MAX_LINES + ' групп. Удалите лишние или создайте второй проект',
@@ -78,13 +83,16 @@ export function App() {
   const [view, setView] = useState<AppView>(APP_VIEW.GROUPS);
   const [tourAtStart] = useState(() => boot.source === 'empty' && !readLocation().link && onboardingPending());
   const loc = useAppLocation({ bootSheet: !tourAtStart });
-  const { sheet, setSheet, pushSheet, openSheet, tabOf, setTab, incoming, shared, owner, join } = loc;
+  const { setSheet, pushSheet, openSheet, tabOf, setTab, incoming, shared, owner, join } = loc;
   const pk = state.cur;
   const wide = useMedia(BP.desktop);
   const beside = useMedia(BP.aboveTablet);
   const threeCols = useMedia(BP.wide);
   const scrollPos = useRef(0);
   const p = cur(state);
+  const part = p.part ? { ...p, part: p.part } : null;
+  const sheet = part && loc.sheet && !PART_SHEETS.includes(loc.sheet) ? null : loc.sheet;
+  const [partTab, setPartTab] = useState<PartTab>('work');
   const { lines: pLines, cfg: pCfg, weak: pWeak, floor: pFloor } = p;
   const pAt = deliveredAt(p);
   const a = useMemo(() => calcAll(pLines, pCfg, { weak: pWeak, floor: pFloor, at: pAt }), [pLines, pCfg, pWeak, pFloor, pAt]);
@@ -139,6 +147,7 @@ export function App() {
     setViewOf(state.cur);
     setView(APP_VIEW.GROUPS);
     setHot(null);
+    setPartTab('work');
     loc.resetTabs(sheet);
   }
   useEffect(() => {
@@ -458,8 +467,7 @@ export function App() {
     <LibContext.Provider value={{ lib, dispatch: libDispatch }}>
       <div id="app" data-view={card && !wide ? APP_VIEW.EDITOR : view}>
         <nav className="skip" aria-label="Быстрый переход">
-          <a href="#groups">К списку групп</a>
-          <a href="#editor" className="skip-ed">К карточке группы</a>
+          {part ? <a href="#part">К работам</a> : <><a href="#groups">К списку групп</a><a href="#editor" className="skip-ed">К карточке группы</a></>}
         </nav>
         <AppHeader
           name={state.list.find(x => x.id === state.cur)?.name ?? ''}
@@ -474,7 +482,8 @@ export function App() {
           onBack={card ? loc.nav.back ?? closeCard : goBack}
           onDone={card ? closeCard : undefined}
           onDrawer={openDrawer}
-          tabs={
+          net={part ? 'Частичные работы' : undefined}
+          tabs={part ? <PartTabs tab={sheet ? null : partTab} onTab={t => { setSheet(null); setPartTab(t); window.scrollTo(0, 0); }} /> : (
             <AppTabs
               nav={nav}
               calc={da}
@@ -486,9 +495,12 @@ export function App() {
               onWork={() => setSheet(APP_SHEET.WORK)}
               onEstimate={() => setSheet(APP_SHEET.ESTIMATE)}
             />
-          }
+          )}
         />
 
+        {part ? (
+          <Suspense fallback={<PageSkeleton />}><PartHome key={'part-' + pk} p={part} dispatch={dispatch} tab={partTab} onTab={setPartTab} /></Suspense>
+        ) : (
         <main className={'workspace' + (strip ? ' has-cp' : '')}>
           {strip && <Suspense fallback={<CockpitSkeleton />}><ProjectStrip key={'cp-' + pk} p={dp} a={da} onAct={onStageAct} onNet={openNet} onTodo={threeCols ? undefined : openTodo} onNew={openNew} onBlank={onBlank} /></Suspense>}
           <GroupList
@@ -569,6 +581,7 @@ export function App() {
             </aside>
           </div>
         </main>
+        )}
 
         {join && !tourOpen && <Suspense fallback={null}><JoinSheet key={join.code} at={join} onClose={loc.closeJoin} onJoined={() => { loc.closeJoin(); openTeamAt({ id: '', lead: join.lead }); }} /></Suspense>}
         <SheetNavContext.Provider value={sheetNav}>
@@ -597,7 +610,7 @@ export function App() {
         <HoverTips />
         <Hold open={sheet === APP_SHEET.WORK} wait="page"><WorkSheet key={pk} open={sheet === APP_SHEET.WORK} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.WORK)} onTab={onWorkTab} onBrand={() => pushSheet(APP_SHEET.LIBRARY)} onMeta={() => pushSheet(APP_SHEET.PROJECTS)} onMeas={openMeas} onAdd={() => { setSheet(null); addGroup('socket'); }} /></Hold>
         </SheetNavContext.Provider>
-        <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onFile={() => saveProjectFile(p)} onTeam={ACCOUNT_ON && !p.sample ? () => openTeamAt({ id: p.id }) : undefined} /></Hold>
+        <Hold open={drawer}><ObjectDrawer open={drawer} onClose={closeDrawer} p={dp} calc={da} list={state.list} cur={state.cur} nav={nav} onStage={onStage} onStageAct={onStageAct} onLink={() => setSheet(APP_SHEET.ESTIMATE)} onExpand={() => void expandProject(p, dispatch)} onFile={() => saveProjectFile(p)} onTeam={ACCOUNT_ON && !p.sample ? () => openTeamAt({ id: p.id }) : undefined} /></Hold>
         {problem && <Suspense fallback={null}><ProblemSheet open onClose={() => setProblem(false)} /></Suspense>}
         <IncomingSheet project={incoming} onAccept={acceptIncoming} onDecline={loc.dropIncoming} />
         <LockedLinkSheet link={loc.locked} onUnlock={loc.unlock} onCancel={loc.dropLocked} />

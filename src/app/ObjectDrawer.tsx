@@ -5,9 +5,8 @@ import { StageBar } from '../ui/StageBar';
 import { MenuButton } from '../ui/MenuButton';
 import { IconChev, IconDown, IconDownload, IconLink, IconPlus, IconSend, IconShare, IconUser } from '../ui/Icons';
 import { useNow } from '../ui/now';
-import { plural } from '../core/format';
 import { isArchived } from '../core/projlist';
-import { initials, recentProjects, whenLabel } from '../core/recent';
+import { initials, insideLabel, recentProjects, whenLabel } from '../core/recent';
 import { STAGES, showsStage, stageNext, stageOf } from '../core/stage';
 import { stageCtx } from '../core/todo';
 import { waitInfo } from '../core/nudge';
@@ -16,18 +15,18 @@ import { netLine } from '../core/netline';
 import { RECENT_LIMIT } from './drawerItems';
 import type { ObjectDrawerProps } from './types';
 
-export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, onStageAct, onLink, onFile, onTeam }: ObjectDrawerProps) {
+export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, onStageAct, onLink, onFile, onTeam, onExpand }: ObjectDrawerProps) {
   const now = useNow();
   const go = (f: () => void) => () => { onClose(); f(); };
   const name = p.name || 'Без названия';
-  const net = netLine(calc.c);
+  const net = p.part ? 'Частичные работы' : netLine(calc.c);
   const n = stageOf(p);
   const ctx = stageCtx(calc, waitInfo(p, now));
   const staged = showsStage(p) && p.lines.length > 0;
   const { next, act } = stageNext(n, ctx);
   const others = recentProjects(list.filter(x => !isArchived(x)), cur, RECENT_LIMIT + 1).filter(x => x.id !== cur).slice(0, RECENT_LIMIT - 1);
   const sendMenu = [
-    { id: 'client', items: [{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата по ссылке', icon: <IconLink />, run: go(onLink) }] },
+    ...(p.part ? [] : [{ id: 'client', items: [{ id: 'client', label: 'Смета заказчику', hint: 'Смета, этапы и оплата по ссылке', icon: <IconLink />, run: go(onLink) }] }]),
     {
       id: 'file',
       items: [
@@ -51,7 +50,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
           <dl className="od-dl">
             {p.address && <div><dt>Адрес</dt><dd>{p.address}</dd></div>}
             {p.client && <div><dt>Заказчик</dt><dd>{p.client}</dd></div>}
-            <div><dt>Сеть</dt><dd><span>{net}</span><button type="button" className="od-a" aria-label="Изменить параметры сети" onClick={go(nav.network)}>Изменить</button></dd></div>
+            {p.part ? <div><dt>Проект</dt><dd>{net}</dd></div> : <div><dt>Сеть</dt><dd><span>{net}</span><button type="button" className="od-a" aria-label="Изменить параметры сети" onClick={go(nav.network)}>Изменить</button></dd></div>}
           </dl>
           {staged && (
             <div className="od-stage" data-stage={n}>
@@ -66,7 +65,8 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
           )}
           <div className="od-acts">
             <MenuButton className="btn sm tonal send-b" label="Отправить проект" trigger={<><IconSend />Отправить<IconDown className="dd-c" /></>} groups={sendMenu} />
-            {onTeam && <Button size="sm" onClick={go(onTeam)}><IconUser />{p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде'}</Button>}
+            {p.part && onExpand && <Button size="sm" onClick={go(onExpand)}>Расширить до полного</Button>}
+            {onTeam && !p.part && <Button size="sm" onClick={go(onTeam)}><IconUser />{p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде'}</Button>}
           </div>
         </section>
         <section aria-labelledby="od-pj">
@@ -81,7 +81,7 @@ export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, 
                   <span className="od-av" aria-hidden="true">{initials(x.name || 'Без названия')}</span>
                   <span className="od-pt">
                     <b>{x.name || 'Без названия'}</b>
-                    <small>{x.lines.length + ' ' + plural(x.lines.length, ['группа', 'группы', 'групп']) + (stageOf(x) ? ' · ' + STAGES[stageOf(x)].name : '') + ' · ' + whenLabel(x.updated, now)}</small>
+                    <small>{insideLabel(x) + (stageOf(x) ? ' · ' + STAGES[stageOf(x)].name : '') + ' · ' + whenLabel(x.updated, now)}</small>
                   </span>
                   <IconChev className="od-chev" />
                 </button>
