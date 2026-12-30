@@ -76,6 +76,15 @@ export function GapShapes({ gaps }: { gaps: PlanGap[] }) {
   );
 }
 
+export function MoveArrow({ at: [x, y, tx, ty], gap }: { at: number[]; gap: number }) {
+  const far = Math.hypot(tx - x, ty - y);
+  if (far <= gap * 2) return null;
+  const [ux, uy] = [(tx - x) / far, (ty - y) / far];
+  const [ex, ey] = [tx - ux * gap, ty - uy * gap];
+  const wing = (s: 1 | -1): string => (ex - (ux + uy * s * 0.6) * gap * 0.6).toFixed(1) + ' ' + (ey - (uy - ux * s * 0.6) * gap * 0.6).toFixed(1);
+  return <path className="pl-move" d={'M' + (x + ux * gap).toFixed(1) + ' ' + (y + uy * gap).toFixed(1) + 'L' + ex.toFixed(1) + ' ' + ey.toFixed(1) + 'M' + wing(1) + 'L' + ex.toFixed(1) + ' ' + ey.toFixed(1) + 'L' + wing(-1)} />;
+}
+
 const MAX_LINES = 120;
 
 export function MetreGrid({ lv, mm }: { lv: PlanLevel; mm: number }) {

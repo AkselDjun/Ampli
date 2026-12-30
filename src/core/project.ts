@@ -1,4 +1,5 @@
 import type { Part } from './partdata';
+import type { SitePlan } from './planpoints';
 import type { Acts, Appliance, Cfg, Content, HaveKey, Line, LineType, Meas, Phase, Photo, Project, Proto, Room, RoomApp } from './types';
 import { normActs } from './acts';
 import { normOld, oldStarted } from './oldwire';
@@ -30,7 +31,7 @@ import { normWalk } from './walk';
 import { normCall, normGrid } from './svcdata';
 import { normPlan, normRun } from './planpoints';
 import { normTeam } from './team';
-import { normPart } from './partdata';
+import { normPart, planOwner } from './partdata';
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const PHASES: readonly string[] = ['L1', 'L2', 'L3', '3'];
@@ -188,10 +189,10 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
     const board = lines[i].feed || typeof l.board !== 'string' ? undefined : at.get(l.board);
     if (board && feeds.has(board)) lines[i] = { ...lines[i], board };
   });
-  const plan = normPlan(x.plan, id => at.get(id));
   const lineAt = (id: string): string => at.get(id) ?? id;
   const sent = normSent(x.sent);
   const part = normPart(x.part);
+  const plan = normPlan(x.plan, planOwner(part, id => at.get(id)));
   const walk = normWalk(x.walk);
   const call = normCall(x.call);
   return {
@@ -246,7 +247,7 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
 export const SAMPLE_NAME = 'Пример: двухкомнатная квартира';
 export const HOUSE_SAMPLE_NAME = 'Пример: частный дом';
 
-export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto; part?: Part; photos?: Photo[] }) | Project, name: string, shots = false): Project {
+export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto; part?: Part; plan?: SitePlan; photos?: Photo[] }) | Project, name: string, shots = false): Project {
   const now = Date.now();
   return normProject({ ...src, id: undefined, name, created: now, updated: now }, false, shots) as Project;
 }

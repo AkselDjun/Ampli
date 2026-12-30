@@ -3,6 +3,7 @@ import { TYPES } from './norms';
 import { pn } from './format';
 import { nid } from './ids';
 import { isWalls } from './walls';
+import { partOwner } from './planpoints';
 import type { Walls } from './walls';
 
 export type PartScen = 'room' | 'add' | 'power' | 'panel' | 'move' | 'fault' | 'finish';
@@ -329,6 +330,12 @@ export function normPart(v: unknown): Part | undefined {
     sum: o.sum === true ? true as const : undefined,
     fault: Object.keys(said).length ? said : undefined
   });
+}
+
+export function planOwner(p: Part | undefined, line: (id: unknown) => string | undefined): (id: unknown) => string | undefined {
+  if (!p) return line;
+  const own = new Set(p.points.flatMap(q => [partOwner(q.id), partOwner(q.id, true)]));
+  return id => (typeof id === 'string' && own.has(id) ? id : line(id));
 }
 
 export const newPart = (scen: PartScen): Part => normPart({ scen }) as Part;

@@ -287,6 +287,16 @@ describe('schema 28: partial works', () => {
     expect(normProject({ ...base, part: { scen: 'room' } })?.part).toMatchObject({ scen: 'room', lines: [], devs: [] });
     expect(normProject({ ...base, part: { scen: 'nope' } }, true)?.part).toBeUndefined();
     expect(normProject(base, true)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(28);
+    expect(SCHEMA).toBeGreaterThanOrEqual(28);
+  });
+});
+
+describe('schema 29: places of partial works on the plan', () => {
+  it('opens a project of the previous schema and drops places without an owner', () => {
+    const level = { id: 'lv', name: 'Квартира', ratio: 1, ceil: 2700, panels: [], boxes: [], pts: [{ id: 'm1', k: 's', line: 'q1', x: 100, y: 100 }, { id: 'm2', k: 's', line: 'nobody', x: 200, y: 100 }] };
+    const base = { id: 'x', name: 'Кухня', cfg: {}, lines: [], schema: 28, plan: { levels: [level] }, part: { scen: 'room', points: [{ id: 'q1', k: 's', zone: 'Кухня' }] } };
+    expect(normProject(base)?.plan?.levels[0].pts.map(q => q.id)).toEqual(['m1']);
+    expect(normProject(base)?.schema).toBe(SCHEMA);
+    expect(SCHEMA).toBe(29);
   });
 });

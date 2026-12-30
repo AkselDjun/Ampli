@@ -117,6 +117,7 @@ function chain(cost: number[][]): number[] {
 }
 
 export function routeOf(plan: SitePlan, lines: Line[], l: Line): RouteResult {
+  if (plan.quiet?.includes(l.id)) return { gap: 'points' };
   const way = wayOf(plan, l);
   const floor = way === 'floor';
   const drop = (lv: number, h: number | null): number => (floor ? h ?? plan.levels[lv].ceil : Math.max(0, plan.levels[lv].ceil - (h ?? plan.levels[lv].ceil)));

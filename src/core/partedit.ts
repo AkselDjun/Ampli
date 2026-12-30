@@ -90,7 +90,7 @@ export const confirmPoints = (p: Part, zone?: string): Part => {
   return ids.size ? { ...p, points: p.points.map(q => (ids.has(q.id) ? { ...q, sure: 'yes' as const } : q)) } : p;
 };
 
-const lineFor = (p: Part, zone: string, k: PartPointKind, act: PartAct): string | undefined => {
+export const lineFor = (p: Part, zone: string, k: PartPointKind, act: PartAct): string | undefined => {
   const type: LineType = k === 's' ? 'socket' : k === 'o' ? 'power' : 'light';
   const own = roomLines(p, zone).filter(l => l.type === type && l.act !== 'off');
   return (own.find(l => (act === 'new') === (l.act === 'new')) ?? own[0])?.id;

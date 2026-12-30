@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import type { Photo, PhotoTag } from '../../core/types';
 import type { Part, PartLine } from '../../core/partdata';
+import type { SitePlan } from '../../core/planpoints';
 import { PART_MAX } from '../../core/partdata';
 import { hasRcd, lineName } from '../../core/partcheck';
 import { deadSlots, isDone, markStep, partSteps } from '../../core/partsteps';
@@ -14,6 +15,8 @@ import { PHOTO_LIMIT } from '../../core/photos';
 import { Button, Field, cx } from '../kit';
 import { Empty } from '../fields';
 import { BP, useMedia } from '../media';
+import { stepOnMap } from '../../core/partmap';
+import { StepMap } from '../parts';
 import { Mark, Picks } from './bits';
 import { NumField } from './LineCard';
 import { NoteList } from './NoteList';
@@ -62,7 +65,7 @@ const power = (p: Part, s: PartStep): string => {
   return 'Отключено: ' + names.join(', ');
 };
 
-export function StepsTab({ p, photos, busy, onEdit, onShot, onDrop, onWork, onReport }: { p: Part; photos: Photo[]; busy: boolean; onEdit: EditPart; onShot: (f: FileList | null, line: string, tag: PhotoTag) => Promise<void>; onDrop: (id: string) => void; onWork: () => void; onReport: () => void }) {
+export function StepsTab({ p, plan, photos, busy, onEdit, onShot, onDrop, onWork, onReport }: { p: Part; plan?: SitePlan; photos: Photo[]; busy: boolean; onEdit: EditPart; onShot: (f: FileList | null, line: string, tag: PhotoTag) => Promise<void>; onDrop: (id: string) => void; onWork: () => void; onReport: () => void }) {
   const steps = useMemo(() => partSteps(p), [p]);
   const [pick, setPick] = useState<string | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
@@ -125,6 +128,7 @@ export function StepsTab({ p, photos, busy, onEdit, onShot, onDrop, onWork, onRe
             {s.list.length > 0 && <ol className={cx('ps-list', s.k !== 'cut' && s.k !== 'find' && 'dot')}>{s.list.map(t => <li key={t}>{t}</li>)}</ol>}
             {rail && slots.length > 0 && <Rail slots={slots} label="Щиток на этом шаге" hot={hot} dead={dead} />}
             {gone.length > 0 && <Rail slots={gone} label="Снять из щитка" hot={hot} dead={dead} />}
+            {plan && stepOnMap(p, plan, s) && <Suspense fallback={<div className="pw-wait" aria-busy="true" />}><StepMap key={s.id} p={p} plan={plan} s={s} /></Suspense>}
             <PlacePhotos p={p} photos={photos} points={s.points} />
             {s.k === 'meas' && p.lines.filter(l => s.lines.includes(l.id)).map(l => <Meas key={l.id} p={p} l={l} onEdit={onEdit} />)}
             {s.shot && shots.map(([title, at]) => <ShotRow key={at} title={title} photos={shotsOf(photos, at, s.shot as PhotoTag)} busy={busy} full={photos.length >= PHOTO_LIMIT} testId={'ps-' + at} onShot={f => onShot(f, at, s.shot as PhotoTag)} onDrop={onDrop} />)}

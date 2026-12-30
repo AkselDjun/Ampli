@@ -63,19 +63,20 @@ const LINE_FULL = 'У группы уже 60 точек, это предел. Р
 
 const around = (rooms: { at: number[] }[]): Rect | undefined => (rooms.length ? boxOf(rooms.flatMap(r => r.at)) : undefined);
 
-export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint }: {
+export function FloorPlan({ open, onClose, p, a, sel: active, base, dispatch, onPrint }: {
   open: boolean;
   onClose: () => void;
   p: Project;
   a: Calc;
   sel: string | null;
+  base?: boolean;
   dispatch: (x: Action) => void;
   onPrint: (m: PrintMode) => void;
 }) {
   const plan = p.plan;
   const house = p.cfg.obj === 'house';
   const [at, setAt] = useState(0);
-  const [mode, setMode] = useState<Mode>('points');
+  const [mode, setMode] = useState<Mode>(base ? 'walls' : 'points');
   const [demo, setDemo] = useState('');
   const [tool, setTool] = useState<Tool | null>(null);
   const [sel, setSel] = useState<Target | null>(null);
@@ -491,7 +492,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
       {walls || draw || flat
         ? <span className="foot-st" role="status">Помещений: <b>{lv.rooms?.length ?? 0}</b>{lv.rooms && unitMm(lv) > 0 ? ', площадь ' + areaText(roomsArea(lv)) : ''}</span>
         : <span className="foot-st" role="status">Длины по плану: <b>{byPlan}</b> из {p.lines.length} {plural(p.lines.length, ['группы', 'групп', 'групп'])}</span>}
-      {draw
+      {base ? null : draw
         ? <Button disabled={!hasDrawings(plan, p.lines)} onClick={() => onPrint('walls')}><IconPrint />Печать чертежей</Button>
         : <Button disabled={!planDrawn(plan)} onClick={() => onPrint('plan')}><IconPrint />Напечатать план</Button>}
       <Button variant="primary" onClick={onClose}>Готово</Button>
@@ -503,7 +504,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
     </div>
   ) : undefined;
   return (
-    <Sheet open={open} onClose={onClose} title={house ? 'План дома' : 'План квартиры'} name="floor-plan" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip="Обведите комнаты в «Стенах», затем поставьте на план щиток, розетки, выключатели и светильники. Трассы пройдут параллельно стенам, длины линий, отводы и коробки посчитаются по масштабу и сразу попадут в расчёт и смету.">
+    <Sheet open={open} onClose={onClose} title={house ? 'План дома' : 'План квартиры'} name="floor-plan" sub={p.name || 'Без названия'} bar={bar} footer={footer} tip={base ? 'Обведите хотя бы ту комнату, где работаете. Точки и щиток поставите на следующем шаге.' : 'Обведите комнаты в «Стенах», затем поставьте на план щиток, розетки, выключатели и светильники. Трассы пройдут параллельно стенам, длины линий, отводы и коробки посчитаются по масштабу и сразу попадут в расчёт и смету.'}>
       {!plan || adding ? (
         <PlanStart key={adding ?? 'new'} house={house} more={adding === 'level'} onImage={onImage} onBlank={(w, h) => {
           if (adding === 'image' && plan) {
@@ -517,12 +518,12 @@ export function FloorPlan({ open, onClose, p, a, sel: active, dispatch, onPrint 
             setAdding(null);
             if (lv.img) tell('Снимок убран, план перенесён на чистый лист');
           } else addSheet(blankLevel(nid(), levelName(plan, house), w, h));
-        }} onDemo={adding ? undefined : () => void openDemo()} onCancel={adding ? () => setAdding(null) : undefined} />
+        }} onDemo={adding || base ? undefined : () => void openDemo()} onCancel={adding ? () => setAdding(null) : undefined} />
       ) : (
         <div className={'fp' + (solid ? ' solid' : '') + (up || draft.length === 4 ? ' up' : '')}>
           <div className="fp-main" ref={main} tabIndex={-1}>
             <div className="fp-bar">
-              <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки'], ['draw', 'Чертежи'], ['flat', '3D']]} onChange={switchMode} /></div>
+              {!base && <div className="fp-mode"><Seg<Mode> name="fp-mode" label="Что на плане" value={mode} items={[['walls', 'Стены'], ['points', 'Точки'], ['draw', 'Чертежи'], ['flat', '3D']]} onChange={switchMode} /></div>}
               <p className="fp-hint" role="status">{flat ? 'Точки, кабель и штробы стоят там же, где на плане' : draw ? (wall ? 'Нажмите на точку, чтобы изменить высоту' : 'Чертежи строятся по комнатам и точкам на плане') : reader.busy ? 'Стены, двери и окна ищутся по снимку. Потом их можно поправить' : wl.busy ? 'Ищем стены на снимке…' : walls && cur !== 'scale' ? wallHint(cur, !!pic.url, !!lv.rooms, wl.joining ? room?.name || 'помещению' : '', path.length / 2) : hintText(cur, draft.length / 2, line && !line.feed ? nos.get(line.id) ?? '' : '', panelName)}</p>
               {flat ? null : draw ? <WallBar rooms={views?.rooms ?? []} room={face} wall={wall} onRoom={id => { setLook({ room: id, no: 0 }); setSel(null); toTop(); }} onWall={no => { if (face) setLook({ room: face.id, no }); setSel(null); toTop(); }} /> : <div className="fp-tools" role="radiogroup" aria-label={walls ? 'Что обвести на плане' : 'Что поставить на план'}>
               {(walls ? WALL_TOOLS : tools).map(t => (

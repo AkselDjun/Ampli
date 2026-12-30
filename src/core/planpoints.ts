@@ -104,6 +104,7 @@ export interface SitePlan {
   way?: 'wall' | 'floor';
   ways?: Record<string, CableWay>;
   loops?: string[];
+  quiet?: string[];
 }
 
 export interface PlanRun {
@@ -116,6 +117,8 @@ export interface PlanRun {
   ch?: number;
   box?: true;
 }
+
+export const partOwner = (id: string, to = false): string => (to ? id + '>' : id);
 
 export const PLAN_GRID = 1000;
 export const PLAN_LEVELS = 4;
