@@ -183,3 +183,24 @@ for (const scheme of ['light', 'dark'] as const) {
     expect((await file).suggestedFilename()).toMatch(/^Отчёт о работах.*\.pdf$/);
   });
 }
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`запись фразой становится карточками и попадает в комнату, тема ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await start(page, 'Кухня или комната');
+    const box = page.getByLabel('Записать фразой');
+    await box.fill('На кухне добавить три розетки и духовку три с половиной киловатта, старая линия розеток алюминий 2,5 без заземления. Искрит выключатель у двери');
+    const cards = page.getByRole('list', { name: 'Что записать' }).getByRole('listitem');
+    await expect(cards).toHaveCount(4);
+    await expect(main(page)).toBeHidden();
+    await expect(cards.nth(1)).toContainText('3,5 кВт');
+    await expect(cards.nth(2)).toContainText('алюминий 2,5 мм², без PE');
+    expect(await scan(page)).toEqual([]);
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    await shot(page, scheme + '-5-say');
+    await page.getByRole('button', { name: 'Записать 4' }).click();
+    await expect(box).toHaveValue('');
+    await expect(page.getByRole('region', { name: 'Кухня' })).toContainText('Духовой шкаф');
+    await shot(page, scheme + '-6-said');
+  });
+}
