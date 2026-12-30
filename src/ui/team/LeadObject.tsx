@@ -8,7 +8,7 @@ import type { TaskView } from '../../core/teamwork';
 import { SAY_TEXT_MAX, TASKS_MAX, TEAM_NOTE_MAX, line } from '../../core/team';
 import { COPY_MAX_BYTES } from '../../core/teamtypes';
 import { crewStats, journal, roleName, tasksOf, teamCopy } from '../../core/teamwork';
-import { answerSay, closeCrew, delTask, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
+import { answerSay, backTask, closeCrew, delTask, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
 import { localDay } from '../../core/acts';
 import { ymd } from '../../core/format';
 import { momentLabel } from '../../core/recent';
@@ -16,7 +16,7 @@ import { ArmButton } from '../common';
 import { Empty } from '../fields';
 import { Button, Field, Kpi, KpiStrip, Meter, Pill } from '../kit';
 import { useNow } from '../now';
-import { toastOk } from '../toast';
+import { toastBack, toastOk } from '../toast';
 import { TaskForm } from './TaskForm';
 
 const JOURNAL = 8;
@@ -101,7 +101,7 @@ export function LeadObject({ box, p, dispatch, onOpen, onHome }: { box: TeamBox;
             {tasks.length > 0 ? (
               <ul className="ck tm-ck" aria-label="Задачи">
                 {tasks.map(t => (form === t.id
-                  ? <li key={t.id} className="tm-ed"><TaskForm task={t} people={crew} onClose={() => setForm(null)} onSave={x => { edit(q => putTask(q, x)); setForm(null); }} onDelete={() => { edit(q => delTask(q, t.id)); setForm(null); toastOk('Задача удалена'); }} /></li>
+                  ? <li key={t.id} className="tm-ed"><TaskForm task={t} people={crew} onClose={() => setForm(null)} onSave={x => { edit(q => putTask(q, x)); setForm(null); }} onDelete={() => { const was = p; edit(q => delTask(q, t.id)); setForm(null); toastBack('Задача удалена', () => edit(q => backTask(q, was, t.id))); }} /></li>
                   : <Task key={t.id} t={t} now={now} names={nameOf} onTick={on => edit(q => tickTask(q, t.id, on, Date.now()))} onEdit={() => setForm(t.id)} />))}
               </ul>
             ) : form === null && <Empty action={<Button variant={shared ? 'primary' : 'default'} onClick={() => setForm('')}>Добавить задачу</Button>}>Напишите, что сделать на объекте, кому и к какому дню.</Empty>}
@@ -144,7 +144,7 @@ export function LeadObject({ box, p, dispatch, onOpen, onHome }: { box: TeamBox;
           </section>
           <div className="tm-end">
             <Button onClick={onOpen}>Открыть проект</Button>
-            {shared && <ArmButton variant="quiet" label="Закрыть для бригады" armedLabel="Закрыть всем?" onRun={() => { edit(closeCrew); toastOk('Объект закрыт для бригады'); }} />}
+            {shared && <ArmButton label="Закрыть для бригады" armedLabel="Закрыть всем?" onRun={() => { edit(closeCrew); toastOk('Объект закрыт для бригады'); }} />}
           </div>
         </div>
       </div>

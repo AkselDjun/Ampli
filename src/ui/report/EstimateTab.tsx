@@ -79,6 +79,15 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
   if (!allRows(a).some(x => x.r.In) && !hasChanges(p) && !p.pay) return (
     <Empty className="rep-empty" action={<Button variant="primary" onClick={onAdd}>Добавить группу</Button>}>Смета посчитается, когда в проекте появится группа с приборами.</Empty>
   );
+  const acts = (
+    <>
+      <ButtonGroup label="Скачать смету">
+        <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
+        <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
+      </ButtonGroup>
+      <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
+    </>
+  );
   return (
     <div className="ks-page">
       {est.rows.length > 0 && (
@@ -86,17 +95,10 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
           <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? (book.markup > 0 ? 'с наценкой ' + fmt(book.markup, 0) + ' %' : 'по спецификации') : 'цены не заданы')} />
           <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
           <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? (book.on && refM + refW > 0 ? 'ориентировочно, ' + REF_AT : 'материалы и работы') : 'цены не заданы')} action={!book.on && !(sum.total > 0) ? <Button size="sm" variant="tonal" onClick={() => { setRef(true); keepFocus('.est-ks'); }}>Показать ориентировочные цены</Button> : undefined} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
-          <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
-            <>
-              <ButtonGroup label="Скачать смету">
-                <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
-                <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
-              </ButtonGroup>
-              <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
-            </>
-          )} />
+          <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={phone ? undefined : acts} />
         </KpiStrip>
       )}
+      {est.rows.length > 0 && phone && <div className="est-acts">{acts}</div>}
     <RepLayout side={(
       <>
         {deal && (

@@ -37,6 +37,15 @@ export function delTask(p: Project, id: string): Project {
   return withTeam(p, { tasks: tasks.filter(x => x.id !== id), marks: rest });
 }
 
+export function backTask(p: Project, was: Project, id: string): Project {
+  const old = teamOf(was);
+  const { tasks = [], marks = {} } = teamOf(p);
+  const at = (old.tasks ?? []).findIndex(x => x.id === id);
+  if (at < 0 || tasks.length >= TASKS_MAX || tasks.some(x => x.id === id)) return p;
+  const mark = old.marks?.['task:' + id];
+  return withTeam(p, { tasks: [...tasks.slice(0, at), (old.tasks ?? [])[at], ...tasks.slice(at)], marks: mark ? { ...marks, ['task:' + id]: mark } : marks });
+}
+
 export function tickTask(p: Project, id: string, done: boolean, now: number): Project {
   const { marks = {} } = teamOf(p);
   const key = 'task:' + id;

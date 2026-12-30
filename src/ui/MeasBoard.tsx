@@ -13,7 +13,9 @@ import { Err, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { fieldErr } from '../core/limits';
 import { Button, IconButton, Kpi, KpiStrip, Meter } from './kit';
-import { IconClose } from './Icons';
+import { IconBack, IconChev, IconClose } from './Icons';
+import { DevFinder } from './DevFinder';
+import { Fold } from './report/Fold';
 import { DevFace } from './DevFace';
 import { autoIcu } from '../core/devset';
 import '../styles/panel-live.css';
@@ -124,6 +126,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
             <Kpi label={<><i className="pmb-sw v-bad" aria-hidden="true" />Не соответствуют</>} value={bad} tone={bad ? 'bad' : undefined} sub={bad ? 'рычажок красный, проверьте группы' : 'нарушений по замерам нет'} />
             <Kpi label={<><i className="pmb-sw v-none" aria-hidden="true" />Не измерено</>} value={rows.length - done} sub={rows.length - done ? 'рычажок серый' : 'все группы с замерами'} />
           </KpiStrip>
+          <DevFinder a={a} lines onPick={i => { const k = order.indexOf(a.devs[i].lid ?? ''); if (k >= 0) go(k, true); }} />
           <div className="pmb-box">
             <div className="pmb-rail" ref={railRef} data-rc={cols} style={{ ['--rc' as string]: cols }}>
               {a.devs.map((d, i) => {
@@ -212,8 +215,8 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
           </div>
           {x.r.measTip && <p className="pm-tip" role="note"><b>Замер расходится с расчётом</b>{x.r.measTip}</p>}
           <div className="pm-nav">
-            {at > 0 && <Button onClick={() => go(at - 1)}>← {noOf(order[at - 1])}</Button>}
-            <Button variant="primary" disabled={at >= order.length - 1} onClick={() => go(at + 1)}>{at < order.length - 1 ? 'Дальше: ' + noOf(order[at + 1]) : 'Последняя группа'} →</Button>
+            {at > 0 && <Button onClick={() => go(at - 1)}><IconBack />Назад: {noOf(order[at - 1])}</Button>}
+            {at < order.length - 1 && <Button variant="primary" onClick={() => go(at + 1)}>Дальше: {noOf(order[at + 1])}<IconChev /></Button>}
           </div>
           {nextOpen && nextOpen !== order[at + 1] && (
             <Button size="sm" variant="tonal" className="pm-skip" onClick={() => go(order.indexOf(nextOpen), true)}>К неизмеренной: {noOf(nextOpen)}</Button>
@@ -222,8 +225,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
         </section>
       )}
       {rows.length > 0 && (
-        <details className="bd-help mb-list">
-          <summary>Результаты списком</summary>
+        <Fold on title="Результаты списком" value={done + ' из ' + rows.length}>
           <ul className="ms-list">
             {rows.map(row => {
               const lid = a.rows[nos.indexOf(row.no)]?.l.id;
@@ -242,7 +244,7 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
               );
             })}
           </ul>
-        </details>
+        </Fold>
       )}
       {children}
     </div>

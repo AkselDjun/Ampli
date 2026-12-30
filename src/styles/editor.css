@@ -34,10 +34,9 @@
 .pick li button:focus-visible{background:var(--surface-2);outline:2px solid var(--accent);outline-offset:-2px}
 @media (--mouse){.pick li button:hover{background:var(--surface-2)}}
 .pick-none{margin:0;padding:var(--s-2)}
-.cmp.worse{color:var(--bad)}
-.cmp.better{color:var(--ok)}
 .quick{display:grid;gap:var(--s-2);margin-top:var(--s-2)}
-.room-text{display:grid;gap:var(--s-2)}
+.room-text{display:grid;justify-items:start;gap:var(--s-2)}
+.room-text>.quick{justify-self:stretch}
 .hist{display:flex;align-items:center;gap:var(--s-1-5)}
 .hist .icon-btn:disabled{opacity:.35;cursor:default}
 

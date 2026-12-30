@@ -2,14 +2,17 @@ import { useId, useMemo, useState } from 'react';
 import type { Calc } from '../core/types';
 import { MAIN_PANEL, allCalcs, docNo } from '../core/boards';
 import { findGroups, panelMap, passId } from '../core/passfind';
-import { plural } from '../core/format';
+import { plural, screenNo } from '../core/format';
+import { ROWLEN } from '../core/norms';
+import { DevFace } from './DevFace';
 import '../styles/client.css';
+import '../styles/passpanel.css';
 
 export function PassFind({ a }: { a: Calc }) {
   const id = useId();
   const [q, setQ] = useState('');
   const hits = useMemo(() => findGroups(a, q), [a, q]);
-  const maps = useMemo(() => allCalcs(a).map(x => ({ name: x.c.sub?.name ?? MAIN_PANEL, rows: panelMap(x), lids: new Set(x.rows.map(y => y.l.id)) })), [a]);
+  const maps = useMemo(() => allCalcs(a).map(x => ({ a: x, name: x.c.sub?.name ?? MAIN_PANEL, rows: panelMap(x), lids: new Set(x.rows.map(y => y.l.id)) })), [a]);
   const on = new Set(hits.map(h => h.lid));
   const go = (no: string) => {
     const el = document.getElementById(passId(no));
@@ -30,11 +33,11 @@ export function PassFind({ a }: { a: Calc }) {
         return (
           <div className="pp-mapw" key={k}>
             {maps.length > 1 && <p className="pp-map-t" aria-hidden="true">{m.name}</p>}
-            <div className="pp-map" role="img" aria-label={own.length ? title + ', подсвечены найденные автоматы' : title}>
+            <div className={'pp-map' + (on.size ? ' seek' : '')} style={{ ['--n' as string]: ROWLEN[m.a.size] }} role="img" aria-label={own.length ? title + ', подсвечены найденные автоматы' : title}>
               {m.rows.map((row, i) => (
                 <div className="pp-row" key={i}>
                   {row.map((c, j) => (
-                    <span key={j} className={'pp-cell' + (c.lid && on.has(c.lid) ? ' hit' : '') + (c.lids?.some(x => on.has(x)) ? ' up' : '')} style={{ flexGrow: c.mod }}>{/^\d+$/.test(c.label) ? docNo(c.label) : c.label}</span>
+                    <span key={j} className={'pp-cell' + (c.lid && on.has(c.lid) ? ' hit' : '') + (c.lids?.some(x => on.has(x)) ? ' up' : '')} style={{ gridColumn: 'span ' + c.mod }}><DevFace d={m.a.devs[c.at]} sub={c.lid ? '' : screenNo(m.a.devs[c.at].sub)} dead={false} /><b>{/^\d+$/.test(c.label) ? <><span className="pp-g">Г</span>{docNo(c.label).slice(1)}</> : c.label}</b></span>
                   ))}
                 </div>
               ))}

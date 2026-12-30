@@ -3,7 +3,7 @@ import { useCloudView } from '../../store/cloudstate';
 import type { CloudView } from '../../store/cloudstate';
 import { momentLabel } from '../../core/recent';
 import { pullTeam } from '../../cloud/team';
-import { cx } from '../kit';
+import { Button, cx } from '../kit';
 import { useNow } from '../now';
 
 const textOf = (v: CloudView, at: number, unsent: boolean, now: number): [string, boolean] => {
@@ -24,7 +24,7 @@ export function TeamState({ box, unsent = false }: { box: TeamBox; unsent?: bool
   return (
     <div className={cx('tm-st', bad && 'warn')}>
       <span role={bad ? 'status' : undefined}>{text}</span>
-      {view.phase !== 'other-tab' && view.phase !== 'conflict' && <button type="button" className="link" onClick={pullTeam}>Обновить</button>}
+      {view.phase !== 'other-tab' && view.phase !== 'conflict' && <Button size="sm" variant="quiet" onClick={pullTeam}>Обновить</Button>}
     </div>
   );
 }

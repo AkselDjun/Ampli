@@ -1,0 +1,17 @@
+@import './media.css';
+.cmp-t tr.diff .cmp{font-weight:700}
+.cmp.worse{color:var(--bad)}
+.cmp.better{color:var(--ok)}
+.cmp-w{margin-left:var(--s-1-5);font-size:var(--t-xs);font-weight:600}
+.cmp-w.worse{color:var(--bad)}
+.cmp-w.better{color:var(--ok)}
+.cmp-lead{margin:0}
+.cmp-grid,.cmp-res,.cmp-pick{display:grid;gap:var(--s-3);align-content:start}
+.cmp-grid{gap:var(--pad)}
+.cmp-pick .search{margin:0}
+@media (--above-tablet){
+  .cmp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pick res"}
+  .cmp-res{grid-area:res;position:sticky;top:0}
+  .cmp-pick{grid-area:pick}
+  .cmp-t{min-width:0}
+}

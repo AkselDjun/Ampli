@@ -299,7 +299,7 @@ describe('Бригада у монтажника и замерщика', () => {
     await press(/Квартира на Лесной/);
     expect(screen.getByText('Ключи у консьержа')).toBeTruthy();
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Задачи', 'Щиток', 'Обход']);
-    expect(screen.getByText('Задачи других: 1')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Задачи других 1' })).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: /Собрать щиток/ }));
     type('Что нужно уточнить', 'Где кабель?');
     await press('Отправить вопрос');

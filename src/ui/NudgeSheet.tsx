@@ -5,8 +5,7 @@ import { nudgeText, waitInfo, waitLabel } from '../core/nudge';
 import { dfmt, fmt } from '../core/format';
 import { liveOpen, liveUrl } from '../core/live';
 import { useLiveLinks } from '../store/livelinks';
-import { Sheet } from './common';
-import { Button } from './kit';
+import { DoneFoot, Sheet } from './common';
 import { SendText } from './SendText';
 import { useNow } from './now';
 import '../styles/client.css';
@@ -25,7 +24,7 @@ export function NudgeSheet({ p, dispatch, onClose }: { p: Project; dispatch: (a:
       title="Напомнить о смете"
       kind="dialog"
       historyLayer={false}
-      footer={<><span className="foot-st" /><Button onClick={onClose}>Готово</Button></>}
+      footer={<DoneFoot onDone={onClose} main={false} status="Напоминание отметится после отправки" />}
     >
       <p><b>{p.name || 'Без названия'}</b>{facts && ': ' + facts}</p>
       {w && <p className="muted" role="status">{waitLabel(w)}{seen ? '. Заказчик открыл смету ' + dfmt(seen) : ''}</p>}

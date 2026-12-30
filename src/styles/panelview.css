@@ -2,16 +2,6 @@
 .pv{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);min-width:0}
 .pv-look{min-width:0}
 .pv-bar{display:grid;grid-template-columns:minmax(300px,420px) minmax(160px,1fr) auto;align-items:center;gap:var(--s-3)}
-.pv-find{position:relative;min-width:0}
-.pv-find input{width:100%}
-.pv-hits{position:absolute;z-index:var(--z-dropdown);top:calc(100% + var(--s-1));left:0;right:0;min-width:min(320px,100%);overflow:hidden;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);box-shadow:var(--sh-2)}
-.pv-hits ul{margin:0;padding:var(--s-1);list-style:none}
-.pv-hits button{display:flex;align-items:center;gap:var(--s-2);width:100%;min-height:var(--field-h);padding:var(--s-1) var(--s-2);border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;font-size:var(--t-sm);text-align:left;cursor:pointer}
-.pv-hits button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pv-hits button small{flex:none;color:var(--ink-2)}
-.pv-hits button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-@media (--mouse){.pv-hits button:hover{background:var(--surface-2)}}
-.pv-hits p,.pv-more{margin:0;padding:var(--s-2) var(--s-3);font-size:var(--t-sm);color:var(--ink-2)}
 .zm-ctl{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--field-r);background:var(--surface)}
 .zm-v{min-width:56px;height:var(--field-h-s);padding:0;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-sm);cursor:pointer}
 .zm-v:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

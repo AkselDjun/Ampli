@@ -10,6 +10,7 @@ import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { dfmt, fmt, plural } from '../core/format';
 import { Toaster } from './common';
 import { Totals } from './Labor';
+import { IconPrint } from './Icons';
 import { Button, DataTable } from './kit';
 import { toastBad } from './toast';
 import { tierSales } from '../core/tiers';
@@ -137,7 +138,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
           {data.contacts && <span>{data.contacts}</span>}
         </p>
       )}
-      {cab && <p className="cab-eyebrow">Кабинет заказчика</p>}
+      {cab && <p className="cab-of">Кабинет заказчика</p>}
       <h1>{cab ? p.name || 'Без названия' : 'Смета: ' + (p.name || 'Без названия')}</h1>
       <p className="pp-sub">
         {p.address ? p.address + '. ' : ''}{groups} {plural(groups, ['группа', 'группы', 'групп'])}, щиток на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{data.at ? (cab ? ' Данные на ' : ' Цены на ') + dfmt(data.at) + '.' : ''}
@@ -161,7 +162,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
         {opt.size > 0 && !deal && <p className="pp-note">Позиции с флажком «В смете» можно убрать, итог пересчитается.{drop.length ? ' Убрано: ' + drop.length + '.' : ''}</p>}
         <div className="owner-act ev-act">
           {!deal && !live?.estimate && <Button variant="primary" disabled={live?.busy} onClick={approve}>{live ? 'Согласовать смету' : 'Отправить согласование мастеру'}</Button>}
-          <Button variant="ghost" onClick={() => window.print()}>Сохранить в PDF</Button>
+          <Button onClick={() => window.print()}><IconPrint />Печать</Button>
         </div>
         {!live && !deal && !handed && <p className="pp-note">{BY_HAND}</p>}
         {fallback !== null && (!cab || tab === 'est') && <textarea className="ev-fallback" ref={ta} readOnly value={fallback} aria-label="Текст согласования" />}

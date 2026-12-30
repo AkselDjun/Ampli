@@ -128,7 +128,7 @@ describe('Client estimate page', () => {
     expect(document.activeElement).toBe(ta);
     const print = vi.fn();
     window.print = print;
-    click(v(), 'Сохранить в PDF');
+    click(v(), 'Печать');
     expect(print).toHaveBeenCalledTimes(1);
     unmount();
   });

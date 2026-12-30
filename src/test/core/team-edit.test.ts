@@ -3,7 +3,7 @@ import type { Project } from '../../core/types';
 import { newProject } from '../../core/project';
 import { sample } from '../../core/templates';
 import { SAY_TEXT_MAX, TASKS_MAX, TASK_TEXT_MAX } from '../../core/team';
-import { answerSay, closeCrew, delTask, inviteText, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
+import { answerSay, backTask, closeCrew, delTask, inviteText, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
 import { teamCopy, tasksOf } from '../../core/teamwork';
 import { readTeamHash, teamUrl } from '../../core/links';
 
@@ -48,6 +48,14 @@ describe('Правка бригады объекта', () => {
     const p = tickTask(putTask(project(), { id: 'a', text: 'Собрать щиток' }), 'a', true, 1000);
     expect(tasksOf(p, '2026-12-23')[0].done).toBe(true);
     expect(delTask(p, 'a').team?.marks).toEqual({});
+  });
+
+  it('возвращает удалённую задачу на прежнее место вместе с отметкой', () => {
+    const p = tickTask(putTask(putTask(project(), { id: 'a', text: 'Собрать щиток' }), { id: 'b', text: 'Проложить кабель' }), 'a', true, 1000);
+    const back = backTask(delTask(p, 'a'), p, 'a');
+    expect(back.team?.tasks).toEqual(p.team?.tasks);
+    expect(back.team?.marks).toEqual(p.team?.marks);
+    expect(backTask(back, p, 'a')).toBe(back);
   });
 
   it('отмечает задачу от имени руководителя и снимает отметку более поздним временем', () => {

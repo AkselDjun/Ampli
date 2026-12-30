@@ -159,6 +159,9 @@
 .est-ref-where select{width:auto}
 .wk-folds{display:grid;gap:var(--s-2);margin-block:var(--s-4)}
 @media (--tablet){.est-ks>.ks-c:nth-child(-n+2){display:none}}
+.est-acts{display:flex;gap:var(--s-2)}
+.est-acts>*{flex:1 1 0}
+.est-acts .btn-group .btn{flex:1}
 @media (--upto-380){.ks.est-ks{grid-template-columns:minmax(0,1fr)}.est-ks>.ks-c{border-left:0}}
 @media (--touch){
   .ch-tab,.rep-why-s>summary{min-height:var(--tap)}

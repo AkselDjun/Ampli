@@ -104,3 +104,26 @@ for (const scheme of ['light', 'dark'] as const) test(`карточки инст
   await expect(page.getByRole('searchbox', { name: 'Найти группу' })).toBeVisible();
   expect(await scan('.sheet:not([hidden])')).toEqual([]);
 });
+
+test('в замерах группа находится по названию, а «Дальше» не нужна', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+  await page.goto('/#panel/meas');
+  await page.getByRole('searchbox', { name: 'Найти группу' }).fill('кухня');
+  await page.getByRole('list', { name: 'Найденные группы' }).getByRole('button').first().click();
+  await expect(page.locator('.pm-in input').first()).toBeFocused();
+  await expect(page.locator('.pmb-dev.sel')).toBeVisible();
+});
+
+test('сравнение вариантов показывает изменённое, а остальное сворачивает', async ({ page, isMobile }) => {
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+  await page.goto('/#estimate');
+  await expect(page.locator('.est-ks')).toBeVisible();
+  if (isMobile) await page.locator('details.est-f > summary').filter({ hasText: 'Варианты для заказчика' }).click();
+  await page.getByRole('button', { name: 'Сравнить состав щитка' }).click();
+  const d = page.getByRole('dialog', { name: 'Сравнение вариантов' });
+  await d.getByRole('checkbox', { name: /Электроплита 7 кВт/ }).check();
+  await expect(d.getByRole('region', { name: 'Сравнение вариантов', exact: true })).toContainText('Расчётная мощность');
+  await expect(d.getByText(/^Без изменений/)).toBeVisible();
+  await d.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(d.getByRole('checkbox', { name: /Электроплита 7 кВт/ })).not.toBeChecked();
+});
