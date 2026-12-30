@@ -15,7 +15,7 @@
 .shop-part{flex:0 1 200px;width:auto}
 .shop-brand{display:flex;align-items:center;gap:var(--s-1)}
 .shop-g .sec-n{font-size:inherit}
-.shop-g>h4{margin:0 0 var(--s-2);font-size:var(--t-sm);font-weight:600;color:var(--ink-2)}
+.shop-g>h3{margin:0 0 var(--s-2);font-size:var(--t-sm);font-weight:600;color:var(--ink-2)}
 .shop-ref{display:grid;gap:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line)}
 .shop-hits{display:grid;gap:var(--s-2);max-height:320px;margin:0;padding:0;overflow-y:auto;list-style:none}
 .shop-hits li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--s-2)}

@@ -254,7 +254,7 @@ export function BuyTab({ buy, address }: { buy: Buy; address: string }) {
       {shown.length === 0 && <Empty action={<Button onClick={() => { setSeek(''); setPart(''); setLeft(false); }}>Показать все</Button>}>Таких позиций в списке нет.</Empty>}
       {shown.map(({ group, rows }) => (
         <section className="shop-g" key={group} aria-label={group}>
-          <h4>{group} <span className="sec-n">{rows.length}</span></h4>
+          <h3>{group} <span className="sec-n">{rows.length}</span></h3>
           <ul className="shop-list">
             {rows.map((r, i) => <Row key={i + r.item.name} row={r} buy={buy} shop={shop} own={own} city={city} />)}
           </ul>
