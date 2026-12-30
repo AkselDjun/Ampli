@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { go } from './nav';
+import { openHouse } from './seed';
 
 const chartView = async (page: Page) => {
   const view = page.getByRole('radio', { name: 'График' });
@@ -80,14 +80,6 @@ test.describe('narrow phone', () => {
   });
 });
 
-const openHouseSample = async (page: Page) => {
-  await page.goto('/');
-  await go(page, 'Проекты');
-  await page.getByRole('button', { name: /Файл и примеры/ }).click();
-  await page.getByRole('menuitem', { name: /частного дома/ }).click();
-  await expect(page.getByRole('button', { name: /^Проект: Пример: частный дом/ })).toBeVisible();
-};
-
 const span = async (page: Page, selector: string) => {
   const b = (await page.locator(selector).boundingBox())!;
   return { left: Math.round(b.x), right: Math.round(b.x + b.width), top: b.y, bottom: b.y + b.height };
@@ -100,7 +92,7 @@ for (const width of [1000, 1024, 1199, 1200, 1280, 1440, 1920]) {
     await open(page);
     for (const sample of ['flat', 'house']) {
       if (sample === 'house') {
-        await openHouseSample(page);
+        await openHouse(page);
         await page.evaluate(() => { location.hash = '#work/calc'; });
         await expect(page.locator('.rep-kpi')).toBeVisible();
       }

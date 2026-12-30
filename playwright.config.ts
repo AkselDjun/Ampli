@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { known } from './e2e/state';
 
 const servers = {
   app: {
@@ -30,6 +31,7 @@ export default defineConfig({
     baseURL: 'http://localhost:4173/',
     trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     serviceWorkers: 'block',
+    storageState: known(),
     launchOptions: { env: { ...process.env, LC_ALL: 'C.UTF-8' }, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) }
   },
   projects: [

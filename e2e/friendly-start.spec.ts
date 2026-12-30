@@ -2,6 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorTab } from './editor';
+import { NEW_DEVICE } from './state';
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -16,13 +17,17 @@ const fresh = async (page: Page) => {
   await expect(page.getByRole('dialog', { name: 'Добро пожаловать в Ampli' })).toBeVisible();
 };
 
-test('первый запуск: новый дом открывает окно проекта с домом и Ко 0,5', async ({ page }) => {
-  await fresh(page);
-  await page.getByRole('button', { name: /^Новый дом/ }).click();
-  const np = page.getByRole('dialog', { name: 'Новый проект' });
-  await expect(np.getByRole('radio', { name: 'Частный дом' })).toBeChecked();
-  await expect(np.getByLabel('Коэффициент одновременности')).toHaveValue('0,5');
-  await expect(np.getByRole('button', { name: 'Далее' })).toBeVisible();
+test.describe('новое устройство, дом', () => {
+  test.use({ storageState: NEW_DEVICE });
+
+  test('первый запуск: новый дом открывает окно проекта с домом и Ко 0,5', async ({ page }) => {
+    await fresh(page);
+    await page.getByRole('button', { name: /^Новый дом/ }).click();
+    const np = page.getByRole('dialog', { name: 'Новый проект' });
+    await expect(np.getByRole('radio', { name: 'Частный дом' })).toBeChecked();
+    await expect(np.getByLabel('Коэффициент одновременности')).toHaveValue('0,5');
+    await expect(np.getByRole('button', { name: 'Далее' })).toBeVisible();
+  });
 });
 
 test('удалённая группа возвращается на место кнопкой «Вернуть»', async ({ page }) => {
@@ -39,21 +44,25 @@ test('удалённая группа возвращается на место �
   await expect(rows.nth(1)).toHaveText(name ?? '');
 });
 
-test('шаблон помечает типовую длину, а пустой щиток предлагает начать', async ({ page }) => {
-  await fresh(page);
-  await page.getByRole('button', { name: /^Новая квартира/ }).click();
-  const np = page.getByRole('dialog', { name: 'Новый проект' });
-  await np.getByRole('radio', { name: /^Вручную/ }).check();
-  await np.getByRole('radio', { name: /Пустой проект/ }).check();
-  await np.getByRole('button', { name: 'Создать проект' }).click();
-  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: /^Щиток/ }).click();
-  const panel = page.getByRole('dialog', { name: 'Щиток' });
-  await expect(panel.locator('.pnl-board')).toHaveCount(0);
-  await panel.getByRole('button', { name: 'Добавить группу' }).click();
-  await editorTab(page, 'Линия и аппарат');
-  await expect(page.getByText('Длина типовая, не измерена')).toBeVisible();
-  await page.getByRole('button', { name: /^Подтвердить/ }).click();
-  await expect(page.getByText('Длина типовая, не измерена')).toBeHidden();
+test.describe('новое устройство, квартира', () => {
+  test.use({ storageState: NEW_DEVICE });
+
+  test('шаблон помечает типовую длину, а пустой щиток предлагает начать', async ({ page }) => {
+    await fresh(page);
+    await page.getByRole('button', { name: /^Новая квартира/ }).click();
+    const np = page.getByRole('dialog', { name: 'Новый проект' });
+    await np.getByRole('radio', { name: /^Вручную/ }).check();
+    await np.getByRole('radio', { name: /Пустой проект/ }).check();
+    await np.getByRole('button', { name: 'Создать проект' }).click();
+    await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: /^Щиток/ }).click();
+    const panel = page.getByRole('dialog', { name: 'Щиток' });
+    await expect(panel.locator('.pnl-board')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Добавить группу' }).click();
+    await editorTab(page, 'Линия и аппарат');
+    await expect(page.getByText('Длина типовая, не измерена')).toBeVisible();
+    await page.getByRole('button', { name: /^Подтвердить/ }).click();
+    await expect(page.getByText('Длина типовая, не измерена')).toBeHidden();
+  });
 });
 
 test('смета показывает ориентировочный итог одним нажатием', async ({ page }) => {
@@ -68,11 +77,15 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe('крупный режим, ' + scheme, () => {
     test.use({ colorScheme: scheme });
 
-    test('приветствие без нарушений доступности', async ({ page }) => {
-      await fresh(page);
-      await page.waitForTimeout(500);
-      const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-      expect(axe.violations.map(v => v.id)).toEqual([]);
+    test.describe('новое устройство', () => {
+      test.use({ storageState: NEW_DEVICE });
+
+      test('приветствие без нарушений доступности', async ({ page }) => {
+        await fresh(page);
+        await page.waitForTimeout(500);
+        const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(axe.violations.map(v => v.id)).toEqual([]);
+      });
     });
 
     test('крупные кнопки и текст без прокрутки вбок и нарушений доступности', async ({ page }) => {

@@ -4,6 +4,9 @@ import { NEWS } from '../src/features/onboarding/news';
 import { TASKS } from '../src/features/onboarding/tasks';
 import { factsFor, titleFor } from '../src/features/onboarding/model';
 import { toolsGo } from './drawer';
+import { NEW_DEVICE } from './state';
+
+test.use({ storageState: NEW_DEVICE });
 
 const FRESH = NEWS.filter(s => factsFor(s, false).length > 0);
 const card = (page: Page) => page.locator('.tour [role="dialog"]');
@@ -116,7 +119,7 @@ for (const size of [null, { width: 320, height: 568 }, { width: 844, height: 390
     await card(page).getByRole('button', { name: 'Закрыть обучение' }).click();
     await expect(page.locator('.tour')).toHaveCount(0);
     await expect(page.locator('.sheet:not([hidden])')).toHaveCount(0);
-    await expect(page.locator('.appbar .pj-name')).toHaveText('Пример: двухкомнатная квартира');
+    await expect(page.locator('.appbar .pj-name')).toHaveText('Пример: трёхкомнатная квартира с нуля');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ampli-onboarding-v1'))).toBe('done');
     expect(errs).toEqual([]);
   });
@@ -157,7 +160,7 @@ test('ignores other buttons, works from the keyboard and leaves the own project 
   await expect(heading(page)).toHaveText('Нажмите «Собрать по шагам»');
   await page.keyboard.press('Escape');
   await expect(page.locator('.tour')).toHaveCount(0);
-  await expect(page.locator('.appbar .pj-name')).toHaveText('Пример: двухкомнатная квартира');
+  await expect(page.locator('.appbar .pj-name')).toHaveText('Пример: трёхкомнатная квартира с нуля');
   await page.waitForFunction(() => !(history.state as { ampliLayer?: boolean } | null)?.ampliLayer);
   await page.reload();
   await expect(page.locator('.rows .row').first()).toBeVisible();
