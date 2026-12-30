@@ -19,7 +19,7 @@ import { Compare } from './Compare';
 import { Rail } from './Rail';
 import { NumField } from './LineCard';
 import { ShotButton } from './ShotButton';
-import { PanelRead } from '../parts';
+import { PanelRead } from './smart';
 import type { EditPart } from './usePart';
 
 const QUICK: readonly number[] = [10, 16, 20, 25];

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-vi.mock('../../core/flags', () => ({ PWA_ENABLED: false }));
+vi.mock('../../core/flags', async real => ({ ...await real<object>(), PWA_ENABLED: false }));
 import { render } from '@testing-library/react';
 import { retirePwa, resetPwa } from '../../ui/pwa';
 
