@@ -20,7 +20,7 @@
 
 .pm-step{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
 .pm-step-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--field-h)}
-.pm-step-h .seg{flex:none}
+.pm-step-h .seg{flex:none;width:auto}
 .pm-step-h .seg label{flex:auto}
 .pm-cmp .seg{width:max-content;max-width:100%}
 .pm-cmp .seg label{flex:auto}

@@ -1,7 +1,7 @@
 import type { Project } from '../core/types';
 import { newProject, normProject } from '../core/project';
 import { blank } from '../core/templates';
-import { bootDemos } from './demos';
+import { bootDemos, demosSeen } from './demos';
 import { SCHEMA, needsMigration } from '../core/migrate';
 
 export { SCHEMA };
@@ -112,7 +112,8 @@ export function loadBoot(): Boot {
 
 export const isFirstRun = (): boolean => {
   try {
-    return ![KEY, OLDKEY, BOOT_KEY, REVISION_KEY].some(k => localStorage.getItem(k) !== null);
+    const has = (k: string): boolean => localStorage.getItem(k) !== null;
+    return ![KEY, OLDKEY, BOOT_KEY].some(has) && !(has(REVISION_KEY) && demosSeen());
   } catch (e) {
     void e;
     return true;

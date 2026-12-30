@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { sendAs } from './send';
+import { NEW_DEVICE } from './state';
 import type { Locator, Page } from '@playwright/test';
 import { go } from './nav';
 import { editorTab } from './editor';
@@ -196,6 +197,7 @@ test('blocks a stale tab from overwriting a newer project revision', async ({ pa
   test.skip(isMobile, 'The storage race is browser-wide; desktop covers it once.');
   await page.goto('/');
   await expect(page.locator('.save-indicator')).toContainText('Сохранено');
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('ampli-v1'), !!localStorage.getItem('ampli-project-revision')])).toEqual([null, true]);
   const stale = await context.newPage();
   await stale.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
   await stale.goto('/');
@@ -252,7 +254,7 @@ test('restores group photos and wiring traces from a backup in a clean browser c
   const path = await (await downloadPromise).path();
   expect(path).not.toBeNull();
 
-  const cleanContext = await browser.newContext();
+  const cleanContext = await browser.newContext({ storageState: NEW_DEVICE });
   await cleanContext.addInitScript(quiet);
   const clean = await cleanContext.newPage();
   await clean.goto(new URL('/', page.url()).href);

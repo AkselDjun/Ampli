@@ -10,7 +10,7 @@ import { readCloud, saveCloud } from '../../store/cloudstate';
 import { emptyLib, saveLib } from '../../store/lib';
 import { photoKeys, putPhoto } from '../../store/photos';
 import { getShelf, putShelf } from '../../store/shelf';
-import { CLEARED_KEY, REVISION_KEY, readProjects, saveBoot, writeProjects, writeProjectsChecked } from '../../store/storage';
+import { CLEARED_KEY, REVISION_KEY, isFirstRun, readProjects, saveBoot, writeProjects, writeProjectsChecked } from '../../store/storage';
 
 const photo = (id: string): Photo => ({ id, tag: 'before', line: 'x', note: '', at: 1 });
 const make = (id: string, updated: number, photos: string[] = []): Project => ({ ...newProject(blank(), id), id, updated, sample: false, photos: photos.map(photo) });
@@ -62,6 +62,14 @@ it('erases own projects, photos and copies and keeps what belongs to another acc
   await autoBackup([mine], 2000, true);
   expect(await readProjects()).toEqual([]);
   expect(await autoCopies()).toEqual([]);
+});
+
+it('starts with the examples again after the device is cleared', async () => {
+  await seed();
+  localStorage.setItem('ampli-demos', '1');
+  expect(isFirstRun()).toBe(false);
+  await clearDevice(false);
+  expect(isFirstRun()).toBe(true);
 });
 
 it('erases «Мои данные» only when asked', async () => {

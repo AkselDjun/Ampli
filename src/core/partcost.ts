@@ -1,5 +1,5 @@
 import type { SpecItem } from './types';
-import type { Part, PartLine, PartPoint } from './partdata';
+import type { Part, PartDev, PartLine, PartPoint } from './partdata';
 import { PART_SECS } from './partdata';
 import type { WorkKey, WorkPrices, WorkQty } from './labor';
 import { WORK_KEYS, grandTotal, laborRows } from './labor';
@@ -51,7 +51,17 @@ export function partRuns(p: Part): PartRun[] {
   return out;
 }
 
+const MCB_POLES = ['', ' 1P', ' 2P', ' 3P', ' 4P'];
+
+const oldName = (d: PartDev): string => {
+  const rcbo = d.kind === 'rcbo';
+  const poles = rcbo ? (d.mod === 2 ? ' 1P+N' : '') : MCB_POLES[d.mod] ?? '';
+  const rate = d.In === undefined ? ', номинал неизвестен' : ' ' + (d.curve ? d.curve + d.In : d.In + ' А');
+  return (rcbo ? 'Дифавтомат' : 'Автомат') + poles + rate + (rcbo && d.ma ? ' ' + d.ma + ' мА' : '');
+};
+
 export function slotName(p: Part, s: PanelSlot): string {
+  if (s.dev && (s.dev.kind === 'mcb' || s.dev.kind === 'rcbo') && (s.act === 'off' || s.line?.act === 'off')) return oldName(s.dev);
   const In = s.label.replace(/^\D+/, '');
   if (s.kind === 'in') return 'Вводной автомат ' + (p.net.supply === 3 ? '4P' : '2P') + ' C' + In;
   if (s.kind === 'vr') {
