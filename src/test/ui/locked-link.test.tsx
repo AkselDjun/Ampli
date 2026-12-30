@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { LOCKED_VERSION, OWNER_PREFIX, SHARE_PREFIX, SHARE_VERSION } from '../../core/share';
 import { lockProject } from '../sealed';
 import { KEY } from '../../store/storage';
 import { click, dlg, isOpen, toastText, wide, openProjects, sendGo } from './util';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

@@ -4,8 +4,8 @@ import type { Action, State } from '../../store/reducer';
 import { emptyLib, libReducer, normLib } from '../../store/lib';
 import { USAGE_LIMIT } from '../../core/catalog';
 import { PHOTO_LIMIT } from '../../core/photos';
-import { sampleProject } from '../../core/project';
 import type { Photo } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const mk = (): State => {
   const p = sampleProject();

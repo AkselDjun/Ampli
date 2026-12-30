@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { RCD_STD } from '../../core/norms';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Line } from '../../core/types';
+import { sample } from '../demo';
 
 const z = (l: Line, zone: string, o: Partial<Line> = {}): Line => ({ ...l, zone, ...o });
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcd', ...o });

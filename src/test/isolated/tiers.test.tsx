@@ -3,12 +3,12 @@ import { act, fireEvent, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { EstimateView, approveText } from '../../ui/EstimateView';
 import { LIB_KEY } from '../../store/lib';
-import { sampleProject } from '../../core/project';
 import { TIERS, tierPriceNames } from '../../core/tiers';
 import { unpackEstimate } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
 import { change, click, dlg, wide, sendGo, sendOpen } from '../ui/util';
 import { stored } from '../stored';
+import { sampleProject } from '../demo';
 
 vi.mock('../../ui/download', () => ({ download: vi.fn() }));
 

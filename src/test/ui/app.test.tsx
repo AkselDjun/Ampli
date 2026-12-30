@@ -114,9 +114,7 @@ describe('App', () => {
     expect(screen.queryByText(/Пример двухкомнатной/)).toBeNull();
     expect(rowsOf().length).toBe(0);
     expect(screen.getByRole('heading', { name: 'С чего начать' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /на примере/ }));
-    expect(rowsOf().length).toBe(14);
-    expect(screen.getByText('Загружен пример')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Открыть пример квартиры' })).toBeInTheDocument();
   });
 
   it('opens and closes all sheets from the bar and tabs', () => {

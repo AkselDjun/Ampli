@@ -11,7 +11,7 @@ export const ZS_RURAL = 0.5;
 export const GROUND_RODS = 3;
 export const GROUND_ROD_M = 3;
 export const GROUND_STEP_M = 3;
-export const BOILER_RX = /котёл|котел|котла/i;
+export const BOILER_RX = /котёл|котел(?!ьн)|котла/i;
 
 export interface Sip {
   S: number | null;

@@ -10,12 +10,13 @@ import { calcAll } from '../../core/calc';
 import { blankLevel } from '../../core/floorplan';
 import { newProject } from '../../core/project';
 import { rectAt } from '../../core/roomplan';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import { CabFlat } from '../../ui/flat3d/CabFlat';
 import { FlatList, FlatView } from '../../ui/flat3d/FlatView';
 import { Show3d } from '../../ui/flat3d/Show3d';
 import { groupTags } from '../../ui/flat3d/groups';
 import type { Look } from '../../ui/flat3d/painter';
+import { sample } from '../demo';
 
 const gl = vi.hoisted(() => ({ make: vi.fn(), load: vi.fn(), dress: vi.fn(), hold: vi.fn(), place: vi.fn(), ease: vi.fn(), draw: vi.fn(), free: vi.fn(), calm: { on: true } }));
 vi.mock('../../ui/flat3d/painter', () => ({ colorsOf: () => ({}), makePainter: gl.make }));

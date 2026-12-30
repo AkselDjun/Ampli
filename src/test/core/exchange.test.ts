@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Photo, Project } from '../../core/types';
 import { backupWhen, dataStats } from '../../core/exchange';
+import { sample } from '../demo';
 
 const now = new Date(2026, 11, 16, 12, 0).getTime();
 const day = 86400000;

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PanelViews } from '../../ui/PanelViews';
 import { calcAll } from '../../core/calc';
-import { houseSample } from '../../core/houseSample';
 import { moveCheck } from '../../core/panelcard';
+import { houseSample } from '../demo';
 
 const p = houseSample();
 const a = calcAll(p.lines, p.cfg);

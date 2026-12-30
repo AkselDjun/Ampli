@@ -3,12 +3,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { calcAll } from '../../core/calc';
 import { snapshot } from '../../core/sent';
 import type { Project } from '../../core/types';
 import { stored } from '../stored';
 import { edMsgs, wide } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

@@ -7,7 +7,7 @@ import type { Notice, NoticeCtx, NoticeType, Place } from '../core/notices';
 import type { NoticeView, SnoozeOption } from '../core/noticebox';
 import type { Lib } from '../store/lib';
 import type { Action } from '../store/reducer';
-import { NOTICE_TYPES, canMute, noticesOf } from '../core/notices';
+import { NOTICE_TYPES, canMute, demoNotices, noticesOf } from '../core/notices';
 import { arrange, inQuiet, isUnread, popOf, popped, readAll, readOne, snoozeFor, snoozeOptions, syncBox, wake } from '../core/noticebox';
 import { slotsOf } from '../core/schedule';
 import { isTime } from '../core/visits';
@@ -170,11 +170,12 @@ function Settings() {
   );
 }
 
-function Center({ open, onClose, list, all, view, project, onProject, now, cur, dispatch, onGo }: {
+function Center({ open, onClose, list, all, demo, view, project, onProject, now, cur, dispatch, onGo }: {
   open: boolean;
   onClose: () => void;
   list: readonly Project[];
   all: readonly Notice[];
+  demo: readonly Notice[];
   view: NoticeView;
   project: string;
   onProject: (id: string) => void;
@@ -187,11 +188,14 @@ function Center({ open, onClose, list, all, view, project, onProject, now, cur, 
   const [tab, setTab] = useState<'list' | 'set'>('list');
   const [form, setForm] = useState<{ on: boolean; p?: Project; was?: Visit }>({ on: false });
   const names = [...new Map(all.map(n => [n.project, n.name])).entries()].sort((x, y) => x[1].localeCompare(y[1], 'ru'));
-  const live = list.filter(isLive);
+  const live = list.filter(p => isLive(p) || (p.id === cur && !!p.demo));
   const first = project || cur;
   const targets = form.p ? [form.p] : [...live.filter(p => p.id === first), ...live.filter(p => p.id !== first)];
   const { old, crit, today, before, later } = view;
-  const main = [...old, ...crit, ...today, ...before];
+  const school = arrange({ ...box, base: [] }, demo, now);
+  const lesson = [...school.crit, ...school.today, ...school.before];
+  const shown = lesson.length + school.later.length;
+  const main = [...old, ...crit, ...today, ...before, ...lesson];
   const fresh = main.filter(n => isUnread(box, n));
   const gone = () => keepFocus('.nt .btn', '.nt-add');
   const act: RowActs = {
@@ -209,6 +213,7 @@ function Center({ open, onClose, list, all, view, project, onProject, now, cur, 
     calendar: n => { const x = visitOf(list, n); if (x) toCalendar([x], x.project.name, Date.now()); }
   };
   const row = (n: Notice) => <Row key={n.key} n={n} unread={isUnread(box, n)} now={now} act={act} />;
+  const waits = (n: Notice) => <Row key={n.key} n={n} unread={false} till={box.snooze[n.key]?.till} now={now} act={act} />;
   return (
     <Sheet open={open} onClose={onClose} title="Уведомления" kind="panel" name="notices">
       <Seg name="ntView" label="Что показать" value={tab} items={[['list', 'Список'], ['set', 'Настройки']]} onChange={setTab} />
@@ -238,8 +243,18 @@ function Center({ open, onClose, list, all, view, project, onProject, now, cur, 
           <Group title="Критичные" list={crit}>{row}</Group>
           <Group title="Сегодня" list={today}>{row}</Group>
           <Group title="Раньше" list={before}>{row}</Group>
-          <Group title="Отложенные" list={later}>{n => <Row key={n.key} n={n} unread={false} till={box.snooze[n.key]?.till} now={now} act={act} />}</Group>
-          {!main.length && !later.length && (
+          <Group title="Отложенные" list={later}>{waits}</Group>
+          {shown > 0 && (
+            <section className="nt-g" aria-labelledby="nt-demo">
+              <h3 id="nt-demo">Учебные уведомления <span className="sec-n">{shown}</span></h3>
+              <p className="muted">Только для открытого примера: сами не всплывают и в число на колокольчике не входят.</p>
+              <ul className="box nt-list">
+                {lesson.map(row)}
+                {school.later.map(waits)}
+              </ul>
+            </section>
+          )}
+          {!main.length && !later.length && !shown && (
             <Empty title="Всё под рукой, напоминать не о чем">Здесь появятся нарушения, даты объектов, ваши напоминания и сметы, которые устарели после правок.</Empty>
           )}
         </>
@@ -301,6 +316,8 @@ export function NoticeCenter({ open, onClose, list, cur, lib, dispatch, onGo }: 
     };
   }, [brand, prices, labor, tiers, packKey]);
   const all = useMemo(() => noticesOf(list, ctx, now, box.off), [list, ctx, now, box.off]);
+  const demos = useMemo(() => list.flatMap(p => demoNotices(p, ctx, now, box.off)), [list, ctx, now, box.off]);
+  const demo = useMemo(() => demos.filter(n => n.project === cur), [demos, cur]);
   const seen = all.some(n => n.project === project) ? project : '';
   const view = useMemo(() => arrange(box, all, now, seen), [box, all, now, seen]);
   const count = useMemo(() => (seen ? arrange(box, all, now).count : view.count), [box, all, now, seen, view]);
@@ -318,8 +335,8 @@ export function NoticeCenter({ open, onClose, list, cur, lib, dispatch, onGo }: 
   }, []);
 
   useEffect(() => {
-    editBox(b => syncBox(b, all, list.filter(p => !p.sample).map(p => p.id), Date.now()));
-  }, [all, list, now]);
+    editBox(b => syncBox(b, [...all, ...demos], list.filter(p => !p.sample).map(p => p.id), Date.now()));
+  }, [all, demos, list, now]);
 
   useEffect(() => {
     setNoticeCount(count);
@@ -350,7 +367,7 @@ export function NoticeCenter({ open, onClose, list, cur, lib, dispatch, onGo }: 
   const popNow = open ? undefined : all.find(n => n.key === pop);
   return (
     <>
-      <Center open={open} onClose={onClose} list={list} all={all} view={view} project={seen} onProject={setProject} now={now} cur={cur} dispatch={dispatch} onGo={onGo} />
+      <Center open={open} onClose={onClose} list={list} all={all} demo={seen ? [] : demo} view={view} project={seen} onProject={setProject} now={now} cur={cur} dispatch={dispatch} onGo={onGo} />
       {slot && popNow && createPortal(<Strip key={popNow.key} n={popNow} onClose={() => { setPop(null); keepFocus('.ab-bell'); }} onOpen={() => { editBox(b => readOne(b, popNow)); setPop(null); onGo(popNow.project, popNow.place); }} />, slot)}
     </>
   );

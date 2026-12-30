@@ -31,7 +31,7 @@ const agreed = (p: Project, sent: number): boolean => {
 
 export function waitInfo(p: Project, now: number): WaitInfo | null {
   const at = p.sent?.at ?? 0;
-  if (p.sample || p.archived || stageOf(p) !== SENT_STAGE || at <= 0 || agreed(p, at)) return null;
+  if ((p.sample && !p.demo) || p.archived || stageOf(p) !== SENT_STAGE || at <= 0 || agreed(p, at)) return null;
   const days = daysSince(at, now);
   if (!p.nudged || p.nudged < at) return { days, due: days >= NUDGE_FIRST_DAYS };
   const nudged = daysSince(p.nudged, now);

@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { Boundary } from '../../ui/Boundary';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { IDBObjectStore } from 'fake-indexeddb';
-import { sample } from '../../core/templates';
 import { KEY, readProjects, saveBoot, writeProjects } from '../../store/storage';
 import { init, reducer } from '../../store/reducer';
 import { flushSaves, stored, storedProjects } from '../stored';
 import { byLabel, change } from './util';
+import { sample, sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

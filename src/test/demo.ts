@@ -1,16 +1,44 @@
-import type { Cfg, Line, Meas, Project, Row } from './types';
-import { ALT, defaultCfg, roomLine } from './templates';
-import { calcAll } from './calc';
-import { generalSockets } from './gensock';
-import { snapshot } from './sent';
-import { workOpt } from './deal';
-import type { Deal } from './deal';
-import { buildSpec } from './spec';
-import { priceBook } from './refprices';
-import { projectTotals } from './totals';
-import { nid } from './ids';
-import { HOUSE_SAMPLE_NAME, normProject } from './project';
-import { ZS_RURAL } from './house';
+import type { Cfg, Content, Line, Meas, Project, Row } from '../core/types';
+import { ALT, defaultCfg, roomLine } from '../core/templates';
+import { calcAll } from '../core/calc';
+import { generalSockets } from '../core/gensock';
+import { snapshot } from '../core/sent';
+import { workOpt } from '../core/deal';
+import type { Deal } from '../core/deal';
+import { buildSpec } from '../core/spec';
+import { priceBook } from '../core/refprices';
+import { projectTotals } from '../core/totals';
+import { nid } from '../core/ids';
+import { newProject, normProject } from '../core/project';
+import { ZS_RURAL } from '../core/house';
+
+export const SAMPLE_NAME = 'Пример: двухкомнатная квартира';
+export const HOUSE_SAMPLE_NAME = 'Пример: частный дом';
+
+export function sample(): Content {
+  return {
+    sample: true,
+    cfg: { ...defaultCfg(), ko: 0.4, alloc: 12 },
+    lines: [
+      roomLine('Свет: комнаты', 'light', 9, 'Комнаты', [['Люстра в гостиной', 60, 1, { br: 4 }], ['Точечные светильники в прихожей', 7, 6, { br: 3 }], ['Люстра в спальне', 45, 1, { br: 6 }], ['Бра у кровати', 10, 2, { br: 7 }], ['Светильник на лоджии', 15, 1, { br: 8 }], ['Светильники в санузле', 7, 3, { br: 4 }]]),
+      roomLine('Свет: кухня', 'light', 7, 'Кухня', [['Светильник на кухне', 36, 1, { br: 3 }], ['LED-лента над столешницей', 9.6, 1, { br: 2, m: 3 }]]),
+      roomLine('Розетки: гостиная', 'socket', 14, 'Комнаты', [['Телевизор', 120, 1], ['Саундбар', 60, 1], ['Роутер', 15, 1], ['Ноутбук', 90, 1], ['Пылесос', 1600, 1]], { sockets: 8 }),
+      roomLine('Розетки: спальня', 'socket', 18, 'Комнаты', [['Компьютер', 450, 1], ['Монитор', 35, 1], ['Утюг', 2200, 1], ['Зарядки телефонов', 20, 2]], { sockets: 6 }),
+      roomLine('Розетки: кухня', 'socket', 8, 'Кухня', [['Чайник', 2200, 1, ALT], ['Кофемашина', 1450, 1, ALT], ['Тостер', 850, 1, ALT]], { sockets: 4 }),
+      roomLine('Холодильник и СВЧ', 'socket', 7, 'Кухня', [['Микроволновая печь', 1250, 1], ['Холодильник', 150, 1], ['Вытяжка', 120, 1]], { sockets: 3 }),
+      roomLine('Варочная панель', 'power', 7, 'Кухня', [['Индукционная варочная панель', 7200, 1]], { prot: 'rcbo' }),
+      roomLine('Духовой шкаф', 'power', 7, 'Кухня', [['Духовой шкаф', 3500, 1]]),
+      roomLine('Посудомойка', 'power', 8, 'Кухня', [['Посудомоечная машина', 1900, 1]]),
+      roomLine('Стиральная машина', 'power', 6, 'Ванная', [['Стиральная машина', 2200, 1]], { wet: true }),
+      roomLine('Розетка в санузле', 'socket', 6, 'Ванная', [['Фен', 1800, 1], ['Электробритва', 15, 1]], { wet: true, sockets: 1 }),
+      roomLine('Водонагреватель', 'power', 6, 'Ванная', [['Водонагреватель 80 л', 1500, 1]], { wet: true }),
+      roomLine('Тёплый пол', 'power', 6, 'Ванная', [['Тёплый пол в санузле', 450, 1]], { wet: true }),
+      roomLine('Кондиционер', 'power', 16, 'Комнаты', [['Кондиционер в спальне', 850, 1]], { prot: 'rcbo' })
+    ]
+  };
+}
+
+export const sampleProject = (): Project => newProject(sample(), SAMPLE_NAME);
 
 const DAY = 86_400_000;
 

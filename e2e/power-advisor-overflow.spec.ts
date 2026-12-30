@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { sample } from '../src/core/templates';
 import { newProject } from '../src/core/project';
 import { nid } from '../src/core/ids';
 import { go } from './nav';
+import { sample } from '../src/test/demo';
 
 const project = () => {
   const s = sample();

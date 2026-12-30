@@ -3,11 +3,11 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { Boundary } from '../../ui/Boundary';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { readErrors, recordError } from '../../store/errlog';
 import { ERR_KEY } from '../../core/errlog';
 import { click, dlg, toastText, toolsGo } from './util';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

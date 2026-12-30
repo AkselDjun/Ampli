@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { normApproval, normDeal, normNames, tierCfg, toggleName, workOpt } from '../../core/deal';
 import { APPROVE_PREFIX, approvalUrl, hasLink, packApproval, readApprovalHash, unpackApproval } from '../../core/links';
 import { estimateUrl, packEstimate, unpackEstimate } from '../../core/share';
-import { sampleProject } from '../../core/project';
 import { estimate, buildSpec } from '../../core/spec';
 import { calcAll } from '../../core/calc';
 import { laborEstimate } from '../../core/labor';
 import { defaultCfg } from '../../core/templates';
+import { sampleProject } from '../demo';
 
 const ok = { ref: 'p-abc', name: 'Квартира на Притыцкого', tier: 'safe' as const, drop: ['УЗДП 1P+N 16 А', 'w:switch'], total: 3850.4, at: 1765000000000 };
 

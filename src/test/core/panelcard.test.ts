@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { backLines, devCard, devMarks, findDevs, litParts, moveCheck, movePlan } from '../../core/panelcard';
 import { calcAll } from '../../core/calc';
-import { houseSample } from '../../core/houseSample';
 import { mounting } from '../../core/mounting';
 import { newProject } from '../../core/project';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import type { Project } from '../../core/types';
+import { houseSample, sample } from '../demo';
 
 const flat = (): Project => newProject(sample(), 'Квартира');
 const calc = (p: Project) => calcAll(p.lines, p.cfg);

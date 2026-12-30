@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cur, init, reducer } from '../../store/reducer';
 import { numIn } from '../../core/limits';
 import type { Action, State } from '../../store/reducer';
-import { SAMPLE_NAME, newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { blank, defaultCfg, mkLine } from '../../core/templates';
 import { emptyLib, libReducer, normLib } from '../../store/lib';
 import { saveStore } from '../../store/storage';
 import { saveLib } from '../../store/lib';
+import { SAMPLE_NAME, sampleProject } from '../demo';
 
 const one = (): State => {
   const p = sampleProject();

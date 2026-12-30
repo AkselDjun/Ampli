@@ -4,7 +4,8 @@ import type { Project } from '../../core/types';
 import { PrintDoc } from '../../ui/PrintDoc';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { roomLine, sample, tplLines } from '../../core/templates';
+import { roomLine, tplLines } from '../../core/templates';
+import { sample } from '../demo';
 
 const kw = (s: string | null | undefined): number => Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 

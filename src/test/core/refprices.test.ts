@@ -3,11 +3,11 @@ import { REF_LABOR, priceBook, refLabor, refPrice } from '../../core/refprices';
 import { cityOf, guessRegion, normMarket } from '../../core/market';
 import { buildSpec } from '../../core/spec';
 import { calcAll } from '../../core/calc';
-import { defaultCfg, sample, tplLines } from '../../core/templates';
-import { houseSample } from '../../core/houseSample';
+import { defaultCfg, tplLines } from '../../core/templates';
 import { tierPriceNames } from '../../core/tiers';
 import { WORK_KEYS } from '../../core/labor';
 import type { Project } from '../../core/types';
+import { houseSample, sample } from '../demo';
 
 const namesOf = (p: Pick<Project, 'cfg' | 'lines'> & Partial<Project>): string[] => [
   ...buildSpec(calcAll(p.lines, p.cfg)).map(i => i.name),

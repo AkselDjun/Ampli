@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import type { Project } from '../../core/types';
 import { stored } from '../stored';
 import { cardGo, click, dlg, openDrawer, openProjects, wide } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -23,7 +23,7 @@ const saved = (id: string) => (stored().list as Project[]).find(p => p.id === id
 const clearFirst = () => {
   openProjects();
   const d = dlg('Проекты');
-  cardGo(d, 'Заменить группы…');
+  cardGo(d, 'Начать с нуля…');
   click(d, 'Начать с нуля');
   click(d, 'Удалить группы и смету?');
 };

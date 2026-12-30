@@ -110,7 +110,7 @@
 .row>.st svg{width:18px;height:18px}
 .pnls{display:flex;flex-wrap:wrap;gap:var(--s-1-5)}
 .pnls .chip{display:inline-flex;align-items:center;gap:var(--s-1-5);max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.pnls .chip b{font-size:var(--t-xs);font-weight:400;opacity:.8}
+.pnls .chip b{font-size:var(--t-xs);font-weight:400}
 .pnl-bad{width:7px;height:7px;border-radius:var(--r-pill);background:var(--bad)}
 .lst>.pnls{padding:var(--s-2-5) var(--s-3-5);border-bottom:1px solid var(--line-soft)}
 .row-mk.sub svg{width:14px;height:14px}

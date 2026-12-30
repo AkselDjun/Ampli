@@ -1,12 +1,12 @@
 import type { Part } from './partdata';
 import type { SitePlan } from './planpoints';
-import type { Acts, Appliance, Cfg, Content, HaveKey, Line, LineType, Meas, Phase, Photo, Project, Proto, Room, RoomApp } from './types';
+import type { Acts, Appliance, Cfg, Content, DemoKind, HaveKey, Line, LineType, Meas, Phase, Photo, Project, Proto, Room, RoomApp } from './types';
 import { normActs } from './acts';
 import { normOld, oldStarted } from './oldwire';
 import { CLIMITS, TYPES } from './norms';
 import { pn } from './format';
 import { APP_MAX, LINE_MAX, MAX_APPS, MAX_CHECKS, MAX_LINES, MAX_ROOMS, MEAS_MAX, PROTO_MAX, TEXT_MAX, numField } from './limits';
-import { defaultCfg, sample } from './templates';
+import { defaultCfg } from './templates';
 import { keepId, nid, pid } from './ids';
 import { normPhotos } from './photos';
 import { normWork } from './labor';
@@ -205,6 +205,7 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
     created: stamp(x.created),
     updated: stamp(x.updated),
     sample: !!x.sample,
+    ...(keep && x.sample && isDemo(x.demo) ? { demo: x.demo } : {}),
     cfg: normCfg(cfg),
     lines,
     rooms: normRooms(x.rooms),
@@ -244,16 +245,12 @@ export function normProject(o: unknown, keep = false, shots = keep): Project | n
   };
 }
 
-export const SAMPLE_NAME = 'Пример: двухкомнатная квартира';
-export const HOUSE_SAMPLE_NAME = 'Пример: частный дом';
+export const DEMOS: readonly unknown[] = ['house', 'flat', 'part'];
+const isDemo = (v: unknown): v is DemoKind => DEMOS.includes(v);
 
 export function newProject(src: (Content & { address?: string; client?: string; author?: string; acts?: Acts; proto?: Proto; part?: Part; plan?: SitePlan; photos?: Photo[] }) | Project, name: string, shots = false): Project {
   const now = Date.now();
   return normProject({ ...src, id: undefined, name, created: now, updated: now }, false, shots) as Project;
-}
-
-export function sampleProject(): Project {
-  return newProject(sample(), SAMPLE_NAME);
 }
 
 export function uniqName(names: string[], n: string): string {

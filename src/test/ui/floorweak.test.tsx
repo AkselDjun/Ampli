@@ -3,12 +3,13 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { PrintDoc } from '../../ui/PrintDoc';
 import { calcAll } from '../../core/calc';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { newFloorRoom } from '../../core/floor';
 import { KEY } from '../../store/storage';
 import { byLabel, change, click, dlg, toastText, wide, openNetwork, netCard, weakCard, edTab } from './util';
 import { stored } from '../stored';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

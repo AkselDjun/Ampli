@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { LOCKED_VERSION, SHARE_PREFIX, isLockedLink, packProject, readShareHash, unlockProject, unpackProject } from '../../core/share';
 import { WrongPassword } from '../../core/crypto';
 import { lockProject } from '../sealed';
+import { sample } from '../demo';
 
 const project = () => ({ ...newProject({ ...sample(), sample: false }, 'Квартира Петрова'), client: 'Петров П. П.', address: 'Брест, ул. Гоголя, 7' });
 

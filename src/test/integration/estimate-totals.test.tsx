@@ -6,7 +6,7 @@ import { changeList, makeOrder } from '../../core/changes';
 import { exportTables } from '../../core/export';
 import { fmt } from '../../core/format';
 import type { Markup } from '../../core/links';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { priceBook } from '../../core/refprices';
 import { reportText } from '../../core/report';
 import { snapshot } from '../../core/sent';
@@ -24,6 +24,7 @@ import { EstimateView } from '../../ui/EstimateView';
 import { PrintDoc } from '../../ui/PrintDoc';
 import { EstimateTab } from '../../ui/report/EstimateTab';
 import { sentTotal } from '../../ui/sentTotal';
+import { sampleProject } from '../demo';
 
 const MARKUP: Markup = [10, 20, 30];
 const START = sampleProject();

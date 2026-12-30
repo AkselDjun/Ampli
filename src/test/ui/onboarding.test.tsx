@@ -10,11 +10,11 @@ import { NEWS } from '../../features/onboarding/news';
 import { TASKS } from '../../features/onboarding/tasks';
 import type { TourScene } from '../../features/onboarding/model';
 import { KEY } from '../../store/storage';
-import { newProject, sampleProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { newProject } from '../../core/project';
 import { shareUrl } from '../../core/share';
 import { stored } from '../stored';
 import { toastText } from './util';
+import { sample, sampleProject } from '../demo';
 
 const FRESH = newsFor(NEWS, ACCOUNT_ON);
 const START = 'Добро пожаловать в Ampli';

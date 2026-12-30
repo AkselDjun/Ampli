@@ -7,9 +7,10 @@ import { buildSpec, haveList } from '../../core/spec';
 import { autoQty } from '../../core/labor';
 import { findGroups, panelMap } from '../../core/passfind';
 import { actPhotos, groupPhotos, photoCaption } from '../../core/photos';
-import { sampleProject, normProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Line, Photo } from '../../core/types';
+import { sampleProject } from '../demo';
 
 describe('labels for tape printers', () => {
   const a = calcAll(sampleProject().lines, sampleProject().cfg);

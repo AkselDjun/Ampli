@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BOOT_KEY, DELETED_KEY, KEY, clearDeleted, deletedIds, markDeleted, OLDKEY, changes, clearProjects, dropLegacy, loadBoot, loadStore, mergeLists, readProjects, readStoredProjects, resetProjectDb, saveBoot, saveStore, writeProjects } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
+import { sampleProject } from '../demo';
 
 const legacy = { cfg: defaultCfg(), lines: [mkLine('a', 'socket', 5, [['x', 100, 1]])], sample: false };
 

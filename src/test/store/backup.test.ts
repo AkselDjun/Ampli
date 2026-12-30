@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { blank } from '../../core/templates';
 import { BACKUP_AT, BACKUP_SNOOZE, DAY, WEEK, backupArchive, backupDue, backupFile, keepData, lastBackup, markBackup, restorePhotos, snoozeBackup, validateBackup } from '../../store/backup';
 import { getPhoto, putPhoto } from '../../store/photos';
 import { REVISION_KEY, SCHEMA, ProjectConflictError, writeProjectsChecked } from '../../store/storage';
+import { sampleProject } from '../demo';
 
 const now = Date.UTC(2026, 10, 6);
 const project = (created: number, updated = created) => ({ ...newProject(blank(), 'Объект'), created, updated });

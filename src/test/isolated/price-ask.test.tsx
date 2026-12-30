@@ -9,7 +9,6 @@ import type { Project } from '../../core/types';
 import type { Quote } from '../../core/priceask';
 import { packQuote, readAskHash } from '../../core/priceask';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { calcAll } from '../../core/calc';
 import { sealReplies } from '../../core/live';
 import { freshCloud } from '../../core/cloudtypes';
@@ -52,6 +51,7 @@ import { saveAccount } from '../../ui/account';
 import { dismissToast } from '../../ui/toast';
 import { closeWithProject } from '../../cloud/live';
 import { parseLocation } from '../../app/location';
+import { sample } from '../demo';
 
 let db = fakeFirestore();
 const shown: { p: Project | null; lib: Lib | null } = { p: null, lib: null };

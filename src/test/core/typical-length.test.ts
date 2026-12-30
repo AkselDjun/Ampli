@@ -4,11 +4,12 @@ import { calcAll, cfgN } from '../../core/calc';
 import { planDraft, planRooms, readPlanText } from '../../core/plan';
 import { newProject, normProject } from '../../core/project';
 import { makeRoom, ROOM_PRESETS } from '../../core/rooms';
-import { contentFor, sample } from '../../core/templates';
+import { contentFor } from '../../core/templates';
 import { todoList, typicalLens } from '../../core/todo';
 import { cur, init, reducer } from '../../store/reducer';
 import type { State } from '../../store/reducer';
 import type { Content } from '../../core/types';
+import { sample } from '../demo';
 
 const start = (c: Content): State => {
   const p = newProject(c, 'Т');

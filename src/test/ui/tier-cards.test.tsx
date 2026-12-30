@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { TierCards } from '../../ui/Tiers';
-import { sampleProject } from '../../core/project';
 import { tierEstimates, tierPriceNames } from '../../core/tiers';
+import { sampleProject } from '../demo';
 
 describe('tier cards', () => {
   it('show the split, the difference from the base tier and what is added and replaced', () => {

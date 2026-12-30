@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { appBr, appW, calcAll, cfgN, layout, pack, zoneOf } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import { buildSpec } from '../../core/spec';
 import { inCableName, protFull, protName, uzoName } from '../../core/protection';
 import { reportText } from '../../core/report';
-import { sampleProject } from '../../core/project';
 import { autoQty } from '../../core/labor';
 import { ROOM_PRESETS, assemble, makeRoom } from '../../core/rooms';
 import type { Cfg, Line } from '../../core/types';
+import { sample, sampleProject } from '../demo';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcbo', ...o });
 const z = (l: Line, zone: string): Line => ({ ...l, zone });

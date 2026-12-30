@@ -8,7 +8,6 @@ import { wipe } from '../../cloud/rest';
 import { fakeFirestore, fetchFrom } from '../firestore';
 import type { Project } from '../../core/types';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { LiveAddress } from '../../core/links';
 import { packApproval, readLiveHash } from '../../core/links';
 import { newLive, openReplies, sealLive, sealReplies } from '../../core/live';
@@ -56,6 +55,7 @@ import { NudgeSheet } from '../../ui/NudgeSheet';
 import { Toaster } from '../../ui/common';
 import { closeLive, closeWithProject, syncLinks } from '../../cloud/live';
 import { parseLocation } from '../../app/location';
+import { sample } from '../demo';
 
 let db = fakeFirestore();
 const onReply = vi.fn();

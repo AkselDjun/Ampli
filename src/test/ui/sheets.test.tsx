@@ -117,20 +117,15 @@ describe('NetCard', () => {
     expect(view()).toBe('groups');
   });
 
-  it('loads sample and blank from the projects window with armed buttons', () => {
+  it('starts the project over from the projects window with an armed button', () => {
     wide(true);
     render(<App />);
-    let d = open('Проекты');
-    cardGo(d, 'Заменить группы…');
+    const d = open('Проекты');
+    cardGo(d, 'Начать с нуля…');
     click(d, 'Начать с нуля');
     click(d, 'Удалить группы и смету?');
     expect(isOpen('Проекты')).toBe(false);
     expect(document.querySelectorAll('.rows .row').length).toBe(0);
-    d = open('Проекты');
-    cardGo(d, 'Заменить группы…');
-    click(d, 'Загрузить пример');
-    click(d, 'Заменить группы примером?');
-    expect(document.querySelectorAll('.rows .row').length).toBeGreaterThan(3);
   });
 
   it('armed button disarms after 3 seconds', () => {
@@ -138,7 +133,7 @@ describe('NetCard', () => {
     wide(true);
     render(<App />);
     const d = open('Проекты');
-    cardGo(d, 'Заменить группы…');
+    cardGo(d, 'Начать с нуля…');
     click(d, 'Начать с нуля');
     expect(btn(d, 'Удалить группы и смету?')).toBeTruthy();
     act(() => { vi.advanceTimersByTime(3100); });
@@ -405,7 +400,7 @@ describe('estimate and calculation', () => {
     wide(true);
     render(<App />);
     let d = open('Проекты');
-    cardGo(d, 'Заменить группы…');
+    cardGo(d, 'Начать с нуля…');
     click(d, 'Начать с нуля');
     click(d, 'Удалить группы и смету?');
     fireEvent.click(document.querySelector('.start-ty[data-t="socket"]') as HTMLElement);

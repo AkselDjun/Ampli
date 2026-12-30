@@ -3,6 +3,7 @@
 .nt-top select{flex:1 1 100%;min-width:0}
 .nt-top .btn.quiet{margin-left:auto}
 .nt-g{display:grid;gap:var(--s-2)}
+.nt-g>p{margin:0;font-size:var(--t-sm)}
 .nt-g>h3{margin:0;font-size:var(--t-base);font-weight:600}
 .nt-list{display:grid;margin:0;padding:0;list-style:none}
 .nt{display:flex;gap:var(--s-3);min-width:0;padding:var(--s-3) var(--s-4);border-top:1px solid var(--line-soft)}

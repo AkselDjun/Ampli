@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { calcAll } from '../../core/calc';
-import { sampleProject } from '../../core/project';
 import { LibContext } from '../../store/LibContext';
 import { emptyLib } from '../../store/lib';
 import { PdfAct } from '../../ui/PdfAct';
 import { currentToast, dismissToast } from '../../ui/toast';
 import { boldFile, regFile } from '../pdffaces';
+import { sampleProject } from '../demo';
 
 const saved = vi.hoisted(() => [] as { name: string; data: Uint8Array; type: string }[]);
 vi.mock('../../ui/download', () => ({ download: (name: string, data: Uint8Array, type: string) => { saved.push({ name, data, type }); } }));

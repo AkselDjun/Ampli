@@ -77,7 +77,8 @@ export function LeadObject({ box, p, dispatch, onOpen, onHome }: { box: TeamBox;
     if (note !== null && note.trim() !== (team.note ?? '')) edit(q => putNote(q, note.trim()));
     setNote(null);
   };
-  const state = !shared ? 'Объект видите только вы. Отметьте людей, и он появится у них в Ampli.'
+  const state = p.demo ? 'В примере отметки уже заполнены. Их можно менять, наружу ничего не уходит.'
+    : !shared ? 'Объект видите только вы. Отметьте людей, и он появится у них в Ampli.'
     : p.archived ? 'Проект в архиве, бригаде он закрыт.'
       : big ? 'Проект слишком большой для бригады. Уменьшите число групп или разделите проект на два.'
         : box.pub[p.id] ? 'Бригада видит щиток, задачи и отметки. Правки уходят сами.'

@@ -3,7 +3,7 @@ import type { Project } from '../../core/types';
 import type { Visit } from '../../core/visits';
 import { normVisits } from '../../core/visits';
 import { doneVisit, nextDay, pickedIcs, slotsOf, visitTitle } from '../../core/schedule';
-import { sampleProject } from '../../core/project';
+import { sampleProject } from '../demo';
 
 const NOW = new Date(2026, 11, 30, 15, 0).getTime();
 const own = (more: Partial<Visit> = {}): Visit => ({ id: 'a', kind: 'own', day: '2026-12-30', name: 'Привезти рамки', ...more });

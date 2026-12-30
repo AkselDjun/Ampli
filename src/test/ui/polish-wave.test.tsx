@@ -36,12 +36,12 @@ describe('projects window', () => {
     expect(all.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('can undo starting from scratch and loading the sample', () => {
+  it('can undo starting from scratch', () => {
     boot([mkLine('Свет', 'light', 10, [['Люстра', 100, 1]]), mkLine('Розетки', 'socket', 10, [['Чайник', 2000, 1]])], 'Квартира Иванова');
     wide(true);
     render(<App />);
-    let d = openProjects();
-    cardGo(d, 'Заменить группы…');
+    const d = openProjects();
+    cardGo(d, 'Начать с нуля…');
     click(d, 'Начать с нуля');
     click(d, 'Удалить группы и смету?');
     expect(stored().list[0].lines.every((l: Line) => l.apps.every(ap => !Number(ap.w)))).toBe(true);
@@ -49,13 +49,6 @@ describe('projects window', () => {
     act(() => currentToast()?.run?.());
     expect(stored().list[0].lines.map((l: Line) => l.name)).toEqual(['Свет', 'Розетки']);
     expect(stored().list[0].name).toBe('Квартира Иванова');
-    d = openProjects();
-    cardGo(d, 'Заменить группы…');
-    click(d, 'Загрузить пример');
-    click(d, 'Заменить группы примером?');
-    expect(toastText()).toContain('Загружен пример');
-    act(() => currentToast()?.run?.());
-    expect(stored().list[0].lines.map((l: Line) => l.name)).toEqual(['Свет', 'Розетки']);
   });
 });
 

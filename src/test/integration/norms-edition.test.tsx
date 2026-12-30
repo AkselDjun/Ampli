@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { calcAll } from '../../core/calc';
-import { normProject, sampleProject } from '../../core/project';
-import { houseSample } from '../../core/houseSample';
+import { normProject } from '../../core/project';
 import { deliveredAt } from '../../core/stage';
 import { mkLine } from '../../core/templates';
 import type { Project } from '../../core/types';
@@ -11,6 +10,7 @@ import { LibContext } from '../../store/LibContext';
 import { emptyLib } from '../../store/lib';
 import { PrintDoc } from '../../ui/PrintDoc';
 import { NotesTab } from '../../ui/report/NotesTab';
+import { houseSample, sampleProject } from '../demo';
 
 type Mode = Parameters<typeof PrintDoc>[0]['mode'];
 

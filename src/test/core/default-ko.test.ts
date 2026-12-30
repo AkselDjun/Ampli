@@ -4,9 +4,10 @@ import { cfgN } from '../../core/calc';
 import { KO_FLAT, KO_HOUSE } from '../../core/norms';
 import { planDraft, planRooms, readPlanText } from '../../core/plan';
 import { normProject } from '../../core/project';
-import { contentFor, defaultCfg, sample, startContent } from '../../core/templates';
+import { contentFor, defaultCfg, startContent } from '../../core/templates';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Cfg } from '../../core/types';
+import { sample } from '../demo';
 
 const plan = (house: boolean) => planDraft({ name: '', house, elec: true, supply: house ? 3 : 1, alloc: 15, rooms: planRooms(house, readPlanText('')), text: '' }).content;
 const ko = (c: Cfg) => assumptions(cfgN(c)).find(x => x.name.startsWith('Коэффициент одновременности'));

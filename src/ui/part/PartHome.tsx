@@ -259,6 +259,7 @@ export function PartHome({ p, a, onPrint, dispatch, tab, onTab, at }: { at?: { l
       <div className="pw-top">
         <h2>{tab === 'work' ? scen?.title ?? HEAD.work[0] : HEAD[tab][0]}</h2>
         <p>{HEAD[tab][1]}</p>
+        {p.demo && tab === 'work' && <p className="sample">Учебный пример, опасные места в нём оставлены нарочно. Меняйте что угодно: в общие суммы он не входит, наружу ничего не отправляется</p>}
       </div>
       {(tab === 'work' || tab === 'panel') && <Suspense fallback={<div className="box pw-say-wait" aria-busy="true" />}><PartSay p={part} onEdit={onEdit} /></Suspense>}
       {tab === 'work' ? (

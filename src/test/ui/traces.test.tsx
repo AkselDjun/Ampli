@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TraceSheet } from '../../ui/Traces';
 import { PrintDoc } from '../../ui/PrintDoc';
-import { sampleProject } from '../../core/project';
 import { calcAll } from '../../core/calc';
 import { putPhoto } from '../../store/photos';
 import type { Photo } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const wall = (o: Partial<Photo> = {}): Photo => ({ id: 'w1', tag: 'wall', line: 'l1', note: '', at: 1, ...o });
 

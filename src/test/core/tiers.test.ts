@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { sampleProject } from '../../core/project';
 import { PERKS, cfgChanges, markPrices, tierCfg, tierEstimates, tierPriceNames } from '../../core/tiers';
 import { calcAll } from '../../core/calc';
 import { buildSpec } from '../../core/spec';
 import { normMarkup, packEstimate, unpackEstimate } from '../../core/share';
 import type { EstimateShare } from '../../core/share';
 import { emptyLib, libReducer, normLib } from '../../store/lib';
+import { sampleProject } from '../demo';
 
 const errs = (p: ReturnType<typeof sampleProject>, cfg = p.cfg) => calcAll(p.lines, cfg, p).rows.filter(x => x.r.status === 'bad').length;
 

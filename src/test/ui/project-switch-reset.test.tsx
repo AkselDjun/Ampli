@@ -3,8 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { dlg, isOpen, wide, drawer, openProjects } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

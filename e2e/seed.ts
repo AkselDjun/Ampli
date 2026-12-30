@@ -1,8 +1,8 @@
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { houseSample } from '../src/core/houseSample';
 import { newProject } from '../src/core/project';
-import { sample } from '../src/core/templates';
 import type { Project } from '../src/core/types';
+import { houseSample, sample } from '../src/test/demo';
 
 interface SeedOptions {
   theme?: 'light' | 'dark' | 'auto';
@@ -10,6 +10,18 @@ interface SeedOptions {
 }
 
 export const houseProject = (): Project => ({ ...houseSample(), sample: false, id: 'seed-house', name: 'Дом в Лесном', live: undefined } as Project);
+
+export const openHouse = async (page: Page): Promise<void> => {
+  const p = { ...houseSample(), id: 'known-house' };
+  await page.addInitScript(v => {
+    if (window !== window.top || location.protocol === 'about:' || sessionStorage.getItem('house')) return;
+    sessionStorage.setItem('house', '1');
+    localStorage.setItem('ampli-v1', v);
+  }, JSON.stringify({ cur: p.id, list: [p] }));
+  await page.goto('about:blank');
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /^Проект: Пример: частный дом/ })).toBeVisible();
+};
 
 export const flatProject = (name = 'Квартира на Сурганова'): Project => {
   const s = sample();

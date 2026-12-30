@@ -124,7 +124,7 @@ function Welcome({ onFinish, onLearn }: { onFinish: (choice: TourFinish) => void
           </button>
           <button type="button" className="tour-ch" onClick={() => onFinish('stay')}>
             <span className="tour-ch-n" aria-hidden="true"><IconList /></span>
-            <span className="tour-ch-t"><b>Посмотреть пример</b><small>Готовый расчёт двухкомнатной квартиры</small></span>
+            <span className="tour-ch-t"><b>Посмотреть пример</b><small>Дом, квартира и частичный ремонт</small></span>
             <IconChev className="tour-ch-c" />
           </button>
         </div>

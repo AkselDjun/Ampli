@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import type { Dispatch } from 'react';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
-import { newProject, sampleProject } from '../core/project';
+import { emptySample } from '../store/storage';
+import { bootDemos } from '../store/demos';
+import { newProject } from '../core/project';
 import { blank } from '../core/templates';
 import { plural } from '../core/format';
 import { SYNC_LOCK, readCloud, readOwn, saveCloud, saveOwn, setCloudHand, setCloudView } from '../store/cloudstate';
@@ -192,7 +194,7 @@ export function CloudSync({ list, sync, dispatch, stopped, onEstimate, onAsks, o
           save: saveCloud,
           apply: (n, from, next) => dispatch({ t: 'sync', n, from, list: next }),
           empty: () => newProject(blank(), 'Новый проект'),
-          sample: sampleProject,
+          sample: () => bootDemos()[0] ?? emptySample(),
           me: saveAccount,
           own: { read: readOwn, save: saveOwn },
           shelf: { get: getShelf, put: putShelf, drop: dropShelf },

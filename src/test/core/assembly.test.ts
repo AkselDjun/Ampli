@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { BUS_HOLES, assembly, busHoles, wireColor } from '../../core/assembly';
 import { buildSpec } from '../../core/spec';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import type { Cfg, Line } from '../../core/types';
+import { sample } from '../demo';
 
 const z = (l: Line, zone: string, o: Partial<Line> = {}): Line => ({ ...l, zone, ...o });
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), ...o });

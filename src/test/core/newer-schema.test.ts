@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { deflateSync, strToU8 } from 'fflate';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { NewerSchema, SCHEMA, isNewer } from '../../core/migrate';
 import { sealLink } from '../sealed';
 import { SHARE_VERSION, packEstimate, packProject, unlockProject, unpackEstimate, unpackProject } from '../../core/share';
+import { sample } from '../demo';
 
 const b64 = (u: Uint8Array): string => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zip = (o: unknown): Uint8Array<ArrayBuffer> => new Uint8Array(deflateSync(strToU8(JSON.stringify(o))));

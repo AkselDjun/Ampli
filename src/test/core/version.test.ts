@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import pkg from '../../../package.json';
 import { APP_VERSION, NORMS_EDITION, normsEdition, stamp } from '../../core/version';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { assumptions } from '../../core/assumptions';
 import { cfgN } from '../../core/calc';
 import { RHO, RHO_HOT_K, SN_CH2_DATE } from '../../core/norms';
+import { sampleProject } from '../demo';
 
 describe('version stamp', () => {
   it('takes the app version from package.json', () => {

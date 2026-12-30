@@ -4,7 +4,6 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { Project } from '../../core/types';
 import type { Visit } from '../../core/visits';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { init, reducer } from '../../store/reducer';
 import { LibContext } from '../../store/LibContext';
 import { emptyLib } from '../../store/lib';
@@ -12,12 +11,13 @@ import { ProjectsHub } from '../../ui/ProjectsHub';
 import type { HubActions } from '../../ui/ProjectsHub';
 import { wide } from './util';
 import { currentToast, dismissToast } from '../../ui/toast';
+import { sample } from '../demo';
 
 const NOW = new Date(2026, 11, 29, 12).getTime();
 const seen: { list: Project[]; ics: string[] } = { list: [], ics: [] };
 const lib = emptyLib();
 const none = () => undefined;
-const go = { open: none, act: none, link: none, nudge: none, save: none, tpl: none, file: none, drop: none, backup: none, saving: false, create: none, houseSample: none, sample: none, blank: none, lib: none } as HubActions;
+const go = { open: none, act: none, link: none, nudge: none, save: none, tpl: none, file: none, drop: none, backup: none, saving: false, create: none, demos: { show: none, renew: none, drop: none }, blank: none, lib: none } as HubActions;
 const proj = (id: string, visits?: Visit[], o: Partial<Project> = {}): Project => ({ ...newProject({ ...sample(), sample: false }, 'Объект ' + id), id, ...(visits ? { visits } : {}), ...o });
 const v = (id: string, day: string, o: Partial<Visit> = {}): Visit => ({ id, kind: 'measure', day, ...o });
 

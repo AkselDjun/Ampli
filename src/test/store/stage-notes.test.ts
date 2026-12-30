@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Action, State } from '../../store/reducer';
-import { sampleProject } from '../../core/project';
 import { NOTE_MAX, NOTES_MAX } from '../../core/notes';
+import { sampleProject } from '../demo';
 
 const mk = (): State => {
   const p = sampleProject();

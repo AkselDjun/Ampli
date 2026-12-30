@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { packPass, passPage, unpackPass } from '../../core/panelpass';
 import { snapshot } from '../../core/sent';
 import { packEstimate, unpackEstimate } from '../../core/share';
@@ -12,6 +11,7 @@ import { init, reducer } from '../../store/reducer';
 import type { Project } from '../../core/types';
 import { EstimateView } from '../../ui/EstimateView';
 import { estimateShareOf } from '../../ui/estimateShare';
+import { sample } from '../demo';
 
 const T = Date.parse('2026-12-01T09:00:00Z');
 

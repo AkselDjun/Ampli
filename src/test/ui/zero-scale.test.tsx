@@ -6,11 +6,11 @@ import { calcAll } from '../../core/calc';
 import { blankLevel } from '../../core/floorplan';
 import { unitMm } from '../../core/planscale';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import type { Project } from '../../core/types';
 import type { State } from '../../store/reducer';
 import { reducer } from '../../store/reducer';
 import { change, toastText } from './util';
+import { sample } from '../demo';
 
 let last: Project;
 

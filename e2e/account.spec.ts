@@ -1,3 +1,4 @@
+import { NEW_DEVICE } from './state';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { unfold } from './nav';
@@ -211,23 +212,27 @@ test('выйти и убрать проекты: последняя правка
   await context.close();
 });
 
-test('первый запуск и шапка открывают окно входа', async ({ page }) => {
-  await firebase(page, { ...ACCOUNT });
-  await page.addInitScript(() => {
-    if (window === window.top && location.protocol !== 'about:') localStorage.setItem('ampli-stats', 'no');
+test.describe('новое устройство', () => {
+  test.use({ storageState: NEW_DEVICE });
+
+  test('первый запуск и шапка открывают окно входа', async ({ page }) => {
+    await firebase(page, { ...ACCOUNT });
+    await page.addInitScript(() => {
+      if (window === window.top && location.protocol !== 'about:') localStorage.setItem('ampli-stats', 'no');
+    });
+    await page.goto('/');
+    const hello = page.getByRole('dialog', { name: 'Добро пожаловать в Ampli' });
+    await hello.getByRole('button', { name: 'Создать аккаунт' }).click();
+    await expect(box(page, 'Новый аккаунт')).toBeVisible();
+    await box(page, 'Новый аккаунт').getByRole('button', { name: /Закрыть/ }).click();
+    await hello.getByRole('button', { name: /Посмотреть пример/ }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Войти' }).click();
+    await expect(box(page, 'Вход в Ampli')).toBeVisible();
+    await enter(page, ACCOUNT.mail, ACCOUNT.pass);
+    await entered(page);
+    await expect(page.locator('iframe[src*="account.html"]')).toHaveCount(0);
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Войти' })).toHaveCount(0);
   });
-  await page.goto('/');
-  const hello = page.getByRole('dialog', { name: 'Добро пожаловать в Ampli' });
-  await hello.getByRole('button', { name: 'Создать аккаунт' }).click();
-  await expect(box(page, 'Новый аккаунт')).toBeVisible();
-  await box(page, 'Новый аккаунт').getByRole('button', { name: /Закрыть/ }).click();
-  await hello.getByRole('button', { name: /Посмотреть пример/ }).click();
-  await page.getByRole('banner').getByRole('button', { name: 'Войти' }).click();
-  await expect(box(page, 'Вход в Ampli')).toBeVisible();
-  await enter(page, ACCOUNT.mail, ACCOUNT.pass);
-  await entered(page);
-  await expect(page.locator('iframe[src*="account.html"]')).toHaveCount(0);
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Войти' })).toHaveCount(0);
 });
 
 test('клавиша Tab ходит по окну входа и не уходит под него', async ({ page }) => {

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { TRACE_GRID, TRACE_MAX, TRACE_PTS_MAX, addPoint, dropPoint, normTraces, snapPoint, tracePath, tracedCount, wallCaption, wallPhotos } from '../../core/traces';
 import { normPhotos, PHOTO_TAG_LABEL } from '../../core/photos';
-import { sampleProject } from '../../core/project';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Photo } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const wall = (o: Partial<Photo> = {}): Photo => ({ id: 'w', tag: 'wall', line: 'l1', note: '', at: 1, ...o });
 

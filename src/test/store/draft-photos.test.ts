@@ -4,7 +4,8 @@ import type { State } from '../../store/reducer';
 import { cur, init, reducer } from '../../store/reducer';
 import { PHOTO_LIMIT, actPhotos } from '../../core/photos';
 import { newProject } from '../../core/project';
-import { mkLine, sample } from '../../core/templates';
+import { mkLine } from '../../core/templates';
+import { sample } from '../demo';
 
 describe('«Заменить группы» в черновике', () => {
   it('фото удалённых групп не остаются в проекте без группы: в акте и в пределе 40 фото', () => {

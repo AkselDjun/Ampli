@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emptyProfile } from '../../core/profile';
 import { calcAll } from '../../core/calc';
 import { checksOf } from '../../core/checks';
-import { contentFor, sample, type TplKey } from '../../core/templates';
-import { houseSample } from '../../core/houseSample';
-import { HOUSE_SAMPLE_NAME, normProject } from '../../core/project';
+import { contentFor, type TplKey } from '../../core/templates';
+import { normProject } from '../../core/project';
 import { isWetRoom } from '../../core/wet';
 import { changedIds } from '../../core/sent';
 import { protocolRows } from '../../core/protocol';
@@ -16,6 +15,7 @@ import { showsStage } from '../../core/stage';
 import { workOpt } from '../../core/deal';
 import type { Content, Project } from '../../core/types';
 import { withoutIds } from '../integration/full';
+import { HOUSE_SAMPLE_NAME, houseSample, sample } from '../demo';
 
 const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 

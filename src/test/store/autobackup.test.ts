@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { blank } from '../../core/templates';
 import { AUTO_GAP } from '../../core/autobackup';
 import { AUTO_AT, allowFolder, autoBackup, autoCopies, autoCopyText, chooseFolder, folderInfo, folderSupported, forgetFolder, lastAuto, resetAutoDb } from '../../store/autobackup';
 import { lastBackup } from '../../store/backup';
 import { putPhoto } from '../../store/photos';
 import { validateBackup } from '../../store/backup';
+import { sampleProject } from '../demo';
 
 const at = (d: number, h = 12) => new Date(2026, 11, d, h).getTime();
 const project = (updated: number, name = 'Объект') => ({ ...newProject(blank(), name), created: updated, updated });

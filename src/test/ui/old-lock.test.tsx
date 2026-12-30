@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { App } from '../../ui/App';
 import { OldLockGate } from '../../ui/OldLockGate';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { BOOT_KEY, resetProjectDb } from '../../store/storage';
 import { oldVault, putRawProjects } from '../oldlockData';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

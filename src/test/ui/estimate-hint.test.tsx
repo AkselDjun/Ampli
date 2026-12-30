@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { click, dlg, isOpen } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

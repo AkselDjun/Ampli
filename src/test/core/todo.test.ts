@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import { pulse, todoList } from '../../core/todo';
+import { sample } from '../demo';
 
 const over = () => calcAll([mkLine('Плита', 'power', 5, [['x', 3500, 1]]), mkLine('Розетки', 'socket', 90, [['Обогреватель', 3000, 1]])], { ...defaultCfg(), alloc: 15 });
 

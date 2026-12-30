@@ -1,11 +1,11 @@
 import * as fc from 'fast-check';
-import { houseSample } from '../../core/houseSample';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { mkLine } from '../../core/templates';
 import type { Appliance, Cfg, Line, Project } from '../../core/types';
 import { emptyLib } from '../../store/lib';
 import type { Lib } from '../../store/lib';
 import { fullProject } from './full';
+import { houseSample, sampleProject } from '../demo';
 
 export const DAY = 86_400_000;
 export const CREATED = new Date(2026, 10, 5, 12).getTime();

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { NEW_DEVICE } from './state';
 
 const open = async (page: Page) => {
   await page.addInitScript(() => {
@@ -25,23 +26,27 @@ test('a held Enter adds one group', async ({ page, isMobile }) => {
   await expect(rows).toHaveCount(n + 1);
 });
 
-test('a double press creates one project', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: /^Новая квартира/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Новый проект' });
-  await dialog.getByRole('radio', { name: /Вручную/ }).check({ force: true });
-  await dialog.getByLabel('Название').fill('Одна квартира');
-  await dialog.getByRole('button', { name: 'Создать проект' }).dblclick();
-  await expect(dialog).toBeHidden();
-  await page.waitForTimeout(800);
-  const names = await page.evaluate(() => new Promise<string[]>(done => {
-    const open = indexedDB.open('ampli-projects');
-    open.onsuccess = () => {
-      const all = open.result.transaction(open.result.objectStoreNames[0]).objectStore(open.result.objectStoreNames[0]).getAll();
-      all.onsuccess = () => done((all.result as { name: string }[]).map(p => p.name));
-    };
-  }));
-  expect(names.filter(n => n.startsWith('Одна квартира'))).toHaveLength(1);
+test.describe('a new device', () => {
+  test.use({ storageState: NEW_DEVICE });
+
+  test('a double press creates one project', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /^Новая квартира/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Новый проект' });
+    await dialog.getByRole('radio', { name: /Вручную/ }).check({ force: true });
+    await dialog.getByLabel('Название').fill('Одна квартира');
+    await dialog.getByRole('button', { name: 'Создать проект' }).dblclick();
+    await expect(dialog).toBeHidden();
+    await page.waitForTimeout(800);
+    const names = await page.evaluate(() => new Promise<string[]>(done => {
+      const open = indexedDB.open('ampli-projects');
+      open.onsuccess = () => {
+        const all = open.result.transaction(open.result.objectStoreNames[0]).objectStore(open.result.objectStoreNames[0]).getAll();
+        all.onsuccess = () => done((all.result as { name: string }[]).map(p => p.name));
+      };
+    }));
+    expect(names.filter(n => n.startsWith('Одна квартира'))).toHaveLength(1);
+  });
 });
 
 test('the application works and keeps the project when the browser database does not answer', async ({ page }) => {

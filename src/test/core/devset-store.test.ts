@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cur, init, reducer } from '../../store/reducer';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
+import { sampleProject } from '../demo';
 
 const start = () => {
   const p = normProject({ ...sampleProject(), sample: false }) ?? sampleProject();

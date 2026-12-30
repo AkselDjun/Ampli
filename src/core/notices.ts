@@ -288,10 +288,14 @@ function made(p: Project, ctx: NoticeCtx, now: number): Notice[] {
 
 export const canMute = (t: NoticeType): boolean => t !== 'danger';
 
+function pick(p: Project, ctx: NoticeCtx, now: number, off: readonly NoticeType[]): Notice[] {
+  const mine = made(p, ctx, now).filter(n => !canMute(n.type) || !off.includes(n.type));
+  const twin = mine.find(n => n.type === 'ready')?.visit?.id;
+  return twin ? mine.filter(n => n.type !== 'date' || n.visit?.id !== twin) : mine;
+}
+
+export const demoNotices = (p: Project, ctx: NoticeCtx, now: number, off: readonly NoticeType[] = []): Notice[] => (p.demo && !isArchived(p) ? pick(p, ctx, now, off) : []);
+
 export function noticesOf(list: readonly Project[], ctx: NoticeCtx, now: number, off: readonly NoticeType[] = []): Notice[] {
-  return list.filter(p => !p.sample && !isArchived(p)).flatMap(p => {
-    const mine = made(p, ctx, now).filter(n => !canMute(n.type) || !off.includes(n.type));
-    const twin = mine.find(n => n.type === 'ready')?.visit?.id;
-    return twin ? mine.filter(n => n.type !== 'date' || n.visit?.id !== twin) : mine;
-  });
+  return list.filter(p => !p.sample && !isArchived(p)).flatMap(p => pick(p, ctx, now, off));
 }

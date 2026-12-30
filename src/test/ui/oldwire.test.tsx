@@ -3,10 +3,10 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { PrintDoc } from '../../ui/PrintDoc';
 import { calcAll } from '../../core/calc';
-import { sampleProject } from '../../core/project';
 import { OLD_EMPTY } from '../../core/oldwire';
 import { openNetwork, toolsGo, netCard, netOpen, oldCard, oldOpen, wide } from './util';
 import { stored } from '../stored';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

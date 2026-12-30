@@ -1,12 +1,13 @@
 import type { Appliance, Cfg, Line, Meas, Photo, Project, Room, RoomApp } from '../../core/types';
 import type { FloorRoom } from '../../core/floor';
 import type { WeakPt } from '../../core/weak';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { mkLine } from '../../core/templates';
+import { sampleProject } from '../demo';
 
 export const PROJECT_KEYS = {
   schema: 1, id: 1, name: 1, address: 1, client: 1, author: 1, created: 1, updated: 1, sample: 1, cfg: 1, lines: 1,
-  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, show3d: 1, plan: 1, team: 1, asks: 1, pay: 1, visits: 1, part: 1
+  checks: 1, proto: 1, rooms: 1, photos: 1, work: 1, acts: 1, old: 1, weak: 1, floor: 1, stage: 1, sent: 1, opt: 1, deal: 1, signs: 1, market: 1, extras: 1, orders: 1, walk: 1, call: 1, grid: 1, archived: 1, normsOk: 1, nudged: 1, live: 1, signCode: 1, pass: 1, log: 1, show3d: 1, plan: 1, team: 1, asks: 1, pay: 1, visits: 1, part: 1, demo: 1
 } satisfies Record<keyof Project, 1>;
 
 export const CFG_KEYS = {

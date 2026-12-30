@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { FloorPlan } from '../../ui/floorplan/FloorPlan';
 import { calcAll } from '../../core/calc';
 import { newProject } from '../../core/project';
-import { roomLine, sample } from '../../core/templates';
+import { roomLine } from '../../core/templates';
 import type { Project } from '../../core/types';
 import type { PlanLevel } from '../../core/planpoints';
 import type { Rect } from '../../core/roomplan';
@@ -14,6 +14,7 @@ import type { State } from '../../store/reducer';
 import { reducer } from '../../store/reducer';
 import { currentToast, dismissToast, toast } from '../../ui/toast';
 import { change, toastText } from '../ui/util';
+import { sample } from '../demo';
 
 const io = vi.hoisted(() => ({ read: vi.fn(), stop: vi.fn(), room: vi.fn() }));
 vi.mock('../../ui/floorplan/roomLabels', () => ({ readRoomNames: io.read, stopReading: io.stop, seedLabels: vi.fn() }));

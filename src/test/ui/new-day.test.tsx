@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useReducer } from 'react';
 import { ProtoFields } from '../../ui/ProtoFields';
-import { sampleProject } from '../../core/project';
 import { cur, init, reducer } from '../../store/reducer';
+import { sampleProject } from '../demo';
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
 afterEach(() => { vi.useRealTimers(); });

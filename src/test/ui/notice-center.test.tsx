@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { Project } from '../../core/types';
 import type { Place } from '../../core/notices';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { sample } from '../demo';
+import { examples } from '../../core/examples';
 import { init, reducer } from '../../store/reducer';
 import type { Action } from '../../store/reducer';
 import { emptyLib } from '../../store/lib';
@@ -170,5 +171,43 @@ describe('центр уведомлений', () => {
     expect(go).toHaveBeenLastCalledWith('1', { k: 'shop' });
     expect(document.querySelector('.ab-note')).toBeNull();
     expect(noticeCount()).toBe(0);
+  });
+});
+
+describe('уведомления учебного примера', () => {
+  const lesson = () => box().queryByRole('region', { name: /Учебные уведомления/ });
+  const made = () => examples(NOW);
+
+  it('видны только у открытого примера, на колокольчик и всплывающие сообщения не влияют', () => {
+    const [flat, house] = made();
+    show([flat, house, proj('1', { lines: [] })]);
+    expect(within(lesson() as HTMLElement).getByText(/Завтра в 10:00 закупка/)).toBeTruthy();
+    expect(within(lesson() as HTMLElement).queryByText(/Снять показания/)).toBeNull();
+    expect(noticeCount()).toBe(0);
+    wait(30_000);
+    expect(document.querySelector('.ab-note')).toBeNull();
+  });
+
+  it('у дома сразу видно, что смета устарела', () => {
+    show([made()[1]]);
+    expect(within(lesson() as HTMLElement).getByText('Смета устарела')).toBeTruthy();
+  });
+
+  it('у обычного проекта раздела нет', () => {
+    show([proj('1'), ...made()]);
+    expect(lesson()).toBeNull();
+    expect(noticeCount()).toBe(1);
+  });
+
+  it('дату можно отложить и выполнить', () => {
+    show(made());
+    const row = () => within((lesson() as HTMLElement).querySelector('[data-notice^="date:"]') as HTMLElement);
+    fireEvent.click(row().getByRole('button', { name: /^Отложить/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'На час' }));
+    expect(row().getByText(/Отложено до/)).toBeTruthy();
+    fireEvent.click(row().getByRole('button', { name: /^Вернуть сейчас/ }));
+    fireEvent.click(row().getByRole('button', { name: /^Выполнено/ }));
+    wait(1000);
+    expect((lesson() as HTMLElement).querySelector('[data-notice^="date:"]')).toBeNull();
   });
 });

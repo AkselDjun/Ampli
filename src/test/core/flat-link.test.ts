@@ -6,8 +6,8 @@ import { blankLevel } from '../../core/floorplan';
 import { newProject, normProject } from '../../core/project';
 import { addGap, gapSpan, isTall, moveGap, rectAt, setGap } from '../../core/roomplan';
 import { packEstimate, packProject, slimPlan, unpackEstimate, unpackProject } from '../../core/share';
-import { sample } from '../../core/templates';
 import { fullProject } from '../integration/full';
+import { sample } from '../demo';
 
 const level = (more: Partial<PlanLevel> = {}): PlanLevel => ({ ...blankLevel('lv', 'Квартира', 10, 10), rooms: [{ id: 'k', name: 'Кухня', at: rectAt([100, 100, 500, 400]) }], ...more });
 const project = (): Project => {

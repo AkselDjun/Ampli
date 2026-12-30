@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../core/types';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { SAY_TEXT_MAX, TASKS_MAX, TASK_TEXT_MAX } from '../../core/team';
 import { answerSay, backTask, closeCrew, delTask, inviteText, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
 import { teamCopy, tasksOf } from '../../core/teamwork';
 import { readTeamHash, teamUrl } from '../../core/links';
+import { sample } from '../demo';
 
 const project = (): Project => newProject(sample(), 'Лесная, 12');
 const ID = 'AbCdEfGhIjKlMnOpQrStUv';

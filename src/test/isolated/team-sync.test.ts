@@ -10,9 +10,9 @@ import { TEAM_GAP_MS, hurryTeam, readCopy, resetTeamSync, syncTeam } from '../..
 import { closeTeamBox, dropTeams, editObject, editTeam, openTeam, teamBox } from '../../store/teambox';
 import { crewView } from '../../store/teammarks';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { INVITE_DAYS } from '../../core/teamtypes';
 import { fakeFirestore, fetchFrom } from '../firestore';
+import { sample } from '../demo';
 
 const CODE = 'abcdefghijklmnopqrstuA';
 const T = Date.parse('2026-12-23T10:00:00Z');

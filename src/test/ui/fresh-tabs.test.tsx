@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { newProject, sampleProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { newProject } from '../../core/project';
 import type { Project } from '../../core/types';
 import { readProjects, REVISION_KEY, writeProjects } from '../../store/storage';
 import { flushSaves } from '../stored';
 import { byLabel, change, toastText } from './util';
+import { sample, sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

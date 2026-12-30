@@ -26,7 +26,7 @@ import { useNow } from './now';
 import { NeedNet } from './NeedNet';
 import { useOnline } from './online';
 import { SendMenu } from './SendMenu';
-import { toastBad, toastOk } from './toast';
+import { toastBack, toastBad, toastOk } from './toast';
 import { useAskReplies } from './useAskReplies';
 import '../styles/client.css';
 import '../styles/ask.css';
@@ -72,13 +72,7 @@ function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; p
         <span role="status"><Pill tone={tone}>{label}</Pill></span>
       </div>
       <p className="muted">Заявка от {dfmt(x.at)}{gone ? '' : ', ответить можно до ' + dfmt(info?.till ?? x.till)}.</p>
-      {x.quote && sum && (
-        <p className="ask-a">
-          <b className="mono">{fmt(sum.total, 2)} BYN</b>
-          <span>{x.quote.who ? x.quote.who + ', ' : ''}{dfmt(x.quote.at)}{x.got ? '' : ', цены на прошлую версию заявки'}</span>
-          {x.quote.note && <span>{x.quote.note}</span>}
-        </p>
-      )}
+      {sum && <Answer x={x} sum={sum} />}
       {gone && <p className="muted">Заявку закрыли на другом устройстве. Магазин по ссылке ничего не увидит.</p>}
       {!gone && changed && <p className="muted">В проекте изменились позиции. Обновите заявку, чтобы магазин увидел новый список по той же ссылке.</p>}
       {!gone && (changed || over) && <Button variant="tonal" busy={busy} onClick={onSend}>{busy ? 'Обновляем заявку…' : 'Обновить заявку'}</Button>}
@@ -91,6 +85,31 @@ function Card({ x, page, busy, fresh, onSend, onEdit, onDrop }: { x: PriceAsk; p
   );
 }
 
+function Answer({ x, sum }: { x: PriceAsk; sum: QuoteState }) {
+  return x.quote ? (
+    <p className="ask-a">
+      <b className="mono">{fmt(sum.total, 2)} BYN</b>
+      <span>{x.quote.who ? x.quote.who + ', ' : ''}{dfmt(x.quote.at)}{x.got ? '' : ', цены на прошлую версию заявки'}</span>
+      {x.quote.note && <span>{x.quote.note}</span>}
+    </p>
+  ) : null;
+}
+
+function DemoCard({ x, page, onDrop }: { x: PriceAsk; page: AskPage; onDrop: () => void }) {
+  const sum = x.quote && quoteState(page.items, x.quote);
+  return (
+    <li className="shop-i ask-c">
+      <div className="live-h">
+        <b>{x.shop}</b>
+        <Pill tone={sum ? 'ok' : 'none'}>{sum ? 'Ответили: ' + sum.priced + ' из ' + sum.count : 'Ждём ответа'}</Pill>
+      </div>
+      <p className="muted">Заявка от {dfmt(x.at)}, ответить можно до {dfmt(x.till)}.</p>
+      {sum && <Answer x={x} sum={sum} />}
+      <div className="data-row"><Button size="sm" variant="quiet" onClick={onDrop}>Удалить</Button></div>
+    </li>
+  );
+}
+
 export function AskTab({ p, spec, dispatch, onPrices, order }: { p: Project; spec: SpecItem[]; dispatch: (a: Action) => void; onPrices: (prices: Record<string, number>) => void; order: () => void }) {
   const { lib } = useLib();
   const signed = useAccount() !== null && ACCOUNT_ON;
@@ -99,7 +118,7 @@ export function AskTab({ p, spec, dispatch, onPrices, order }: { p: Project; spe
   const [fresh, setFresh] = useState('');
   const [drop, setDrop] = useState<PriceAsk | null>(null);
   const { asks } = p;
-  useAskReplies(p, dispatch, signed);
+  useAskReplies(p, dispatch, signed && !p.sample);
   const compare = useMemo(() => compareAsks(askItems(spec), asks ?? []), [spec, asks]);
   const all = asks ?? [];
 
@@ -134,6 +153,18 @@ export function AskTab({ p, spec, dispatch, onPrices, order }: { p: Project; spe
   };
 
   if (!spec.length) return <Empty>Добавьте группы с приборами, и здесь можно будет запросить цены у магазинов.</Empty>;
+  if (p.demo && all.length) {
+    return (
+      <div className="ask-tabs">
+        <h3 className="sec-t">Заявки магазинам</h3>
+        <p className="muted">Это пример: магазины и цены придуманы, заявки никуда не отправляются. В своём проекте ответы приходят сюда сами.</p>
+        <ul className="shop-list ask-cards">
+          {all.map(x => <DemoCard key={x.id} x={x} page={pageOf(x, x.at)} onDrop={() => { dispatch({ t: 'askDel', id: p.id, ask: x.id }); toastBack('Заявка для «' + x.shop + '» удалена', () => dispatch({ t: 'ask', id: p.id, ask: x })); }} />)}
+        </ul>
+        {compare.shops.length > 0 && <AskCompare c={compare} onTake={onPrices} />}
+      </div>
+    );
+  }
   if (p.sample) return <Empty>Это пример. Создайте свой проект, чтобы запросить цены у магазинов.</Empty>;
   if (!signed) {
     return (

@@ -5,12 +5,13 @@ import { Boundary } from '../../ui/Boundary';
 import { Sheet, Stepper } from '../../ui/common';
 import { PanelPane } from '../../ui/Side';
 import { calcAll } from '../../core/calc';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY, resetProjectDb } from '../../store/storage';
 import { currentToast } from '../../ui/toast';
 import { byLabel, change, click, dlg, weakCard, toastText, wide } from './util';
 import { stored } from '../stored';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

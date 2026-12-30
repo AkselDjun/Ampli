@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { calcAll } from '../../core/calc';
-import { houseSample } from '../../core/houseSample';
 import { buildSpec } from '../../core/spec';
 import { ShopSheet } from '../../ui/ShopSheet';
+import { houseSample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

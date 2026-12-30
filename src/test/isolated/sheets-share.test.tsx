@@ -8,11 +8,12 @@ import { KEY } from '../../store/storage';
 import { LIB_KEY } from '../../store/lib';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
-import { newProject, sampleProject } from '../../core/project';
+import { newProject } from '../../core/project';
 import { packProject, SHARE_PREFIX } from '../../core/share';
 import type { Project } from '../../core/types';
 import { byLabel, change, click, dlg, isOpen, wide, toastText, openProjects, sendGo, sendOpen, printOne } from '../ui/util';
 import { stored } from '../stored';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

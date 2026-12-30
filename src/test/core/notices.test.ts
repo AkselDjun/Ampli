@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Line, Project } from '../../core/types';
 import type { Visit } from '../../core/visits';
 import type { NoticeCtx } from '../../core/notices';
-import { noticesOf } from '../../core/notices';
+import { NOTICE_TYPES, demoNotices, noticesOf } from '../../core/notices';
 import { calcAll } from '../../core/calc';
 import { allRows } from '../../core/boards';
 import { snapshot } from '../../core/sent';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { sample } from '../demo';
+import { examples } from '../../core/examples';
 import { emptyProfile } from '../../core/profile';
 import { CHECK_ITEMS } from '../../core/checklist';
 import { normPart } from '../../core/partdata';
@@ -171,5 +172,21 @@ describe('выключенные виды', () => {
   it('убирает вид, но не опасные нарушения', () => {
     const q = line(p('5', { visits: [v('a', '2026-12-30')] }), 0, { meas: { ins: '0.1' } });
     expect(noticesOf([q], ctx, NOW, ['date', 'danger']).map(x => x.type)).toEqual(['danger']);
+  });
+});
+
+describe('учебные уведомления', () => {
+  const at = new Date(2026, 11, 30, 12).getTime();
+  const made = examples(at);
+  const ctx = { brand: emptyProfile(), pack: ['hidden', 'accept', 'proto'] };
+
+  it('в трёх примерах есть все виды уведомлений', () => {
+    const types = new Set(made.flatMap(x => demoNotices(x, ctx, at)).map(n => n.type));
+    expect([...types].sort()).toEqual([...NOTICE_TYPES].sort());
+  });
+
+  it('в общий список примеры не попадают, а обычный проект не даёт учебных', () => {
+    expect(noticesOf(made, ctx, at)).toEqual([]);
+    expect(demoNotices({ ...made[0], demo: undefined }, ctx, at)).toEqual([]);
   });
 });

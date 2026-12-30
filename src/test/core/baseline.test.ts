@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { checksOf } from '../../core/checks';
-import { houseSample } from '../../core/houseSample';
 import { buildSpec } from '../../core/spec';
-import { contentFor, sample, type TplKey } from '../../core/templates';
+import { contentFor, type TplKey } from '../../core/templates';
 import type { Content } from '../../core/types';
+import { houseSample, sample } from '../demo';
 
 const AT = Date.UTC(2026, 11, 29, 12, 0, 0);
 

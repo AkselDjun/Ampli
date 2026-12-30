@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../core/types';
 import type { Place } from '../../core/notices';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
+import { sample } from '../demo';
 import { aim } from '../../ui/aim';
 import { openPlace } from '../../ui/openPlace';
 import type { PlaceActs } from '../../ui/openPlace';

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { BOOT_KEY, loadBoot, readStoredProjects, resetProjectDb } from '../../store/storage';
 import { getPhoto, resetPhotoCache } from '../../store/photos';
 import { LIB_KEY, loadLib } from '../../store/lib';
 import { LOCK_KEY, WrongPassword, oldLockPresent, removeOldLock } from '../../store/oldlock';
 import { oldVault, putRawPhotos, putRawProjects } from '../oldlockData';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

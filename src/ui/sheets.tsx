@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Project } from '../core/types';
+import type { Demos } from '../app/useDemos';
 import { MAX_PROJECTS } from '../core/limits';
 import { plural } from '../core/format';
 import { backupText, exportBackup } from './download';
@@ -26,7 +27,7 @@ import { ACCOUNT_ON } from './account';
 import { IconPlus } from './Icons';
 
 export function ProjectsSheet({
-  open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate, onNudge, onTeam, at
+  open, onClose, state, p, dispatch, onLib, onNew, onBlank, demos, onAct, onEstimate, onNudge, onTeam, at
 }: {
   at?: { id: string; n: number };
   open: boolean;
@@ -36,8 +37,7 @@ export function ProjectsSheet({
   dispatch: (a: Action) => void;
   onLib: () => void;
   onBlank: () => void;
-  onSample: () => void;
-  onHouseSample: () => void;
+  demos: Demos;
   onNew: () => void;
   onAct: (a: StageAct) => void;
   onEstimate: () => void;
@@ -207,8 +207,7 @@ export function ProjectsSheet({
     backup,
     saving,
     create: onNew,
-    houseSample: () => { onHouseSample(); onClose(); },
-    sample: () => { onSample(); onClose(); },
+    demos,
     blank: () => { onBlank(); onClose(); },
     lib: onLib,
     auto: PWA_ENABLED ? () => setAuto(true) : undefined

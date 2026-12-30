@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
-import { sample } from '../src/core/templates';
 import { newProject } from '../src/core/project';
 import { nid } from '../src/core/ids';
 import type { Project } from '../src/core/types';
+import { sample } from '../src/test/demo';
 
 const CPU_SLOWDOWN = 4;
 

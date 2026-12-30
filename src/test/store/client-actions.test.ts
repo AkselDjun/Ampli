@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { cur, init, reducer } from '../../store/reducer';
 import type { Action, State } from '../../store/reducer';
-import { sampleProject } from '../../core/project';
 import { calcAll } from '../../core/calc';
 import { buildSpec } from '../../core/spec';
 import { SIGN } from '../integration/full';
+import { sampleProject } from '../demo';
 
 const mk = (): State => {
   const p = { ...sampleProject(), sample: false };

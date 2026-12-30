@@ -4,8 +4,8 @@ import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
 import { LIB_KEY } from '../../store/lib';
 import { PL_KEY, loadPicks } from '../../store/pricelists';
-import { sampleProject } from '../../core/project';
 import { click, dlg, isOpen, wide, toastText } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

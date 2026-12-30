@@ -35,6 +35,18 @@ describe('порядок работ', () => {
     expect(step(p, 'route').list[0]).toContain('10 м, с запасом 11 м');
   });
 
+  it('снятый аппарат называется так, как он записан в щитке', () => {
+    const off = (o: Partial<PartDev>): string => {
+      const p = part({ lines: [line({ act: 'off' })], devs: [IN, dev({ act: 'off', ...o })] });
+      return JSON.stringify([partSteps(p), partReport(project(p))]);
+    };
+    expect(off({ In: 25 })).toContain('автомат 1P C25');
+    expect(off({ In: 25, curve: undefined })).toContain('автомат 1P 25 А');
+    expect(off({ In: undefined })).toContain('автомат 1P, номинал неизвестен');
+    expect(off({ kind: 'rcbo', In: 16, mod: 2, ma: 30 })).toContain('дифавтомат 1P+N C16 30 мА');
+    for (const o of [{ In: 25 }, { In: undefined }]) expect(off(o)).not.toMatch(/Cnull|Cundefined/);
+  });
+
   it('автомат линии известен: отключается только он, соседний остаётся', () => {
     const p = part({ lines: [line(), line({ id: 'b', name: 'Свет' })], devs: [IN, dev(), dev({ id: 'e', In: 10, line: 'b' })], points: [pt({ act: 'swap' })] });
     const s = step(p, 'cut');

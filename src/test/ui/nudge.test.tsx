@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { newProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { KEY } from '../../store/storage';
 import { click, dlg, openProjects, wide } from './util';
+import { sample } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

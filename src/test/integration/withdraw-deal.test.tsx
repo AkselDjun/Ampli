@@ -6,13 +6,14 @@ import { cabinetOf } from '../../core/cabinet';
 import { changeList } from '../../core/changes';
 import { dealProtection } from '../../core/deal';
 import type { Deal } from '../../core/deal';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import type { Cfg, Project } from '../../core/types';
 import { emptyLib } from '../../store/lib';
 import { LibContext } from '../../store/LibContext';
 import { cur, init, reducer } from '../../store/reducer';
 import type { State } from '../../store/reducer';
 import { EstimateTab } from '../../ui/report/EstimateTab';
+import { sampleProject } from '../demo';
 
 const OFF: Partial<Cfg> = { vr: 'off', spd: 'off', afdd: 'off' };
 const mk = (cfg: Partial<Cfg> = {}): State => {

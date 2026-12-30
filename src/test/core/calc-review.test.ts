@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { appCos, calcAll, calcLine, cfgN, demand } from '../../core/calc';
-import { defaultCfg, mkLine, sample } from '../../core/templates';
+import { defaultCfg, mkLine } from '../../core/templates';
 import { normProject } from '../../core/project';
 import { assumptions } from '../../core/assumptions';
 import { cableName } from '../../core/protection';
 import { whyRows } from '../../core/why';
 import { checksOf, inputBySelectivity } from '../../core/checks';
 import type { Cfg, Line } from '../../core/types';
+import { sample } from '../demo';
 
 const cfg = (o: Partial<Cfg> = {}): Cfg => ({ ...defaultCfg(), prot: 'rcbo', ...o });
 const one = (name: string, w: number, type: Line['type'] = 'power', len = 10): Line => mkLine(name, type, len, [[name, w, 1]]);

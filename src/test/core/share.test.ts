@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { deflateSync, strToU8 } from 'fflate';
 import { LINK_LIMIT, SHARE_PREFIX, SHARE_VERSION, packProject, readShareHash, shareUrl, unpackProject } from '../../core/share';
-import { sampleProject } from '../../core/project';
 import { calcAll } from '../../core/calc';
+import { sampleProject } from '../demo';
 
 describe('project packing', () => {
   const p = sampleProject();

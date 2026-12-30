@@ -109,7 +109,7 @@ export function createEngine(io: EngineIo): Engine {
       if (from !== latest) continue;
       const stay = from.filter(p => !out.includes(p));
       const back = mine?.list ?? [];
-      const list = newest(back.length && stay.every(p => p.sample) ? [] : stay, back);
+      const list = newest(back.length && stay.every(p => p.sample) ? stay.filter(p => p.demo) : stay, back);
       if ((out.length || back.length) && !(await settle(list.length ? list : [io.sample()]))) continue;
       io.save({ ...state(), away: [] });
       if (mine) await io.shelf.drop(uid);
@@ -133,7 +133,7 @@ export function createEngine(io: EngineIo): Engine {
       let list = applyCloud(latest, plan.put, plan.del);
       if (only && plan.put.length) {
         const top = freshest(plan.put);
-        list = [top, ...list.filter(p => p !== top)].filter(p => !p.sample);
+        list = [top, ...list.filter(p => p !== top)].filter(p => !p.sample || p.demo);
       }
       if (!list.length) list = [io.empty()];
       if (!(await settle(list))) return 'again';

@@ -12,6 +12,8 @@ import { initTheme } from './ui/theme';
 import { readLocation } from './app/location';
 import type { LinkKind } from './app/location';
 import { loadCodec } from './ui/linkCodec';
+import { isFirstRun } from './store/storage';
+import { loadDemos, setBootDemos } from './store/demos';
 import { installKeyGuard } from './app/keyGuard';
 import { installErrorCapture } from './store/errcatch';
 
@@ -38,8 +40,18 @@ const start = (): void => {
 };
 
 const SELF_LOADING: LinkKind[] = ['approval', 'live', 'pass', 'ask', 'team'];
+const FOR_GUESTS: LinkKind[] = ['owner', 'estimate', 'live', 'pass', 'ask'];
 const bootLink = readLocation().link;
-if (bootLink && !SELF_LOADING.includes(bootLink.kind)) void loadCodec().then(start, start);
+
+const firstDemos = async (): Promise<void> => {
+  const list = await loadDemos();
+  setBootDemos(() => list);
+};
+
+const waits: Promise<unknown>[] = [];
+if (bootLink && !SELF_LOADING.includes(bootLink.kind)) waits.push(loadCodec());
+if (isFirstRun() && !(bootLink && FOR_GUESTS.includes(bootLink.kind))) waits.push(firstDemos());
+if (waits.length) void Promise.allSettled(waits).then(start);
 else start();
 
 if (PWA_ENABLED) initPwa(registerSW);

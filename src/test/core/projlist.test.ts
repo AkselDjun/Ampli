@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { newProject, normProject } from '../../core/project';
-import { blank, sample } from '../../core/templates';
+import { blank } from '../../core/templates';
 import type { Project } from '../../core/types';
 import { filterCounts, isArchived, matchFilter, matchQuery, projMoney, projNext, projSummary, sortProjects } from '../../core/projlist';
+import { sample } from '../demo';
 
 const now = new Date(2026, 11, 16, 12, 0).getTime();
 const day = 86400000;

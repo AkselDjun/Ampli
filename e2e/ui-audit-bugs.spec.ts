@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { go, unfold } from './nav';
+import { unfold } from './nav';
+import { openHouse } from './seed';
 import { editorTab } from './editor';
 
 test.beforeEach(async ({ page }) => {
@@ -14,15 +15,6 @@ test.beforeEach(async ({ page }) => {
 const openGroup = async (page: Page, no: string) => {
   const row = page.getByRole('region', { name: 'Группы линий' }).getByRole('button', { name: new RegExp('^Группа ' + no) });
   await row.click();
-};
-
-const openHouseSample = async (page: Page) => {
-  await page.goto('/');
-  await go(page, 'Проекты');
-  await page.getByRole('button', { name: /Файл и примеры/ }).click();
-  await page.getByRole('menuitem', { name: /частного дома/ }).click();
-  await expect(page.getByRole('button', { name: /^Проект: Пример: частный дом/ })).toBeVisible();
-  await page.goto('/');
 };
 
 test('цена материала с запятой, набранная с клавиатуры, остаётся 5,4 BYN, а не 54', async ({ page }) => {
@@ -68,7 +60,7 @@ test('поле длины группы называется для экранн�
 });
 
 test('у группы, изменённой после сметы, в строке видны отметка, ток и автомат целиком', async ({ page }) => {
-  await openHouseSample(page);
+  await openHouse(page);
   const changed = page.getByRole('region', { name: 'Группы линий' }).getByRole('button', { name: /^Группа 17/ });
   await expect(changed).toHaveAccessibleName(/изменено после отправки сметы/);
   await changed.scrollIntoViewIfNeeded();

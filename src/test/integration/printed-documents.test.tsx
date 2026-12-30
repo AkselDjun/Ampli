@@ -5,9 +5,8 @@ import { hiddenWorks } from '../../core/acts';
 import { calcAll } from '../../core/calc';
 import { dropSet } from '../../core/deal';
 import { gridLoad } from '../../core/grid';
-import { houseSample } from '../../core/houseSample';
 import { passportRows } from '../../core/passport';
-import { normProject, sampleProject } from '../../core/project';
+import { normProject } from '../../core/project';
 import { priceBook } from '../../core/refprices';
 import { protocolLeaks } from '../../core/protocol';
 import { reportText } from '../../core/report';
@@ -23,6 +22,7 @@ import { DrawingA3 } from '../../ui/DrawingA3';
 import { EstimateView } from '../../ui/EstimateView';
 import { PrintDoc } from '../../ui/PrintDoc';
 import { EstimateTab } from '../../ui/report/EstimateTab';
+import { houseSample, sampleProject } from '../demo';
 
 const START = sampleProject();
 const base = (o: Partial<Project> = {}): Project => normProject({ ...START, sample: false, ...o }, true) as Project;

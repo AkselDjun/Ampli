@@ -4,9 +4,9 @@ import { SIGN_MAX, isSignImage, normSigns, setSign } from '../../core/signs';
 import { dueProjects, recheckDate, recheckIcs, recheckLabel, recheckMessage, recheckState } from '../../core/recheck';
 import { normActs } from '../../core/acts';
 import { docsGaps } from '../../core/ready';
-import { sampleProject } from '../../core/project';
 import { calcAll } from '../../core/calc';
 import type { Project } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 

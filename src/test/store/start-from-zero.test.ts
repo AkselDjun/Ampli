@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { houseSample } from '../../core/houseSample';
 import { newProject } from '../../core/project';
-import { blank, sample } from '../../core/templates';
+import { blank } from '../../core/templates';
 import type { Project } from '../../core/types';
 import { cur, init, reducer } from '../../store/reducer';
+import { houseSample, sample } from '../demo';
 
 const zero = (p: Project): Project => cur(reducer(init({ list: [p], cur: p.id }), { t: 'replace', content: blank() }));
 

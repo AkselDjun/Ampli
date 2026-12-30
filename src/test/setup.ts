@@ -7,6 +7,8 @@ import { resetProjectDb } from '../store/storage';
 import { resetAutoDb } from '../store/autobackup';
 import { dismissToast } from '../ui/toast';
 import { preloadParts } from '../ui/parts';
+import { setBootDemos } from '../store/demos';
+import { sampleProject } from './demo';
 import { loadCodec } from '../ui/linkCodec';
 
 let seq = 0;
@@ -47,6 +49,8 @@ beforeEach(() => {
   Object.defineProperty(globalThis, 'localStorage', { value: window.localStorage, configurable: true, writable: true });
   localStorage.setItem('ampli-onboarding-v1', 'done');
   localStorage.setItem('ampli-onboarding-fresh', '18');
+  localStorage.setItem('ampli-demos', '1');
+  setBootDemos(() => [sampleProject()]);
   resetPhotoCache();
   resetProjectDb();
   resetAutoDb();

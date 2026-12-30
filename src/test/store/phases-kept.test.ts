@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Action, State } from '../../store/reducer';
 import { cur, init, reducer } from '../../store/reducer';
 import { newProject } from '../../core/project';
-import { houseSample } from '../../core/houseSample';
 import { blank, mkLine, tplLines } from '../../core/templates';
 import { calcAll, cfgN } from '../../core/calc';
 import type { Line, Project } from '../../core/types';
+import { houseSample } from '../demo';
 
 const run = (s: State, ...as: Action[]): State => as.reduce(reducer, s);
 const open = (p: Project): State => init({ list: [p], cur: p.id } as State);

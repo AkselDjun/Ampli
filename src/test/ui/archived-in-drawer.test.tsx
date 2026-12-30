@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { render, within } from '@testing-library/react';
 import { App } from '../../ui/App';
 import { KEY } from '../../store/storage';
-import { sampleProject } from '../../core/project';
 import { openDrawer } from './util';
+import { sampleProject } from '../demo';
 
 vi.setConfig({ testTimeout: 60000 });
 

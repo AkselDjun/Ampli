@@ -4,8 +4,8 @@ import { PanelPane } from '../../ui/Side';
 import { calcAll } from '../../core/calc';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { cur, init, reducer } from '../../store/reducer';
-import { sampleProject } from '../../core/project';
 import type { Line } from '../../core/types';
+import { sampleProject } from '../demo';
 
 const lines = (): Line[] => [
   mkLine('Свет', 'light', 10, [['Лампа', 100, 1]]),

@@ -19,6 +19,7 @@ import type { PlanRun, SitePlan } from './planpoints';
 import type { TeamShare } from './team';
 import type { Part } from './partdata';
 
+export type DemoKind = 'house' | 'flat' | 'part';
 export type LineType = 'light' | 'socket' | 'power';
 export type Phase = 'L1' | 'L2' | 'L3' | '3';
 export type Status = 'ok' | 'warn' | 'bad';
@@ -223,6 +224,7 @@ export interface Project {
   created: number;
   updated: number;
   sample: boolean;
+  demo?: DemoKind;
   cfg: Cfg;
   lines: Line[];
   checks?: Record<string, boolean>;

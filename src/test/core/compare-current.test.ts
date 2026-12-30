@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { calcAll } from '../../core/calc';
 import { compareRows } from '../../core/compare';
 import { fmt } from '../../core/format';
-import { houseSample } from '../../core/houseSample';
 import { normProject } from '../../core/project';
+import { houseSample } from '../demo';
 
 describe('сравнение вариантов', () => {
   it('ток ввода трёхфазного проекта назван током самой загруженной фазы и показан с десятыми, как на главной', () => {

@@ -3,7 +3,7 @@ import type { Project } from '../../core/types';
 import type { Visit } from '../../core/visits';
 import { VISIT_MAX, normVisits } from '../../core/visits';
 import { allSlots, dayWord, pickedIcs, schedule, slotsOf, visitTitle } from '../../core/schedule';
-import { sampleProject } from '../../core/project';
+import { sampleProject } from '../demo';
 
 const NOW = new Date(2026, 11, 29, 15, 0).getTime();
 const v = (id: string, day: string, more: Partial<Visit> = {}): Visit => ({ id, kind: 'measure', day, ...more });

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { assembly } from '../../core/assembly';
 import type { Core } from '../../core/assembly';
 import { calcAll } from '../../core/calc';
-import { houseSample } from '../../core/houseSample';
 import { mounting } from '../../core/mounting';
 import { combRuns } from '../../core/panelrel';
 import { buildSpec } from '../../core/spec';
 import { defaultCfg, mkLine } from '../../core/templates';
 import type { Calc, Line, Phase } from '../../core/types';
+import { houseSample } from '../demo';
 
 const TEETH: Record<string, number> = { '1P': 1, '2P': 2, '3P': 3, '4P': 4 };
 

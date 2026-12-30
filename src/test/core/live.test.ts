@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LIVE_DAYS, liveUrl, liveOpen, newLive, normLive, openLive, readLiveHash, sealLive } from '../../core/live';
 import { newProject, normProject } from '../../core/project';
-import { sample } from '../../core/templates';
 import { packEstimate, packProject, unpackEstimate } from '../../core/share';
+import { sample } from '../demo';
 
 const HOUR = 3600_000;
 
