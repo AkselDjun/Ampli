@@ -24,10 +24,8 @@ span.dt-ck{cursor:default}
 .dt-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .dt-top p{flex:1 1 220px;margin:0;font-size:var(--t-sm)}
 .dt-g{padding:var(--s-3) var(--s-4)}
-.dt-g h3,.dt-empty h3{margin:0;font-size:var(--t-base);font-weight:600}
+.dt-g h3{margin:0;font-size:var(--t-base);font-weight:600}
 .dt-g.late h3{color:var(--bad)}
-.dt-empty{display:grid;justify-items:start;gap:var(--s-2-5);padding:var(--s-5)}
-.dt-empty p{margin:0;max-width:60ch}
 .dt-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3)}
 .dt-form>.wide{grid-column:1/-1}
 .dt-form input,.dt-form select{width:100%;min-width:0}

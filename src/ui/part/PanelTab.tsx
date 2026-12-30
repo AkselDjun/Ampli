@@ -11,7 +11,7 @@ import { fs, plural } from '../../core/format';
 import { Fold, Seg } from '../common';
 import { Empty } from '../fields';
 import { MenuButton } from '../MenuButton';
-import { IconCamera, IconDown } from '../Icons';
+import { IconCamera, IconDown, IconPlus } from '../Icons';
 import { cx } from '../kit';
 import { usePhotoUrls } from '../PhotoStrip';
 import { ActTag, CheckRow, Picks } from './bits';
@@ -80,9 +80,9 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
             <b>{devName(asked)}: куда идёт?</b>
             <div className="pw-picks">
               {free.map(l => <button key={l.id} type="button" className="chip pw-pick" onClick={() => { onEdit(q => bindDev(q, asked.id, l.id)); setAsk(null); }}><span className="num">{lineNo(p, l.id)}</span> {lineName(l)}</button>)}
-              <button type="button" className="chip pw-pick" onClick={() => other('light', 'Свет')}>+ Свет</button>
-              <button type="button" className="chip pw-pick" onClick={() => other('socket', 'Розетки')}>+ Розетки</button>
-              <button type="button" className="chip pw-pick" onClick={() => other('power', 'Прибор')}>+ Прибор</button>
+              <button type="button" className="chip pw-pick" onClick={() => other('light', 'Свет')}><IconPlus />Свет</button>
+              <button type="button" className="chip pw-pick" onClick={() => other('socket', 'Розетки')}><IconPlus />Розетки</button>
+              <button type="button" className="chip pw-pick" onClick={() => other('power', 'Прибор')}><IconPlus />Прибор</button>
               <button type="button" className="chip pw-pick" onClick={() => setAsk(null)}>Не знаю</button>
             </div>
           </section>

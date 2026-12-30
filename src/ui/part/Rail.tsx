@@ -5,6 +5,7 @@ import { KIND_NAME, devName } from '../../core/partpanel';
 import { lineName } from '../../core/partcheck';
 import { DevFace } from '../DevFace';
 import { ACT } from './bits';
+import '../../styles/part.css';
 
 const FACE: Record<PartDevKind, Device['kind']> = { in: 'in', rcd: 'rcd', mcb: 'mcb', rcbo: 'mcb', vr: 'vr', spd: 'spd', other: 'mcb' };
 

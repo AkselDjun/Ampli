@@ -5,7 +5,7 @@ const files = import.meta.glob<string>(['../../**/*.{ts,tsx,css}', '!../../test/
 const tokens = files['../../styles/tokens.css'];
 const core = new Set(['../../styles/app.css', '../../styles/print.css', ...[...files['../../styles/app.css'].matchAll(/@import '\.\/([\w-]+\.css)'/g)].map(m => '../../styles/' + m[1])]);
 const app = [...core].filter(f => !f.endsWith('/tokens.css')).map(f => files[f]).join('\n');
-const runtime = new Set(['--rc', '--z', '--i', '--cols', '--arrow', '--at', '--room', '--n', '--o', '--u', '--h', '--pop', '--sh', '--sy', '--kz-safe']);
+const runtime = new Set(['--rc', '--z', '--i', '--cols', '--arrow', '--at', '--room', '--n', '--o', '--u', '--h', '--pop', '--sh', '--sy', '--kz-safe', '--toast-top']);
 
 const decls = (css: string): Map<string, string> => {
   const out = new Map<string, string>();

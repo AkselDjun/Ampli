@@ -58,6 +58,7 @@ function Sel({ label, value, items, onChange }: { label: string; value: number; 
 function Out({ ok, title, children }: { ok: boolean | null; title: string; children: ReactNode }) {
   return (
     <section className={'cp-out' + (ok === null ? '' : ok ? ' ok' : ' bad')} aria-live="polite" aria-label="Результат">
+      {ok !== null && <span className={'pill ' + (ok ? 'ok' : 'bad')}>{ok ? 'Норма' : 'Нарушение'}</span>}
       <h2>{title}</h2>
       {children}
     </section>

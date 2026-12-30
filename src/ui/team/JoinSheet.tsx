@@ -10,8 +10,9 @@ import { joinTeam, lookInvite } from '../../cloud/team';
 import { useLib } from '../../store/LibContext';
 import { ACCOUNT_ON, useAccount } from '../account';
 import { openAccount } from '../accountDialog';
-import { Sheet } from '../common';
-import { Button, Facts, Field } from '../kit';
+import { Err, Sheet, errAttrs } from '../common';
+import { Button, Field } from '../kit';
+import { Facts } from '../Facts';
 import { useNow } from '../now';
 import { useBackOnline } from '../online';
 import { toastOk } from '../toast';
@@ -36,6 +37,7 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState('');
+  const [asked, setAsked] = useState(false);
   const { lead, code } = at;
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
   }, [lead, code, turn]);
 
   const me = name ?? execShort(lib.brand.name || (account?.name ?? '')).slice(0, PERSON_MAX);
+  const lack = asked && !line(me, PERSON_MAX) ? { msg: 'Впишите имя: по нему вас узнает руководитель', hard: true } : null;
   const over = !!page && page.till <= now;
   const ready = !!page && !over;
   const again = () => {
@@ -59,7 +62,12 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
   };
   useBackOnline(() => { if (fail) again(); });
   const join = async () => {
-    if (!page || !line(me, PERSON_MAX)) return;
+    if (!page) return;
+    if (!line(me, PERSON_MAX)) {
+      setAsked(true);
+      document.getElementById('tmMe')?.focus();
+      return;
+    }
     setBusy(true);
     setBad('');
     const r = await joinTeam(lead, code, page.role, line(me, PERSON_MAX));
@@ -79,7 +87,7 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
   const footer = ready && account ? (
     <>
       <Button variant="quiet" onClick={onClose}>Не сейчас</Button>
-      <Button variant="primary" busy={busy} disabled={!line(me, PERSON_MAX)} onClick={() => void join()}>{busy ? 'Вступаем…' : 'Вступить'}</Button>
+      <Button variant="primary" busy={busy} onClick={() => void join()}>{busy ? 'Вступаем…' : 'Вступить'}</Button>
     </>
   ) : ready ? (
     <>
@@ -106,7 +114,8 @@ export function JoinSheet({ at, onClose, onJoined }: { at: TeamAddress; onClose:
                     <p className="tm-p">{ROLE_TEXT[page.role]} Цены, смета и контакты заказчика бригаде не передаются.</p>
                     {account ? (
                       <Field id="tmMe" label="Ваше имя для бригады" hint="Его увидят руководитель и те, кто работает на тех же объектах">
-                        <input id="tmMe" type="text" autoComplete="name" maxLength={PERSON_MAX} value={me} onChange={e => setName(e.target.value)} />
+                        <input id="tmMe" type="text" autoComplete="name" maxLength={PERSON_MAX} value={me} onChange={e => setName(e.target.value)} {...errAttrs(lack, 'tmMeE')} />
+                        <Err e={lack} id="tmMeE" />
                       </Field>
                     ) : <p className="tm-p">Чтобы видеть объекты и отмечать работу, нужен аккаунт. После входа приглашение останется открытым.</p>}
                     {bad && <p className="tm-bad" role="alert">{bad}</p>}

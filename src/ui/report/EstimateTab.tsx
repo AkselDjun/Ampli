@@ -79,6 +79,15 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
   if (!allRows(a).some(x => x.r.In) && !hasChanges(p) && !p.pay) return (
     <Empty className="rep-empty" action={<Button variant="primary" onClick={onAdd}>Добавить группу</Button>}>Смета посчитается, когда в проекте появится группа с приборами.</Empty>
   );
+  const acts = (
+    <>
+      <ButtonGroup label="Скачать смету">
+        <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
+        <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
+      </ButtonGroup>
+      <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
+    </>
+  );
   return (
     <div className="ks-page">
       {est.rows.length > 0 && (
@@ -86,29 +95,22 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
           <Kpi label={<>{split && <i className="ks-m" aria-hidden="true" />}Материалы</>} value={sum.materials > 0 ? fmt(sum.materials, 2) : '—'} unit={sum.materials > 0 ? 'BYN' : undefined} sub={noPrice > 0 ? 'без цены ' + noPrice + ' поз.' : (sum.materials > 0 ? (book.markup > 0 ? 'с наценкой ' + fmt(book.markup, 0) + ' %' : 'по спецификации') : 'цены не заданы')} />
           <Kpi label={<>{split && <i className="ks-w" aria-hidden="true" />}Работы</>} value={sum.works > 0 ? fmt(sum.works, 2) : '—'} unit={sum.works > 0 ? 'BYN' : undefined} sub={sum.works > 0 ? (book.on && refW > 0 ? 'ориентировочно: ' + refW + ' расц.' : 'по расценкам') : 'расценки не заданы'} />
           <Kpi label="Итого" value={sum.total > 0 ? fmt(sum.total, 2) : '—'} unit={sum.total > 0 ? 'BYN' : undefined} sub={deal ? 'согласовано ' + fmt(deal.total, 2) + ' BYN' : (sum.total > 0 ? (book.on && refM + refW > 0 ? 'ориентировочно, ' + REF_AT : 'материалы и работы') : 'цены не заданы')} action={!book.on && !(sum.total > 0) ? <Button size="sm" variant="tonal" onClick={() => { setRef(true); keepFocus('.est-ks'); }}>Показать ориентировочные цены</Button> : undefined} meter={split ? <Stack data={parts.map(([key, label, w]) => ({ key, label, w, part: w / (sum.materials + sum.works) }))} label="Материалы и работы в смете, BYN" cls={x => 'est-' + x.key} /> : undefined} />
-          <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={(
-            <>
-              <ButtonGroup label="Скачать смету">
-                <Button size="sm" onClick={() => saveFile('xlsx')} data-tip="Смета и группы в Excel"><IconDownload /> Excel</Button>
-                <Button size="sm" onClick={() => saveFile('csv')} data-tip="Смета в CSV">CSV</Button>
-              </ButtonGroup>
-              <Button size="sm" variant="tonal" onClick={onShop}>Где купить</Button>
-            </>
-          )} />
+          <Kpi label="Цены" value={priced} unit={'из ' + n + ' ' + plural(n, ['позиции', 'позиций', 'позиций'])} tone={all && !(book.on && refM) ? 'ok' : undefined} sub={book.on && refM > 0 ? 'ориентировочно: ' + refM + ' поз.' : (all ? 'все цены заданы' : 'остальные впишите в таблице')} meter={priced > 0 ? <Meter done={priced} total={n} tone={all ? 'ok' : undefined} label={'Цены заданы для ' + priced + ' из ' + n + ' позиций'} /> : undefined} action={phone ? undefined : acts} />
         </KpiStrip>
       )}
+      {est.rows.length > 0 && phone && <div className="est-acts">{acts}</div>}
     <RepLayout side={(
       <>
         {deal && (
-          <SumCard title="Согласовано клиентом" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
+          <SumCard title="Согласовано заказчиком" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
             <p className="deal-sum">{fmt(deal.total, 2)} BYN · {dfmt(deal.at)}</p>
-            <p className="muted">{deal.drop.length ? 'Клиент убрал позиций: ' + deal.drop.length + '. Они отмечены в таблицах и не входят в итог.' : 'Клиент оставил все позиции.'}</p>
+            <p className="muted">{deal.drop.length ? 'Заказчик убрал позиций: ' + deal.drop.length + '. Они отмечены в таблицах и не входят в итог.' : 'Заказчик оставил все позиции.'}</p>
             <DealClear p={p} dispatch={dispatch} />
           </SumCard>
         )}
         {deal && payBox}
-        <section className="box rep-more rep-client" aria-label="Для клиента">
-          <Fold on={phone} title="Варианты для клиента" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
+        <section className="box rep-more rep-client" aria-label="Для заказчика">
+          <Fold on={phone} title="Варианты для заказчика" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
           <Show3d p={p} dispatch={dispatch} />
           {signed && onReply ? (
             <>
@@ -162,7 +164,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
       <Fold on={phone} title="Материалы" n={est.rows.length} open={still} value={est.total > 0 ? fmt(est.total, 2) : 'нет цен'}>
       <div className="sec-row">
         <h3 className="sec-t">Спецификация <span className="sec-n">{est.rows.length}</span></h3>
-        <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору клиента: ' + marked : 'Отметить позиции по выбору клиента'}</Button>
+        <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору заказчика: ' + marked : 'Отметить позиции по выбору заказчика'}</Button>
       </div>
       <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена, BYN</th><th className="num">Сумма, BYN</th></>} foot={(
         <tr>

@@ -27,7 +27,7 @@ describe('compact group card', () => {
     render(<App />);
     const ed = open('Варочная');
     const chips = Array.from(ed.querySelectorAll('.chip')).map(x => x.textContent?.trim());
-    expect(chips).toEqual(['+ Свой прибор']);
+    expect(chips).toEqual(['Свой прибор']);
     expect(ed.querySelector('.ed-solo')?.textContent).toContain('своей группой');
     expect(edMsgs().querySelector('.tips-fold summary')?.textContent).toMatch(/^Советы · \d+$/);
   });

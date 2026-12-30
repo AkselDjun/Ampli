@@ -275,15 +275,22 @@ describe('panel mode as a real board', () => {
     const { d, ls, dispatch } = mk();
     fireEvent.click(d.querySelectorAll<HTMLElement>('button.pmb-dev')[0]);
     expect(d.querySelector('.pm .no')?.textContent).toBe('01');
-    expect(screen.queryByRole('button', { name: /^←/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Назад: / })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Дальше: 02/ }));
     fireEvent.click(screen.getByRole('button', { name: /Дальше: 03/ }));
     expect(d.querySelector('.pm .no')?.textContent).toBe('03');
-    expect(screen.getByRole('button', { name: /Последняя группа/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /← 02/ }));
+    expect(screen.queryByRole('button', { name: /Дальше: / })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Назад: 02' }));
     expect(d.querySelector('.pm .no')?.textContent).toBe('02');
     change(byLabel(d, '02: Изоляция, МОм'), '5');
     expect(dispatch).toHaveBeenCalledWith({ t: 'lineMeas', id: ls[1].id, field: 'ins', value: '5' });
+  });
+  it('finds a group by name and puts the cursor into its first measurement', () => {
+    const { d } = mk();
+    change(screen.getByRole('searchbox', { name: 'Найти группу' }) as HTMLInputElement, '03');
+    fireEvent.click(within(screen.getByRole('list', { name: 'Найденные группы' })).getByRole('button'));
+    expect(d.querySelector('.pm .no')?.textContent).toBe('03');
+    expect(document.activeElement?.closest('.pm-in')).toBeTruthy();
   });
   it('shows RCDs per room as fixed modules', () => {
     const { d } = mk({ prot: 'rcd' });

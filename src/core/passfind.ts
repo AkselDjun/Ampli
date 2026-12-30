@@ -16,6 +16,7 @@ export interface PassHit {
 }
 
 export interface MapCell {
+  at: number;
   lid?: string;
   label: string;
   mod: number;
@@ -63,6 +64,7 @@ export function panelMap(a: Calc): MapCell[][] {
     while (rows.length <= row) rows.push([]);
     const g = d.lid ? a.rows.findIndex(x => x.l.id === d.lid) : -1;
     rows[row].push({
+      at: i,
       ...(d.lid ? { lid: d.lid } : {}),
       label: g >= 0 ? groupNo(g) : d.kind === 'in' ? 'Ввод' : d.kind === 'uzo' ? 'УЗО' : d.kind === 'spd' ? 'УЗИП' : d.kind === 'vr' ? 'Реле' : d.label,
       mod: d.mod,

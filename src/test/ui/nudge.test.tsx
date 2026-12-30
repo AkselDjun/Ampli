@@ -35,7 +35,7 @@ describe('напоминание о смете', () => {
     fireEvent.click(viber);
     await settle();
     expect(d.textContent).toContain('напомнили сегодня');
-    click(d, 'Готово');
+    click(d, 'Закрыть');
     await settle();
     expect(strip.textContent).not.toContain('Смета без ответа');
   });

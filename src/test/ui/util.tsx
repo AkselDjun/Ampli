@@ -117,6 +117,12 @@ export const oldCard = (): HTMLElement => {
   return d;
 };
 
+export const weakCard = (): HTMLElement => {
+  const d = document.querySelector<HTMLElement>('.wkc')?.closest<HTMLElement>('#editor');
+  if (!d) throw new Error('no weak current card');
+  return d;
+};
+
 export const edTab = (name: string): HTMLElement => {
   const ed = document.querySelector('#editor') as HTMLElement;
   const b = Array.from(ed.querySelectorAll<HTMLElement>('[role="tab"]')).find(x => x.firstChild?.textContent === name);

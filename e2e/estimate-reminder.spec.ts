@@ -32,6 +32,7 @@ test('через три дня без ответа Ampli предлагает н
   expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map(v => v.id)).toEqual([]);
   await d.getByRole('button', { name: 'Копировать текст' }).click();
   await d.getByRole('button', { name: 'Готово' }).click();
+  await expect(d).toBeHidden();
   await expect(page.getByRole('button', { name: 'Напомнить', exact: true })).toHaveCount(0);
 
   await page.clock.setFixedTime(start + 10 * day);

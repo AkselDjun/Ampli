@@ -9,7 +9,7 @@ import { cableAmps, whyRows } from '../core/why';
 import { lineReserve, reserveWText } from '../core/reserve';
 import type { Action } from '../store/reducer';
 import { dismissToast, toastBack, toastOk } from './toast';
-import { IconChev, IconClose, IconDown, IconSearch, IconTrash } from './Icons';
+import { IconChev, IconClose, IconDown, IconMinus, IconPlus, IconSearch, IconTrash } from './Icons';
 import { usePop } from './pop';
 import { useMenuKeys, usePopLayer } from './menu';
 import { PhotoStrip } from './PhotoStrip';
@@ -305,7 +305,7 @@ export function Editor({
                     </ul>
                     {!r.empty && r.tips.length > 0 && (
                       <details className="tips-fold" open>
-                        <summary>{'Советы · ' + r.tips.length}<IconDown /></summary>
+                        <summary>{'Советы · ' + r.tips.length}</summary>
                         <ul className="notes">
                           {r.tips.map(n => <li key={n} className="tip-n">{n}</li>)}
                         </ul>
@@ -313,7 +313,7 @@ export function Editor({
                     )}
                     {!r.empty && r.rcd && !r.rcbo && uzoTips.length > 0 && (
                       <details className="tips-fold" open>
-                        <summary>{'Для всего УЗО «' + r.zone + '»'}<IconDown /></summary>
+                        <summary>{'Для всего УЗО «' + r.zone + '»'}</summary>
                         <ul className="notes">
                           {uzoTips.map(n => <li key={n} className="tip-n">{n}</li>)}
                         </ul>
@@ -394,9 +394,9 @@ export function Editor({
                       <div className="a-n">
                         <span className="lbl a-lbl">Штук</span>
                         <div className="step">
-                          <button type="button" aria-label="Меньше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) - 1)) })}>−</button>
+                          <button type="button" aria-label="Меньше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) - 1)) })}><IconMinus /></button>
                           <input aria-label="Количество" type="text" inputMode="numeric" min={0} step={1} {...at('n')} value={String(ap.n)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: e.target.value })} />
-                          <button type="button" aria-label="Больше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) + 1)) })}>+</button>
+                          <button type="button" aria-label="Больше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) + 1)) })}><IconPlus /></button>
                         </div>
                       </div>
                     )}
@@ -438,7 +438,7 @@ export function Editor({
                 {found.map(it => (
                   <li key={it.key}>
                     <button type="button" onClick={() => addFrom(it.name, it.w)}>
-                      <span>+ {it.name}</span>
+                      <span><IconPlus />{it.name}</span>
                       <span className="muted">{it.w} Вт</span>
                     </button>
                   </li>
@@ -447,7 +447,7 @@ export function Editor({
             )}
             {search.trim() && found.length === 0 && (
               <button className="chip custom" type="button" onClick={() => { keepChips(() => dispatch({ t: 'addApp', line: l.id, name: search.trim() })); libDispatch({ t: 'use', name: search }); setSearch(''); keepFocus('#editor .app:last-child'); }}>
-              + Добавить «{search.trim()}»
+              <IconPlus />Добавить «{search.trim()}»
               </button>
             )}
             {solo && !search.trim() && <p className="muted ed-solo">Мощный прибор идёт своей группой. Другой мощный прибор добавьте новой группой.</p>}
@@ -455,16 +455,16 @@ export function Editor({
               <div className="chips often" aria-label="Часто используемые">
                 {often.map(it => (
                   <button key={'o' + it.key} className="chip hot" type="button" data-tip={it.w + ' Вт'} onClick={() => addFrom(it.name, it.w)}>
-                  + {it.name}
+                  <IconPlus />{it.name}
                   </button>
                 ))}
               </div>
             )}
             <div className={'chips' + (allChips ? ' all' : '')} ref={chips}>
-              <button className="chip custom" type="button" onClick={addEmpty}>+ Свой прибор</button>
+              <button className="chip custom" type="button" onClick={addEmpty}><IconPlus />Свой прибор</button>
               {presets.slice(0, allChips ? presets.length : chipMax).map(it => (
                 <button key={it.key} className="chip" type="button" data-tip={it.w + ' Вт'} onClick={() => addFrom(it.name, it.w)}>
-                + {it.name}
+                <IconPlus />{it.name}
                 </button>
               ))}
               {presets.length > chipMax && (

@@ -51,7 +51,7 @@ describe('Estimate tiers in the report', () => {
     const write = setClip(() => Promise.resolve());
     render(<App />);
     const d = openEstimate();
-    fireEvent.click(within(d).getByLabelText('Показывать варианты в ссылке для клиента'));
+    fireEvent.click(within(d).getByLabelText('Показывать варианты в ссылке для заказчика'));
     expect(d.querySelectorAll('.tier')).toHaveLength(3);
     change(within(d).getByLabelText('Наценка «Максимум», %') as HTMLInputElement, '30');
     expect(JSON.parse(localStorage.getItem(LIB_KEY) as string).tiers).toEqual({ on: true, markup: [0, 0, 30] });

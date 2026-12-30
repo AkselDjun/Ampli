@@ -104,7 +104,7 @@ test('без интернета предупреждает только там, 
   await page.goto('/#shop');
   const note = page.locator('.need-net:visible');
   await expect(note).toContainText('Сайты магазинов не откроются');
-  await expect(page.getByRole('button', { name: 'Текст заявки' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Скопировать заявку' })).toBeEnabled();
   expect((await new AxeBuilder({ page }).include('.sheet:not([hidden])').analyze()).violations.map(v => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await context.setOffline(false);

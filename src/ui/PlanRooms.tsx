@@ -4,8 +4,9 @@ import { PLAN_ROOMS_MAX } from '../core/plan';
 import { ROOM_CHOICES } from '../core/roomkinds';
 import { TEXT_MAX } from '../core/limits';
 import { fmt } from '../core/format';
-import { IconClose } from './Icons';
+import { IconPlus, IconTrash } from './Icons';
 import { IconButton } from './kit';
+import { toastBack } from './toast';
 
 const OWN = '+';
 const QUICK = 8;
@@ -57,18 +58,21 @@ function Row({ r, i, onChange, onRemove }: { r: PlanRow; i: number; onChange: (r
         )}
         {about.length > 0 && <small>{about.join(' · ')}</small>}
       </span>
-      <IconButton label={'Убрать помещение ' + (i + 1) + ': ' + (r.name || 'без названия')} onClick={onRemove}><IconClose /></IconButton>
+      <IconButton label={'Удалить помещение ' + (i + 1) + ': ' + (r.name || 'без названия')} tip="Удалить помещение" onClick={onRemove}><IconTrash /></IconButton>
     </li>
   );
 }
 
-export function PlanRooms({ rows, onRows, newId }: { rows: PlanRow[]; onRows: (rows: PlanRow[]) => void; newId: () => string }) {
+export function PlanRooms({ rows, onRows, onBack, newId }: { rows: PlanRow[]; onRows: (rows: PlanRow[]) => void; onBack: (row: PlanRow, at: number) => void; newId: () => string }) {
   const [all, setAll] = useState(false);
   const full = rows.length >= PLAN_ROOMS_MAX;
   const box = useRef<HTMLDivElement>(null);
   const add = (name: string, own = false) => onRows([...rows, { id: newId(), name, ...(own ? { own } : {}) }]);
   const remove = (id: string) => {
+    const at = rows.findIndex(x => x.id === id);
+    const row = rows[at];
     onRows(rows.filter(x => x.id !== id));
+    if (row) toastBack('Помещение удалено', () => onBack(row, at));
     box.current?.focus();
   };
   return (
@@ -80,8 +84,8 @@ export function PlanRooms({ rows, onRows, newId }: { rows: PlanRow[]; onRows: (r
       )}
       {full ? <p className="muted plan-skip">Больше {PLAN_ROOMS_MAX} помещений в черновик не входит</p> : (
         <div className="chips room-add" role="group" aria-label="Добавить помещение">
-          {ROOM_CHOICES.slice(0, all ? undefined : QUICK).map(c => <button key={c} type="button" className="chip" onClick={() => add(c)}>+ {c}</button>)}
-          <button type="button" className="chip" onClick={() => add('', true)}>+ Своё</button>
+          {ROOM_CHOICES.slice(0, all ? undefined : QUICK).map(c => <button key={c} type="button" className="chip" onClick={() => add(c)}><IconPlus />{c}</button>)}
+          <button type="button" className="chip" onClick={() => add('', true)}><IconPlus />Своё</button>
           <button type="button" className="chip" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : 'Ещё ' + (ROOM_CHOICES.length - QUICK)}</button>
         </div>
       )}

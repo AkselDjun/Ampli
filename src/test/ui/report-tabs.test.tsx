@@ -83,6 +83,6 @@ describe('calculation, scheme and estimate sections', () => {
     expect(r.queryByRole('region', { name: 'Итог сметы' })).toBeNull();
     fireEvent.click(r.getByRole('button', { name: 'Добавить группу' }));
     expect(onAdd).toHaveBeenCalledOnce();
-    expect(r.queryByRole('button', { name: 'Печать / PDF' })).toBeNull();
+    expect(r.queryByRole('button', { name: 'Печать' })).toBeNull();
   });
 });

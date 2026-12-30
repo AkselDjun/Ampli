@@ -10,7 +10,7 @@ import { localDay } from '../../core/acts';
 import { plural } from '../../core/format';
 import { closeForCrew, removePerson, setRole } from '../../cloud/team';
 import { useLib } from '../../store/LibContext';
-import { ArmButton } from '../common';
+import { ArmButton, Err, errAttrs } from '../common';
 import { Empty } from '../fields';
 import { Button, Field, Kpi, KpiStrip } from '../kit';
 import { IconChev } from '../Icons';
@@ -42,7 +42,7 @@ function Person({ x }: { x: TeamPerson }) {
     <li className="tm-man">
       <b>{x.name}</b>
       <select aria-label={'Роль: ' + x.name} value={x.role} disabled={busy} onChange={e => void change(e.target.value as TeamRole)}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
-      <ArmButton size="sm" variant="quiet" disabled={busy} label="Убрать" armedLabel="Убрать из бригады?" onRun={() => void remove()} />
+      <ArmButton size="sm" disabled={busy} label="Убрать" armedLabel="Убрать из бригады?" onRun={() => void remove()} />
     </li>
   );
 }
@@ -53,6 +53,8 @@ export function LeadHome({ box, uid, list, onObject }: { box: TeamBox; uid: stri
   const now = useNow();
   const today = localDay(now);
   const [pick, setPick] = useState('');
+  const [asked, setAsked] = useState(false);
+  const lack = asked && !pick ? { msg: 'Выберите проект', hard: true } : null;
   const [naming, setNaming] = useState(false);
   const { lead } = box;
   const rows = useMemo(() => list.filter(p => p.team?.who.length && !p.archived).map((p): { p: Project; s: CrewStats } => ({ p, s: crewStats(p, today) })), [list, today]);
@@ -104,14 +106,15 @@ export function LeadHome({ box, uid, list, onObject }: { box: TeamBox; uid: stri
               </ul>
             ) : <Empty>{people.length ? 'Выберите проект ниже и отметьте, кто на нём работает.' : 'Сначала пригласите человека, затем откройте ему объект.'}</Empty>}
             {people.length > 0 && (free.length > 0 ? (
-              <form className="tm-give" onSubmit={e => { e.preventDefault(); if (pick) onObject(pick); }}>
+              <form className="tm-give" onSubmit={e => { e.preventDefault(); setAsked(true); if (pick) onObject(pick); else e.currentTarget.querySelector<HTMLElement>('input,select')?.focus(); }}>
                 <Field id={id + 'p'} label="Дать объект бригаде">
-                  <select id={id + 'p'} value={pick} onChange={e => setPick(e.target.value)}>
+                  <select id={id + 'p'} value={pick} {...errAttrs(lack, id + 'pe')} onChange={e => setPick(e.target.value)}>
                     <option value="">Выберите проект</option>
                     {free.map(p => <option key={p.id} value={p.id}>{p.name || 'Без названия'}</option>)}
                   </select>
                 </Field>
-                <Button type="submit" variant={rows.length ? 'default' : 'primary'} disabled={!pick}>Выбрать людей</Button>
+                <Button type="submit" variant={rows.length ? 'default' : 'primary'}>Выбрать людей</Button>
+                <Err e={lack} id={id + 'pe'} />
               </form>
             ) : !rows.length && <p className="tm-pad tm-p muted">Своих проектов пока нет. Создайте проект, и его можно будет открыть бригаде.</p>)}
             {lost.length > 0 && (
@@ -124,7 +127,7 @@ export function LeadHome({ box, uid, list, onObject }: { box: TeamBox; uid: stri
         </div>
         <div className="tm-side">
           <section className="box wk-sec" aria-labelledby={id + 'm'}>
-            <div className="wk-sec-h"><h3 id={id + 'm'}>{lead.name}</h3><Button size="sm" variant="ghost" aria-expanded={naming} onClick={() => setNaming(!naming)}>{naming ? 'Отмена' : 'Переименовать'}</Button></div>
+            <div className="wk-sec-h"><h3 id={id + 'm'}>{lead.name}</h3><Button size="sm" variant="quiet" aria-expanded={naming} onClick={() => setNaming(!naming)}>{naming ? 'Отмена' : 'Переименовать'}</Button></div>
             {naming && <div className="tm-pad"><TeamName name={lead.name} onDone={() => setNaming(false)} /></div>}
             {people.length > 0 ? <ul className="tm-men">{people.map(x => <Person key={x.uid} x={x} />)}</ul> : <p className="tm-pad tm-p muted">Пока только вы. Создайте приглашение и отправьте ссылку человеку.</p>}
           </section>

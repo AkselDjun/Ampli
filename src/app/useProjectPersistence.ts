@@ -9,7 +9,7 @@ import { gcPhotos, photoKeys } from '../store/photos';
 import { backupDue, keepData, snoozeBackup } from '../store/backup';
 import { loadLib } from '../store/lib';
 import { libData } from '../store/libfile';
-import { toast, toastBad, toastOk } from '../ui/toast';
+import { toast, toastBad, toastOk, toastWhenFree } from '../ui/toast';
 import { ACCOUNT_ON } from '../ui/account';
 import { backupText, exportBackup } from '../ui/download';
 import type { SaveStatus } from './types';
@@ -162,7 +162,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
     const t = setTimeout(() => {
       if (!backupDue(latest.current.list)) return;
       snoozeBackup();
-      toast('Резервная копия проектов не сохранялась больше недели', {
+      toastWhenFree('Резервная копия проектов не сохранялась больше недели', {
         label: 'Сохранить',
         run: () => { void exportBackup(latest.current.list, Date.now(), libData(loadLib())).then(done => done ? toastOk(backupText(done)) : toastBad('Не удалось подготовить резервную копию')); }
       });
@@ -182,7 +182,7 @@ export function useProjectPersistence({ boot, state, dispatch, viewOnly }: { boo
           toastBad('Не удалось записать автокопию в папку. Копия осталась в браузере');
           return;
         }
-        toast('Автокопия сохранена в браузере. Разрешите запись, чтобы она попала и в папку', {
+        toastWhenFree('Автокопия сохранена в браузере. Разрешите запись, чтобы она попала и в папку', {
           label: 'Разрешить',
           run: () => {
             void m.allowFolder().then(async ok => {

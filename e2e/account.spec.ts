@@ -331,7 +331,7 @@ test('короткая ссылка: заказчик видит смету и �
   await est.getByRole('button', { name: 'Создать короткую ссылку' }).click();
   const link = await est.getByLabel('Адрес короткой ссылки').inputValue();
   expect(link.length).toBeLessThan(90);
-  const mark = await est.getByRole('checkbox', { name: 'Показывать варианты в ссылке для клиента' }).boundingBox();
+  const mark = await est.getByRole('checkbox', { name: 'Показывать варианты в ссылке для заказчика' }).boundingBox();
   expect(mark?.width).toBeLessThan(30);
   const codeBox = est.getByRole('group', { name: 'Код для согласования' });
   const code = (await codeBox.locator('.code-n').innerText()).replace(/\D/g, '');
@@ -370,7 +370,7 @@ test('короткая ссылка: заказчик видит смету и �
   await answer.getByRole('button', { name: 'Записать в проект' }).click();
   await expect(answer).toHaveCount(0);
   await expect(page).toHaveURL(/#estimate$/);
-  await expect(est.getByText('Согласовано клиентом')).toBeVisible();
+  await expect(est.getByText('Согласовано заказчиком')).toBeVisible();
 
   await est.getByRole('button', { name: 'Закрыть доступ' }).click();
   await est.getByRole('button', { name: 'Закрыть доступ навсегда' }).click();

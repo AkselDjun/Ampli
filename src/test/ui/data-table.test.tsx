@@ -79,7 +79,7 @@ describe('data tables', () => {
     expect(t.querySelector('tfoot')?.textContent).toMatch(/\d+,\d{2} BYN/);
   });
 
-  it('shows the comparison above the choices and dims what does not change', async () => {
+  it('shows the comparison above the choices and folds what does not change', async () => {
     seed();
     render(<App />);
     await openCompare();
@@ -87,9 +87,9 @@ describe('data tables', () => {
     const res = within(d).getByRole('region', { name: 'Итог сравнения' });
     expect(res.compareDocumentPosition(within(d).getByText('Убрать из расчёта')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(res.querySelectorAll('tbody tr.diff').length).toBe(0);
-    fireEvent.click(within(d).getAllByRole('checkbox')[6]);
+    fireEvent.click(within(d).getAllByRole('checkbox')[1]);
     expect(res.querySelectorAll('tbody tr.diff').length).toBeGreaterThan(0);
-    expect(res.querySelectorAll('tbody tr.same').length).toBeGreaterThan(0);
+    expect(within(res).getByText(/^Без изменений/).closest('details')?.open).toBe(false);
     expect(res.textContent).toMatch(/лучше|хуже/);
   });
 });

@@ -9,6 +9,7 @@ import { localDay } from '../../core/acts';
 import { ymd } from '../../core/format';
 import { momentLabel } from '../../core/recent';
 import { Empty } from '../fields';
+import { Fold } from '../report/Fold';
 import { Button, Field, Pill } from '../kit';
 import { useNow } from '../now';
 import { toastOk } from '../toast';
@@ -57,10 +58,9 @@ export function CrewTasks({ p, uid, role, mark, onTab }: { p: Project; uid: stri
           ) : <Empty>Задач для вас пока нет. Разделы объекта уже открыты, отмечать можно и без задач.</Empty>}
         </section>
         {others.length > 0 && (
-          <details className="box tm-others">
-            <summary>Задачи других: {others.length}</summary>
-            <ul>{others.map(t => <li key={t.id} className={t.done ? 'on' : undefined}><b>{t.text}</b><small>{about(t)}{t.done ? '' : ', в работе'}</small></li>)}</ul>
-          </details>
+          <Fold on title="Задачи других" n={others.length}>
+            <ul className="tm-others">{others.map(t => <li key={t.id} className={t.done ? 'on' : undefined}><b>{t.text}</b><small>{about(t)}{t.done ? '' : ', в работе'}</small></li>)}</ul>
+          </Fold>
         )}
       </div>
       <div className="tm-side">

@@ -7,7 +7,7 @@ import { LOAD_WARN, STATUS, TYPES } from '../../core/norms';
 import { cableName, inOf, protName } from '../../core/protection';
 import { NO_ZONE, OTHER, groupBars, inputUse, roomShares, sortBars, typeShares } from '../../core/repstats';
 import type { BarSort, GroupBar, Share } from '../../core/repstats';
-import { DataTable } from '../kit';
+import { Button, DataTable } from '../kit';
 import { BarChart, Donut, Ring } from './charts';
 import type { BarDatum } from './charts';
 import { BP, useMedia } from '../media';
@@ -141,8 +141,8 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
                 onPick={pickRow}
               />
               <div className="ch-foot">
-                <button type="button" className="link" onClick={() => setSort(sort === 'no' ? byView : 'no')}>{sort === 'no' ? 'Сначала самые загруженные' : 'По номеру группы'}</button>
-                {bars.length > TOP && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : 'Все ' + bars.length}</button>}
+                <Button size="sm" variant="quiet" onClick={() => setSort(sort === 'no' ? byView : 'no')}>{sort === 'no' ? 'Сначала самые загруженные' : 'По номеру группы'}</Button>
+                {bars.length > TOP && <Button size="sm" variant="quiet" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : 'Все ' + bars.length}</Button>}
               </div>
             </>
           )}
@@ -208,7 +208,7 @@ export function GroupsTab({ a, empty }: { a: Calc; empty: boolean }) {
             <tr key={x.l.id} id={'gt-' + x.l.id} className={on ? 'gt-on' : undefined} onPointerEnter={() => setHot(x.l.id)} onPointerLeave={() => setHot(null)}>
               {head}
               <td className="num c-m">{fmt(r.pInst, 0)}<span className="dt-u"> Вт</span></td>
-              <td className="num c-m"><span className="gt-i">{fmt(r.I, 1)}<span className="dt-u"> А</span>{r.In ? <span className="gt-bar" aria-hidden="true"><i className={r.load > 1 ? 'bad' : r.load > LOAD_WARN ? 'warn' : undefined} style={{ width: Math.min(100, r.load * 100) + '%' }} /></span> : null}</span></td>
+              <td className="num c-m"><span className="gt-i"><span>{fmt(r.I, 1)}<span className="dt-u"> А</span></span>{r.In ? <span className="gt-bar" aria-hidden="true"><i className={r.load > 1 ? 'bad' : r.load > LOAD_WARN ? 'warn' : undefined} style={{ width: Math.min(100, r.load * 100) + '%' }} /></span> : null}</span></td>
               <td className="mono c-v">{r.In ? protName(r) : '—'}</td>
               <td className="mono c-m" data-k={brand || undefined}>{r.In ? (brand ? cableName(r).slice(brand.length + 1) : cableName(r)) : '—'}</td>
               <td className="num c-m" data-k="ΔU">{r.In ? fmt(r.drop, 1) : '—'}<span className="dt-u"> %</span></td>

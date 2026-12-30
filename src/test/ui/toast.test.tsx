@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { HoverTips, Toaster } from '../../ui/common';
-import { currentToast, dismissToast, toast, toastBad, toastLife, toastOk, toastUndo } from '../../ui/toast';
+import { currentToast, dismissToast, toast, toastBad, toastLife, toastOk, toastUndo, toastWhenFree } from '../../ui/toast';
 
 describe('toast store', () => {
   it('keeps one message, replaces it and dismisses by id', () => {
@@ -17,6 +17,20 @@ describe('toast store', () => {
     expect(currentToast()).toBeNull();
     dismissToast();
     expect(currentToast()).toBeNull();
+  });
+  it('keeps a reminder away from an open window until it closes', () => {
+    vi.useFakeTimers();
+    const box = document.createElement('div');
+    box.className = 'sheet';
+    document.body.append(box);
+    toastWhenFree('Напоминание');
+    vi.advanceTimersByTime(3000);
+    expect(currentToast()).toBeNull();
+    box.remove();
+    vi.advanceTimersByTime(1000);
+    expect(currentToast()?.text).toBe('Напоминание');
+    dismissToast();
+    vi.useRealTimers();
   });
   it('gives longer life to errors and undo', () => {
     toastOk('a');

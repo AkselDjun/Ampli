@@ -85,7 +85,7 @@ describe('работы', () => {
     await openPart({ scen: 'add', room: 'Спальня' });
     click(room('Спальня'), /^\|01Розетки/);
     const d = dlg('Линия 01');
-    click(d, 'Алюминий');
+    fireEvent.click(within(d).getByRole('radio', { name: 'Алюминий' }));
     click(d, '2,5');
     click(d, 'Нет');
     click(d, 'C16');
@@ -141,7 +141,7 @@ describe('щиток', () => {
     click(main, 'Вписать автоматы щитка');
     fireEvent.click(within(screen.getByRole('group', { name: 'Вводной автомат, А' })).getByRole('button', { name: '25' }));
     click(main, 'Добавить автомат C16');
-    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), '+ Розетки');
+    click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Розетки');
     click(main, 'Добавить автомат, номинал неизвестен');
     click(screen.getByRole('region', { name: 'Куда идёт автомат' }), 'Не знаю');
     const part = saved().part;
@@ -186,7 +186,7 @@ it('подсказка исправляется одним нажатием, в�
   fireEvent.click(within(main).getByRole('button', { name: 'Подтвердить точки' }));
   fireEvent.click(await screen.findByRole('button', { name: /^01/ }));
   const card = await screen.findByRole('dialog', { name: /Линия 01/ });
-  fireEvent.click(within(within(card).getByRole('group', { name: 'Жилы' })).getByRole('button', { name: 'Алюминий' }));
+  fireEvent.click(within(within(card).getByRole('group', { name: 'Жилы' })).getByRole('radio', { name: 'Алюминий' }));
   fireEvent.click(within(within(card).getByRole('group', { name: 'Сечение, мм²' })).getByRole('button', { name: '2,5' }));
   fireEvent.click(within(within(card).getByRole('group', { name: 'Автомат линии в щитке' })).getByRole('button', { name: 'C25' }));
   fireEvent.click(within(card).getByRole('button', { name: 'Готово' }));

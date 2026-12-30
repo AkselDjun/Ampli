@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fieldErr } from '../core/limits';
 import { Err, errAttrs } from './common';
 import { MoneyInput } from './kit';
+import '../styles/price.css';
 
 const bare = (t: string): string => t.replace(/[\s\u00a0\u202f]/g, '');
 

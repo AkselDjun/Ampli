@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { TaskKind, TeamTask } from '../../core/team';
 import type { TeamPerson } from '../../core/teamtypes';
 import { TASK_TEXT_MAX, line } from '../../core/team';
@@ -15,7 +15,11 @@ export function TaskForm({ task, people, onSave, onClose, onDelete }: { task?: T
   const [due, setDue] = useState(task?.due ?? '');
   const [kind, setKind] = useState<TaskKind | undefined>(task?.kind);
   const bad = dateErr(due);
-  const ready = !!line(text, TASK_TEXT_MAX) && !bad;
+  const said = !!line(text, TASK_TEXT_MAX);
+  const [asked, setAsked] = useState(false);
+  const what = useRef<HTMLInputElement>(null);
+  const day = useRef<HTMLInputElement>(null);
+  const lack = asked && !said ? { msg: 'Напишите, что сделать', hard: true } : null;
   const person = people.find(x => x.uid === who);
   const need = TASK_KINDS.find(k => k.kind === kind);
   const blind = person && need && !crewTabs(person.role).includes(need.tab);
@@ -34,13 +38,16 @@ export function TaskForm({ task, people, onSave, onClose, onDelete }: { task?: T
       aria-label={task ? 'Изменить задачу' : 'Новая задача'}
       onSubmit={e => {
         e.preventDefault();
-        if (ready) onSave({ id: task?.id ?? newPart(), text, ...(who ? { who } : {}), ...(due ? { due } : {}), ...(kind ? { kind } : {}) });
+        setAsked(true);
+        if (!said) what.current?.focus();
+        else if (bad) day.current?.focus();
+        else onSave({ id: task?.id ?? newPart(), text, ...(who ? { who } : {}), ...(due ? { due } : {}), ...(kind ? { kind } : {}) });
       }}
     >
       <div className="tm-kinds" role="group" aria-label="Готовые задачи">
         {TASK_KINDS.map(k => <button key={k.kind} type="button" className="chip" aria-pressed={kind === k.kind} onClick={() => pick(k.kind, k.text)}>{k.text}</button>)}
       </div>
-      <Field id={uid + 't'} label="Что сделать"><input id={uid + 't'} type="text" autoComplete="off" maxLength={TASK_TEXT_MAX} value={text} onChange={e => setText(e.target.value)} /></Field>
+      <Field id={uid + 't'} label="Что сделать"><input ref={what} id={uid + 't'} type="text" autoComplete="off" maxLength={TASK_TEXT_MAX} value={text} {...errAttrs(lack, uid + 'l')} onChange={e => setText(e.target.value)} /><Err e={lack} id={uid + 'l'} /></Field>
       <div className="tm-two">
         <Field id={uid + 'w'} label="Кому">
           <select id={uid + 'w'} value={who} onChange={e => setWho(e.target.value)}>
@@ -49,13 +56,13 @@ export function TaskForm({ task, people, onSave, onClose, onDelete }: { task?: T
           </select>
         </Field>
         <Field id={uid + 'd'} label="Сделать до">
-          <input id={uid + 'd'} type="date" min={DATE_MIN} max={DATE_MAX} value={due} {...errAttrs(bad, uid + 'e')} onChange={e => setDue(e.target.value)} />
+          <input ref={day} id={uid + 'd'} type="date" min={DATE_MIN} max={DATE_MAX} value={due} {...errAttrs(bad, uid + 'e')} onChange={e => setDue(e.target.value)} />
           <Err e={bad} id={uid + 'e'} />
         </Field>
       </div>
       {blind && <p className="tm-hint">{person.name} не откроет этот раздел: роль «{roleName(person.role)}» его не видит. Смените роль или выберите другого человека.</p>}
       <div className="tm-acts">
-        <Button variant="primary" type="submit" disabled={!ready}>{task ? 'Сохранить задачу' : 'Добавить задачу'}</Button>
+        <Button variant="primary" type="submit">{task ? 'Сохранить задачу' : 'Добавить задачу'}</Button>
         <Button variant="quiet" onClick={onClose}>Отмена</Button>
         {onDelete && <ArmButton variant="quiet" label="Удалить задачу" armedLabel="Удалить без возврата?" onRun={onDelete} />}
       </div>

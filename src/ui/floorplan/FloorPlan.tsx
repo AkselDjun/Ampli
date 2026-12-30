@@ -53,6 +53,8 @@ import '../../styles/floorplan.css';
 
 type Mode = 'walls' | 'points' | 'draw' | 'flat';
 
+const GRIP: Record<Mode, string> = { walls: 'Помещения', points: 'Группы и длины', draw: 'Стена и точки', flat: 'Точки по комнатам' };
+
 const TOOL_NAME: Record<Tool, string> = { sel: 'Выбор', ...MARK_NAME, panel: 'Щиток', riser: 'Стояк', scale: 'Масштаб', room: 'Помещение', path: 'По углам', door: GAP_NAME.door, win: GAP_NAME.win };
 const TOOL_SHORT: Partial<Record<Tool, string>> = { w: 'Выкл.', l: 'Свет', o: 'Вывод', room: 'Комната', path: 'Углы' };
 const WALL_TOOLS: readonly Tool[] = ['sel', 'room', 'path', 'door', 'win', 'scale'];
@@ -601,7 +603,7 @@ export function FloorPlan({ open, onClose, p, a, sel: active, base, dispatch, on
             {mode === 'points' && <label className="fp-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /><span>Трассы всех групп</span></label>}
           </div>
           <aside className="fp-side" ref={side} aria-label="Настройки плана и группы">
-            <button type="button" className="fp-grip" aria-expanded={up} onClick={() => setUp(!up)}><IconDown />{up ? 'Свернуть настройки' : room ? 'Настройки помещения' : 'Настройки плана'}</button>
+            <button type="button" className="fp-grip" aria-expanded={up} onClick={() => setUp(!up)}><IconDown />{up ? 'Свернуть' : room ? 'Размеры помещения' : GRIP[mode]}</button>
             {draft.length === 4 && <ScaleBox wall={cur !== 'scale'} onScale={scale} onCancel={() => { setDraft([]); setTool('scale'); }} />}
             {path.length > 0 && <PathBox n={path.length / 2} onClose={closePath} onBack={() => setPath(path.slice(0, -2))} onCancel={() => setPath([])} />}
             {walls && room && (

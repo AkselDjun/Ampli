@@ -60,7 +60,7 @@ test.describe('телефон 320 × 640', () => {
     const v = (await value.boundingBox())!;
     expect(v.x + v.width).toBeLessThanOrEqual(box.x + box.width);
     const copy = page.getByRole('button', { name: 'Скопировать отчёт' });
-    const print = page.getByRole('button', { name: 'Печать / PDF' });
+    const print = page.getByRole('button', { name: 'Печать', exact: true });
     const c = await size(copy);
     const p = await size(print);
     expect(c.h).toBeLessThanOrEqual(52);

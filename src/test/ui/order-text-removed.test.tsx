@@ -7,7 +7,7 @@ import { ShopSheet } from '../../ui/ShopSheet';
 
 vi.setConfig({ testTimeout: 60000 });
 
-it('позиция, которую заказчик убрал из сметы, не попадает в «Текст заявки» магазину', async () => {
+it('позиция, которую заказчик убрал из сметы, не попадает в заявку магазину', async () => {
   const src = houseSample();
   const calc = calcAll(src.lines, src.cfg, src);
   const mat = buildSpec(calc).find(x => /^Нагревательный мат/.test(x.name))!.name;
@@ -16,7 +16,7 @@ it('позиция, которую заказчик убрал из сметы, 
   const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
   render(<ShopSheet open onClose={() => undefined} p={p} a={a} dispatch={() => undefined} tab="buy" onTab={() => undefined} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Текст заявки' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Скопировать заявку' })); });
   const text = writeText.mock.calls[0][0];
   expect(text).toContain('Прошу собрать заказ');
   expect(text.split('\n').filter(x => x.includes(mat))).toEqual([]);

@@ -10,13 +10,13 @@ test.beforeEach(async ({ page }) => {
   await unfold(page, 'Материалы');
 });
 
-test('кнопки «по выбору клиента» появляются в смете только по одной кнопке над спецификацией', async ({ page }) => {
+test('кнопки «по выбору заказчика» появляются в смете только по одной кнопке над спецификацией', async ({ page }) => {
   const spec = page.getByRole('region', { name: 'Спецификация' });
-  const chips = spec.getByRole('button', { name: /^По выбору клиента: / });
+  const chips = spec.getByRole('button', { name: /^По выбору заказчика: / });
   await expect(spec).toBeVisible();
   await expect(chips).toHaveCount(0);
 
-  const start = page.getByRole('button', { name: 'Отметить позиции по выбору клиента' });
+  const start = page.getByRole('button', { name: 'Отметить позиции по выбору заказчика' });
   await start.click();
   await expect(chips.first()).toBeVisible();
   expect(await chips.count()).toBeGreaterThan(3);
@@ -29,5 +29,5 @@ test('кнопки «по выбору клиента» появляются в 
   await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await expect(chips).toHaveCount(1);
   await expect(spec.getByRole('button', { name })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Позиции по выбору клиента: 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Позиции по выбору заказчика: 1' })).toBeVisible();
 });

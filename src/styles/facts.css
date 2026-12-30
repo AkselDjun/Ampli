@@ -1,0 +1,5 @@
+.rep-facts{display:grid;gap:0;margin:0}
+.rep-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:var(--s-1-5) 0;border-bottom:1px solid var(--line)}
+.rep-facts>div:last-child{border-bottom:0}
+.rep-facts dt{font-size:var(--t-sm);color:var(--ink-2)}
+.rep-facts dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}

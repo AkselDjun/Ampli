@@ -9,8 +9,9 @@ import { BRANDS, OWN_SHOPS_MAX, SHOPS, byGroup, lookUp, packsOf, searchUrl, shop
 import { useLib } from '../store/LibContext';
 import type { Buy, BuyRow } from './useBuyRows';
 import { Tip } from './common';
-import { IconOut } from './Icons';
-import { Button } from './kit';
+import { Empty } from './fields';
+import { IconOut, IconSearch, IconTrash } from './Icons';
+import { Button, IconButton } from './kit';
 import { keep, kept } from './keep';
 import { toast, toastBack, toastBad, toastOk } from './toast';
 
@@ -18,6 +19,8 @@ const BYN = ' BYN';
 const SHOP_KEY = 'ampli-shop';
 const ALL = 'all';
 const SHOWN = 12;
+
+const plain = (t: string): string => t.toLowerCase().replace(/ё/g, 'е').replace(/[xх×]/g, '×').replace(/,/g, '.');
 
 const per = (unit: string): string => (unit === 'м' ? 'за м' : 'за шт');
 
@@ -103,7 +106,7 @@ function Row({ row, buy, shop, own, city }: { row: BuyRow; buy: Buy; shop: Shop 
       <div className="shop-h">
         <span className="shop-n"><b>{item.name}</b><span className="muted">{item.qty}</span></span>
         <span className="shop-act">
-          <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={id} aria-label={'Уточнить поиск «' + item.name + '»'} onClick={() => setOpen(!open)}>Уточнить</Button>
+          <IconButton aria-expanded={open} aria-controls={id} label={'Уточнить поиск «' + item.name + '»'} tip="Уточнить" onClick={() => setOpen(!open)}><IconSearch /></IconButton>
           <a className="btn sm shop-go" href={searchUrl(query.trim() || item.name, shop, city, item.name)} target="_blank" rel="noopener noreferrer" aria-label={'Найти «' + item.name + '» ' + (shop ? 'на ' + shop.name : 'во всех магазинах' + (city ? ', ' + city : ''))}>Найти<IconOut /></a>
         </span>
       </div>
@@ -135,16 +138,23 @@ function Row({ row, buy, shop, own, city }: { row: BuyRow; buy: Buy; shop: Shop 
   );
 }
 
-export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: string; order: boolean; onOrder: () => void }) {
+export function BuyTab({ buy, address }: { buy: Buy; address: string }) {
   const { lib, dispatch } = useLib();
   const [shopId, setShopId] = useState(() => kept(SHOP_KEY) || ALL);
   const [site, setSite] = useState('');
-  const [left, setLeft] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [seek, setSeek] = useState('');
+  const [want, setPart] = useState('');
+  const [only, setLeft] = useState(false);
   const own = lib.shops.filter(x => !SHOPS.some(y => y.site === x.site));
   const shop = [...SHOPS, ...own].find(x => x.id === shopId);
   const city = cityOf(address);
   const missing = buy.rows.filter(r => !r.chosen);
-  const onlyLeft = left && buy.priced && missing.length > 0;
+  const groups = byGroup(buy.rows);
+  const part = groups.some(g => g.group === want) ? want : '';
+  const left = only && buy.priced && missing.length > 0;
+  const words = plain(seek).split(/\s+/).filter(Boolean);
+  const shown = byGroup(buy.rows.filter(r => (!left || !r.chosen) && words.every(w => plain(r.item.name).includes(w)))).filter(g => !part || g.group === part);
   const pickShop = (v: string) => {
     setShopId(v);
     keep(SHOP_KEY, v);
@@ -182,30 +192,29 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
 
   return (
     <>
-      <div className="shop-top">
-        <h3 className="sec-t">Что купить</h3>
-        <span className="shop-order">
-          {buy.matched > 0 && <Button variant="tonal" size="sm" onClick={() => void copyLists()}>Список по магазинам</Button>}
-          <Button variant="tonal" size="sm" disabled={!order} onClick={onOrder}>Текст заявки</Button>
-          <Tip label="Что в заявке">Список позиций с количеством для менеджера магазина: без цен, адреса и данных заказчика. Вставьте его в Viber, Telegram или почту.</Tip>
-        </span>
-      </div>
       <div className="shop-set">
+        <div className="search"><IconSearch /><input type="search" aria-label="Найти позицию" placeholder="Название или сечение" value={seek} onChange={e => setSeek(e.target.value)} /></div>
+        {groups.length > 1 && (
+          <select className="shop-part" aria-label="Раздел списка" value={part} onChange={e => setPart(e.target.value)}>
+            <option value="">Все разделы, {buy.rows.length}</option>
+            {groups.map(g => <option key={g.group} value={g.group}>{g.group + ', ' + g.rows.length}</option>)}
+          </select>
+        )}
         <label className="shop-where">
-          <span>Искать</span>
+          <span>Магазин</span>
           <select value={shop ? shopId : ALL} onChange={e => pickShop(e.target.value)}>
             <optgroup label="По всей Беларуси">
-              {SHOPS.filter(x => !x.city).map(x => <option key={x.id} value={x.id}>{'на ' + x.name}</option>)}
+              {SHOPS.filter(x => !x.city).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
             </optgroup>
             <optgroup label="В своём городе">
-              {SHOPS.filter(x => x.city).map(x => <option key={x.id} value={x.id}>{'на ' + x.name + ' · ' + x.city}</option>)}
+              {SHOPS.filter(x => x.city).map(x => <option key={x.id} value={x.id}>{x.name + ' · ' + x.city}</option>)}
             </optgroup>
             {own.length > 0 && (
               <optgroup label="Мои магазины">
-                {own.map(x => <option key={x.id} value={x.id}>{'на ' + x.name}</option>)}
+                {own.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
               </optgroup>
             )}
-            <option value={ALL}>{'во всех магазинах' + (city ? ' · ' + city : '')}</option>
+            <option value={ALL}>{'все' + (city ? ' · ' + city : '')}</option>
           </select>
         </label>
         <div className="shop-brand">
@@ -218,10 +227,13 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
           </label>
           <Tip label="Как работает производитель">Добавляется к запросу для аппаратов и корпуса щитка, а среди найденных цен его позиции идут первыми. Если у группы задан свой производитель, ищется он.</Tip>
         </div>
+      <div className="shop-tools">
+        <Button size="sm" aria-expanded={adding} aria-controls="shop-own" onClick={() => setAdding(v => !v)}>Свой магазин{own.length ? ': ' + own.length : ''}</Button>
+        {buy.matched > 0 && <Button size="sm" onClick={() => void copyLists()}>Список по магазинам</Button>}
+        {buy.priced && missing.length > 0 && <button type="button" className="chip" aria-pressed={left} onClick={() => setLeft(v => !v)}>{'Без цены ' + missing.length}</button>}
       </div>
-      <Plans buy={buy} />
-      <details className="shop-own">
-        <summary>Свой магазин{own.length ? ' · ' + own.length : ''}</summary>
+      </div>
+      {adding && <section className="shop-own" id="shop-own" aria-label="Свой магазин">
         <div className="shop-own-add">
           <input type="text" inputMode="url" autoComplete="off" aria-label="Адрес сайта магазина" placeholder="elektrika.by" value={site} onChange={e => setSite(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addShop(); } }} />
           <Button variant="tonal" size="sm" onClick={addShop}>Добавить</Button>
@@ -232,21 +244,17 @@ export function BuyTab({ buy, address, order, onOrder }: { buy: Buy; address: st
             {own.map(x => (
               <li key={x.id}>
                 <span><b>{x.name}</b></span>
-                <Button variant="quiet" size="sm" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}>Удалить</Button>
+                <IconButton label={'Удалить магазин ' + x.name} tip="Удалить" onClick={() => { dispatch({ t: 'shopDel', id: x.id }); if (shopId === x.id) pickShop(ALL); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}><IconTrash /></IconButton>
               </li>
             ))}
           </ul>
         )}
-      </details>
-      {buy.priced && missing.length > 0 && (
-        <div className="chips shop-left" role="group" aria-label="Показать позиции">
-          <button type="button" className="chip" aria-pressed={!onlyLeft} onClick={() => setLeft(false)}>{'Все ' + buy.rows.length}</button>
-          <button type="button" className="chip" aria-pressed={onlyLeft} onClick={() => setLeft(true)}>{'Без цены ' + missing.length}</button>
-        </div>
-      )}
-      {byGroup(onlyLeft ? missing : buy.rows).map(({ group, rows }) => (
+      </section>}
+      <Plans buy={buy} />
+      {shown.length === 0 && <Empty action={<Button onClick={() => { setSeek(''); setPart(''); setLeft(false); }}>Показать все</Button>}>Таких позиций в списке нет.</Empty>}
+      {shown.map(({ group, rows }) => (
         <section className="shop-g" key={group} aria-label={group}>
-          <h4>{group} <span className="sec-n">{rows.length}</span></h4>
+          <h3>{group} <span className="sec-n">{rows.length}</span></h3>
           <ul className="shop-list">
             {rows.map((r, i) => <Row key={i + r.item.name} row={r} buy={buy} shop={shop} own={own} city={city} />)}
           </ul>

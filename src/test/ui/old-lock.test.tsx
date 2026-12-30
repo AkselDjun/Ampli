@@ -33,7 +33,7 @@ describe('device lock removed', () => {
     expect(heading).toBeInTheDocument();
     expect(document.querySelector('.appbar')).toBeNull();
     const submit = screen.getByRole('button', { name: 'Открыть данные' });
-    expect(submit).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Открыть данные' })).toBeEnabled();
     type(document.getElementById('lockPass'), 'не та');
     fireEvent.click(submit);
     await waitFor(() => expect(screen.getByText('Пароль не подходит. Проверьте раскладку и регистр')).toBeInTheDocument(), { timeout: 15000 });

@@ -41,9 +41,10 @@ describe('feedback for actions without a visible result', () => {
     const lib = dlg('Мои данные');
     click(lib, /\|Шаблоны и магазины/);
     const row = lib.querySelector('.md-list li') as HTMLElement;
-    click(row, 'Удалить');
-    click(row, 'Точно?');
+    click(row, /^Удалить шаблон: /);
     expect(toastText()).toBe('Шаблон удалён: Пример: двухкомнатная квартира');
     expect(lib.querySelector('.md-list li')).toBeNull();
+    click(document, 'Вернуть');
+    expect(lib.querySelectorAll('.md-list li')).toHaveLength(1);
   });
 });

@@ -14,6 +14,7 @@ import { canShareProject, shareProjectFile } from '../ui/projectFile';
 import { netLine } from '../core/netline';
 import { RECENT_LIMIT } from './drawerItems';
 import type { ObjectDrawerProps } from './types';
+import '../styles/send.css';
 
 export function ObjectDrawer({ open, onClose, p, calc, list, cur, nav, onStage, onStageAct, onLink, onFile, onTeam, onExpand }: ObjectDrawerProps) {
   const now = useNow();

@@ -3,6 +3,7 @@
 .nc-h{margin:0;font-size:var(--t-2xl);font-weight:600;letter-spacing:-.01em;line-height:34px}
 .nc-h:focus{outline:none}
 .nc .tile{background:none;cursor:default}
+.nc .tile :is(.lbl,.tile-s){white-space:normal}
 .nc .ed-msg .notes{margin:0}
 .nc .tabpanel{gap:0;padding-block:var(--s-1)}
 .nc-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,184px);align-items:center;gap:var(--s-1) var(--s-3);min-height:60px;padding:var(--s-2) 0;border-top:1px solid var(--line-soft)}
@@ -39,3 +40,18 @@
 }
 .ed-top>.nc-go{padding-inline:var(--s-4)}
 .fc .nc-c:has(>.fc-b){display:flex;justify-content:flex-end}
+.nc .ow-list{gap:0}
+.nc .ow-f{padding:var(--s-3) 0;border:0;border-radius:0;background:none}
+.nc .ow-f+.ow-f{border-top:1px solid var(--line-soft)}
+.ow-note{margin:0;padding-block:var(--s-3);font-size:var(--t-sm);color:var(--ink-2)}
+.nc-add{display:flex;flex-wrap:wrap;gap:var(--s-2);padding-block:var(--s-3)}
+.nc-add .chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
+.nc-add .chip svg{color:var(--ink-2)}
+.nc-spec{list-style:none;margin:0;padding:0}
+.nc-spec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-0-5) var(--s-3);padding-block:var(--s-2-5);border-top:1px solid var(--line-soft);font-size:var(--t-sm)}
+.nc-spec b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nc-spec small{grid-column:1/-1;font-size:var(--t-xs);color:var(--ink-2)}
+.ow-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-top:1px solid var(--line-soft)}
+.ow-foot .btn{flex:0 1 auto}
+@media (--upto-380){.ow-foot .btn{flex:1 1 auto}}
+.nc .notes small{font-size:var(--t-xs)}

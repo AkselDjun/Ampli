@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Project } from '../core/types';
 import type { Action } from '../store/reducer';
 import type { PrintMode } from './WorkSheet';
@@ -9,10 +9,11 @@ import { Button, IconButton } from './kit';
 import { MenuButton } from './MenuButton';
 import { IconPrint, IconTrash } from './Icons';
 import { SignPad } from './SignPad';
-import { Tip } from './common';
+import { Err, Tip, errAttrs } from './common';
 import { toast, toastBack, toastOk } from './toast';
 import '../styles/client.css';
 import '../styles/kpis.css';
+import { Empty } from './fields';
 
 function NoteInput({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
@@ -21,6 +22,9 @@ function NoteInput({ label, value, onCommit }: { label: string; value: string; o
 
 export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Action) => void; onPrint?: (m: PrintMode) => void }) {
   const [add, setAdd] = useState('');
+  const fid = useId();
+  const [asked, setAsked] = useState(false);
+  const lack = asked && !add.trim() ? { msg: 'Напишите, какую точку добавить', hard: true } : null;
   const [pad, setPad] = useState(false);
   const items = walkPoints(p.lines);
   const w = p.walk;
@@ -36,7 +40,11 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
   };
   const addPoint = () => {
     const t = add.trim();
-    if (!t) return;
+    setAsked(!t);
+    if (!t) {
+      document.getElementById(fid)?.focus();
+      return;
+    }
     dispatch({ t: 'walkAdd', text: t });
     setAdd('');
   };
@@ -44,7 +52,7 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
     dispatch({ t: 'extraAdd', items: due });
     if ((p.extras?.length ?? 0) + due.length <= EXTRA_MAX) toastOk('В изменения к смете добавлено: ' + due.length + ' ' + plural(due.length, ['работа', 'работы', 'работ']) + '. Цены впишите в «Смете»');
   };
-  if (!items.length) return <p className="muted wk-walk-empty">Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</p>;
+  if (!items.length) return <Empty>Добавьте в группы приборы, и здесь появятся точки для обхода с заказчиком.</Empty>;
   return (
     <div className="ks-page">
       <section className="box walk-sum" aria-label="Итог обхода">
@@ -113,9 +121,10 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
             </ul>
           )}
           <form className="walk-new" onSubmit={e => { e.preventDefault(); addPoint(); }}>
-            <input type="text" maxLength={120} aria-label="Новая точка" placeholder="Например, розетка у дивана" value={add} onChange={e => setAdd(e.target.value)} disabled={st.adds >= WALK_ADD_MAX} />
-            <Button size="sm" type="submit" disabled={!add.trim() || st.adds >= WALK_ADD_MAX}>Добавить</Button>
+            <input id={fid} type="text" maxLength={120} aria-label="Новая точка" {...errAttrs(lack, fid + 'e')} placeholder="Например, розетка у дивана" value={add} onChange={e => setAdd(e.target.value)} disabled={st.adds >= WALK_ADD_MAX} />
+            <Button size="sm" type="submit" disabled={st.adds >= WALK_ADD_MAX}>Добавить</Button>
           </form>
+          <Err e={lack} id={fid + 'e'} />
         </section>
         {onPrint && (
           <section className="box wk-sec" aria-labelledby="walk-act-h">

@@ -299,7 +299,7 @@ describe('Бригада у монтажника и замерщика', () => {
     await press(/Квартира на Лесной/);
     expect(screen.getByText('Ключи у консьержа')).toBeTruthy();
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Задачи', 'Щиток', 'Обход']);
-    expect(screen.getByText('Задачи других: 1')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Задачи других 1' })).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: /Собрать щиток/ }));
     type('Что нужно уточнить', 'Где кабель?');
     await press('Отправить вопрос');
@@ -382,7 +382,9 @@ describe('Приглашение в бригаду', () => {
     await press('Войти');
     expect(enter).toHaveBeenCalledWith('in');
     act(() => enterAs('petr'));
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Вступить' }).disabled).toBe(true);
+    await press('Вступить');
+    expect(screen.getByText('Впишите имя: по нему вас узнает руководитель')).toBeTruthy();
+    expect(joined).not.toHaveBeenCalled();
     type('Ваше имя для бригады', 'Пётр Сидоров');
     await press('Вступить');
     await waitFor(() => expect(joined).toHaveBeenCalledOnce());

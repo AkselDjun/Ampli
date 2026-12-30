@@ -54,7 +54,7 @@ export function PhotoPoints({ p, zone, photo, onEdit, onDelPhoto, onClose }: { p
           <div className="pw-tune">
             <Picks label="Что ставим" value={k} items={KINDS} onPick={setK} />
             <Picks label="Статус" value={act} items={ACTS} onPick={setAct} />
-            {lines.length > 0 && <Picks<string> label="Линия" value={line} items={[...lines.map((l): readonly [string, string] => [l.id, lineNo(p, l.id) + ' ' + lineName(l)]), ['', 'Не знаю']]} onPick={setLine} />}
+            {lines.length > 0 && <Picks<string> chips label="Линия" value={line} items={[...lines.map((l): readonly [string, string] => [l.id, lineNo(p, l.id) + ' ' + lineName(l)]), ['', 'Не знаю']]} onPick={setLine} />}
           </div>
         )}
         <div className="pw-shot">
@@ -71,7 +71,7 @@ export function PhotoPoints({ p, zone, photo, onEdit, onDelPhoto, onClose }: { p
             <div className="pw-line-act"><h3>Точка {pts.indexOf(cur) + 1}</h3><ActTag act={cur.act} /></div>
             <Picks label="Что это" value={cur.k} items={KINDS} onPick={v => onEdit(q => patchPoint(q, cur.id, { k: v }))} />
             <Picks label="Статус" value={cur.act} items={ACTS} onPick={v => onEdit(q => patchPoint(q, cur.id, { act: v }))} />
-            {lines.length > 0 && <Picks<string> label="Линия" value={cur.line ?? ''} items={[...lines.map((l): readonly [string, string] => [l.id, lineNo(p, l.id) + ' ' + lineName(l)]), ['', 'Не знаю']]} onPick={v => onEdit(q => patchPoint(q, cur.id, { line: v || undefined }))} />}
+            {lines.length > 0 && <Picks<string> chips label="Линия" value={cur.line ?? ''} items={[...lines.map((l): readonly [string, string] => [l.id, lineNo(p, l.id) + ' ' + lineName(l)]), ['', 'Не знаю']]} onPick={v => onEdit(q => patchPoint(q, cur.id, { line: v || undefined }))} />}
             <Button variant="danger" size="sm" onClick={() => { setSel(null); onEdit(q => delPoint(q, cur.id), 'Точка удалена'); }}>Удалить точку</Button>
           </section>
         )}

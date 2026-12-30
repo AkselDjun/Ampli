@@ -2,7 +2,7 @@
 @layer components{
 .sy{overflow:clip}
 .sy .pw-b{gap:var(--s-2-5)}
-.sy textarea{width:100%;resize:vertical;field-sizing:content}
+.sy textarea{width:100%;min-height:var(--field-h);resize:vertical;field-sizing:content}
 .sy-hint{color:var(--ink-2);font-size:var(--t-sm);line-height:1.4}
 .sy-mic{display:grid;gap:var(--s-2);min-height:var(--tap)}
 .sy-rec{display:inline-flex;align-items:center;gap:var(--s-1-5);color:var(--ink-2);font-size:var(--t-sm)}

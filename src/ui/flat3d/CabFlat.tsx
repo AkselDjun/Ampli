@@ -3,6 +3,7 @@ import type { Calc, Project } from '../../core/types';
 import { flatLevels } from '../../core/roomplan';
 import { groupTags } from './groups';
 import { FlatList, FlatView } from './FlatView';
+import '../../styles/cabinet.css';
 
 export function CabFlat({ p, a }: { p: Project; a: Calc }) {
   const levels = flatLevels(p.plan);

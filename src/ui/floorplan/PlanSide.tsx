@@ -17,6 +17,7 @@ import { Button, Field } from '../kit';
 import { AddMenu } from '../AddMenu';
 import { MARKS, MARK_NAME } from './PlanArt';
 import { cableOf, gapText, isManual, metresText } from './planText';
+import '../../styles/floorplan.css';
 
 const CM = 10;
 const WAYS: [CableWay, string][] = [['ceil', 'По потолку'], ['wall', 'Вдоль стен'], ['floor', 'По полу']];
@@ -138,8 +139,16 @@ export function SelBox({ sel, lv, lines, nos, onPoint, onPanelH, onScale, onDrop
 export function ScaleBox({ wall = false, onScale, onCancel }: { wall?: boolean; onScale: (mm: number) => void; onCancel: () => void }) {
   const id = useId();
   const [text, setText] = useState('');
-  const err = rangeErr(text, STRETCH);
-  const run = () => { if (text.trim() && !err) onScale(Math.round(pn(text, 0) * 1000)); };
+  const [asked, setAsked] = useState(false);
+  const err = asked && !text.trim() ? { msg: 'Впишите длину в метрах', hard: true } : rangeErr(text, STRETCH);
+  const run = () => {
+    if (text.trim() && !err) {
+      onScale(Math.round(pn(text, 0) * 1000));
+      return;
+    }
+    setAsked(true);
+    document.getElementById(id)?.focus();
+  };
   return (
     <form className="fp-sec fp-sel" aria-label="Масштаб плана" onSubmit={e => { e.preventDefault(); run(); }}>
       <h3>Масштаб</h3>
@@ -149,7 +158,7 @@ export function ScaleBox({ wall = false, onScale, onCancel }: { wall?: boolean; 
         <Err e={err} id={id + 'e'} />
       </Field>
       <div className="fp-acts">
-        <Button size="sm" variant="primary" type="submit" disabled={!text.trim() || !!err}>Сохранить масштаб</Button>
+        <Button size="sm" variant="primary" type="submit">Сохранить масштаб</Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>{wall ? 'Отметить другой отрезок' : 'Отметить заново'}</Button>
       </div>
     </form>

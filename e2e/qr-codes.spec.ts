@@ -68,7 +68,7 @@ test('в окне «Комнаты» нет кнопки диктовки', asyn
   await page.getByRole('button', { name: isMobile ? 'Добавить группу' : 'Добавить группу' }).click();
   await page.getByRole('menuitem', { name: 'Из комнат' }).click();
   const rooms = page.getByRole('dialog', { name: 'Комнаты' });
-  await rooms.getByRole('button', { name: 'Из сообщения клиента' }).click();
+  await rooms.getByRole('button', { name: 'Из сообщения заказчика' }).click();
   await expect(rooms.getByLabel('Комнаты и приборы текстом')).toBeVisible();
   await expect(page.getByRole('button', { name: /Диктовать/ })).toHaveCount(0);
 });

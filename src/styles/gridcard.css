@@ -1,0 +1,13 @@
+@import './media.css';
+.gd-steps{list-style:none;margin:0;padding:0}
+.gd-steps li+li{border-top:1px solid var(--line-soft)}
+.gd-steps label{display:flex;gap:var(--s-3);align-items:flex-start;min-height:var(--tap);padding-block:var(--s-3);cursor:pointer}
+.gd-steps input{margin-top:var(--s-0-5)}
+.gd-steps .on b{color:var(--ink-2);font-weight:500}
+.gd-t{display:grid;gap:var(--s-0-5);min-width:0}
+.gd-t small{color:var(--ink-2);font-size:var(--t-xs)}
+.gd-auto{color:var(--ok);font-weight:600}
+.gd-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3) var(--s-4);padding-block:var(--s-3)}
+.gd-foot p{flex:1 0 100%;margin:0;font-size:var(--t-sm)}
+.gdc .notes .btn{margin-top:var(--s-2)}
+@media (--phone){.gd-form{grid-template-columns:minmax(0,1fr)}}

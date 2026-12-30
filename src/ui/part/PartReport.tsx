@@ -10,11 +10,12 @@ import { Button } from '../kit';
 import { IconPrint } from '../Icons';
 import { PdfAct } from '../PdfAct';
 import { usePhotoUrls } from '../PhotoStrip';
-import { Mark } from './bits';
+import { Mark, PartFoot } from './bits';
 import { NoteList } from './NoteList';
 import { shotCaption } from './usePartPhotos';
 import type { EditPart } from './usePart';
 import '../../styles/partsteps.css';
+import '../../styles/part.css';
 
 const Box = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => <section className="box" aria-labelledby={id}><div className="box-h"><h2 id={id}>{title}</h2></div><div className="pw-b">{children}</div></section>;
 const List = ({ items }: { items: readonly string[] }) => <ul className="pr-list">{items.map((t, i) => <li key={i}>{t}</li>)}</ul>;
@@ -83,7 +84,7 @@ export function PartReport({ p, a, onEdit, onPrint, onSteps }: { p: Project & { 
           <Button onClick={() => onPrint('part')}><IconPrint />Напечатать</Button>
         </Box>
       </aside>
-      <div className="pw-foot" role="group" aria-label="Главное действие"><PdfAct p={p} a={a} modes={['part']} primary onPrint={onPrint} /></div>
+      <PartFoot><PdfAct p={p} a={a} modes={['part']} primary onPrint={onPrint} /></PartFoot>
     </div>
   );
 }

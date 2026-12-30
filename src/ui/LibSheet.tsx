@@ -28,11 +28,11 @@ import { setStatsChoice, useStatsChoice } from './stats';
 import type { StatsChoice } from './stats';
 import { THEME_LABEL, useTheme } from './theme';
 import type { Theme } from './theme';
-import { Button, Meter, MoneyInput, Pill } from './kit';
+import { Button, IconButton, Meter, MoneyInput, Pill } from './kit';
 import type { Tone } from './kit';
 import { APP_VERSION, NORMS_CHECKED, normsEdition } from '../core/version';
 import { CHANGELOG_URL } from './release';
-import { IconBack, IconChev } from './Icons';
+import { IconBack, IconChev, IconPlus, IconTrash } from './Icons';
 import { IN_CABLE } from '../core/norms';
 import { METHOD_LABEL, PROT_LABEL, defsSummary } from '../core/projdefs';
 import type { DefCable, DefKey, DefMethod, DefProt, ProjDefs } from '../core/projdefs';
@@ -54,7 +54,7 @@ type Sec = 'exec' | 'kit' | 'meas' | 'defs' | 'prices' | 'tpl' | 'move' | 'app';
 const PRICE_ROWS = 50;
 
 const SECS: { id: Sec; title: string; group: string; lead: string }[] = [
-  { id: 'exec', title: 'Исполнитель и реквизиты', group: 'Для документов', lead: 'Печатаются в шапке сметы, актов, протокола и паспорта, а название и контакты видит клиент по ссылке на смету. В новых проектах поле «Исполнитель» заполнится само.' },
+  { id: 'exec', title: 'Исполнитель и реквизиты', group: 'Для документов', lead: 'Печатаются в шапке сметы, актов, протокола и паспорта, а название и контакты видит заказчик по ссылке на смету. В новых проектах поле «Исполнитель» заполнится само.' },
   { id: 'kit', title: 'Подпись и печать', group: 'Для документов', lead: 'Подпись и печать встают в акты, протокол и заключение проекта по кнопке «Моя подпись» в «Приёмке → Документы».' },
   { id: 'meas', title: 'Замеры и гарантия', group: 'Для документов', lead: 'Прибор, «Измерения выполнил», гарантия и повторная проверка подставляются в каждый новый проект. Прибор с истёкшей поверкой не подставляется, а в проверке комплекта он помечается.' },
   { id: 'defs', title: 'Новые проекты', group: 'Для расчёта и сметы', lead: 'С этими настройками создаются проекты из окна «Новый проект». В каждом проекте их можно поменять в «Параметрах сети».' },
@@ -146,7 +146,12 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
     setFound(l);
   };
   const open = async () => {
-    if (!locked || !unlock || busy) return;
+    if (!locked || busy) return;
+    if (!unlock) {
+      setUnlockErr('Введите пароль');
+      document.getElementById('mdUnlock')?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const text = await unseal(locked, unlock);
@@ -191,7 +196,7 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
               <input id="mdUnlock" type="password" autoComplete="current-password" maxLength={128} value={unlock} aria-invalid={unlockErr ? true : undefined} aria-describedby={unlockErr ? 'mdUnlockH mdUnlockE' : 'mdUnlockH'} onChange={e => { setUnlock(e.target.value); setUnlockErr(''); }} />
             </Row>
             <div className="md-pad md-add">
-              <Button type="submit" variant="primary" disabled={!unlock || busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
+              <Button type="submit" variant="primary" busy={busy}>{busy ? 'Открываю…' : 'Открыть'}</Button>
               <Button variant="quiet" onClick={reset}>Отмена</Button>
             </div>
           </form>
@@ -232,7 +237,7 @@ function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
         {b.kind === 'ip' && <Row id="mdCo" label="Название для документов" hint="Если пусто, напечатается «ИП» и ФИО"><Text id="mdCo" f="company" b={b} dispatch={dispatch} auto="organization" hint /></Row>}
         {b.kind !== 'self' && <Row id="mdUnp" label="УНП" hint="9 знаков" err={unpBad ? 'УНП не проходит проверку: сверьте цифры со свидетельством' : undefined}><Text id="mdUnp" f="unp" b={b} dispatch={dispatch} mono ph="190000000" err={unpBad} hint /></Row>}
       </Card>
-      <Card title="Контакты" sub="Клиент увидит их в ссылке на смету">
+      <Card title="Контакты" sub="Заказчик увидит их в ссылке на смету">
         <Row id="mdPhone" label="Телефон" hint={from('phone') || undefined}><Text id="mdPhone" f="phone" b={b} dispatch={dispatch} type="tel" auto="tel" ph="+375 29 000-00-00" err={!!phoneE} hint={!!from('phone')} /><Err e={phoneE} id="mdPhoneE" /></Row>
         <Row id="mdMail" label="Почта" hint={from('email') || undefined}><Text id="mdMail" f="email" b={b} dispatch={dispatch} type="email" auto="email" ph="name@mail.by" err={!!mailE} hint={!!from('email')} /><Err e={mailE} id="mdMailE" /></Row>
         <Row id="mdMsg" label="Сайт или мессенджер"><Text id="mdMsg" f="msg" b={b} dispatch={dispatch} ph="@telegram или сайт" /></Row>
@@ -330,13 +335,13 @@ function Meas({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
                 </div>
                 <div className="md-tool-a">
                   <Pill tone={tone}>{t.until && tone !== 'none' ? text + ' ' + ruDate(t.until) : text}</Pill>
-                  <ArmButton variant="danger" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'toolDel', id: t.id }); toastOk('Прибор удалён'); }} />
+                  <IconButton label={'Удалить прибор: ' + (t.name.trim() || 'прибор ' + n)} tip="Удалить" onClick={() => { dispatch({ t: 'toolDel', id: t.id }); toastBack('Прибор удалён: ' + (t.name.trim() || 'без названия'), () => dispatch({ t: 'libBack', tool: { x: t, at: i } })); }}><IconTrash /></IconButton>
                 </div>
               </li>
             );
           })}
         </ul>
-        {b.tools.length < TOOLS_MAX && <div className="md-pad"><Button id="mdToolAdd" variant="tonal" onClick={add}>+ Добавить прибор</Button></div>}
+        {b.tools.length < TOOLS_MAX && <div className="md-pad"><Button id="mdToolAdd" variant="tonal" onClick={add}><IconPlus />Добавить прибор</Button></div>}
       </Card>
       <Card title="Для новых проектов" sub="Можно поменять в каждом проекте">
         <Row id="mdBy" label="Измерения выполнил" hint={execShort(b.name) ? 'Если пусто: ' + execShort(b.name) : undefined}><Text id="mdBy" f="measBy" b={b} dispatch={dispatch} ph="Фамилия И. О., должность" hint={!!execShort(b.name)} /></Row>
@@ -392,14 +397,14 @@ function Prices({ prices, labor, markup, dispatch }: { prices: Record<string, nu
               <span className="md-nt"><b>{n}</b></span>
               <MoneyInput key={n + prices[n]} aria-label={'Цена: ' + n} {...errAttrs(fieldErr('price', prices[n]), 'e-mdP-' + n)} defaultValue={money(prices[n])} onBlur={e => { if (e.target.value.trim() && e.target.value !== money(prices[n])) dispatch({ t: 'price', name: n, value: e.target.value }); else e.target.value = money(prices[n]); }} />
               <Err e={fieldErr('price', prices[n])} id={'e-mdP-' + n} />
-              <Button size="sm" variant="quiet" aria-label={'Удалить цену: ' + n} onClick={() => { const was = String(prices[n]); dispatch({ t: 'price', name: n, value: '' }); toastBack('Цена удалена: ' + n, () => dispatch({ t: 'price', name: n, value: was })); }}>Удалить</Button>
+              <IconButton label={'Удалить цену: ' + n} tip="Удалить" onClick={() => { const was = String(prices[n]); dispatch({ t: 'price', name: n, value: '' }); toastBack('Цена удалена: ' + n, () => dispatch({ t: 'price', name: n, value: was })); }}><IconTrash /></IconButton>
             </li>
           ))}
         </ul>
         {found.length > shown.length && <p className="md-pad muted">Ещё {found.length - shown.length}. Уточните поиск.</p>}
         {names.length > 0 && (
           <div className="md-pad">
-            <ArmButton variant="ghost" label="Очистить все цены" armedLabel="Точно очистить?" onRun={() => { dispatch({ t: 'clearPrices' }); toastOk('Цены очищены'); }} />
+            <ArmButton variant="ghost" label="Очистить все цены" armedLabel={'Очистить ' + names.length + ' ' + plural(names.length, ['цену', 'цены', 'цен']) + '?'} onRun={() => { const was = prices; dispatch({ t: 'clearPrices' }); toastBack('Цены очищены', () => dispatch({ t: 'libBack', prices: was })); }} />
           </div>
         )}
       </Card>
@@ -437,13 +442,13 @@ function TplShops({ templates, shops, dispatch }: { templates: UserTpl[]; shops:
       <Card title={templates.length ? 'Мои шаблоны' : 'Шаблонов пока нет'}>
         {templates.length === 0 && <p className="md-pad muted">Сохранить текущий проект как шаблон можно в «Проектах»: меню «•••» у строки проекта, «Сохранить как шаблон».</p>}
         <ul className="md-list">
-          {templates.map(t => (
+          {templates.map((t, i) => (
             <li key={t.id}>
               <span className="md-nt">
                 <input key={t.name} type="text" maxLength={60} aria-label={'Название шаблона: ' + t.name} defaultValue={t.name} onBlur={e => { if (e.target.value.trim() && e.target.value.trim() !== t.name) { dispatch({ t: 'renTpl', id: t.id, name: e.target.value }); toastOk('Шаблон переименован'); } else e.target.value = t.name; }} />
                 <small>{t.lines.length} {plural(t.lines.length, ['группа', 'группы', 'групп'])}</small>
               </span>
-              <ArmButton variant="danger" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'delTpl', id: t.id }); toastOk('Шаблон удалён: ' + t.name); }} />
+              <IconButton label={'Удалить шаблон: ' + t.name} tip="Удалить" onClick={() => { dispatch({ t: 'delTpl', id: t.id }); toastBack('Шаблон удалён: ' + t.name, () => dispatch({ t: 'libBack', tpl: { x: t, at: i } })); }}><IconTrash /></IconButton>
             </li>
           ))}
         </ul>
@@ -454,7 +459,7 @@ function TplShops({ templates, shops, dispatch }: { templates: UserTpl[]; shops:
           {shops.map(x => (
             <li key={x.id}>
               <span className="md-nt"><b>{x.name}</b></span>
-              <Button size="sm" variant="quiet" aria-label={'Удалить магазин ' + x.name} onClick={() => { dispatch({ t: 'shopDel', id: x.id }); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}>Удалить</Button>
+              <IconButton label={'Удалить магазин ' + x.name} tip="Удалить" onClick={() => { dispatch({ t: 'shopDel', id: x.id }); toastBack('Магазин удалён: ' + x.name, () => dispatch({ t: 'shopAdd', site: x.site })); }}><IconTrash /></IconButton>
             </li>
           ))}
         </ul>

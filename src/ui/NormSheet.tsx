@@ -4,7 +4,7 @@ import type { NormCard } from '../core/normcards';
 import { cardGroups, findCards, NORM_CARDS, NORM_DOCS, sourceText } from '../core/normcards';
 import { plural } from '../core/format';
 import { Sheet } from './common';
-import { Pill } from './kit';
+import { Button, Pill } from './kit';
 import { useOnline } from './online';
 import '../styles/norms.css';
 
@@ -43,7 +43,7 @@ export function NormSheet({ open, onClose, a, onGroup }: { open: boolean; onClos
   const typed = q.trim() !== '';
   const list = exact.length ? exact : near;
   return (
-    <Sheet open={open} onClose={onClose} title="Вопрос по нормам" kind="dialog">
+    <Sheet open={open} onClose={onClose} title="Вопрос по нормам" kind="dialog" footer={<><span className="foot-st" /><Button onClick={onClose}>Готово</Button></>}>
       <div className="nq">
         <label className="f" htmlFor={id}>
           <span className="lbl">Слова из вопроса или номер пункта</span>

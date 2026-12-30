@@ -8,7 +8,7 @@ import type { Action } from '../store/reducer';
 import { toastBack, toastOk } from './toast';
 import { ArmButton, Err, Sheet, errAttrs } from './common';
 import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
-import { IconClose, IconSearch } from './Icons';
+import { IconClose, IconSearch, IconTrash, IconPlus } from './Icons';
 import { Button, IconButton } from './kit';
 import { AddChips, Empty } from './fields';
 import { parseRooms } from '../core/roomtext';
@@ -24,7 +24,7 @@ function PresetPicker({ room, onPick }: { room: string; onPick: (name: string, w
   const hit = PRESETS.filter(pr => !norm(q) || norm(pr[0]).includes(norm(q)));
   return (
     <>
-      <Button aria-expanded={open} aria-controls={id} onClick={() => { setOpen(!open); setQ(''); }}>+ Прибор из списка</Button>
+      <Button aria-expanded={open} aria-controls={id} onClick={() => { setOpen(!open); setQ(''); }}><IconPlus />Прибор из списка</Button>
       {open && (
         <div className="pick" id={id}>
           <div className="search">
@@ -71,6 +71,12 @@ export function RoomsSheet({
   const addApp = (rid: string, app: RoomApp) => dispatch({ t: 'roomAppAdd', rid, app });
   const [text, setText] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+  const [ask, setAsk] = useState(false);
+  const need = rooms.length ? 'Впишите прибор хотя бы в одну комнату' : 'Сначала добавьте комнату';
+  const guide = () => {
+    setAsk(true);
+    document.querySelector<HTMLElement>(rooms.length ? '.room .room-tools button' : '.room-add .chip')?.focus();
+  };
   const fromText = () => {
     const r = parseRooms(text ?? '');
     r.rooms.forEach(room => dispatch({ t: 'roomAdd', room }));
@@ -81,13 +87,13 @@ export function RoomsSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Комнаты" tourId="rooms" footer={(
       <>
-        <span className="foot-st">{rooms.length ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : 'Сначала добавьте комнату'}</span>
-        <ArmButton variant="primary" label={'Собрать группы' + (planned ? ': ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп']) : '')} armedLabel="Заменить текущие группы?" disabled={planned === 0} onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />
+        <span className={'foot-st' + (ask && !planned ? ' bad' : '')} role="status">{planned ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : need}</span>
+        {planned === 0 ? <Button variant="primary" onClick={guide}>Собрать группы</Button> : <ArmButton variant="primary" label={'Собрать группы: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])} armedLabel="Заменить текущие группы?" onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />}
       </>
     )} tip="Опишите комнаты и приборы, группы соберутся сами: свет и розетки по комнатам, мощные приборы отдельными линиями. Потом группы можно поправить вручную.">
       <AddChips label="Добавить комнату" items={ROOM_PRESETS.map((r): [string, string] => [r.key, r.title])} onAdd={k => { const r = ROOM_PRESETS.find(x => x.key === k); if (r) dispatch({ t: 'roomAdd', room: makeRoom(r) }); }} />
       <div className="room-text">
-        <Button size="sm" variant="ghost" aria-expanded={text !== null} onClick={() => { setText(text === null ? '' : null); setMsg(''); }}>{text === null ? 'Из сообщения клиента' : 'Скрыть ввод текстом'}</Button>
+        <Button size="sm" variant="tonal" aria-expanded={text !== null} onClick={() => { setText(text === null ? '' : null); setMsg(''); }}>{text === null ? 'Из сообщения заказчика' : 'Скрыть ввод текстом'}</Button>
         {text !== null && (
           <div className="quick">
             <textarea aria-label="Комнаты и приборы текстом" rows={4} placeholder={'Кухня: плита 7 кВт, духовка 3,5 кВт, посудомойка\nВанная: бойлер 2 кВт, стиральная машина'} value={text} onChange={e => setText(e.target.value)} />
@@ -103,7 +109,7 @@ export function RoomsSheet({
         <section className="card room" key={r.id}>
           <div className="card-head">
             <input className="ed-name" aria-label="Название комнаты" maxLength={TEXT_MAX.room} value={r.name} onChange={e => dispatch({ t: 'roomName', id: r.id, value: e.target.value })} />
-            <ArmButton variant="danger" size="sm" label="Удалить" armedLabel="Точно?" onRun={() => { dispatch({ t: 'roomDel', id: r.id }); toastBack('Комната удалена: ' + (r.name.trim() || 'без названия'), () => dispatch({ t: 'bringBack' })); }} />
+            <IconButton label={'Удалить комнату: ' + (r.name.trim() || 'без названия')} tip="Удалить" onClick={() => { dispatch({ t: 'roomDel', id: r.id }); toastBack('Комната удалена: ' + (r.name.trim() || 'без названия'), () => dispatch({ t: 'bringBack' })); }}><IconTrash /></IconButton>
           </div>
           {r.apps.map(ap => {
             const we = fieldErr('w', ap.w);
@@ -126,7 +132,7 @@ export function RoomsSheet({
           })}
           <div className="room-tools">
             <PresetPicker room={r.name} onPick={(name, w, tag) => addApp(r.id, { id: nid(), name, w, n: 1, tag })} />
-            <Button variant="quiet" onClick={() => addApp(r.id, { id: nid(), name: '', w: '', n: 1, tag: 's' })}>+ Свой прибор</Button>
+            <Button variant="quiet" onClick={() => addApp(r.id, { id: nid(), name: '', w: '', n: 1, tag: 's' })}><IconPlus />Свой прибор</Button>
           </div>
         </section>
       ))}

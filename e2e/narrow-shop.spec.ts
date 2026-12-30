@@ -25,7 +25,7 @@ test('«Слаботочка» в «Крупно» не прокручивает
   await seed(page, [houseProject()], { size: 'l' });
   await page.goto('/');
   await page.getByRole('button', { name: /^Слаботочка/ }).first().click();
-  await expect(page.getByRole('dialog', { name: 'Слаботочка' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Слаботочка' })).toBeVisible();
   await settled(page);
   expect(await sideways(page)).toEqual([]);
 });
