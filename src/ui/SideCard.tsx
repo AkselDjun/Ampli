@@ -20,12 +20,12 @@ export function CardRow({ label, tip, tipLabel, note, tour, children }: { label:
   );
 }
 
-export function CardTile({ label, val, unit, sub, bar, main, bad }: { label: string; val: string; unit?: string; sub?: string; bar?: number; main?: boolean; bad?: boolean }) {
+export function CardTile({ label, val, unit, sub, bar, main, bad, calm }: { label: string; val: string; unit?: string; sub?: string; bar?: number; main?: boolean; bad?: boolean; calm?: boolean }) {
   return (
     <div className={'tile' + (main ? ' main' : '')}>
       <span className="lbl">{label}</span>
       <span className={'tv mono' + (bad ? ' bad' : '')}>{val}{unit && <small>{unit}</small>}</span>
-      {bar !== undefined && <span className="tile-b" aria-hidden="true"><i className={tone(bar)} style={{ transform: 'scaleX(' + Math.max(0, Math.min(1, bar)) + ')' }} /></span>}
+      {bar !== undefined && <span className="tile-b" aria-hidden="true"><i className={calm ? undefined : tone(bar)} style={{ transform: 'scaleX(' + Math.max(0, Math.min(1, bar)) + ')' }} /></span>}
       {sub && <span className="tile-s">{sub}</span>}
     </div>
   );

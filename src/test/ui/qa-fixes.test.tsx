@@ -9,7 +9,7 @@ import { newProject, sampleProject } from '../../core/project';
 import { defaultCfg, mkLine } from '../../core/templates';
 import { KEY, resetProjectDb } from '../../store/storage';
 import { currentToast } from '../../ui/toast';
-import { byLabel, change, click, dlg, toastText, wide } from './util';
+import { byLabel, change, click, dlg, weakCard, toastText, wide } from './util';
 import { stored } from '../stored';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -176,8 +176,8 @@ describe('weak current points', () => {
     render(<App />);
     fireEvent.click(within(document.getElementById('groups') as HTMLElement).getAllByRole('button', { name: /Добавить группу/ })[0]);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Слаботочка' }));
-    const d = dlg('Слаботочка');
-    click(d, '+ Интернет');
+    const d = weakCard();
+    click(d, 'Интернет');
     const row = d.querySelector('.wk-row[role="listitem"]') as HTMLElement;
     const n = byLabel(row, 'Количество');
     change(n, '0');

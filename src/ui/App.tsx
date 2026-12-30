@@ -19,7 +19,7 @@ import { CHANGELOG_URL, updateNote, updatedFrom } from './release';
 import { APP_VERSION } from '../core/version';
 import { GroupList } from './GroupList';
 import { SheetNavContext } from './sheetnav';
-import { AskView, CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PartHome, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakSheet, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, TeamSheet, JoinSheet, preloadParts } from './parts';
+import { AskView, CallSheet, CompareSheet, Editor, FloorPlan, GridSheet, EstimateView, LiveView, FloorSheet, LibSheet, FeedCard, NetCard, OldCard, OwnerView, PassView, PartHome, PlanSheet, NewProjectSheet, PrintDoc, ProjectsSheet, Onboarding, EstimateSheet, PanelSheet, PanelPane, RoomsSheet, ShopSheet, ProblemSheet, ObjectDrawer, Summary, ProjectStrip, TodoBox, TodoSheet, WeakCard, QuoteSheet, NormSheet, WorkSheet, ApprovalSheet, NudgeSheet, TeamSheet, JoinSheet, preloadParts } from './parts';
 import { CockpitSkeleton, EditorSkeleton, SideSkeleton, PageSkeleton } from './Skeleton';
 import type { Approval, OrderReply } from '../core/deal';
 import type { MeasFocus } from './PanelSheet';
@@ -222,7 +222,8 @@ export function App() {
   };
   const net = sheet === APP_SHEET.NETWORK;
   const old = sheet === APP_SHEET.OLD_WIRING;
-  const card = net || old;
+  const weak = sheet === APP_SHEET.WEAK;
+  const card = net || old || weak;
   const [netTab, setNetTab] = useState<NetTab>('in');
   const openCard = (id: AppSheet) => {
     if (!mediaMatches(BP.desktop)) {
@@ -248,7 +249,7 @@ export function App() {
       if (!desk) jumpTo(scrollPos.current);
       const at = document.activeElement;
       if (desk && at && at !== document.body) return;
-      (document.querySelector<HTMLElement>(old ? '.orow' : '.nrow') ?? document.querySelector<HTMLElement>('.nrow'))?.focus({ preventScroll: true });
+      (document.querySelector<HTMLElement>(old ? '.orow' : weak ? '.wrow' : '.nrow') ?? document.querySelector<HTMLElement>('.nrow'))?.focus({ preventScroll: true });
     }, 0);
   });
   useBackClose(card, loc.nav.back ?? closeCard);
@@ -328,7 +329,7 @@ export function App() {
   const openProj = useStable(() => setSheet(APP_SHEET.PROJECTS));
   const openCall = useStable(() => setSheet(APP_SHEET.CALL));
   const openFloor = useStable(() => setSheet(APP_SHEET.FLOOR));
-  const openWeak = useStable(() => setSheet(APP_SHEET.WEAK));
+  const openWeak = useStable(() => openCard(APP_SHEET.WEAK));
   const openNorms = useStable(() => setSheet(APP_SHEET.NORMS));
   const openQuote = useStable(() => setSheet(APP_SHEET.QUOTE));
   const openRooms = useStable(() => setSheet(APP_SHEET.ROOMS));
@@ -515,6 +516,7 @@ export function App() {
             sel={card ? null : state.sel}
             net={net}
             old={old}
+            weak={weak}
             onSelect={pick}
             onAdd={addGroup}
             onDelete={deleteLine}
@@ -547,6 +549,10 @@ export function App() {
             ) : old ? (
               <Suspense fallback={<EditorSkeleton />}>
                 <OldCard key={'old-' + pk} p={p} a={a} dispatch={dispatch} onClose={closeCard} onPrint={doPrint} back={loc.nav.back} backTo={loc.nav.to} />
+              </Suspense>
+            ) : weak ? (
+              <Suspense fallback={<EditorSkeleton />}>
+                <WeakCard key={'weak-' + pk} p={p} dispatch={dispatch} onClose={closeCard} back={loc.nav.back} backTo={loc.nav.to} />
               </Suspense>
             ) : selected?.feed && (beside || view === APP_VIEW.EDITOR) ? (
               <Suspense fallback={<EditorSkeleton />}>
@@ -586,7 +592,6 @@ export function App() {
         {join && !tourOpen && <Suspense fallback={null}><JoinSheet key={join.code} at={join} onClose={loc.closeJoin} onJoined={() => { loc.closeJoin(); openTeamAt({ id: '', lead: join.lead }); }} /></Suspense>}
         <SheetNavContext.Provider value={sheetNav}>
         <Hold open={sheet === APP_SHEET.FLOOR}><FloorSheet key={pk} open={sheet === APP_SHEET.FLOOR} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.WEAK}><WeakSheet key={pk} open={sheet === APP_SHEET.WEAK} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.QUOTE}><QuoteSheet key={pk} open={sheet === APP_SHEET.QUOTE} onClose={closeSheet} p={p} /></Hold>
         <Hold open={sheet === APP_SHEET.NORMS}><NormSheet open={sheet === APP_SHEET.NORMS} onClose={closeSheet} a={a} onGroup={openGroup} /></Hold>
         <Hold open={sheet === APP_SHEET.CALL}><CallSheet key={pk} open={sheet === APP_SHEET.CALL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} /></Hold>

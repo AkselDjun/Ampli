@@ -116,7 +116,7 @@ export const FlatView = part(() => import('./flat3d/FlatView').then(m => m.FlatV
 export const FlatList = part(() => import('./flat3d/FlatView').then(m => m.FlatList));
 export const CabFlat = part(() => import('./flat3d/CabFlat').then(m => m.CabFlat));
 export const FloorSheet = part(() => import('./FloorSheet').then(m => m.FloorSheet));
-export const WeakSheet = part(() => import('./WeakSheet').then(m => m.WeakSheet));
+export const WeakCard = part(() => import('./WeakCard').then(m => m.WeakCard));
 export const NormSheet = part(() => import('./NormSheet').then(m => m.NormSheet));
 export const QuoteSheet = part(() => import('./QuoteSheet').then(m => m.QuoteSheet));
 export const OldCard = part(() => import('./OldWiring').then(m => m.OldCard));

@@ -124,8 +124,8 @@ describe('удаление с возвратом', () => {
     render(<App />);
     fireEvent.click(within(document.getElementById('groups') as HTMLElement).getAllByRole('button', { name: /Добавить группу/ })[0]);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Слаботочка' }));
-    const d = screen.getByRole('dialog', { name: 'Слаботочка' });
-    for (const k of ['+ Интернет', '+ ТВ', '+ Камера']) fireEvent.click(within(d).getByRole('button', { name: k }));
+    const d = screen.getByRole('region', { name: 'Слаботочка' });
+    for (const k of ['Интернет', 'ТВ', 'Камера']) fireEvent.click(within(d).getByRole('button', { name: k }));
     const was = stored().list[0].weak.pts;
     fireEvent.click(within(d).getAllByRole('button', { name: 'Удалить точку' })[1]);
     expect(stored().list[0].weak.pts).toHaveLength(2);

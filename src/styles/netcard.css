@@ -39,3 +39,7 @@
 }
 .ed-top>.nc-go{padding-inline:var(--s-4)}
 .fc .nc-c:has(>.fc-b){display:flex;justify-content:flex-end}
+.nc .ow-list{gap:0}
+.nc .ow-f{padding:var(--s-3) 0;border:0;border-radius:0;background:none}
+.nc .ow-f+.ow-f{border-top:1px solid var(--line-soft)}
+.ow-note{margin:0;padding-block:var(--s-3);font-size:var(--t-sm);color:var(--ink-2)}
