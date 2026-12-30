@@ -8,6 +8,8 @@ const NET = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'p
 
 const PANEL = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'panel-find.onnx.gz', 'panel-read.onnx.gz'];
 
+const VOICE = ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort.wasm.gz', 'voice-sound.onnx.gz', 'voice-past.onnx.gz', 'voice-next.onnx.gz', 'voice-signs.txt.gz'];
+
 const at = (file: string): string => new URL('ocr/' + file, document.baseURI).href;
 
 async function kept(): Promise<string[]> {
@@ -30,6 +32,10 @@ export const netReady = async (): Promise<boolean> => hasNet(await kept());
 export const panelNetReady = async (): Promise<boolean> => {
   const files = await kept();
   return PANEL.every(f => files.includes(f));
+};
+export const voiceReady = async (): Promise<boolean> => {
+  const files = await kept();
+  return VOICE.every(f => files.includes(f));
 };
 
 export const readerReady = async (): Promise<boolean> => {

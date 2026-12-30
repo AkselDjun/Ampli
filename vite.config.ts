@@ -71,7 +71,9 @@ const pkgDir = (name: string): string => dirname(need.resolve(name + '/package.j
 const ORT = join(process.cwd(), 'node_modules/onnxruntime-web/dist');
 const PLAN_NET = join(process.cwd(), 'assets/plan.onnx');
 const PANEL_NETS = process.env.VITE_PANEL_READ === '1' ? ['panel-find.onnx', 'panel-read.onnx'] : [];
-const PACKED: Record<string, string> = { 'ort.wasm.gz': join(ORT, 'ort-wasm-simd-threaded.wasm'), 'plan.onnx.gz': PLAN_NET, ...Object.fromEntries(PANEL_NETS.map(f => [f + '.gz', join(process.cwd(), 'assets', f)])) };
+const VOICE_DIR = join(process.cwd(), '.voice-net');
+const VOICE_NETS = process.env.VITE_VOICE === '1' ? ['voice-sound.onnx', 'voice-past.onnx', 'voice-next.onnx', 'voice-signs.txt'] : [];
+const PACKED: Record<string, string> = { 'ort.wasm.gz': join(ORT, 'ort-wasm-simd-threaded.wasm'), 'plan.onnx.gz': PLAN_NET, ...Object.fromEntries(PANEL_NETS.map(f => [f + '.gz', join(process.cwd(), 'assets', f)])), ...Object.fromEntries(VOICE_NETS.map(f => [f + '.gz', join(VOICE_DIR, f)])) };
 const gz = new Map<string, Buffer>();
 const packed = (file: string): Buffer => {
   const got = gz.get(file) ?? gzipSync(readFileSync(file), { level: 9 });
@@ -90,7 +92,7 @@ const OCR: Record<string, string> = {
 };
 
 const OCR_VERSION = ['tesseract.js', 'pdfjs-dist', 'onnxruntime-web'].map(n => (JSON.parse(readFileSync(join(process.cwd(), 'node_modules', n, 'package.json'), 'utf8')) as { version: string }).version).join('-');
-const nets = [PLAN_NET, ...PANEL_NETS.map(f => join(process.cwd(), 'assets', f))];
+const nets = [PLAN_NET, ...PANEL_NETS.map(f => join(process.cwd(), 'assets', f)), ...VOICE_NETS.map(f => join(VOICE_DIR, f))];
 const OCR_CACHE = 'workbox-ocr-' + OCR_VERSION + '-' + nets.reduce((sum, f) => sum.update(readFileSync(f)), createHash('sha256')).digest('hex').slice(0, 8);
 
 const ocrAssets = (): Plugin => {
