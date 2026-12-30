@@ -278,7 +278,7 @@ function BackupKpi({ list, last, now, busy, onBackup }: { list: Project[]; last:
 
 const hasFiles = (e: DragEvent): boolean => Array.from(e.dataTransfer?.types ?? []).includes('Files');
 
-export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Project[]; cur: string; now: number; last: number; dispatch: (a: Action) => void; go: HubActions }) {
+export function ProjectsHub({ list, cur, now, last, dispatch, go, at }: { at?: { id: string; n: number }; list: Project[]; cur: string; now: number; last: number; dispatch: (a: Action) => void; go: HubActions }) {
   const desk = useMedia(BP.desktop);
   const phone = useMedia(BP.tablet);
   const own = list.some(p => !p.sample);
@@ -292,6 +292,13 @@ export function ProjectsHub({ list, cur, now, last, dispatch, go }: { list: Proj
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string>(cur);
   const [card, setCard] = useState<string | null>(null);
+  const [aimed, setAimed] = useState(0);
+  if (at && at.n !== aimed) {
+    setAimed(at.n);
+    setView('list');
+    setSel(at.id);
+    if (!desk) setCard(at.id);
+  }
   const [del, setDel] = useState<Project | null>(null);
   const cloud = !!useAccount();
   const counts = useMemo(() => filterCounts(list, now), [list, now]);

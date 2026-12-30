@@ -1,4 +1,7 @@
 @import './media.css';
+.pjh-data{display:grid;gap:var(--s-2)}
+.pjh-data-h{display:flex;align-items:center;justify-content:space-between}
+.pjh-data-h h4{margin:0;font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}
 .dt-list{display:grid;margin:0;padding:0;list-style:none}
 .dt-list li{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);padding:var(--s-1-5) 0;border-top:1px solid var(--line-soft)}
 .dt-list li:first-child{border-top:0}

@@ -1,0 +1,64 @@
+@import './media.css';
+.nt-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.nt-top select{flex:1 1 100%;min-width:0}
+.nt-top .btn.quiet{margin-left:auto}
+.nt-g{display:grid;gap:var(--s-2)}
+.nt-g>h3{margin:0;font-size:var(--t-base);font-weight:600}
+.nt-list{display:grid;margin:0;padding:0;list-style:none}
+.nt{display:flex;gap:var(--s-3);min-width:0;padding:var(--s-3) var(--s-4);border-top:1px solid var(--line-soft)}
+.nt:first-child{border-top:0}
+.nt-i{position:relative;display:grid;flex:none;place-items:center;width:32px;height:32px;border-radius:var(--r-s);background:var(--hover);color:var(--ink-2)}
+.nt-i svg,.ab-note-i svg{width:18px;height:18px}
+.nt.new .nt-i::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+.nt.late .nt-i{background:var(--warn-soft);color:var(--warn)}
+.nt.crit .nt-i{background:var(--bad-soft);color:var(--bad)}
+.nt-b{display:grid;flex:1;justify-items:start;gap:var(--s-1);min-width:0;overflow-wrap:anywhere}
+.nt-b h4{margin:0;font-size:var(--t-base);font-weight:500;line-height:1.35}
+.nt.new h4{font-weight:600}
+.nt-b p{margin:0;font-size:var(--t-sm);line-height:1.4}
+.nt-b .nt-o{color:var(--ink-2)}
+.nt-a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:var(--s-1)}
+.nt-a .dd-c{width:14px;height:14px}
+.nt-more{width:100%}
+.nt-more>summary{width:max-content;max-width:100%;color:var(--accent);font-size:var(--t-sm);font-weight:500}
+@media (--touch){.nt-more>summary{min-height:var(--tap)}}
+.nt-more>ul{margin:0;padding:0;list-style:none}
+.nt-b .nt-more li{border-top:1px solid var(--line-soft)}
+.nt-b .nt-more button{display:grid;gap:var(--s-0-5);width:100%;min-height:var(--tap);padding:var(--s-2) 0;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-sm);text-align:left;cursor:pointer}
+.nt-b .nt-more button b{font-weight:500;color:var(--accent)}
+.nt-b .nt-more button span{color:var(--ink-2)}
+.nt-b .nt-more button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.nt-old{display:grid;justify-items:start;gap:var(--s-2);padding:var(--s-3) var(--s-4)}
+.nt-old>h3,.nt-old>p{margin:0}
+.nt-old>h3{font-size:var(--t-base);font-weight:600}
+.nt-old>p{font-size:var(--t-sm)}
+.nt-old .nt{padding-inline:0}
+.nt-set h3{margin:0;padding:var(--s-3) var(--s-4) var(--s-1);font-size:var(--t-base);font-weight:600}
+.nt-set ul{margin:0;padding:0;list-style:none}
+.nt-set li{border-top:1px solid var(--line-soft)}
+.nt-set li:first-child{border-top:0}
+.nt-set label:has([type=checkbox]){display:flex;align-items:center;gap:var(--s-3);min-height:var(--tap);padding:var(--s-2) var(--s-4);cursor:pointer}
+.nt-set label:has(:disabled){cursor:default}
+.nt-set label>span{display:grid;gap:var(--s-0-5);min-width:0}
+.nt-set b{font-weight:500}
+.nt-set small{color:var(--ink-2);font-size:var(--t-sm);line-height:1.35}
+.nt-hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);padding:var(--s-2) var(--s-4) var(--s-4)}
+.nt-hours input{width:100%;min-width:0}
+.nt-note{margin:0;font-size:var(--t-sm)}
+
+.ab-note{display:flex;align-items:center;gap:var(--s-2);height:var(--note);padding:0 max(var(--s-2),env(safe-area-inset-right,0px)) 0 max(var(--s-5),env(safe-area-inset-left,0px));border-top:1px solid var(--line-soft);background:var(--accent-soft);color:var(--ink)}
+.ab-note.crit{background:var(--bad-soft)}
+.ab-note-i{display:grid;flex:none;color:var(--accent)}
+.ab-note.crit .ab-note-i{color:var(--bad)}
+.ab-note p{display:grid;flex:1;min-width:0;margin:0;font-size:var(--t-sm);line-height:1.3}
+.ab-note p>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ab-note b{font-weight:600}
+.ab-note .btn{flex:none}
+.ab-note .btn.tonal{background:var(--surface)}
+@media (--tablet){.ab-note{padding-left:max(var(--s-4),env(safe-area-inset-left,0px))}}
+@media (--narrow){
+  html:has(.sheet[data-name=notices]:not([hidden])):not(:has(.sheet[data-kind=dialog]:not([hidden]))) .toast{top:auto;bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px))}
+  html:has(.toast) .sheet[data-name=notices] .sheet-panel{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+}
+@media (--desktop){html:has(.sheet[data-name=notices]:not([hidden])) .toast{left:24px;transform:none;animation-name:toast-side}}
+@media print{.ab-note{display:none}}

@@ -1,9 +1,11 @@
-import { Brand, IconBack, IconDown, IconTick, IconUser } from '../ui/Icons';
+import { Brand, IconBack, IconBell, IconDown, IconTick, IconUser } from '../ui/Icons';
 import { useLib } from '../store/LibContext';
 import { execInitials, execTitle, profileBasicsMissing } from '../core/profile';
 import { Button } from '../ui/kit';
 import { ACCOUNT_ON, useAccount } from '../ui/account';
 import { openAccount } from '../ui/accountDialog';
+import { useNoticeCount } from '../ui/noticeCount';
+import { plural } from '../core/format';
 import { netLine } from '../core/netline';
 import type { AppHeaderProps } from './types';
 
@@ -13,6 +15,7 @@ export function AppHeader({ name, nav, selected, selectedIndex, card, backTo, sa
   const title = name || 'Без названия';
   const net = own ?? netLine(calc.c);
   const { lib } = useLib();
+  const news = useNoticeCount();
   const account = useAccount();
   const me = execTitle(lib.brand) || account?.email;
   const ini = execInitials(lib.brand) || account?.email.slice(0, 1).toUpperCase();
@@ -41,12 +44,17 @@ export function AppHeader({ name, nav, selected, selectedIndex, card, backTo, sa
           <span className="grow" />
           <span className={'save-indicator' + (bad ? ' bad' : '') + (saveStatus === 'saved' ? ' ok' : '')} aria-live="polite"><IconTick wait={saveStatus === 'saving'} /><span className="save-t">{SAVE[saveStatus]}</span></span>
           {ACCOUNT_ON && !account && <Button variant="tonal" size="sm" className="ab-in" onClick={() => openAccount('in')}>Войти</Button>}
+          <button type="button" className="ab-ib ab-bell" aria-label={'Уведомления' + (news ? ': ' + news + ' ' + plural(news, ['непрочитанное', 'непрочитанных', 'непрочитанных']) : '')} aria-haspopup="dialog" data-tip="Уведомления" onClick={nav.notices}>
+            <IconBell />
+            {news > 0 && <span className="ab-n" aria-hidden="true">{news > 99 ? '99+' : news}</span>}
+          </button>
           <button type="button" className={'ab-me' + (ini ? '' : ' empty')} aria-label={'Мои данные' + (me ? ': ' + me : '') + (missing ? ', заполните реквизиты' : '')} data-tip={missing ? 'Мои данные: заполните реквизиты' : 'Мои данные'} onClick={nav.library}>
             {ini ? <span aria-hidden="true">{ini}</span> : <IconUser />}
             {missing && <span className="me-dot" aria-hidden="true" />}
           </button>
         </div>
       </div>
+      <div id="ab-note" aria-live="polite" />
     </header>
   );
 }

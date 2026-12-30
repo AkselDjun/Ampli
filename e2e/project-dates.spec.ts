@@ -15,7 +15,7 @@ const open = async (page: Page): Promise<Locator> => {
   await page.clock.setFixedTime(new Date('2026-12-29T09:00:00Z'));
   await page.addInitScript(() => {
     localStorage.setItem('ampli-onboarding-v1', 'done');
-    localStorage.setItem('ampli-onboarding-fresh', '17');
+    localStorage.setItem('ampli-onboarding-fresh', '18');
   });
   await page.goto('/');
   await go(page, 'Проекты');
@@ -47,7 +47,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, scheme + '-1-empty');
       expect(await scan(page)).toEqual([]);
 
-      const d = await add(page, hub, { kind: 'Своё событие', name: 'Привезти щит', at: -1, note: 'Домофон 12' });
+      const d = await add(page, hub, { kind: 'Своё напоминание', name: 'Привезти щит', at: -1, note: 'Домофон 12' });
       await shot(page, scheme + '-2-form');
       expect(await scan(page)).toEqual([]);
       await d.getByRole('button', { name: 'Добавить', exact: true }).click();
