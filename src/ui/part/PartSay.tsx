@@ -10,10 +10,11 @@ import { fs, plural } from '../../core/format';
 import { IconClose } from '../Icons';
 import { Button, IconButton } from '../kit';
 import { Dictate } from '../parts';
-import { ActMenu } from './bits';
+import { ActMenu, Count } from './bits';
 import { KIND } from './kinds';
 import type { EditPart } from './usePart';
 import '../../styles/partsay.css';
+import '../../styles/part.css';
 
 type Fix = { act?: PartAct; n?: number };
 
@@ -91,7 +92,7 @@ export function PartSay({ p, onEdit }: { p: Part; onEdit: EditPart }) {
     <section className="box sy" aria-label="Запись фразой">
       <div className="box-h"><h2><label htmlFor="sySay">Записать фразой</label></h2></div>
       <div className="pw-b">
-        <textarea id="sySay" ref={box} rows={2} maxLength={SAY_MAX} value={text} aria-describedby="syHint" onChange={e => setText(e.target.value)} />
+        <textarea id="sySay" ref={box} rows={1} maxLength={SAY_MAX} value={text} aria-describedby="syHint" onChange={e => setText(e.target.value)} />
         {Dictate && <Suspense fallback={<div className="sy-mic" aria-busy="true" />}><Dictate onText={said => setText(was => [was.trim(), said].filter(Boolean).join(', ').slice(0, SAY_MAX))} /></Suspense>}
         <p id="syHint" className={text ? 'vh' : 'sy-hint'}>Например: «на кухне добавить три розетки и духовку 3 кВт, старая линия алюминий 2,5».{Dictate ? '' : ' Можно диктовать микрофоном на клавиатуре телефона.'}</p>
         <p role="status" className={rows.length ? 'sy-st' : 'vh'}>{rows.length ? 'Черновик. Сверьте числа и статусы, потом запишите.' : ''}</p>
@@ -107,11 +108,7 @@ export function PartSay({ p, onEdit }: { p: Part; onEdit: EditPart }) {
                   {(x.k === 'point' || x.k === 'line' || x.k === 'dev') && (
                     <div className="sy-do">
                       {n > 0 && (
-                        <span className="pw-cnt">
-                          <button type="button" aria-label={c.of + ': меньше'} disabled={n <= 1} onClick={() => set(key, { n: n - 1 })}>−</button>
-                          <b className="num" aria-live="polite">{n}</b>
-                          <button type="button" aria-label={c.of + ': больше'} disabled={n >= 60} onClick={() => set(key, { n: n + 1 })}>+</button>
-                        </span>
+                        <Count n={n} of={c.of} min={n <= 1} max={n >= 60} onStep={d => set(key, { n: n + d })} />
                       )}
                       <ActMenu act={x.act} acts={x.k === 'point' ? POINT_ACTS : FIXED_ACTS} of={c.of} onPick={act => set(key, { act })} />
                     </div>

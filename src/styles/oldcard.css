@@ -12,9 +12,6 @@
 .ow-gr li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:var(--s-2);align-items:center;min-height:40px;border-top:1px solid var(--line-soft);font-size:var(--t-sm)}
 .ow-no{font-weight:600;color:var(--ink-2)}
 .ow-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ow-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-top:1px solid var(--line-soft)}
-.ow-foot .btn{flex:0 1 auto}
-@media (--upto-380){.ow-foot .btn{flex:1 1 auto}}
 .obs{display:grid;gap:var(--s-3);padding-block:var(--s-2)}
 .obs>p{margin:0;font-size:var(--t-sm)}
 .obs>.obs-lead{color:var(--ink-2)}

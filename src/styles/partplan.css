@@ -1,5 +1,5 @@
 @import './media.css';
-.pp-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--warn-soft);font-size:var(--t-sm);line-height:1.4}
+.pp-note{margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-3);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--warn-soft);font-size:var(--t-sm);line-height:1.4}
 .pp-t{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:var(--t-sm);line-height:1.35}
 .pp-t th,.pp-t td{padding:var(--s-2-5) var(--s-2);border-top:1px solid var(--line-soft);text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere}
 .pp-t tbody th{width:24%;padding-left:var(--s-4);color:var(--ink-2);font-weight:400}

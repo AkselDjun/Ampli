@@ -88,9 +88,9 @@ test('прибор с поверкой и гарантия из «Моих да�
   await expect(page.locator('.rows .row').first()).toBeVisible();
   const d = await openMyData(page);
   await d.getByRole('button', { name: /^Замеры и гарантия/ }).click();
-  await d.getByRole('button', { name: '+ Добавить прибор' }).click();
-  await expect(d.getByLabel('Прибор 1')).toBeFocused();
-  await d.getByLabel('Прибор 1').fill('MI 3125 BT');
+  await d.getByRole('button', { name: 'Добавить прибор' }).click();
+  await expect(d.getByLabel('Прибор 1', { exact: true })).toBeFocused();
+  await d.getByLabel('Прибор 1', { exact: true }).fill('MI 3125 BT');
   await d.getByLabel('Заводской номер').fill('23170412');
   await d.getByLabel('Поверка до').fill('2099-03-14');
   await expect(d.getByText('поверен 14.03.2099')).toBeVisible();

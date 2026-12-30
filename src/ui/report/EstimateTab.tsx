@@ -100,15 +100,15 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
     <RepLayout side={(
       <>
         {deal && (
-          <SumCard title="Согласовано клиентом" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
+          <SumCard title="Согласовано заказчиком" pill={<Pill tone="ok">{TIERS.find(t => t.id === deal.tier)?.title}</Pill>}>
             <p className="deal-sum">{fmt(deal.total, 2)} BYN · {dfmt(deal.at)}</p>
-            <p className="muted">{deal.drop.length ? 'Клиент убрал позиций: ' + deal.drop.length + '. Они отмечены в таблицах и не входят в итог.' : 'Клиент оставил все позиции.'}</p>
+            <p className="muted">{deal.drop.length ? 'Заказчик убрал позиций: ' + deal.drop.length + '. Они отмечены в таблицах и не входят в итог.' : 'Заказчик оставил все позиции.'}</p>
             <DealClear p={p} dispatch={dispatch} />
           </SumCard>
         )}
         {deal && payBox}
-        <section className="box rep-more rep-client" aria-label="Для клиента">
-          <Fold on={phone} title="Варианты для клиента" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
+        <section className="box rep-more rep-client" aria-label="Для заказчика">
+          <Fold on={phone} title="Варианты для заказчика" open={still} value={TIERS.find(t => t.id === (deal?.tier ?? 'base'))?.title}><TierSettings p={p} dispatch={dispatch} book={book} onCompare={onCompare} /></Fold>
           <Show3d p={p} dispatch={dispatch} />
           {signed && onReply ? (
             <>
@@ -162,7 +162,7 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
       <Fold on={phone} title="Материалы" n={est.rows.length} open={still} value={est.total > 0 ? fmt(est.total, 2) : 'нет цен'}>
       <div className="sec-row">
         <h3 className="sec-t">Спецификация <span className="sec-n">{est.rows.length}</span></h3>
-        <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору клиента: ' + marked : 'Отметить позиции по выбору клиента'}</Button>
+        <Button size="sm" variant={pick ? 'tonal' : 'quiet'} aria-pressed={pick} onClick={() => setPick(!pick)}>{pick ? 'Готово' : marked > 0 ? 'Позиции по выбору заказчика: ' + marked : 'Отметить позиции по выбору заказчика'}</Button>
       </div>
       <DataTable label="Спецификация" className="spec-t" head={<><th>Позиция</th><th className="num">Количество</th><th className="num">Цена, BYN</th><th className="num">Сумма, BYN</th></>} foot={(
         <tr>

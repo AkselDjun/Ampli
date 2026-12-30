@@ -93,7 +93,7 @@ describe('field limits across the app', () => {
   it('keeps an unreadable quantity of extra work visible and does not save it', () => {
     const p = { ...proj(), sent: snapshot(calcAll(proj().lines, defaultCfg()).rows, Date.UTC(2026, 11, 1), 1000) };
     render(withLib(<Changes start={p} />));
-    click(screen.getByRole('region', { name: /^Изменения после сметы/ }), '+ Работа');
+    click(screen.getByRole('region', { name: /^Изменения после сметы/ }), 'Работа');
     const qty = screen.getByLabelText('Количество: работа 1') as HTMLInputElement;
     change(qty, '2 шт');
     expect(errOf(qty)).toBe('Введите число');

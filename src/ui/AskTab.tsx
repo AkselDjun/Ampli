@@ -30,6 +30,7 @@ import { toastBad, toastOk } from './toast';
 import { useAskReplies } from './useAskReplies';
 import '../styles/client.css';
 import '../styles/ask.css';
+import '../styles/shop.css';
 
 const FAIL: Record<LiveFail, string> = {
   offline: 'Нет связи с сервером. Проверьте интернет и нажмите ещё раз',
@@ -171,7 +172,7 @@ export function AskTab({ p, spec, dispatch, onPrices, order }: { p: Project; spe
             <Button variant="danger" disabled={busy !== ''} onClick={() => { if (drop) void remove(drop); }}>{busy ? 'Удаляем…' : 'Удалить заявку'}</Button>
           </>
         )}>
-          {drop && <p className="pjh-del">«{drop.shop}» больше не откроет заявку по ссылке{drop.quote ? ', а цены этого магазина исчезнут из сравнения. Цены, которые вы уже подставили в смету, останутся' : ''}.</p>}
+          {drop && <p className="sheet-q">«{drop.shop}» больше не откроет заявку по ссылке{drop.quote ? ', а цены этого магазина исчезнут из сравнения. Цены, которые вы уже подставили в смету, останутся' : ''}.</p>}
         </Sheet>
       </>
     </div>

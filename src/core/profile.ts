@@ -264,7 +264,7 @@ export function profileDocs(p: Profile): DocReady[] {
   const unp = p.kind === 'self' || unpValid(p.unp) ? [] : ['УНП'];
   const addr = p.address.trim() ? [] : ['адрес'];
   return [
-    { id: 'estimate', label: 'Смета и ссылка для клиента', missing: [...title, ...contact] },
+    { id: 'estimate', label: 'Смета и ссылка для заказчика', missing: [...title, ...contact] },
     { id: 'acts', label: 'Акты, протокол, заключение', missing: [...title, ...unp, ...addr] },
     { id: 'a3', label: 'Штамп схемы А3', missing: title }
   ];

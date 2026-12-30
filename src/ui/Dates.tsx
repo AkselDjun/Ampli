@@ -17,6 +17,7 @@ import { download, fileBase } from './download';
 import { keepFocus } from './keepFocus';
 import { toastBack, toastBad, toastOk } from './toast';
 import '../styles/dates.css';
+import { Empty } from './fields';
 
 type Dispatch = (a: Action) => void;
 
@@ -192,11 +193,9 @@ export function DatesView({ list, s, sel, now, dispatch, onPick, onCreate }: { l
           ))}
         </>
       ) : (
-        <div className="box dt-empty">
-          <h3>Дат пока нет</h3>
-          <p className="muted">{live.length ? 'Запишите замер, монтаж или сдачу. Здесь же появятся сроки оплаты и повторных проверок по всем объектам.' : 'Нет объектов в работе. Создайте проект и добавьте к нему даты.'}</p>
-          {button}
-        </div>
+        <Empty title="Дат пока нет" action={button}>
+          {live.length ? 'Запишите замер, монтаж или сдачу. Здесь же появятся сроки оплаты и повторных проверок по всем объектам.' : 'Нет объектов в работе. Создайте проект и добавьте к нему даты.'}
+        </Empty>
       )}
       <DateSheet open={add} list={order} now={now} dispatch={dispatch} onClose={() => setAdd(false)} />
     </div>

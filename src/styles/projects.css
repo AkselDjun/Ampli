@@ -118,7 +118,6 @@ button.pjh-norms-g{min-height:24px;color:var(--accent);text-decoration:underline
 .pjh-swap{display:grid;gap:var(--s-2)}
 .pjh-swap h4{margin:0;font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}
 .sheet[data-kind=dialog] .pjh-card-f{border-top:0;padding-inline:0}
-.pjh-del{margin:0;font-size:var(--t-base)}
 .pjh-drop{position:absolute;inset:0;z-index:var(--z-local-1);display:grid;place-items:center;border:2px dashed var(--accent);border-radius:var(--r-l);background:var(--accent-soft);pointer-events:none}
 .pjh-drop>span{display:grid;justify-items:center;gap:var(--s-2);color:var(--accent);font-size:var(--t-l);font-weight:650;text-align:center}
 .pjh-drop svg{width:32px;height:32px}

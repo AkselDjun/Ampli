@@ -43,7 +43,7 @@ for (const theme of ['light', 'dark'] as const) {
     await d.getByLabel('Коротко о квартире и пожеланиях заказчика').fill('Трёшка, раздельный санузел, индукция, бойлер, тёплый пол в ванной');
     await expect(d.getByText('Индукционная варочная панель')).toBeVisible();
     await expect.poll(() => rooms(d)).toEqual(['Гостиная', 'Спальня', 'Спальня', 'Кухня', 'Ванная', 'Туалет', 'Коридор']);
-    await d.getByRole('button', { name: '+ Своё' }).click();
+    await d.getByRole('button', { name: 'Своё' }).click();
     await d.getByRole('textbox', { name: 'Помещение 8, название' }).fill('Серверная');
     expect(await scan(page)).toEqual([]);
     expect(await noSideScroll(page)).toBe(true);

@@ -24,6 +24,7 @@ import { KIND } from './kinds';
 import { badgesOf, groupsOf, markText, nosOf, skinOf } from './mapSkin';
 import '../../styles/floorplan.css';
 import '../../styles/partmap.css';
+import '../../styles/part.css';
 
 type Mode = 'points' | 'diff' | 'flat';
 type Brush = { k: 'left'; id: string; to: boolean } | { k: 'add' } | { k: 'panel' } | { k: 'none' };
@@ -204,7 +205,7 @@ export function PartMap({ p, a, dispatch, onClose }: { p: Project & { part: Part
               {mode === 'points' && (
                 <>
                   <Picks label="Что делаем" value={cur.q.act} items={ACTS} onPick={v => { const next = setSpot(part, plan, cur.id, { act: v }); edit(next); setSel(cur.id); if (v === 'move') { const own = spotAt(next.part, next.plan, cur.id); if (own) setBrush({ k: 'left', id: own.q.id, to: true }); setUp(false); } }} />
-                  {lines.length > 0 && <Picks<string> label="Линия" value={cur.q.line ?? ''} items={[...lines.map((l): readonly [string, string] => [l.id, lineNo(part, l.id) + ' ' + lineName(l)]), ['', 'Не знаю']]} onPick={v => edit(setSpot(part, plan, cur.id, { line: v || undefined }))} />}
+                  {lines.length > 0 && <Picks<string> chips label="Линия" value={cur.q.line ?? ''} items={[...lines.map((l): readonly [string, string] => [l.id, lineNo(part, l.id) + ' ' + lineName(l)]), ['', 'Не знаю']]} onPick={v => edit(setSpot(part, plan, cur.id, { line: v || undefined }))} />}
                   <div className="fp-acts"><Button size="sm" onClick={() => drop({ k: 'pt', id: sel ?? '' })}>Убрать с плана</Button><Button size="sm" variant="ghost" onClick={() => show(null)}>Закрыть</Button></div>
                 </>
               )}

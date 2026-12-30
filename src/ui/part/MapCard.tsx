@@ -2,6 +2,7 @@ import type { Part } from '../../core/partdata';
 import type { SitePlan } from '../../core/planpoints';
 import { spotsOf } from '../../core/partmap';
 import { Button } from '../kit';
+import '../../styles/part.css';
 
 export function MapCard({ p, plan, onOpen }: { p: Part; plan: SitePlan | undefined; onOpen: () => void }) {
   const total = p.points.reduce((s, q) => s + q.n, 0);

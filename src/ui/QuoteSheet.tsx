@@ -9,9 +9,11 @@ import { TPL_NAME } from '../core/templates';
 import { fmt, plural } from '../core/format';
 import { Err, Seg, Sheet, Tip, errAttrs } from './common';
 import { fieldErr } from '../core/limits';
-import { Button, Facts } from './kit';
+import { Button } from './kit';
+import { Facts } from './Facts';
 import { toast, toastOk } from './toast';
 import '../styles/quote.css';
+import '../styles/formrow.css';
 
 const ROOMS: [string, string][] = [['0', 'Студия'], ['1', '1'], ['2', '2'], ['3', '3+']];
 
@@ -47,13 +49,13 @@ export function QuoteSheet({ open, onClose, p }: { open: boolean; onClose: () =>
       kind="dialog"
       footer={
         <>
-          <span className="foot-st">Предварительно, до осмотра объекта</span>
+          <span className="foot-st qt-foot" role="status"><b>{fmt(q.lo, 0)} – {fmt(q.hi, 0)} BYN</b><small>предварительно, до осмотра</small></span>
           <Button variant="primary" onClick={copy}>Скопировать для заказчика</Button>
         </>
       }
     >
       <div className="qt">
-        <p className="muted qt-lead">Вилка цены для первого разговора с заказчиком: материалы и работы по типовому проекту и ориентировочным ценам.<Tip label="Как считается">Ampli собирает типовой проект «{TPL_NAME[tpl]}», растягивает длины кабеля и число точек под площадь и считает спецификацию и работы по ориентировочным ценам на {REF_AT} с поправкой места объекта. Нижняя граница на 15 % ниже расчёта, верхняя на 20 % выше. Ваши цены здесь не используются.</Tip></p>
+        <p className="muted qt-lead">Вилка цены для первого разговора с заказчиком.<Tip label="Как считается">Ampli собирает типовой проект «{TPL_NAME[tpl]}», растягивает длины кабеля и число точек под площадь и считает спецификацию и работы по ориентировочным ценам на {REF_AT} с поправкой места объекта. Нижняя граница на 15 % ниже расчёта, верхняя на 20 % выше. Ваши цены здесь не используются.</Tip></p>
         <div className="np-row">
           <div className="np-f">
             <span className="lbl" id={uid + 'obj'}>Объект</span>
@@ -95,9 +97,8 @@ export function QuoteSheet({ open, onClose, p }: { open: boolean; onClose: () =>
           <input type="checkbox" checked={demolish} onChange={e => setDemolish(e.target.checked)} />
           <span>Демонтаж старой проводки</span>
         </label>
-        <section className="box qt-res" aria-live="polite" aria-labelledby={uid + 'res'}>
-          <h3 id={uid + 'res'} className="qt-h">Материалы и работы</h3>
-          <p className="qt-sum"><span className="mono">{fmt(q.lo, 0)}</span> – <span className="mono">{fmt(q.hi, 0)}</span> BYN</p>
+        <section className="qt-res" aria-labelledby={uid + 'res'}>
+          <h3 id={uid + 'res'} className="qt-h">Из чего складывается</h3>
           <Facts items={[
             ['Материалы', '≈ ' + fmt(q.materials, 0) + ' BYN'],
             ['Работы', '≈ ' + fmt(q.works, 0) + ' BYN'],

@@ -7,7 +7,8 @@ import { inOf } from '../../core/protection';
 import { useLib } from '../../store/LibContext';
 import { Schematic } from '../Schematic';
 import { DrawingA3 } from '../parts';
-import { Button, Facts, Pill, SumCard } from '../kit';
+import { Button, Pill, SumCard } from '../kit';
+import { Facts } from '../Facts';
 import { Tip } from '../common';
 import { RepLayout } from './RepLayout';
 

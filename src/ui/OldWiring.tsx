@@ -10,9 +10,9 @@ import { ArmButton, Err, Seg, TabPanel, Tabs, errAttrs } from './common';
 import { IconAlert, IconDone, IconWire } from './Icons';
 import type { PrintMode } from './WorkSheet';
 import { Button } from './kit';
-import { toastOk } from './toast';
 import { OldObsList } from './OldObs';
 import { CardRow, CardTile, SideCard } from './SideCard';
+import { toastBack } from './toast';
 
 type OldTab = 'look' | 'obs' | 'sum';
 
@@ -148,7 +148,7 @@ export function OldCard({ p, a, dispatch, onClose, onPrint, back, backTo }: {
       </TabPanel>
       {started && (
         <div className="ow-foot">
-          <ArmButton variant="quiet" label="Очистить ответы" onRun={() => { dispatch({ t: 'oldReset' }); setTab('look'); toastOk('Ответы очищены'); }} />
+          <ArmButton variant="quiet" label="Очистить ответы" armedLabel="Очистить все ответы?" onRun={() => { dispatch({ t: 'oldReset' }); setTab('look'); toastBack('Ответы очищены', () => dispatch({ t: 'bringBack' })); }} />
           <Button variant="primary" onClick={() => onPrint('old')}>Печать заключения</Button>
         </div>
       )}

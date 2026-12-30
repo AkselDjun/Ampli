@@ -18,7 +18,7 @@ import { Button, Pill, cx } from '../kit';
 import { Empty } from '../fields';
 import { usePhotoUrls } from '../PhotoStrip';
 import { toastBack } from '../toast';
-import { ActMenu, CheckRow, Mark, Picks } from './bits';
+import { ActMenu, CheckRow, Count, Mark, PartFoot, Picks } from './bits';
 import { KIND } from './kinds';
 import { LineCard } from './LineCard';
 import { DevCard } from './DevCard';
@@ -64,6 +64,12 @@ const bunches = (pts: PartPoint[]): Bunch[] => {
     out.set(key, b);
   }
   return [...out.values()];
+};
+
+const noteOf = (check: PartCheck, p: Part): string => {
+  const bad = [...check.lines.values()].filter(c => c.state === 'bad').length;
+  const need = needsOf(p, check).length;
+  return bad ? 'Линий с нарушением: ' + bad : need ? 'Проверить на месте: ' + need : 'Данных достаточно';
 };
 
 const lineSub = (p: Part, l: Part['lines'][number]): string => {
@@ -114,11 +120,7 @@ function Room({ p, zone, photos, check, others, busy, full, onEdit, onLine, onMa
             {groups.map(b => (
               <li key={b.key} className={cx(b.draft && 'draft')}>
                 <span className="pw-pt-n">{KIND[b.k].many}{b.draft && <small>черновик</small>}</span>
-                <span className="pw-cnt">
-                  <button type="button" aria-label={KIND[b.k].many + ': меньше'} disabled={!b.pts.some(q => !q.photo)} onClick={() => onEdit(q => stepPoints(q, zone, b.k, b.act, -1), b.n === 1 ? KIND[b.k].one + ': точка удалена' : undefined)}>−</button>
-                  <b className="num" aria-live="polite">{b.n}</b>
-                  <button type="button" aria-label={KIND[b.k].many + ': больше'} onClick={() => onEdit(q => stepPoints(q, zone, b.k, b.act, 1))}>+</button>
-                </span>
+                <Count n={b.n} of={KIND[b.k].many} min={!b.pts.some(q => !q.photo)} onStep={d => onEdit(q => stepPoints(q, zone, b.k, b.act, d), d < 0 && b.n === 1 ? KIND[b.k].one + ': точка удалена' : undefined)} />
                 <ActMenu act={b.act} acts={POINT_ACTS} of={KIND[b.k].many} onPick={a => onEdit(q => setActs(q, { points: b.pts.map(x => x.id) }, a), KIND[b.k].many + ': статус изменён')} />
               </li>
             ))}
@@ -144,9 +146,9 @@ function Room({ p, zone, photos, check, others, busy, full, onEdit, onLine, onMa
         <div className="pw-add">
           <Picks<string> hideLabel label="Что добавляем" value={act} items={[['keep', 'Уже есть'], ['new', 'Новое']]} onPick={v => setFresh(v === 'new')} />
           <div className="chips">
-            {(['s', 'w', 'l'] as const).map(k => <button key={k} type="button" className="chip" onClick={() => onEdit(q => stepPoints(q, zone, k, act, 1))}>+ {KIND[k].one}</button>)}
-            <button type="button" className="chip" onClick={newLine}>+ Линия</button>
-            <MenuButton className="chip pw-load" label="Добавить прибор с отдельной линией" trigger={<>+ Прибор<IconDown className="dd-c" /></>} groups={[{ id: 'l', title: 'Новая линия под прибор', items: PART_LOADS.map(x => ({ id: x, label: x, run: () => newLoad(x) })) }]} />
+            {(['s', 'w', 'l'] as const).map(k => <button key={k} type="button" className="chip" onClick={() => onEdit(q => stepPoints(q, zone, k, act, 1))}><IconPlus />{KIND[k].one}</button>)}
+            <button type="button" className="chip" onClick={newLine}><IconPlus />Линия</button>
+            <MenuButton className="chip pw-load" label="Добавить прибор с отдельной линией" trigger={<><IconPlus />Прибор<IconDown className="dd-c" /></>} groups={[{ id: 'l', title: 'Новая линия под прибор', items: PART_LOADS.map(x => ({ id: x, label: x, run: () => newLoad(x) })) }]} />
           </div>
         </div>
         <div className="pw-shots">
@@ -291,7 +293,7 @@ export function PartHome({ p, a, onPrint, dispatch, tab, onTab }: { p: Project &
       ) : (
         <PanelTab p={part} check={check} shots={photos.filter(x => x.line === PANEL_AT && x.tag !== 'after')} busy={busy} onEdit={onEdit} onShot={f => add(f, PANEL_AT)} onDev={setDev} onLine={setLine} />
       )}
-      {here && <div className="pw-foot" role="group" aria-label="Главное действие"><Button variant="primary" onClick={go}>{here.label}</Button></div>}
+      {here && <PartFoot note={noteOf(check, part)}><Button variant="primary" onClick={go}>{here.label}</Button></PartFoot>}
       {curLine && <LineCard key={curLine.id} p={part} l={curLine} check={check.lines.get(curLine.id)} onEdit={onEdit} onClose={() => setLine(null)} />}
       {curDev && <DevCard key={curDev.id} p={part} d={curDev} onEdit={onEdit} onClose={() => setDev(null)} />}
       {mass && <MassSheet p={part} zone={mass.zone} first={mass.what} onEdit={onEdit} onClose={() => setMass(null)} />}

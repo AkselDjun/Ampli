@@ -23,6 +23,7 @@ import { AutoBackupSheet } from './parts';
 import type { HubActions } from './ProjectsHub';
 import type { TeamPlace } from './CloudSync';
 import { ACCOUNT_ON } from './account';
+import { IconPlus } from './Icons';
 
 export function ProjectsSheet({
   open, onClose, state, p, dispatch, onLib, onNew, onBlank, onSample, onHouseSample, onAct, onEstimate, onNudge, onTeam
@@ -222,7 +223,7 @@ export function ProjectsSheet({
     <Sheet open={open} onClose={onClose} title="Проекты" tourId="projects" kind="page" name="projects" footer={(
       <>
         <span className="foot-st">{n} {plural(n, ['проект', 'проекта', 'проектов'])} на этом устройстве</span>
-        <Button variant="primary" onClick={onNew}>+ Новый проект</Button>
+        <Button variant="primary" onClick={onNew}><IconPlus />Новый проект</Button>
       </>
     )} tip="Проекты хранятся в этом браузере. На другом устройстве они откроются через аккаунт, файл или ссылку. Раз в неделю сохраняйте резервную копию всех проектов.">
       <ProjectsHub list={state.list} cur={state.cur} now={now} last={last} dispatch={dispatch} go={go} />

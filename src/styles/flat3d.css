@@ -8,7 +8,6 @@
 .v3-bar .seg label{flex:auto}
 .v3-bar>select{width:auto;max-width:170px}
 .v3-bar .chip{display:inline-flex;align-items:center;gap:var(--s-1-5)}
-.v3-bar .chip svg{width:16px;height:16px}
 .v3-full{margin-left:auto}
 .v3-stage{container:v3/size;position:relative;min-height:0;overflow:hidden;background:var(--v3-sky);color:var(--pl-ink)}
 .v3-stage:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

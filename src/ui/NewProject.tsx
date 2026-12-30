@@ -22,6 +22,7 @@ import { partCfg } from '../core/partcheck';
 import { START, StartForm, startOf, startPhotos } from './part/StartForm';
 import type { StartValue } from './part/StartForm';
 import '../styles/newproject.css';
+import '../styles/formrow.css';
 
 export type NewWay = 'plan' | 'hand';
 

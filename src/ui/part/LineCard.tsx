@@ -11,10 +11,11 @@ import { TYPES } from '../../core/norms';
 import { fs } from '../../core/format';
 import { DoneFoot, Fold, Sheet, Stepper } from '../common';
 import { Button, Field, IconButton } from '../kit';
-import { IconTrash } from '../Icons';
+import { IconPlus, IconTrash } from '../Icons';
 import { ACT, ActMenu, CheckRow, Picks } from './bits';
 import { KIND } from './kinds';
 import type { EditPart } from './usePart';
+import '../../styles/part.css';
 
 const num = (v: string): number | undefined => {
   const n = Number(v.trim().replace(',', '.'));
@@ -135,8 +136,8 @@ export function LineCard({ p, l, check, onEdit, onClose }: { p: Part; l: PartLin
             ))}
           </ul>
           <div className="chips">
-            {PART_LOADS.filter(n => !l.apps.some(a => a.name === n)).slice(0, 6).map(n => <button key={n} type="button" className="chip" onClick={() => apps([...l.apps, appOf(n)])}>+ {n}</button>)}
-            <button type="button" className="chip" onClick={() => apps([...l.apps, { name: 'Прибор', w: 0, n: 1 }])}>+ Другой</button>
+            {PART_LOADS.filter(n => !l.apps.some(a => a.name === n)).slice(0, 6).map(n => <button key={n} type="button" className="chip" onClick={() => apps([...l.apps, appOf(n)])}><IconPlus />{n}</button>)}
+            <button type="button" className="chip" onClick={() => apps([...l.apps, { name: 'Прибор', w: 0, n: 1 }])}><IconPlus />Другой</button>
           </div>
         </section>
         {old && (

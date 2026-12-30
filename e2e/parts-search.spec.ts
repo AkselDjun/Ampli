@@ -66,7 +66,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       if (process.env.SHOTS) {
-        await d.locator('.shop-top').scrollIntoViewIfNeeded();
+        await d.locator('.shop-set').scrollIntoViewIfNeeded();
         await page.screenshot({ path: process.env.SHOTS + '/top-' + colorScheme + '-' + test.info().project.name + '.png' });
         await bus.scrollIntoViewIfNeeded();
         await page.screenshot({ path: process.env.SHOTS + '/row-' + colorScheme + '-' + test.info().project.name + '.png' });
@@ -77,3 +77,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('список покупок ищется по сечению и сужается до раздела', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ampli-onboarding-v1', 'done'));
+  await page.goto('/#shop');
+  const d = page.getByRole('dialog', { name: 'Где купить' });
+  const items = d.locator('.shop-i');
+  await expect(items.first()).toBeVisible();
+  const all = await items.count();
+  await d.getByRole('searchbox', { name: 'Найти позицию' }).fill('3x2,5');
+  await expect(items.first()).toContainText('3×2,5');
+  expect(await items.count()).toBeLessThan(all);
+  await d.getByRole('searchbox', { name: 'Найти позицию' }).fill('насос');
+  await d.getByRole('button', { name: 'Показать все' }).click();
+  await expect(items).toHaveCount(all);
+  await d.getByRole('combobox', { name: 'Раздел списка' }).selectOption('Кабель и провод');
+  await expect(d.getByRole('region')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

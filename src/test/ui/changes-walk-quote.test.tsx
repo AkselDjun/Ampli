@@ -65,7 +65,7 @@ describe('changes after the estimate', () => {
     const c = box();
     expect(within(c).getByRole('list', { name: 'Что изменилось' }).textContent).toContain('длина 12 → 25 м');
     expect(c.textContent).toContain('группа удалена');
-    fireEvent.click(within(c).getByRole('button', { name: '+ Работа' }));
+    fireEvent.click(within(c).getByRole('button', { name: 'Работа' }));
     fireEvent.change(within(c).getByRole('textbox', { name: 'Работа 1' }), { target: { value: 'Перенос розетки' } });
     const qty = within(c).getByRole('textbox', { name: 'Количество: Перенос розетки' });
     fireEvent.change(qty, { target: { value: '3' } });
@@ -78,7 +78,7 @@ describe('changes after the estimate', () => {
     expect(seen.p?.extras?.[0]).toMatchObject({ name: 'Перенос розетки', qty: 3, unit: 'точка', price: 20 });
     expect(c.textContent).toContain('60,00');
     expect(c.textContent).toMatch(/3\s000,00 BYN/);
-    fireEvent.click(within(c).getByRole('button', { name: '+ Работа' }));
+    fireEvent.click(within(c).getByRole('button', { name: 'Работа' }));
     fireEvent.click(within(c).getByRole('button', { name: 'Удалить: работа 2' }));
     expect(seen.p?.extras).toHaveLength(1);
     fireEvent.click(within(c).getByRole('button', { name: 'Записать изменения № 1' }));
@@ -186,7 +186,7 @@ describe('price range by area', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     render(withLib(<QuoteSheet open onClose={() => undefined} p={proj()} />));
     const d = screen.getByRole('dialog', { name: 'Прикинуть цену' });
-    const res = within(d).getByRole('region', { name: 'Материалы и работы' });
+    const res = within(d).getByRole('status');
     const first = res.textContent;
     fireEvent.click(within(d).getByRole('radio', { name: 'Студия' }));
     expect(res.textContent).not.toBe(first);

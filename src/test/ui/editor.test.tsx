@@ -113,7 +113,7 @@ describe('Editor', () => {
     const chip = ed().querySelector('.chips .chip:not(.custom)') as HTMLElement;
     fireEvent.click(chip);
     fireEvent.click(chip);
-    fireEvent.click(btn(ed(), '+ Свой прибор'));
+    fireEvent.click(btn(ed(), 'Свой прибор'));
     expect(ed().querySelectorAll('.app:not(.app-h)').length).toBeGreaterThanOrEqual(n0 + 1);
     const last = Array.from(ed().querySelectorAll<HTMLInputElement>('.a-name')).pop() as HTMLInputElement;
     expect(document.activeElement).toBe(last);

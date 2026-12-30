@@ -9,7 +9,7 @@ import { cableAmps, whyRows } from '../core/why';
 import { lineReserve, reserveWText } from '../core/reserve';
 import type { Action } from '../store/reducer';
 import { dismissToast, toastBack, toastOk } from './toast';
-import { IconChev, IconClose, IconDown, IconSearch, IconTrash } from './Icons';
+import { IconChev, IconClose, IconDown, IconPlus, IconSearch, IconTrash } from './Icons';
 import { usePop } from './pop';
 import { useMenuKeys, usePopLayer } from './menu';
 import { PhotoStrip } from './PhotoStrip';
@@ -438,7 +438,7 @@ export function Editor({
                 {found.map(it => (
                   <li key={it.key}>
                     <button type="button" onClick={() => addFrom(it.name, it.w)}>
-                      <span>+ {it.name}</span>
+                      <span><IconPlus />{it.name}</span>
                       <span className="muted">{it.w} Вт</span>
                     </button>
                   </li>
@@ -447,7 +447,7 @@ export function Editor({
             )}
             {search.trim() && found.length === 0 && (
               <button className="chip custom" type="button" onClick={() => { keepChips(() => dispatch({ t: 'addApp', line: l.id, name: search.trim() })); libDispatch({ t: 'use', name: search }); setSearch(''); keepFocus('#editor .app:last-child'); }}>
-              + Добавить «{search.trim()}»
+              <IconPlus />Добавить «{search.trim()}»
               </button>
             )}
             {solo && !search.trim() && <p className="muted ed-solo">Мощный прибор идёт своей группой. Другой мощный прибор добавьте новой группой.</p>}
@@ -455,16 +455,16 @@ export function Editor({
               <div className="chips often" aria-label="Часто используемые">
                 {often.map(it => (
                   <button key={'o' + it.key} className="chip hot" type="button" data-tip={it.w + ' Вт'} onClick={() => addFrom(it.name, it.w)}>
-                  + {it.name}
+                  <IconPlus />{it.name}
                   </button>
                 ))}
               </div>
             )}
             <div className={'chips' + (allChips ? ' all' : '')} ref={chips}>
-              <button className="chip custom" type="button" onClick={addEmpty}>+ Свой прибор</button>
+              <button className="chip custom" type="button" onClick={addEmpty}><IconPlus />Свой прибор</button>
               {presets.slice(0, allChips ? presets.length : chipMax).map(it => (
                 <button key={it.key} className="chip" type="button" data-tip={it.w + ' Вт'} onClick={() => addFrom(it.name, it.w)}>
-                + {it.name}
+                <IconPlus />{it.name}
                 </button>
               ))}
               {presets.length > chipMax && (

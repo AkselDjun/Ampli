@@ -232,11 +232,11 @@ const STACK: object[] = [];
 
 export type SheetKind = 'dialog' | 'panel' | 'screen' | 'page' | 'drawer';
 
-export function DoneFoot({ onDone, status = 'Изменения сохраняются сразу' }: { onDone: () => void; status?: ReactNode }) {
+export function DoneFoot({ onDone, status = 'Изменения сохраняются сразу', main = true }: { onDone: () => void; status?: ReactNode; main?: boolean }) {
   return (
     <>
       <span className="foot-st" role="status">{status}</span>
-      <Button variant="primary" onClick={onDone}>Готово</Button>
+      <Button variant={main ? 'primary' : 'default'} onClick={onDone}>Готово</Button>
     </>
   );
 }

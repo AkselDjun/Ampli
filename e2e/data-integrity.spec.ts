@@ -164,7 +164,7 @@ test('restores a downloaded backup in a clean browser context', async ({ page, b
   test.skip(isMobile, 'The backup payload is device-independent; desktop covers the browser API once.');
   await page.goto('/');
   let sheet = await openProjects(page);
-  await sheet.getByRole('button', { name: '+ Новый проект' }).click();
+  await sheet.getByRole('button', { name: 'Новый проект' }).click();
   const np = page.getByRole('dialog', { name: 'Новый проект' });
   await np.getByRole('radio', { name: /Вручную/ }).check();
   await np.getByRole('radio', { name: /Пустой проект/ }).check();

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CallSheet } from '../../ui/CallSheet';
-import { GridSheet } from '../../ui/GridSheet';
+import { GridCard } from '../../ui/GridCard';
 import { calcAll } from '../../core/calc';
 import { houseSample } from '../../core/houseSample';
 import { sampleProject } from '../../core/project';
@@ -13,8 +13,8 @@ const grid = (p: Project) => {
   const dispatch = vi.fn();
   const onPrint = vi.fn();
   const onNet = vi.fn();
-  render(<GridSheet open onClose={() => {}} p={p} a={calcAll(p.lines, p.cfg)} dispatch={dispatch} onPrint={onPrint} onNet={onNet} />);
-  return { dispatch, onPrint, onNet, d: screen.getByRole('dialog', { name: 'Подключение к сети' }) };
+  render(<GridCard onClose={() => {}} p={p} a={calcAll(p.lines, p.cfg)} dispatch={dispatch} onPrint={onPrint} onNet={onNet} />);
+  return { dispatch, onPrint, onNet, d: screen.getByRole('region', { name: 'Подключение к сети' }) };
 };
 
 const call = (p: Project) => {
@@ -24,7 +24,7 @@ const call = (p: Project) => {
   return { dispatch, onPrint, d: screen.getByRole('dialog', { name: 'Поиск неисправности' }) };
 };
 
-describe('окно подключения к сети', () => {
+describe('карточка подключения к сети', () => {
   it('для дома показывает шаги, предупреждает о превышении ТУ и печатает документы', () => {
     const h = houseSample();
     const { dispatch, onPrint, d } = grid({ ...h, grid: { ...h.grid, tuKw: '5' } });
@@ -35,6 +35,7 @@ describe('окно подключения к сети', () => {
     expect(boxes.some(b => (b as HTMLInputElement).disabled)).toBe(true);
     fireEvent.click(boxes.find(b => !(b as HTMLInputElement).disabled && !(b as HTMLInputElement).checked) as HTMLElement);
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ t: 'gridStep', on: true }));
+    fireEvent.click(within(d).getByRole('tab', { name: 'Данные для документов' }));
     fireEvent.change(within(d).getByLabelText('Куда обращение'), { target: { value: 'Смолевичский РЭС' } });
     expect(dispatch).toHaveBeenCalledWith({ t: 'grid', field: 'res', value: 'Смолевичский РЭС' });
     fireEvent.change(within(d).getByLabelText('Дата ТУ'), { target: { value: '2026-11-01' } });
@@ -66,7 +67,7 @@ describe('окно поиска неисправности', () => {
     expect(d.textContent).toContain('Чайник');
     fireEvent.change(within(d).getByDisplayValue('Чайник'), { target: { value: 'Бойлер' } });
     expect(dispatch).toHaveBeenCalledWith({ t: 'callLine', id, field: 'app', value: 'Бойлер' });
-    fireEvent.change(within(d).getByDisplayValue('0.2'), { target: { value: '1' } });
+    fireEvent.change(within(d).getByDisplayValue('0,2'), { target: { value: '1' } });
     expect(dispatch).toHaveBeenCalledWith({ t: 'callLine', id, field: 'ins', value: '1' });
     fireEvent.change(within(d).getByDisplayValue('abc'), { target: { value: '3' } });
     expect(dispatch).toHaveBeenCalledWith({ t: 'callLine', id, field: 'leak', value: '3' });
@@ -84,7 +85,7 @@ describe('окно поиска неисправности', () => {
     expect(onPrint).toHaveBeenCalledWith('call');
     const reset = within(d).getByRole('button', { name: 'Очистить вызов' });
     fireEvent.click(reset);
-    fireEvent.click(within(d).getByRole('button', { name: /Очистить вызов|Нажмите ещё раз|Точно/ }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Очистить данные вызова?' }));
     expect(dispatch).toHaveBeenCalledWith({ t: 'callReset' });
   });
 

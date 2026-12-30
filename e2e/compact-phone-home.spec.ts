@@ -30,5 +30,5 @@ test('tells about the sample above the list without a toast and keeps floor heat
   await expect(page.locator('.toast', { hasText: 'пример' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Добавить группу' }).click();
   await page.getByRole('menuitem', { name: 'Тёплый пол' }).click();
-  await expect(page.getByRole('dialog', { name: /Тёплый пол/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Тёплый пол' })).toBeVisible();
 });

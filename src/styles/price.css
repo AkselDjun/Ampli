@@ -1,0 +1,5 @@
+@import './media.css';
+
+@media (--mouse){:is(.calm>.price-in,.price-in.calm):not(:hover,:focus){border-color:transparent;background:transparent;box-shadow:none}.calm:not(:hover,:focus-within)>.money-u{display:none}}
+@media (--touch){:is(.calm>.price-in,.price-in.calm):not(:focus){border-color:transparent;background:transparent;box-shadow:none}}
+@media (--above-tablet){.calm>.price-in:not(:focus){text-decoration:underline dashed var(--line-strong) 1px;text-underline-offset:4px}}

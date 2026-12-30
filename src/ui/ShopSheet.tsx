@@ -15,7 +15,8 @@ import { Sheet, TabPanel, Tabs, Tip } from './common';
 import { BuyTab } from './BuyTab';
 import { useBuyRows } from './useBuyRows';
 import { toast, toastBack, toastBad, toastOk, toastUndo } from './toast';
-import { Button } from './kit';
+import { IconTrash } from './Icons';
+import { Button, IconButton } from './kit';
 import { AskTab } from './parts';
 import { NeedNet } from './NeedNet';
 import { CoilCuts } from './CoilCuts';
@@ -108,12 +109,13 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
   const apply = () => takePrices(Object.fromEntries(rows.flatMap(x => (x.chosen ? [[x.item.name, x.chosen.price] as const] : []))), 'Цен для позиций сметы не нашлось');
 
   return (
-    <Sheet open={open} onClose={onClose} title="Где купить" footer={tab === 'buy' && buy.priced ? (
+    <Sheet open={open} onClose={onClose} title="Где купить" footer={tab === 'buy' && !nothing ? (
       <>
-        <span className="foot-st">Найдено цен: <b>{matched}</b> из {rows.length}. Итого: <b>{fmt(total, 2)}{BYN}</b></span>
-        <Button variant="primary" onClick={apply} disabled={!matched}>Подставить в смету</Button>
+        <span className="foot-st">{buy.priced ? <>Найдено цен: <b>{matched}</b> из {rows.length}. Итого: <b>{fmt(total, 2)}{BYN}</b></> : <>Позиций: <b>{rows.length}</b>. Цены появятся после загрузки прайса</>}</span>
+        <Button variant={buy.priced ? 'tonal' : 'primary'} disabled={!order} onClick={() => void copyOrder()}>Скопировать заявку</Button>
+        {buy.priced && <Button variant="primary" onClick={apply} disabled={!matched}>Подставить в смету</Button>}
       </>
-    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={onTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'ask', label: 'Заявки', n: p.asks?.length }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы', n: lists.length || undefined }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху, «Уточнить» меняет запрос и открывает другие магазины. Цены магазинов обновляются раз в сутки, рядом учитываются ваши прайсы. Наличие, доставку и цену проверьте на сайте магазина.">
+    ) : undefined} bar={<Tabs scope="shop" label="Разделы закупки" cur={tab} onChange={onTab} items={[{ id: 'buy', label: 'Что купить' }, { id: 'ask', label: 'Заявки', n: p.asks?.length }, { id: 'cut', label: 'Раскрой' }, { id: 'lists', label: 'Прайсы', n: lists.length || undefined }]} />} tip="Список собран из спецификации. «Найти» ищет позицию в магазине, выбранном сверху, лупа меняет запрос и открывает другие магазины. «Скопировать заявку» копирует список с количеством для менеджера: без цен, адреса и данных заказчика. Цены магазинов обновляются раз в сутки, рядом учитываются ваши прайсы. Наличие, доставку и цену проверьте на сайте магазина.">
       <TabPanel scope="shop" id="lists" cur={tab}>
       {buy.shops.length > 0 && (
         <>
@@ -148,7 +150,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
           {lists.map(l => (
             <li key={l.id}>
               <span><b>{l.name}</b> <small>{l.offers.length} поз.</small></span>
-              <Button variant="ghost" size="sm" aria-label={'Удалить прайс ' + l.name} onClick={() => removeList(l.id)}>Удалить</Button>
+              <IconButton label={'Удалить прайс ' + l.name} tip="Удалить" onClick={() => removeList(l.id)}><IconTrash /></IconButton>
             </li>
           ))}
         </ul>
@@ -163,7 +165,7 @@ export function ShopSheet({ open, onClose, p, a, dispatch: change, tab, onTab }:
       <TabPanel scope="shop" id="buy" cur={tab}>
         {nothing ? <Empty>Список покупок появится, когда в проекте будет группа с приборами.</Empty> : <>
         <NeedNet>Сайты магазинов не откроются. Скопируйте текст заявки и отправьте его, когда появится связь.</NeedNet>
-        <BuyTab buy={buy} address={p.address} order={!!order} onOrder={() => void copyOrder()} />
+        <BuyTab buy={buy} address={p.address} />
         </>}
       </TabPanel>
     </Sheet>

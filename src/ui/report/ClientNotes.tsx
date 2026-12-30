@@ -2,6 +2,7 @@ import type { Calc } from '../../core/types';
 import { clientNotes, notesText } from '../../core/explain';
 import { Button } from '../kit';
 import { toast, toastOk } from '../toast';
+import '../../styles/fold.css';
 
 const copy = async (text: string, done: string) => {
   try {
