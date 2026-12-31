@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { tell } from '../cloud/tell';
 import { APP_VERSION } from '../core/version';
 import { STATS_ID } from './statsId';
 
@@ -70,7 +71,7 @@ const referrerOrigin = (): string => {
 };
 
 const post = (cmd: Command): void => {
-  if (ready) frame?.contentWindow?.postMessage(cmd, window.location.origin);
+  if (ready) tell(frame?.contentWindow, cmd);
   else queue.push(cmd);
 };
 

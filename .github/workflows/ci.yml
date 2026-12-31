@@ -125,6 +125,7 @@ jobs:
           - { part: 4, server: app, args: --project=phone --project=desktop --workers=4 --shard=4/5 }
           - { part: 5, server: app, args: --project=phone --project=desktop --workers=4 --shard=5/5 }
           - { part: account, server: stats, args: --project=stats --workers=4 }
+          - { part: safari, server: stats, browser: webkit, args: --project=safari --workers=2 }
           - { part: perf, server: app, args: --project=perf --workers=1 }
     steps:
       - uses: actions/checkout@v7
@@ -141,9 +142,11 @@ jobs:
         id: pw-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
-      - if: steps.pw-cache.outputs.cache-hit != 'true'
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser || 'chromium-shell' }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true' && matrix.browser != 'webkit'
         run: npx playwright install --only-shell chromium
+      - if: matrix.browser == 'webkit'
+        run: npx playwright install --with-deps webkit
       - run: npm run test:e2e -- ${{ matrix.args }}
         env:
           CI: true
