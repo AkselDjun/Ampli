@@ -7,6 +7,7 @@ export interface CheckItem {
   hint: string;
   norm?: string;
   meas?: boolean;
+  three?: true;
 }
 
 export interface CheckGroup {
@@ -30,24 +31,27 @@ export const CHECK_ITEMS: CheckItem[] = [
   { id: 'rcdtest', group: 'rcd', title: 'Проверка УЗО кнопкой «Тест»', hint: 'Каждое УЗО и дифавтомат отключается по кнопке.' },
   { id: 'rcdtime', group: 'rcd', title: 'Ток и время срабатывания УЗО', hint: 'Измерено прибором. Общий тип, при любой уставке: не более 0,3 с при IΔn, 0,15 с при 2 IΔn, 0,04 с при 5 IΔn. Селективные типа S: 0,5, 0,2 и 0,15 с.', norm: 'ГОСТ IEC 61008-1 и ГОСТ IEC 61009-1, табл. 1', meas: true },
   { id: 'leak', group: 'rcd', title: 'Токи утечки групп', hint: 'Не более трети уставки УЗО.', norm: 'СН 4.04.01-2019, п. 16.3.7', meas: true },
-  { id: 'phases', group: 'panel', title: 'Распределение по фазам', hint: 'Нагрузка по фазам близка к расчётной. Для трёхфазного ввода.' },
+  { id: 'phases', group: 'panel', title: 'Распределение по фазам', hint: 'Нагрузка по фазам близка к расчётной.', three: true },
   { id: 'docs', group: 'handover', title: 'Схема и протокол переданы заказчику', hint: 'Распечатаны схема щитка и протокол замеров.' }
 ];
 
-export function progress(checks: Record<string, boolean> | undefined): { done: number; total: number } {
+export const checkItems = (three: boolean): CheckItem[] => CHECK_ITEMS.filter(i => three || !i.three);
+
+export function progress(checks: Record<string, boolean> | undefined, three = true): { done: number; total: number } {
   const c = checks ?? {};
-  return { done: CHECK_ITEMS.filter(i => c[i.id]).length, total: CHECK_ITEMS.length };
+  const all = checkItems(three);
+  return { done: all.filter(i => c[i.id]).length, total: all.length };
 }
 
-export function checkGroups(checks: Record<string, boolean> | undefined): (CheckGroup & { items: CheckItem[]; done: number })[] {
+export function checkGroups(checks: Record<string, boolean> | undefined, three = true): (CheckGroup & { items: CheckItem[]; done: number })[] {
   const c = checks ?? {};
   return CHECK_GROUPS.map(g => {
-    const items = CHECK_ITEMS.filter(i => i.group === g.id);
+    const items = checkItems(three).filter(i => i.group === g.id);
     return { ...g, items, done: items.filter(i => c[i.id]).length };
   });
 }
 
-export function nextCheck(checks: Record<string, boolean> | undefined): CheckItem | undefined {
+export function nextCheck(checks: Record<string, boolean> | undefined, three = true): CheckItem | undefined {
   const c = checks ?? {};
-  return checkGroups(checks).flatMap(g => g.items).find(i => !c[i.id]);
+  return checkGroups(checks, three).flatMap(g => g.items).find(i => !c[i.id]);
 }

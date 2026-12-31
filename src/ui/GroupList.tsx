@@ -218,7 +218,10 @@ export const GroupList = memo(function GroupList({
   const stage = stageOf(p);
   const showChg = !!p.sent && stage > 0;
   const chips: ChipDef[] = [{ id: 'bad', label: 'Нарушения', n: cnt.bad }, { id: 'warn', label: 'Советы', n: cnt.warn }, { id: 'load', label: 'Загрузка > 90 %', n: beside || filter === 'load' ? cnt.load : 0 }, { id: 'len', label: 'Длина типовая', n: beside || filter === 'len' ? cnt.len : 0 }, { id: 'chg', label: 'Изменено', n: showChg ? chg.size : 0 }, { id: 'note', label: 'Заметки', n: noted.size }];
-  const uzoOf = (z: string) => a.uzos.find(u => u.zone.toLowerCase() === z.toLowerCase());
+  const uzoText = (items: readonly number[]) => {
+    const all = a.uzos.filter(u => u.groups.some(k => items.includes(k))).map(u => u.In + NB + 'А · ' + u.ma + NB + 'мА' + (uzoTag(u) ? ' · ' + uzoTag(u) : ''));
+    return all.length ? 'УЗО ' + [...new Set(all)].join(', ') : '';
+  };
   const [shut, setShut] = useState<string[]>([]);
   const selZone = groups.find(g => g.zone !== null && g.items.some(k => a.rows[k].l.id === sel))?.zone ?? null;
   useEffect(() => {
@@ -234,7 +237,6 @@ export const GroupList = memo(function GroupList({
   const zoneHead = (g: ZoneGroup, gi: number) => {
     const z = g.zone as string;
     const closed = shut.includes(z);
-    const u = uzoOf(z);
     const kw = fmt(g.items.reduce((t, k) => t + a.rows[k].r.pd, 0) / 1000, 1);
     const worst = g.items.some(k => !a.rows[k].r.empty && a.rows[k].r.status === 'bad') ? 'bad' : (g.items.some(k => !a.rows[k].r.empty && a.rows[k].r.status === 'warn') ? 'warn' : '');
     return (
@@ -244,7 +246,7 @@ export const GroupList = memo(function GroupList({
           <b>{z}</b>
           <span className="cnt mono">{g.items.length}<span className="vh"> {plural(g.items.length, ['группа', 'группы', 'групп'])}</span></span>
           {worst && <span className="vh">{STATUS[worst]}</span>}
-          <small className="zone-m">{u ? 'УЗО ' + u.In + NB + 'А · ' + u.ma + NB + 'мА' + (uzoTag(u) ? ' · ' + uzoTag(u) : '') : ''}</small>
+          <small className="zone-m">{uzoText(g.items)}</small>
           <small className="zone-kw mono">{kw}{NB}кВт</small>
         </button>
       </h3>

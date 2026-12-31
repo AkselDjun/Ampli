@@ -112,9 +112,9 @@ export function callVerdict(c: Call | undefined, a: Calc): CallVerdict {
     if (!g) return;
     if (g.m) checked++;
     const nm = nameOf(l, all[i].doc);
-    if (g.m === 'trip') out.push({ id: 'trip-' + l.id, k: 'bad', line: l.id, title: nm, text: c.sym === 'off' ? 'Нет питания: ищите обрыв или подгоревший контакт по цепочке от щитка.' : 'Отключает без приборов: неисправность в проводке группы, нужен замер изоляции.', ref: '' });
-    if (g.m === 'app') out.push({ id: 'app-' + l.id, k: 'warn', line: l.id, title: nm, text: 'Отключает с прибором' + (g.app ? ' «' + g.app.trim() + '»' : '') + ': проверьте прибор и его шнур, без него группа исправна.', ref: '' });
     const ins = measNum('ins', g.ins);
+    if (g.m === 'trip') out.push({ id: 'trip-' + l.id, k: 'bad', line: l.id, title: nm, text: c.sym === 'off' ? 'Нет питания: ищите обрыв или подгоревший контакт по цепочке от щитка.' : 'Отключает без приборов: неисправность в проводке группы' + (ins === null ? ', нужен замер изоляции.' : '.'), ref: '' });
+    if (g.m === 'app') out.push({ id: 'app-' + l.id, k: 'warn', line: l.id, title: nm, text: 'Отключает с прибором' + (g.app ? ' «' + g.app.trim() + '»' : '') + ': проверьте прибор и его шнур, без него группа исправна.', ref: '' });
     if (ins !== null) {
       if (ins < INS_MIN_MOHM) out.push({ id: 'ins-' + l.id, k: 'bad', line: l.id, title: nm, text: 'Сопротивление изоляции ' + fs(ins) + ' МОм меньше ' + fs(INS_MIN_MOHM) + ' МОм: найдите и замените повреждённый участок.', ref: 'ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46' });
       else out.push({ id: 'ins-' + l.id, k: 'ok', line: l.id, title: nm, text: 'Сопротивление изоляции ' + fs(ins) + ' МОм, не меньше ' + fs(INS_MIN_MOHM) + ' МОм.', ref: 'ТКП 339-2022, п. 4.4.26.1, табл. 4.4.46' });

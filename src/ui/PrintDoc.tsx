@@ -17,7 +17,7 @@ import { cfgN, phaseKey, shieldCount } from '../core/calc';
 import { stickerRows } from '../core/stickers';
 import { VERDICT, hasMeasurements, protocolLeaks, protocolRows } from '../core/protocol';
 import type { PrintMode } from './WorkSheet';
-import { CHECK_ITEMS } from '../core/checklist';
+import { checkItems } from '../core/checklist';
 import { PHOTO_TAG_LABEL, actPhotos, groupPhotos, photoCaption } from '../core/photos';
 import { wallCaption, wallPhotos } from '../core/traces';
 import { refText } from '../core/wallsize';
@@ -168,7 +168,7 @@ function ProtoDoc({ p, a }: { p: Project; a: Calc }) {
       <PhotoSheet p={p} />
       <h2>Приёмка</h2>
       <ul className="pd-ck">
-        {CHECK_ITEMS.map(it => (
+        {checkItems(p.cfg.supply === 3).map(it => (
           <li key={it.id}>{(p.checks ?? {})[it.id] ? '☑' : '☐'} {it.title}</li>
         ))}
       </ul>

@@ -4,6 +4,7 @@ import { breakerOf, checkPart, devOf, fitIn, inputOf, isTouched, lineName, needs
 import { giveBack, settle, partHints, swapBox, swapDev, swapLine } from './parthints';
 import type { PartHint } from './parthints';
 import { partRuns } from './partcost';
+import { devName } from './partpanel';
 import { vrRating } from './calc';
 import { nid } from './ids';
 
@@ -50,6 +51,21 @@ export function untier(tiered: Part): Part {
     }),
     panel
   };
+}
+
+export interface TierChange {
+  line?: string;
+  name: string;
+}
+
+export function tierChanges(p: Part): TierChange[] {
+  const lines = p.lines.filter(l => l.auto || p.devs.some(d => d.auto && d.line === l.id));
+  const alone = p.devs.filter(d => d.auto && !p.lines.some(l => l.id === d.line));
+  return [
+    ...lines.map(l => ({ line: l.id, name: l.name.trim() || 'Линия' })),
+    ...alone.map(d => ({ name: devName({ ...d, ...d.to }) })),
+    ...(p.panel.auto ? [{ name: 'Корпус щитка' }] : [])
+  ];
 }
 
 const scopeOf = (p: Part): ((l: PartLine) => boolean) => {

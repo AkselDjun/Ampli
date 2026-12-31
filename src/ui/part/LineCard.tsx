@@ -22,11 +22,11 @@ const num = (v: string): number | undefined => {
   return v.trim() && Number.isFinite(n) && n >= 0 ? n : undefined;
 };
 
-export function NumField({ id, label, unit, value, max, hint, onSet }: { id: string; label: string; unit: string; value: number | undefined; max: number; hint?: string; onSet: (v: number | undefined) => void }) {
+export function NumField({ id, label, unit, value, max, hint, pos, onSet }: { id: string; label: string; unit: string; value: number | undefined; max: number; hint?: string; pos?: boolean; onSet: (v: number | undefined) => void }) {
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? (value === undefined ? '' : fs(value));
   const got = num(shown);
-  const bad = shown.trim() !== '' && (got === undefined || got > max);
+  const bad = shown.trim() !== '' && (got === undefined || got > max || (pos && got <= 0));
   return (
     <Field id={id} label={label + ', ' + unit} hint={hint}>
       <input
@@ -41,11 +41,11 @@ export function NumField({ id, label, unit, value, max, hint, onSet }: { id: str
           setText(e.target.value);
           const v = num(e.target.value);
           if (!e.target.value.trim()) onSet(undefined);
-          else if (v !== undefined && v <= max) onSet(v);
+          else if (v !== undefined && v <= max && !(pos && v <= 0)) onSet(v);
         }}
         onBlur={() => { if (!bad) setText(null); }}
       />
-      {bad && <small className="err" id={id + '-e'}>Введите число от 0 до {max}</small>}
+      {bad && <small className="err" id={id + '-e'}>{pos ? 'Введите число больше 0, не больше ' : 'Введите число от 0 до '}{max}</small>}
     </Field>
   );
 }
@@ -115,10 +115,10 @@ export function LineCard({ p, l, check, onEdit, onClose }: { p: Part; l: PartLin
             <label className="pw-tick"><input type="checkbox" checked={!!l.cable.bad} onChange={e => cable({ bad: e.target.checked || undefined })} /><span>Следы нагрева или повреждённая изоляция</span></label>
           </section>
         )}
-        {next && <NumField id="pwLen" label="Длина нового кабеля" unit="м" max={PART_MAX.len} value={l.len} hint={l.len === undefined && lenOf(l) ? 'Не вписана: считаем как у старого, ' + fs(lenOf(l) as number) + ' м' : 'От щитка до дальней точки'} onSet={len => set({ len })} />}
+        {next && <NumField pos id="pwLen" label="Длина нового кабеля" unit="м" max={PART_MAX.len} value={l.len} hint={l.len === undefined && lenOf(l) ? 'Не вписана: считаем как у старого, ' + fs(lenOf(l) as number) + ' м' : 'От щитка до дальней точки'} onSet={len => set({ len })} />}
         {ext.length > 0 && (
           <div className="pw-two" role="group" aria-label="Кабель до новых точек">
-            {ext.map(q => <NumField key={q.id} id={'pwM-' + q.id} label={'Кабель до точки: ' + KIND[q.k].one.toLowerCase() + (q.n > 1 ? ' ×' + q.n : '')} unit="м" max={PART_MAX.len} value={q.m} hint={ACT[q.act].name + (q.zone ? ', ' + q.zone : '') + '. От старой линии'} onSet={m => onEdit(x => patchPoint(x, q.id, { m }))} />)}
+            {ext.map(q => <NumField pos key={q.id} id={'pwM-' + q.id} label={'Кабель до точки: ' + KIND[q.k].one.toLowerCase() + (q.n > 1 ? ' ×' + q.n : '')} unit="м" max={PART_MAX.len} value={q.m} hint={ACT[q.act].name + (q.zone ? ', ' + q.zone : '') + '. От старой линии'} onSet={m => onEdit(x => patchPoint(x, q.id, { m }))} />)}
           </div>
         )}
         <section className="pw-sec" aria-labelledby="pwApps">
@@ -144,8 +144,8 @@ export function LineCard({ p, l, check, onEdit, onClose }: { p: Part; l: PartLin
           <Fold title="Замеры">
             <div className="pw-two">
               <NumField id="pwIns" label="Изоляция" unit="МОм" max={10000} value={l.cable.ins} onSet={ins => cable({ ins })} />
-              <NumField id="pwZs" label="Петля фаза-нуль" unit="Ом" max={100} value={l.cable.zs} onSet={zs => cable({ zs })} />
-              <NumField id="pwOldLen" label="Длина старого кабеля" unit="м" max={PART_MAX.len} value={l.cable.len} onSet={len => cable({ len })} />
+              <NumField pos id="pwZs" label="Петля фаза-нуль" unit="Ом" max={100} value={l.cable.zs} onSet={zs => cable({ zs })} />
+              <NumField pos id="pwOldLen" label="Длина старого кабеля" unit="м" max={PART_MAX.len} value={l.cable.len} onSet={len => cable({ len })} />
             </div>
           </Fold>
         )}

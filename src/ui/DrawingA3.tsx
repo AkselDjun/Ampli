@@ -30,9 +30,16 @@ export const drawCode = (t: number): string => {
 const PER = 20;
 
 const shortName = (n: string): string => {
+  const own = n.trim().match(/^(ИП)\s+(.+)$/i);
+  if (own) return cut('ИП ' + initials(own[2]));
+  return cut(initials(n));
+};
+
+const cut = (s: string): string => (s.length > 18 ? s.slice(0, 17) + '…' : s);
+
+const initials = (n: string): string => {
   const w = n.trim().split(/\s+/).filter(Boolean);
-  const s = w.length > 1 && !w.slice(1).every(x => x.includes('.')) ? w[0] + ' ' + w.slice(1, 3).map(x => x[0].toUpperCase() + '.').join('') : w.join(' ');
-  return s.length > 18 ? s.slice(0, 17) + '…' : s;
+  return w.length > 1 && !w.slice(1).every(x => x.includes('.')) ? w[0] + ' ' + w.slice(1, 3).map(x => x[0].toUpperCase() + '.').join('') : w.join(' ');
 };
 
 const VOWEL = /[аеёиоуыэюяaeiouy]/i;
@@ -283,7 +290,7 @@ export function DrawingA3({ p, a, company, author }: { p: Project; a: Calc; comp
         {['Р', String(pg + 1), String(pages.length)].map((h, k) => <text key={'v' + k} x={SX + [142.5, 157.5, 175][k]} y={SY + 38.8} {...t} fontSize="2.6" textAnchor="middle">{h}</text>)}
         {wrap(company || '', 26, 2).map((ln, j, arr) => <text key={j} x={SX + 160} y={SY + 48 + (j - (arr.length - 1) / 2) * 3.4} {...t} fontSize="2.8" textAnchor="middle">{ln}</text>)}
       </g>
-      <text x={FR} y={H - 1.5} {...t} fontSize="2.5" textAnchor="end">Формат A3</text>
+      <text x={SX - 3} y={FB - 2} {...t} fontSize="2.5" textAnchor="end">Формат A3</text>
     </svg>
   );
   };

@@ -7,16 +7,16 @@ import { fmt, fs } from '../core/format';
 import type { LineType } from '../core/types';
 
 const num = (v: string): number => {
-  const n = parseFloat(v.replace(',', '.'));
-  return Number.isFinite(n) ? n : NaN;
+  const t = v.replace(/\s/g, '').replace(',', '.');
+  return /^-?(?:\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
 };
 
 const upTo = (v: number, max: number): boolean => v > 0 && v <= max;
 
-function Num({ label, value, onChange, unit, max, hint }: { label: string; value: string; onChange: (v: string) => void; unit: string; max?: number; hint?: string }) {
+function Num({ label, value, onChange, unit, max, hint, zero }: { label: string; value: string; onChange: (v: string) => void; unit: string; max?: number; hint?: string; zero?: boolean }) {
   const id = useId();
   const n = num(value);
-  const bad = value.trim() === '' ? '' : !Number.isFinite(n) ? 'Введите число' : max !== undefined && n > max ? 'Не больше ' + fmt(max, 0) + ' ' + unit : '';
+  const bad = value.trim() === '' ? '' : !Number.isFinite(n) ? 'Введите число' : n < 0 || (n === 0 && !zero) ? (zero ? 'Не меньше 0' : 'Больше 0') : max !== undefined && n > max ? 'Не больше ' + fmt(max, 0) + ' ' + unit : '';
   return (
     <div className="f">
       <label className="lbl" htmlFor={id}>{label}, {unit}</label>
@@ -104,7 +104,7 @@ function CableCalc() {
         <Pick label="Питание" value={ph} onChange={setPh} items={PHASES} />
         <Pick<'wall' | 'open'> label="Прокладка" value={method} onChange={setMethod} items={[['wall', 'Скрытая'], ['open', 'Открытая']]} />
       </form>
-      <Out ok={r ? r.status !== 'bad' : null} title={r && r.In ? 'Автомат ' + r.curve + r.In + ', кабель ' + (r.three ? '5' : '3') + '×' + fs(r.S ?? 0) + ' мм²' : 'Введите мощность и длину'}>
+      <Out ok={r ? r.status !== 'bad' : null} title={r && r.In ? 'Автомат ' + r.curve + r.In + ', кабель ' + (r.three ? '5' : '3') + '×' + fs(r.S ?? 0) + ' мм²' : r ? (r.I > STD[STD.length - 1] ? 'Ток ' + fmt(r.I, 1) + ' А больше ' + STD[STD.length - 1] + ' А' : 'Автомат и кабель не подобраны') : 'Введите мощность и длину'}>
         {r && r.In ? (
           <>
             <Rows items={[
@@ -168,7 +168,7 @@ function LoopCalc() {
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
         <Num label="Петля фаза-нуль сети до щитка" unit="Ом" max={CALC_MAX.zs} value={zs} onChange={setZs} hint="Замер на вводе или данные энергоснабжающей организации" />
-        <Num label="Длина линии" unit="м" max={CALC_MAX.loopLen} value={len} onChange={setLen} />
+        <Num label="Длина линии" unit="м" zero max={CALC_MAX.loopLen} value={len} onChange={setLen} />
         <Sel label="Сечение медной жилы" value={S} onChange={setS} items={sections} />
         <Sel label="Номинал автомата" value={In} onChange={setIn} items={STD.map(i => [i, i + ' А'] as [number, string])} />
         <Pick<'B' | 'C' | 'D'> label="Кривая" value={curve} onChange={setCurve} items={[['B', 'B'], ['C', 'C'], ['D', 'D']]} />
@@ -220,8 +220,8 @@ function LeakCalc() {
   return (
     <div className="cp-calc">
       <form className="cp-in" onSubmit={e => e.preventDefault()}>
-        <Num label="Длина кабеля под УЗО" unit="м" max={CALC_MAX.leakLen} value={len} onChange={setLen} />
-        <Num label="Ток нагрузки под УЗО" unit="А" max={CALC_MAX.leakAmps} value={amps} onChange={setAmps} />
+        <Num label="Длина кабеля под УЗО" unit="м" zero max={CALC_MAX.leakLen} value={len} onChange={setLen} />
+        <Num label="Ток нагрузки под УЗО" unit="А" zero max={CALC_MAX.leakAmps} value={amps} onChange={setAmps} />
         <Pick<10 | 30> label="Уставка УЗО" value={ma} onChange={setMa} items={[[10, '10 мА'], [30, '30 мА']]} />
       </form>
       <Out ok={r ? r.ok : null} title={r ? 'Утечка около ' + fmt(r.est, 1) + ' мА: ' + (r.ok ? 'в пределах трети уставки' : 'больше трети уставки') : 'Введите длину и ток'}>

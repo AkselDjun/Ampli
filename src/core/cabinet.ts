@@ -63,7 +63,7 @@ export function cabinetOf(p: Project, payee: string, pay: string[], est?: number
     const ok = orderOkAt(o);
     return { n: o.n, at: o.at, base: o.base, total: o.total, lines: o.lines, extras: o.extras, ...(ok ? { ok } : {}) };
   });
-  return { stage: normStage(p.stage) ?? 0, ...(p.deal ? { deal: { tier: p.deal.tier, drop: p.deal.drop, total: p.deal.total, at: p.deal.at } } : {}), orders, payee: payee.slice(0, 120), pay: pay.slice(0, PAY_MAX).map(s => s.slice(0, PAY_LEN)), ...(p.pay && est !== undefined ? { bill: { plan: p.pay.plan, got: p.pay.got.map(({ note, ...x }) => { void note; return x; }), ...payBase(p, est) } } : {}) };
+  return { stage: normStage(p.stage) ?? 0, ...(p.deal ? { deal: { tier: p.deal.tier, drop: p.deal.drop, total: p.deal.total, at: p.deal.at } } : {}), orders, payee: payee.slice(0, 120), pay: pay.slice(0, PAY_MAX).map(s => s.slice(0, PAY_LEN)), ...(p.pay && est !== undefined ? { bill: { plan: p.pay.plan.filter(x => x.share > 0), got: p.pay.got.map(({ note, ...x }) => { void note; return x; }), ...payBase(p, est) } } : {}) };
 }
 
 function normBill(v: unknown): CabBill | undefined {
