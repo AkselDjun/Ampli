@@ -262,6 +262,7 @@ export function expandPart(p: Part, at = Date.now()): Content {
     const note = 'Старая линия: ' + (known || 'кабель неизвестен') + (l.sure === 'yes' ? ', осмотрена' : l.sure === 'maybe' ? ', со слов' : ', не осмотрена');
     return {
       ...own,
+      ...(kept ? { prot: b.kind === 'rcbo' ? 'rcbo' as const : 'rcd' as const } : {}),
       len: l.cable.len ?? own.len,
       have: kept ? ['dev', 'cab'] : ['cab'],
       ...(kept ? { dev: { In: b.In, ...(b.dev?.curve ? { curve: b.dev.curve } : {}) } } : {}),

@@ -37,8 +37,8 @@ describe('карточка подключения к сети', () => {
     fireEvent.click(within(d).getByRole('tab', { name: 'Данные для документов' }));
     fireEvent.change(within(d).getByLabelText('Куда обращение'), { target: { value: 'Смолевичский РЭС' } });
     expect(dispatch).toHaveBeenCalledWith({ t: 'grid', field: 'res', value: 'Смолевичский РЭС' });
-    fireEvent.change(within(d).getByLabelText('Дата ТУ'), { target: { value: '2026-11-01' } });
-    expect(dispatch).toHaveBeenCalledWith({ t: 'grid', field: 'tuDate', value: '2026-11-01' });
+    fireEvent.change(within(d).getByLabelText('Дата ТУ'), { target: { value: '2025-03-01' } });
+    expect(dispatch).toHaveBeenCalledWith({ t: 'grid', field: 'tuDate', value: '2025-03-01' });
     fireEvent.click(within(d).getByRole('radio', { name: 'II' }));
     expect(dispatch).toHaveBeenCalledWith({ t: 'grid', field: 'cat', value: 'II' });
     fireEvent.click(within(d).getByRole('button', { name: 'Печать обращения в РЭС' }));

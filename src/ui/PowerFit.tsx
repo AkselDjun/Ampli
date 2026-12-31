@@ -4,7 +4,7 @@ import type { Action } from '../store/reducer';
 import { calcAll } from '../core/calc';
 import { powerFit, prioNames } from '../core/powerfit';
 import type { FitOption } from '../core/powerfit';
-import { fmt } from '../core/format';
+import { apart, fmt } from '../core/format';
 import { Button } from './kit';
 import { toastOk } from './toast';
 
@@ -31,7 +31,7 @@ export function PowerFitBlock({ p, dispatch }: { p: Project; dispatch: (a: Actio
       <h3 className="sec-t" id="pfit-t">Уложиться в выделенную мощность</h3>
       {fit.over && (
         <p className="pfit-lead">
-          Расчётная мощность {fmt(fit.P / 1000, 1)} кВт при выделенной {fmt(fit.alloc, 1)} кВт.
+          Расчётная мощность {apart(fit.P / 1000, fit.alloc).join(' кВт при выделенной ')} кВт.
           {fit.options.length > 0 ? ' Что можно сделать, от дешёвого к дорогому:' : ''}
         </p>
       )}
