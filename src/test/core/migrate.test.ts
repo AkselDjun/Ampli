@@ -310,7 +310,7 @@ describe('schema 31: the mark of a training example', () => {
     expect(normProject({ ...base, sample: false }, true)?.demo).toBeUndefined();
     expect(normProject({ ...base, demo: 'other' }, true)?.demo).toBeUndefined();
     expect(normProject(base, true)?.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(31);
+    expect(SCHEMA).toBeGreaterThanOrEqual(31);
   });
 });
 
@@ -321,5 +321,16 @@ describe('schema 30: reminders with a place and a repeat', () => {
     expect(normProject({ ...base, visits }, true)?.visits).toEqual(visits);
     expect(normProject(base, true)?.schema).toBe(SCHEMA);
     expect(SCHEMA).toBeGreaterThanOrEqual(30);
+  });
+});
+
+describe('schema 32: where a line added by a variant came from', () => {
+  it('opens a project of the previous schema and keeps the origin only on lines of a variant', () => {
+    const line = { id: 'n', name: 'Печь', type: 'power', act: 'new', from: { line: 'l', pts: { q: 'swap', z: 'x' } } };
+    const base = { id: 'x', name: 'Кухня', cfg: {}, lines: [], schema: 31, part: { scen: 'room', lines: [{ ...line, auto: true }, { ...line, id: 'm' }] } };
+    const p = normProject(base);
+    expect(p?.schema).toBe(SCHEMA);
+    expect(p?.part?.lines.map(l => l.from)).toEqual([{ line: 'l', pts: { q: 'swap' } }, undefined]);
+    expect(SCHEMA).toBe(32);
   });
 });

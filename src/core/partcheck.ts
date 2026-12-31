@@ -2,7 +2,7 @@ import type { Appliance, Cfg, CfgN, Line, LineResult } from './types';
 import { ALL_STEPS, INS_MIN_MOHM, LONG_MIN_IN, LONG_RX, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, SIZES, STD, TRIP_MULT, isHeat, isStove, needsRcd } from './norms';
 import { calcLine, cfgN, demand } from './calc';
 import { GEN_SOCKETS, GEN_SOCKET_W } from './gensock';
-import { fmt, fs, plural } from './format';
+import { apart, fmt, fs, plural } from './format';
 import type { Metal, Part, PartApp, PartDev, PartLine } from './partdata';
 import { PART_SECS } from './partdata';
 
@@ -58,6 +58,7 @@ export const ampRef = (metal: Metal | undefined, sec?: number): string => 'ПУ�
 export const ampOf = (metal: Metal, sec: number, three = false): number | undefined => AMP[metal][three ? 3 : 1][sec];
 
 const amps = (v: number): string => fmt(v, 1).replace(/,0$/, '') + ' А';
+const trim0 = (s: string): string => s.replace(/(,\d*?)0+$/, '$1').replace(/,$/, '');
 const kw = (w: number): string => fmt(w / 1000, 1).replace(/,0$/, '') + ' кВт';
 export const live = (d: PartDev): boolean => d.act !== 'off';
 export const known = (d: PartDev | undefined): number | undefined => (d && d.sure !== 'no' ? d.In : undefined);
@@ -113,8 +114,12 @@ export const newResult = (p: Part, l: PartLine, at?: number): LineResult => calc
 const cableRange = (l: PartLine): [number, number] => {
   const c = l.sure === 'no' ? {} : l.cable;
   const metals: Metal[] = c.metal ? [c.metal] : ['cu', 'al'];
-  const all = metals.flatMap(m => (c.sec ? [c.sec] : [...PART_SECS[m]]).map(s => ampOf(m, s, !!l.three))).filter((a): a is number => a !== undefined);
-  return all.length ? [Math.min(...all), Math.max(...all)] : [0, Infinity];
+  const amp = (m: Metal, s: number): number | undefined => ampOf(m, s, !!l.three);
+  const all = metals.flatMap(m => (c.sec ? [c.sec] : [...PART_SECS[m]]).map(s => ({ m, s, a: amp(m, s) })));
+  const sure = all.flatMap(x => x.a ?? []);
+  if (!sure.length) return [0, Infinity];
+  const least = all.flatMap(x => x.a ?? PART_SECS[x.m].filter(s => s < x.s).flatMap(s => amp(x.m, s) ?? []).slice(-1));
+  return [Math.min(...least), c.metal && sure.length < all.length ? Infinity : Math.max(...sure)];
 };
 
 const capOf = (l: PartLine): number => (l.type === 'light' ? LIGHT_IN : l.type === 'socket' ? SOCKET_IN : STD[STD.length - 1]);
@@ -147,7 +152,9 @@ const ampRow = (l: PartLine, b: Breaker): PartRow => {
   const cable = [c.metal ? METAL_NAME[c.metal] : '', c.sec ? fs(c.sec) + ' мм²' : ''].filter(Boolean).join(' ');
   const maybe = l.sure === 'maybe' || b.dev?.sure === 'maybe' && b.change === 'keep' ? { maybe: true as const } : {};
   if (b.In <= lo) return { ...base, ...maybe, k: 'ok', title: 'Кабель защищён автоматом', text: 'Автомат ' + b.In + ' А, ' + (cable && lo === hi ? cable + ' держит до ' + lo + ' А.' : 'самый слабый возможный кабель держит ' + lo + ' А.') };
+  if (hi === Infinity) return { ...base, k: 'check', title: 'Допустимый ток кабеля неизвестен', text: c.sec ? 'Автомат ' + b.In + ' А, а тока для такой жилы (' + cable + ') в таблице Ampli нет. Сверьте его по ПУЭ.' : 'Без сечения не видно, выдержит ли ' + cable + ' автомат ' + b.In + ' А.', need: c.sec ? 'допустимый ток кабеля' : 'сечение жилы' };
   if (b.In > hi) return { ...base, ...maybe, k: 'bad', title: 'Автомат слишком велик для кабеля', text: 'Автомат ' + b.In + ' А, а ' + (cable || 'кабель') + ' держит до ' + hi + ' А: при перегрузке кабель нагреется раньше, чем автомат отключится.' };
+  if (c.sec && !c.metal && ampOf('al', c.sec, !!l.three) === undefined) return { ...base, k: 'check', title: 'Выдержит ли кабель автомат ' + b.In + ' А', text: 'Медь держит ' + hi + ' А, алюминий меньше, его тока в таблице Ampli нет.', need: 'материал жилы' };
   return { ...base, k: 'check', title: 'Выдержит ли кабель автомат ' + b.In + ' А', text: 'Зависит от жилы: от ' + lo + ' до ' + hi + ' А.', need: 'материал и сечение жилы' };
 };
 
@@ -397,7 +404,7 @@ export function checkInput(p: Part): PartRow[] {
     const lo = net.supply === 3 ? amp3(load.lo) : amp1(load.lo);
     const hi = net.supply === 3 ? amp3(load.hi) : amp1(load.hi);
     const base = { id: 'in', ref: 'ТКП 339-2022', ...(soft ? { practice: true as const } : {}) };
-    if (lo > In) rows.push({ ...base, ...maybe, k: 'bad', title: 'Ввода не хватает', text: 'Нужно не меньше ' + amps(lo) + ', вводной автомат ' + In + ' А.' });
+    if (lo > In) rows.push({ ...base, ...maybe, k: 'bad', title: 'Ввода не хватает', text: 'Нужно не меньше ' + trim0(apart(lo, In)[0]) + ' А, вводной автомат ' + In + ' А.' });
     else if (hi > In) rows.push({ ...base, k: 'check', title: 'Хватит ли ввода', text: 'Известная нагрузка ' + amps(lo) + (Number.isFinite(hi) ? ', в худшем случае ' + amps(hi) : '') + ', вводной ' + In + ' А.', need: whichUnknown(load.unknown) });
     else if (net.supply === 3 && amp1(load.hi) > In) rows.push({ ...base, k: 'check', title: 'Хватит ли ввода по фазам', text: 'При равной нагрузке фаз ' + amps(hi) + ', вводной ' + In + ' А. Как разложены старые линии, неизвестно.', need: 'ток по фазам' });
     else rows.push({ ...base, ...maybe, k: 'ok', title: 'Ввода хватает', text: 'Не больше ' + amps(hi) + ' с Ко ' + fs(net.ko) + ', вводной ' + In + ' А.' });
@@ -406,7 +413,7 @@ export function checkInput(p: Part): PartRow[] {
   else {
     const lim = net.alloc * 1000;
     const base = { id: 'alloc', ref: '' };
-    if (load.lo > lim) rows.push({ ...base, k: 'bad', title: 'Больше выделенной мощности', text: kw(load.lo) + ' из ' + kw(lim) + '.' });
+    if (load.lo > lim) rows.push({ ...base, k: 'bad', title: 'Больше выделенной мощности', text: apart(load.lo / 1000, net.alloc).map(trim0).join(' кВт из ') + ' кВт.' });
     else if (load.hi > lim) rows.push({ ...base, k: 'check', title: 'Хватит ли выделенной мощности', text: 'Известная нагрузка ' + kw(load.lo) + ' из ' + kw(lim) + '.', need: whichUnknown(load.unknown) });
     else rows.push({ ...base, k: 'ok', title: 'Выделенной мощности хватает', text: 'Не больше ' + kw(load.hi) + ' из ' + kw(lim) + '.' });
   }

@@ -1,7 +1,7 @@
 import type { Part, PartLine, PartTier } from './partdata';
-import { DEV_MODS } from './partdata';
+import { DEV_MODS, normPart } from './partdata';
 import { breakerOf, checkPart, devOf, fitIn, inputOf, isTouched, lineName, needsOf, panelAfter } from './partcheck';
-import { settle, partHints, swapBox, swapDev, swapLine } from './parthints';
+import { giveBack, settle, partHints, swapBox, swapDev, swapLine } from './parthints';
 import type { PartHint } from './parthints';
 import { partRuns } from './partcost';
 import { devName } from './partpanel';
@@ -22,13 +22,18 @@ export const PART_TIERS: readonly TierInfo[] = [
 
 const RESERVE = 0.2;
 
-export function untier(p: Part): Part {
+export function untier(tiered: Part): Part {
+  const p = giveBack(tiered);
   const { tier: _tier, ...rest } = p;
   void _tier;
   const strip = <T extends { auto?: true }>(x: T): T => {
     const next = { ...x };
     delete next.auto;
     return next;
+  };
+  const mine = ({ from: _from, ...l }: PartLine): PartLine => {
+    void _from;
+    return strip(l);
   };
   const panel = strip(p.panel);
   if (p.panel.auto) {
@@ -37,7 +42,7 @@ export function untier(p: Part): Part {
   }
   return {
     ...rest,
-    lines: p.lines.map(l => (l.auto ? { ...strip(l), act: 'keep' as const } : l)),
+    lines: p.lines.map(l => (!l.auto ? l : l.act === 'new' ? mine(l) : { ...mine(l), act: 'keep' as const })),
     devs: p.devs.filter(d => !(d.auto && d.act === 'new')).map(d => {
       if (!d.auto) return d;
       const next = { ...strip(d), act: 'keep' as const };
@@ -149,6 +154,11 @@ export function compareTiers(p: Part, price: (q: Part) => number): TierView[] {
   return out;
 }
 
-const plain = (p: Part): string => JSON.stringify(p, (k, v: unknown) => (k === 'id' ? undefined : v));
+const SKIP = new Set(['id', 'auto', 'from']);
+const plain = (p: Part): string => {
+  const at = new Map(p.lines.map((l, i) => [l.id, i]));
+  const no = (v: unknown): unknown => (typeof v === 'string' ? at.get(v) : v);
+  return JSON.stringify(normPart(p), (k, v: unknown) => (SKIP.has(k) ? undefined : k === 'line' ? no(v) : k === 'lines' && Array.isArray(v) && typeof v[0] === 'string' ? v.map(no) : v));
+};
 
 export const isStale = (p: Part): boolean => !!p.tier && plain(applyTier(p, p.tier)) !== plain(p);

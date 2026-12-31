@@ -1,5 +1,5 @@
 import type { Calc } from './types';
-import { fmt, fs, groupNo, plural } from './format';
+import { apart, fmt, fs, groupNo, plural } from './format';
 import { ALL_STEPS, STD, STD_IN } from './norms';
 import { houseChecks } from './house';
 import { allocAmps } from './powerfit';
@@ -19,12 +19,12 @@ export function checksOf(a: Calc): Check[] {
   const out: Check[] = [];
   const three = a.rows.filter(x => !x.r.empty && x.r.three);
   if (c.sub) out.push(...feedChecks(a));
-  else if (a.hint3) out.push({ k: 'warn', t: 'Расчётная нагрузка ' + fmt(a.P / 1000, 1) + ' кВт больше 12 кВт. ' + (c.house ? 'Для дома' : 'Для квартиры') + ' нужен трёхфазный ввод (СН 4.04.01-2019, п. 9.12).', fix: 'phase3' });
+  else if (a.hint3) out.push({ k: 'warn', t: 'Расчётная нагрузка ' + apart(a.P / 1000, 12)[0] + ' кВт больше 12 кВт. ' + (c.house ? 'Для дома' : 'Для квартиры') + ' нужен трёхфазный ввод (СН 4.04.01-2019, п. 9.12).', fix: 'phase3' });
   else if (c.supply === 3 && a.P > 0 && a.P <= 12000 && three.length) out.push({ k: 'ok', t: 'Трёхфазный ввод нужен для трёхфазных приборов: ' + three.map(x => groupNo(a.rows.indexOf(x))).join(', ') + '.' });
   else if (c.supply === 3 && a.P > 0 && a.P <= 12000) out.push({ k: 'warn', t: 'Расчётная нагрузка ' + fmt(a.P / 1000, 1) + ' кВт не больше 12 кВт: по СН 4.04.01-2019, п. 9.12 достаточно однофазного ввода.', fix: 'phase1' });
   else if (a.P > 0) out.push({ k: 'ok', t: 'Тип ввода соответствует нагрузке (до 12 кВт однофазный, больше трёхфазный, СН п. 9.12).' });
-  if (!c.sub && a.Itot > 0 && !a.inIn) out.push({ k: 'bad', t: 'Вводной автомат не подобран: расчётный ток ввода ' + fmt(a.Itot, 0) + ' А больше 100 А. Уменьшите нагрузку или Ко' + (c.supply === 1 ? ', либо перейдите на трёхфазный ввод' : '') + '.', fix: c.supply === 1 ? 'phase3' : 'net' });
-  if (!c.sub && a.P > 0 && a.P > c.alloc * 1000) out.push({ k: 'bad', t: 'Расчётная мощность ' + fmt(a.P / 1000, 1) + ' кВт больше выделенной ' + fmt(c.alloc, 1) + ' кВт. Варианты в «Параметрах сети»: реле приоритета нагрузки, три фазы или увеличение мощности.', fix: 'net', power: true });
+  if (!c.sub && a.Itot > 0 && !a.inIn) out.push({ k: 'bad', t: 'Вводной автомат не подобран: расчётный ток ввода ' + apart(a.Itot, 100, 0)[0] + ' А больше 100 А. Уменьшите нагрузку или Ко' + (c.supply === 1 ? ', либо перейдите на трёхфазный ввод' : '') + '.', fix: c.supply === 1 ? 'phase3' : 'net' });
+  if (!c.sub && a.P > 0 && a.P > c.alloc * 1000) out.push({ k: 'bad', t: 'Расчётная мощность ' + apart(a.P / 1000, c.alloc).join(' кВт больше выделенной ') + ' кВт. Варианты в «Параметрах сети»: реле приоритета нагрузки, три фазы или увеличение мощности.', fix: 'net', power: true });
   const pr = a.rows.filter(x => !x.r.empty && x.l.prio);
   if (pr.length && !a.prio) out.push({ k: 'warn', t: 'Реле приоритета не работает: отметьте и приоритетную группу, и хотя бы одну отключаемую (карточка группы, «Линия и аппарат», «Автомат»).', groups: pr.map(x => x.l.id) });
   if (a.prio) out.push({ k: 'ok', t: 'Реле приоритета нагрузки: ' + a.prio.s.map(i => groupNo(i)).join(', ') + ' отключаются при работе ' + a.prio.p.map(i => groupNo(i)).join(', ') + ', в расчётной мощности учитывается большая из этих нагрузок (допущение по практике).' });

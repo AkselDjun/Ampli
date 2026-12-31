@@ -14,7 +14,7 @@ import type { Port } from './port';
 export interface EngineIo {
   port: Port;
   read: () => CloudState | null;
-  save: (s: CloudState) => void;
+  save: (s: CloudState) => boolean | void;
   apply: (n: number, from: Project[], list: Project[]) => void;
   empty: () => Project;
   sample: () => Project;
@@ -29,9 +29,11 @@ export interface EngineIo {
   join?: JoinVersions;
 }
 
+export type EngineCode = CloudCode | 'full';
+
 export interface Engine {
   list: (list: Project[], n: number | undefined) => void;
-  run: () => Promise<CloudCode | ''>;
+  run: () => Promise<EngineCode | ''>;
   stop: () => void;
 }
 
@@ -39,8 +41,8 @@ const OVERLAP_MS = 60_000;
 const ROUNDS = 4;
 
 class Halt extends Error {
-  code: CloudCode;
-  constructor(code: CloudCode) {
+  code: EngineCode;
+  constructor(code: EngineCode) {
     super(code);
     this.code = code;
   }
@@ -55,7 +57,7 @@ export function createEngine(io: EngineIo): Engine {
   let applied = 0;
   let next = 0;
   let waiting: { n: number; done: (ok: boolean) => void } | null = null;
-  let running: Promise<CloudCode | ''> | null = null;
+  let running: Promise<EngineCode | ''> | null = null;
   let again = false;
   let stopped = false;
   let settled = '';
@@ -64,6 +66,16 @@ export function createEngine(io: EngineIo): Engine {
     const s = stopped ? null : io.read();
     if (!s) throw new Halt('signed-out');
     return s;
+  };
+
+  const keep = (s: CloudState): void => {
+    if (io.save(s) === false) throw new Halt('full');
+  };
+
+  const tryKeep = (s: CloudState): void => {
+    const was = state();
+    keep(s);
+    keep(was);
   };
 
   const ask = async <T>(m: Parameters<Port['ask']>[0]): Promise<T> => {
@@ -94,8 +106,8 @@ export function createEngine(io: EngineIo): Engine {
       if (was) {
         const ids = [...new Set([...io.own.read(was.uid), ...Object.keys(was.base), ...Object.keys(was.sent)])];
         await io.shelf.put(was.uid, { state: was, list: latest.filter(p => !p.sample && ids.includes(p.id)) });
-        io.save({ ...next, away: [...was.away, { uid: was.uid, ids }].filter(a => a.uid !== uid) });
-      } else io.save(next);
+        keep({ ...next, away: [...was.away, { uid: was.uid, ids }].filter(a => a.uid !== uid) });
+      } else keep(next);
     }
     for (let i = 0; i < ROUNDS; i++) {
       const { away } = state();
@@ -111,7 +123,7 @@ export function createEngine(io: EngineIo): Engine {
       const back = mine?.list ?? [];
       const list = newest(back.length && stay.every(p => p.sample) ? stay.filter(p => p.demo) : stay, back);
       if ((out.length || back.length) && !(await settle(list.length ? list : [io.sample()]))) continue;
-      io.save({ ...state(), away: [] });
+      keep({ ...state(), away: [] });
       if (mine) await io.shelf.drop(uid);
       settled = uid;
       owned();
@@ -136,11 +148,12 @@ export function createEngine(io: EngineIo): Engine {
         list = [top, ...list.filter(p => p !== top)].filter(p => !p.sample || p.demo);
       }
       if (!list.length) list = [io.empty()];
+      tryKeep(plan.state);
       if (!(await settle(list))) return 'again';
       if (plan.clash.length) io.clash(plan.clash);
     }
-    io.save(noteDeleted(plan.state, state().del.filter(id => !from.del.includes(id)), []));
-    if (full) io.save(dropLost(state(), latest, held));
+    keep(noteDeleted(plan.state, state().del.filter(id => !from.del.includes(id)), []));
+    if (full) keep(dropLost(state(), latest, held));
     const out = planPush(latest, state(), held);
     io.view({ big: out.big });
     if (out.lost && !full) return 'full';
@@ -148,7 +161,7 @@ export function createEngine(io: EngineIo): Engine {
     let refused = false;
     for (const item of out.items) {
       const before = state();
-      io.save({ ...before, sent: { ...before.sent, [item.id]: item.updated }, sum: { ...before.sum, [item.id]: liveMark(item.data) } });
+      keep({ ...before, sent: { ...before.sent, [item.id]: item.updated }, sum: { ...before.sum, [item.id]: liveMark(item.data) } });
       const r = await io.port.ask({ do: 'push', uid: before.uid, item });
       if (!r.ok && r.code !== 'failed') throw new Halt(r.code);
       if (!r.ok || r.value === 'stale') {
@@ -163,13 +176,13 @@ export function createEngine(io: EngineIo): Engine {
       void _b;
       const { [item.id]: _m, ...sum } = s.sum ?? {};
       void _m;
-      io.save({ ...s, sent, sum, base: item.gone ? base : { ...base, [item.id]: item.updated }, del: s.del.filter(id => id !== item.id || !item.gone) });
+      keep({ ...s, sent, sum, base: item.gone ? base : { ...base, [item.id]: item.updated }, del: s.del.filter(id => id !== item.id || !item.gone) });
     }
     if (refused && !stale) throw new Halt('failed');
     return stale ? 'full' : 'done';
   };
 
-  const work = async (): Promise<CloudCode | ''> => {
+  const work = async (): Promise<EngineCode | ''> => {
     io.view({ phase: 'busy' });
     try {
       const me = await ask<Person | null>({ do: 'who' });
@@ -186,7 +199,7 @@ export function createEngine(io: EngineIo): Engine {
     } catch (e) {
       if (stopped) return '';
       const code = e instanceof Halt ? e.code : 'failed';
-      io.view({ phase: code === 'offline' || code === 'signed-out' || code === 'unverified' ? code : 'error' });
+      io.view({ phase: code === 'offline' || code === 'signed-out' || code === 'unverified' || code === 'full' ? code : 'error' });
       return code;
     }
   };
@@ -220,7 +233,7 @@ export function createEngine(io: EngineIo): Engine {
         return running;
       }
       running = (async () => {
-        let code: CloudCode | '';
+        let code: EngineCode | '';
         do {
           again = false;
           code = await work();

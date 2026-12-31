@@ -3,6 +3,7 @@ import { newProject, normProject } from '../core/project';
 import { blank } from '../core/templates';
 import { bootDemos, demosSeen } from './demos';
 import { SCHEMA, needsMigration } from '../core/migrate';
+import { dropCopies, newestCopy, putLocal } from './local';
 
 export { SCHEMA };
 
@@ -38,13 +39,14 @@ const idIn = (p: unknown): unknown => (p && typeof p === 'object' && 'id' in p ?
 
 export function keepPremigration(raw: unknown[]): void {
   const old = raw.filter(needsMigration);
-  if (!old.length) return;
   try {
+    dropCopies(newestCopy());
+    if (!old.length) return;
     const was = JSON.parse(localStorage.getItem(PREMIGRATE_KEY) ?? 'null') as { at: number; list: unknown[] } | null;
     const kept = was && Array.isArray(was.list) ? was.list : [];
     const ids = new Set(kept.map(idIn));
     const list = [...kept, ...old.filter(p => !ids.has(idIn(p)))];
-    if (list.length > kept.length) localStorage.setItem(PREMIGRATE_KEY, JSON.stringify({ at: was?.at ?? Date.now(), schema: SCHEMA, list }));
+    if (list.length > kept.length && putLocal(PREMIGRATE_KEY, JSON.stringify({ at: was?.at ?? Date.now(), schema: SCHEMA, list }))) dropCopies(PREMIGRATE_KEY);
   } catch (e) {
     void e;
   }
@@ -126,24 +128,12 @@ export function loadStore(): Store {
 }
 
 export function saveStore(s: Store): boolean {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-    return true;
-  } catch (e) {
-    void e;
-    return false;
-  }
+  return putLocal(KEY, JSON.stringify(s));
 }
 
 export function saveBoot(cur: Project, order: string[]): boolean {
-  try {
-    const rec: BootRecord = { schema: SCHEMA, cur: cur.id, order, project: cur };
-    localStorage.setItem(BOOT_KEY, JSON.stringify(rec));
-    return true;
-  } catch (e) {
-    void e;
-    return false;
-  }
+  const rec: BootRecord = { schema: SCHEMA, cur: cur.id, order, project: cur };
+  return putLocal(BOOT_KEY, JSON.stringify(rec));
 }
 
 let dbp: Promise<IDBDatabase> | null = null;
@@ -330,8 +320,9 @@ export async function writeProjectsChecked(put: Project[], del: string[], expect
     await writeProjects(put, del);
     if (!put.length && !del.length) return expected;
     const revision = owner + ':' + crypto.randomUUID();
-    localStorage.setItem(REVISION_KEY, revision);
-    return revision;
+    if (putLocal(REVISION_KEY, revision)) return revision;
+    localStorage.removeItem(REVISION_KEY);
+    return putLocal(REVISION_KEY, revision) ? revision : null;
   };
   if (typeof navigator !== 'undefined' && navigator.locks?.request) {
     return navigator.locks.request(WRITE_LOCK, perform);

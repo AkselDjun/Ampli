@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Project } from '../core/types';
 import type { PrintMode } from '../ui/WorkSheet';
@@ -14,10 +14,7 @@ const drawn = (): boolean => {
   return Array.from(doc.querySelectorAll('img')).every(i => i.complete);
 };
 
-const waitDoc = async (): Promise<void> => {
-  const deadline = Date.now() + READY_MS;
-  while (!drawn() && Date.now() < deadline) await new Promise<void>(r => window.setTimeout(r, 50));
-};
+const STEP_MS = 50;
 
 export interface PrintApi {
   printing: boolean;
@@ -28,6 +25,11 @@ export interface PrintApi {
 export function usePrint(p: Project): PrintApi {
   const [printModes, setPrintModes] = useState<PrintMode[]>(['report']);
   const [printing, setPrinting] = useState(false);
+  const jobs = useRef<(() => void)[]>([]);
+
+  useEffect(() => () => {
+    for (const end of [...jobs.current].reverse()) end();
+  }, []);
 
   useEffect(() => {
     const before = () => flushSync(() => setPrinting(true));
@@ -45,6 +47,15 @@ export function usePrint(p: Project): PrintApi {
     setPrintModes(modes);
     setPrinting(true);
     const prev = document.title;
+    let timer = 0;
+    let live = true;
+    const end = () => {
+      live = false;
+      window.clearTimeout(timer);
+      document.title = prev;
+      jobs.current = jobs.current.filter(x => x !== end);
+    };
+    jobs.current.push(end);
     document.title = 'Ampli — ' + (p.name || 'расчёт');
     const printNow = () => {
       try {
@@ -53,15 +64,21 @@ export function usePrint(p: Project): PrintApi {
         void e;
         toastBad(PRINT_FAIL_TEXT);
       }
-      document.title = prev;
+      end();
     };
-    const go = () => window.setTimeout(() => {
-      if (drawn()) printNow();
-      else void waitDoc().then(printNow);
-    }, 50);
+    const go = () => {
+      if (!live) return;
+      const deadline = Date.now() + READY_MS;
+      const look = () => {
+        if (drawn() || Date.now() >= deadline) printNow();
+        else timer = window.setTimeout(look, STEP_MS);
+      };
+      timer = window.setTimeout(look, STEP_MS);
+    };
     if (PrintDoc.ready()) go();
     else PrintDoc.preload().then(go, () => {
-      document.title = prev;
+      if (!live) return;
+      end();
       setPrinting(false);
       toastBad(PRINT_FAIL_TEXT);
     });

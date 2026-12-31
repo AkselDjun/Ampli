@@ -1,4 +1,6 @@
 import { nid } from '../core/ids';
+import { openBase } from './idb';
+
 const DB_NAME = 'ampli-photos';
 const STORE = 'p';
 
@@ -11,35 +13,8 @@ const toRec = async (blob: Blob): Promise<Rec> => ({ type: blob.type || 'image/j
 
 const fromRec = (rec: Rec): Blob | null => (rec.data ? new Blob([rec.data], { type: rec.type }) : null);
 
-let dbp: Promise<IDBDatabase> | null = null;
-
-function db(): Promise<IDBDatabase> {
-  if (!dbp) {
-    dbp = new Promise((resolve, reject) => {
-      if (typeof indexedDB === 'undefined') {
-        reject(new Error('no indexedDB'));
-        return;
-      }
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-    });
-    dbp.catch(() => {
-      dbp = null;
-    });
-  }
-  return dbp;
-}
-
-async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const d = await db();
-  return new Promise<T>((resolve, reject) => {
-    const r = fn(d.transaction(STORE, mode).objectStore(STORE));
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-}
+const base = openBase(DB_NAME, d => { d.createObjectStore(STORE); });
+const run = <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => base.run(STORE, mode, fn);
 
 export async function putPhoto(id: string, blob: Blob): Promise<void> {
   const rec = await toRec(blob);
@@ -49,15 +24,7 @@ export async function putPhoto(id: string, blob: Blob): Promise<void> {
 export async function putPhotos(items: Map<string, Blob>): Promise<void> {
   if (!items.size) return;
   const records = await Promise.all([...items].map(async ([id, blob]) => [id, await toRec(blob)] as const));
-  const d = await db();
-  await new Promise<void>((resolve, reject) => {
-    const tx = d.transaction(STORE, 'readwrite');
-    const store = tx.objectStore(STORE);
-    records.forEach(([id, rec]) => store.put(rec, id));
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('photo restore aborted'));
-  });
+  await base.all(STORE, 'readwrite', s => { records.forEach(([id, rec]) => s.put(rec, id)); });
 }
 
 export async function copyPhotos(ids: Iterable<string>): Promise<Record<string, string>> {
@@ -115,5 +82,5 @@ export function forgetPhotoUrl(id: string): void {
 export function resetPhotoCache(): void {
   urls.forEach(u => URL.revokeObjectURL(u));
   urls.clear();
-  dbp = null;
+  base.reset();
 }
