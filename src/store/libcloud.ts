@@ -1,3 +1,4 @@
+import { putLocal } from './local';
 import type { Images } from './libmerge';
 
 export const LIB_CLOUD_KEY = 'ampli-sync-lib';
@@ -43,9 +44,12 @@ export function readLibCloud(): LibCloud | null {
 }
 
 export function saveLibCloud(s: LibCloud | null): void {
+  if (s) {
+    putLocal(LIB_CLOUD_KEY, JSON.stringify(s));
+    return;
+  }
   try {
-    if (s) localStorage.setItem(LIB_CLOUD_KEY, JSON.stringify(s));
-    else localStorage.removeItem(LIB_CLOUD_KEY);
+    localStorage.removeItem(LIB_CLOUD_KEY);
   } catch (e) {
     void e;
   }

@@ -4,7 +4,7 @@ import { PART_SECS } from './partdata';
 import type { WorkKey, WorkPrices, WorkQty } from './labor';
 import { WORK_KEYS, grandTotal, laborRows } from './labor';
 import { ampOf, breakerOf, devOf, inputOf, lenOf, lineName, newResult, panelAfter, pointsOf } from './partcheck';
-import { panelSlots } from './partpanel';
+import { KIND_NAME, panelSlots } from './partpanel';
 import type { PanelSlot } from './partpanel';
 import { SIZES } from './norms';
 import { vrRating } from './calc';
@@ -62,6 +62,7 @@ const oldName = (d: PartDev): string => {
 
 export function slotName(p: Part, s: PanelSlot): string {
   if (s.dev && (s.dev.kind === 'mcb' || s.dev.kind === 'rcbo') && (s.act === 'off' || s.line?.act === 'off')) return oldName(s.dev);
+  if (s.label === '?' && s.kind !== 'other') return KIND_NAME[s.kind] + (s.line && s.line.act !== 'keep' ? ', номинал не подобран' : ', номинал неизвестен');
   const In = s.label.replace(/^\D+/, '');
   if (s.kind === 'in') return 'Вводной автомат ' + (p.net.supply === 3 ? '4P' : '2P') + ' C' + In;
   if (s.kind === 'vr') {
@@ -144,7 +145,7 @@ export function partMiss(p: Part): string[] {
       if (!lenOf(l)) out.push(lineName(l) + ': длина');
     } else if (extPoints(p, l).some(q => q.m === undefined)) out.push(lineName(l) + ': метры кабеля до новых точек');
   }
-  if (panelSlots(p, 'now').some(s => (s.act === 'new' || s.act === 'swap') && s.label === '?' && (!s.line || devOf(p, s.line)?.act !== 'keep' || s.line.act === 'keep'))) out.push('Щиток: номинал нового аппарата');
+  if (panelSlots(p, 'now').some(s => (s.act === 'new' || s.act === 'swap') && s.label === '?' && (!s.line || devOf(p, s.line)?.act !== 'keep' || s.line.act === 'keep' || !newResult(p, s.line).empty))) out.push('Щиток: номинал нового аппарата');
   const drafts = p.points.filter(q => q.sure === 'no').reduce((s, q) => s + q.n, 0);
   if (drafts) out.push('Точки без подтверждения: ' + drafts);
   return out;

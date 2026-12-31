@@ -62,6 +62,7 @@ export class Device {
   clash: string[] = [];
   e!: Engine;
   gone = false;
+  full = false;
   constructor(list: Project[], public who: string | null = 'u1', public skew = 0) {
     this.state = { list, cur: list[0].id, sel: null };
     this.boot();
@@ -81,7 +82,11 @@ export class Device {
         }
       }, close: () => undefined },
       read: () => this.cloud,
-      save: s => { this.cloud = structuredClone(s); },
+      save: s => {
+        if (this.full) return false;
+        this.cloud = structuredClone(s);
+        return true;
+      },
       apply: (n, from, next) => { queueMicrotask(() => this.act({ t: 'sync', n, from, list: next })); },
       empty: () => ({ ...newProject(blank(), 'Новый проект'), id: 'new' + ++sample }),
       sample: () => ({ ...make('sample' + ++sample, 'Пример'), sample: true }),

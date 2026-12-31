@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { go } from './nav';
+import { settled } from './seed';
 
 const app = (name: string, w: number) => ({ id: 'a' + w, name, w, n: 1 });
 const line = (id: string, name: string, type: string, a: ReturnType<typeof app>) => ({ id, name, type, phase: 'L1', len: 10, apps: [a] });
@@ -37,6 +38,7 @@ test('проект, начатый до изменения норм, показ�
   await expect(box.getByRole('listitem')).toHaveText(['02Бойлер']);
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('.pjh-card').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(r.violations).toEqual([]);
     await info.attach(scheme, { body: await page.screenshot({ path: info.outputPath(scheme + '.png') }), contentType: 'image/png' });
