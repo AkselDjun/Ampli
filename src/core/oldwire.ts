@@ -111,7 +111,17 @@ export interface GroupFit {
   In: number;
   need: number;
   fit: boolean;
+  mark: OldMark;
 }
+
+export type OldMark = 'keep' | 'fix' | 'stop' | 'new';
+
+export const OLD_MARK: Record<OldMark, string> = {
+  keep: 'можно оставить',
+  fix: 'можно оставить после устранения замечаний',
+  stop: 'нельзя оставлять: изоляция меньше 0,5 МОм',
+  new: 'проложить новую'
+};
 
 export interface OldVerdict {
   status: Lvl | 'none';
@@ -122,7 +132,7 @@ export interface OldVerdict {
 
 export const OLD_LABEL: Record<Lvl | 'none', string> = { none: 'Не обследована', ok: 'Можно оставить', warn: 'Оставить с условиями', bad: 'Заменить' };
 
-export function oldGroups(o: OldWiring, a: Calc): GroupFit[] {
+export function oldGroups(o: OldWiring, a: Calc): Omit<GroupFit, 'mark'>[] {
   if (!o.metal || !o.sec) return [];
   const max = oldMaxBreaker(o.metal, o.sec);
   return numbered(a)
@@ -180,5 +190,6 @@ export function oldVerdict(o: OldWiring | undefined, a: Calc): OldVerdict {
     f.push({ id: 'groups', k: 'bad', title: bad.length + ' ' + plural(bad.length, ['группа не подходит', 'группы не подходят', 'групп не подходят']) + ' для старой линии', text: 'Расчётный автомат или сечение больше, чем выдержит старая проводка: ' + bad.map(g => g.no).join(', ') + '. Эти линии проложить заново.', ref: 'ПУЭ, табл. ' + (w.metal === 'al' ? '1.3.5' : '1.3.4') });
   }
   const status: Lvl = f.some(x => x.k === 'bad') ? 'bad' : (f.some(x => x.k === 'warn') ? 'warn' : 'ok');
-  return { status, label: OLD_LABEL[status], findings: f, groups };
+  const mark: OldMark = ins !== null && ins < 0.5 ? 'stop' : (f.some(x => x.k === 'bad' && x.id !== 'groups') ? 'fix' : 'keep');
+  return { status, label: OLD_LABEL[status], findings: f, groups: groups.map(g => ({ ...g, mark: g.fit ? mark : 'new' })) };
 }

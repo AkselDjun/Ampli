@@ -315,7 +315,8 @@ export function PlanSheet({
     if (plan) dispatch({ t: 'sitePlan', plan, lens: {} });
     onClose();
     const done = 'Группы собраны: ' + lines + ' ' + plural(lines, ['группа', 'группы', 'групп']);
-    if (plan && onFloorPlan) toast(done, { tone: 'ok', label: 'Найти стены на плане', run: onFloorPlan });
+    if (had) toastBack(done, () => dispatch({ t: 'putBack', project: p }));
+    else if (plan && onFloorPlan) toast(done, { tone: 'ok', label: 'Найти стены на плане', run: onFloorPlan });
     else toastOk(done);
   };
   const byZone = new Map<string, { l: Line; r: LineResult; i: number }[]>();

@@ -2,7 +2,7 @@ import '../styles/oldcard.css';
 import { useId, useState } from 'react';
 import type { Calc, OldSign, OldWiring, Project } from '../core/types';
 import { OBS_LABEL, OLD_EMPTY, OLD_SIGNS, obsCounts, oldMaxBreaker, oldVerdict } from '../core/oldwire';
-import type { Lvl, OldKey, OldVerdict } from '../core/oldwire';
+import type { Lvl, OldKey, OldMark, OldVerdict } from '../core/oldwire';
 import type { Action } from '../store/reducer';
 import { fmt, fs, plural, pn, screenNo } from '../core/format';
 import { fieldErr } from '../core/limits';
@@ -16,6 +16,7 @@ import { toastBack } from './toast';
 
 type OldTab = 'look' | 'obs' | 'sum';
 
+const MARK: Record<OldMark, string> = { keep: 'можно на старой линии', fix: 'после исправлений', stop: 'мала изоляция', new: 'новая линия' };
 const ORDER: Record<Lvl, number> = { bad: 0, warn: 1, ok: 2 };
 const METAL: Record<OldWiring['metal'], string> = { cu: 'Медь', al: 'Алюминий', '': 'Жилы групп' };
 const PE: Record<OldWiring['pe'], string> = { yes: 'есть', no: 'нет', jumper: 'перемычка', '': '—' };
@@ -41,10 +42,10 @@ function Findings({ v }: { v: OldVerdict }) {
           <h3 className="ow-h" id="ow-gr-h">Группы проекта на старой линии</h3>
           <ul className="ow-gr">
             {v.groups.map(g => (
-              <li key={g.no} className={g.fit ? 'ok' : 'bad'}>
+              <li key={g.no} className={g.mark === 'keep' || g.mark === 'fix' ? 'ok' : 'bad'}>
                 <span className="ow-no mono">{screenNo(g.no)}</span>
                 <span className="ow-nm">{g.name}</span>
-                <span className="ow-v">{g.fit ? 'можно на старой линии' : 'новая линия'}</span>
+                <span className="ow-v">{MARK[g.mark]}</span>
               </li>
             ))}
           </ul>
@@ -75,7 +76,8 @@ export function OldCard({ p, a, dispatch, onClose, onPrint, back, backTo }: {
   const max = o.metal && o.sec ? oldMaxBreaker(o.metal, o.sec) : 0;
   const obs = obsCounts(o.obs);
   const nObs = o.obs?.length ?? 0;
-  const fit = v.groups.filter(g => g.fit).length;
+  const fit = v.groups.filter(g => g.mark === 'keep' || g.mark === 'fix').length;
+  const stop = v.groups.some(g => g.mark === 'stop');
   const bad = v.findings.filter(f => f.k === 'bad').length;
   const warn = v.findings.filter(f => f.k === 'warn').length;
   const sum = [bad ? bad + ' ' + plural(bad, ['замечание', 'замечания', 'замечаний']) : '', warn ? warn + ' ' + plural(warn, ['условие', 'условия', 'условий']) : ''].filter(Boolean).join(', ');
@@ -109,7 +111,7 @@ export function OldCard({ p, a, dispatch, onClose, onPrint, back, backTo }: {
             <CardTile main label="Автомат до" val={max ? String(max) : '—'} unit={max ? 'А' : undefined} />
             <CardTile label="Провод PE" val={PE[o.pe]} bad={o.pe === 'jumper'} sub="в розетках" />
             <CardTile label="Изоляция" val={ins === null ? '—' : fmt(ins, 2)} unit={ins === null ? undefined : 'МОм'} bad={ins !== null && ins < 0.5} sub="норма от 0,5 МОм" />
-            <CardTile label="Старые линии" val={v.groups.length ? String(fit) : '—'} unit={v.groups.length ? 'из ' + v.groups.length : undefined} sub="годятся по току" />
+            <CardTile label="Старые линии" val={v.groups.length ? String(fit) : '—'} unit={v.groups.length ? 'из ' + v.groups.length : undefined} bad={stop} sub={stop ? 'изоляция меньше 0,5 МОм' : 'годятся по току'} />
             <CardTile label="Осмотр" val={String(nObs)} bad={obs.now > 0} sub={obs.now ? OBS_LABEL.now.toLowerCase() + ': ' + obs.now : plural(nObs, ['замечание', 'замечания', 'замечаний'])} />
           </div>
         ) : <p className="ed-empty">Ответьте на вопросы, и здесь появится вывод: что оставить, что заменить и какой автомат выдержит старая линия.</p>}
