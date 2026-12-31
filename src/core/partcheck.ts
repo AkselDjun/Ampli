@@ -114,8 +114,12 @@ export const newResult = (p: Part, l: PartLine, at?: number): LineResult => calc
 const cableRange = (l: PartLine): [number, number] => {
   const c = l.sure === 'no' ? {} : l.cable;
   const metals: Metal[] = c.metal ? [c.metal] : ['cu', 'al'];
-  const all = metals.flatMap(m => (c.sec ? [c.sec] : [...PART_SECS[m]]).map(s => ampOf(m, s, !!l.three))).filter((a): a is number => a !== undefined);
-  return all.length ? [Math.min(...all), Math.max(...all)] : [0, Infinity];
+  const amp = (m: Metal, s: number): number | undefined => ampOf(m, s, !!l.three);
+  const all = metals.flatMap(m => (c.sec ? [c.sec] : [...PART_SECS[m]]).map(s => ({ m, s, a: amp(m, s) })));
+  const sure = all.flatMap(x => x.a ?? []);
+  if (!sure.length) return [0, Infinity];
+  const least = all.flatMap(x => x.a ?? PART_SECS[x.m].filter(s => s < x.s).flatMap(s => amp(x.m, s) ?? []).slice(-1));
+  return [Math.min(...least), c.metal && sure.length < all.length ? Infinity : Math.max(...sure)];
 };
 
 const capOf = (l: PartLine): number => (l.type === 'light' ? LIGHT_IN : l.type === 'socket' ? SOCKET_IN : STD[STD.length - 1]);
@@ -146,10 +150,11 @@ const ampRow = (l: PartLine, b: Breaker): PartRow => {
   const base = { id: 'amp', ref };
   if (b.In === undefined) return { ...base, k: 'check', title: 'Номинал автомата неизвестен', text: 'Без него не видно, защищён ли кабель от перегрузки.', need: 'номинал автомата' };
   const cable = [c.metal ? METAL_NAME[c.metal] : '', c.sec ? fs(c.sec) + ' мм²' : ''].filter(Boolean).join(' ');
-  if (hi === Infinity) return { ...base, k: 'check', title: 'Допустимый ток кабеля неизвестен', text: 'Автомат ' + b.In + ' А, а тока для такой жилы (' + (cable || 'кабель') + ') в таблице Ampli нет. Сверьте его по ПУЭ.', need: 'допустимый ток кабеля' };
   const maybe = l.sure === 'maybe' || b.dev?.sure === 'maybe' && b.change === 'keep' ? { maybe: true as const } : {};
   if (b.In <= lo) return { ...base, ...maybe, k: 'ok', title: 'Кабель защищён автоматом', text: 'Автомат ' + b.In + ' А, ' + (cable && lo === hi ? cable + ' держит до ' + lo + ' А.' : 'самый слабый возможный кабель держит ' + lo + ' А.') };
+  if (hi === Infinity) return { ...base, k: 'check', title: 'Допустимый ток кабеля неизвестен', text: c.sec ? 'Автомат ' + b.In + ' А, а тока для такой жилы (' + cable + ') в таблице Ampli нет. Сверьте его по ПУЭ.' : 'Без сечения не видно, выдержит ли ' + cable + ' автомат ' + b.In + ' А.', need: c.sec ? 'допустимый ток кабеля' : 'сечение жилы' };
   if (b.In > hi) return { ...base, ...maybe, k: 'bad', title: 'Автомат слишком велик для кабеля', text: 'Автомат ' + b.In + ' А, а ' + (cable || 'кабель') + ' держит до ' + hi + ' А: при перегрузке кабель нагреется раньше, чем автомат отключится.' };
+  if (c.sec && !c.metal && ampOf('al', c.sec, !!l.three) === undefined) return { ...base, k: 'check', title: 'Выдержит ли кабель автомат ' + b.In + ' А', text: 'Медь держит ' + hi + ' А, алюминий меньше, его тока в таблице Ampli нет.', need: 'материал жилы' };
   return { ...base, k: 'check', title: 'Выдержит ли кабель автомат ' + b.In + ' А', text: 'Зависит от жилы: от ' + lo + ' до ' + hi + ' А.', need: 'материал и сечение жилы' };
 };
 
