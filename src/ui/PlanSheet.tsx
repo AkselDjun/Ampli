@@ -12,7 +12,7 @@ import { PlanRooms } from './PlanRooms';
 import { cooksOnGas, OUTDOOR, PLAN_NOTE_MAX, PLAN_PHOTOS, PLAN_PHOTO_MAX, planDraft, planRooms, readPlanText } from '../core/plan';
 import { nid } from '../core/ids';
 import { calcAll, cfgN } from '../core/calc';
-import { fmt, groupNo, plural } from '../core/format';
+import { apart, fmt, groupNo, plural } from '../core/format';
 import { TYPES } from '../core/norms';
 import type { Action } from '../store/reducer';
 import { ArmButton, Sheet } from './common';
@@ -438,7 +438,7 @@ export function PlanSheet({
             </label>
           )}
           {calc.P / 1000 > c.alloc && (
-            <p className="plan-warn" role="status">Расчётная мощность {fmt(calc.P / 1000, 1)} кВт больше выделенной {fmt(c.alloc, Number.isInteger(c.alloc) ? 0 : 1)} кВт. Откройте потом «Параметры сети»: там будет подсказка, как уложиться.</p>
+            <p className="plan-warn" role="status">Расчётная мощность {apart(calc.P / 1000, c.alloc).join(' кВт больше выделенной ')} кВт. Откройте потом «Параметры сети»: там будет подсказка, как уложиться.</p>
           )}
           {draft.found.length > 0 && (
             <div className="plan-found">

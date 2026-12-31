@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { lineNos } from '../core/boards';
 import type { Calc, Project } from '../core/types';
 import { ADDONS, compareRows, variantCalc } from '../core/compare';
-import { fmt } from '../core/format';
+import { apart } from '../core/format';
 import { keepFocus } from './keepFocus';
 import { Sheet } from './common';
 import { Button, DataTable } from './kit';
@@ -60,7 +60,7 @@ export function CompareSheet({ open, onClose, p, a }: { open: boolean; onClose: 
           })}
         </DataTable>
       )}
-      {changed && alt.hint3 && <p className="muted">В варианте расчётная нагрузка {fmt(alt.P / 1000, 1)} кВт больше 12 кВт: по СН 4.04.01-2019, п. 9.12 нужен трёхфазный ввод.</p>}
+      {changed && alt.hint3 && <p className="muted">В варианте расчётная нагрузка {apart(alt.P / 1000, 12)[0]} кВт больше 12 кВт: по СН 4.04.01-2019, п. 9.12 нужен трёхфазный ввод.</p>}
       {changed ? same.length > 0 && <Fold on title="Без изменений" n={same.length}>{still}</Fold> : still}
       </section>
       <div className="cmp-pick">
