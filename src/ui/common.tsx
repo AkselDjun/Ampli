@@ -425,6 +425,7 @@ export function Fold({
 }
 
 const TOAST_GAP = 12;
+const PAGE_TABS = '.sheet[data-kind=page]:not([hidden],.out) .sheet-panel>.tabbar';
 const HEAD_BARS = '.sheet-head,.sheet-head+:not(.sheet-body,.sheet-hint),.fp-bar,.fp-mode';
 
 export function Toaster() {
@@ -445,6 +446,11 @@ export function Toaster() {
     const place = () => {
       const head = [...document.querySelectorAll<HTMLElement>('.sheet:not([hidden],[data-kind=page]) .sheet-head')].pop();
       const top = head?.getBoundingClientRect().top ?? Infinity;
+      const tabs = head ? undefined : [...document.querySelectorAll<HTMLElement>(PAGE_TABS)].pop()?.getBoundingClientRect();
+      if (tabs && tabs.bottom > 0 && tabs.top < el.offsetHeight + TOAST_GAP) {
+        el.style.setProperty('--toast-top', Math.round(tabs.bottom + TOAST_GAP) + 'px');
+        return;
+      }
       const bars = [...(head?.closest('.sheet')?.querySelectorAll<HTMLElement>(HEAD_BARS) ?? [])].map(b => b.getBoundingClientRect().bottom).filter(y => y < window.innerHeight / 2);
       el.style.setProperty('--toast-top', bars.length > 0 && top < el.offsetHeight + TOAST_GAP * 2 ? Math.round(Math.max(...bars) + TOAST_GAP) + 'px' : TOAST_GAP + 'px');
     };
