@@ -18,6 +18,7 @@ const TEXT: Record<CloudView['phase'], string> = {
   unverified: 'Подтвердите почту по ссылке из письма, и проекты начнут сохраняться в аккаунт',
   'other-tab': 'Проекты сохраняет в аккаунт другая вкладка Ampli',
   conflict: 'Проект изменён в другой вкладке. Обновите страницу, чтобы продолжить сохранение в аккаунт',
+  full: 'В браузере закончилось место, проекты не сохраняются в аккаунт. Удалите лишние проекты',
   error: 'Не удалось сохранить проекты в аккаунт. Повторим сами'
 };
 
@@ -27,7 +28,7 @@ export const cloudText = (v: CloudView): string => [
   v.held > 0 && v.held + ' ' + plural(v.held, ['проект сохранён', 'проекта сохранены', 'проектов сохранены']) + ' в новой версии Ampli. Обновите страницу, чтобы открыть'
 ].filter(Boolean).join('. ');
 
-export const cloudBad = (v: CloudView): boolean => v.phase === 'error' || v.phase === 'signed-out' || v.phase === 'unverified' || v.phase === 'conflict' || v.big.length > 0 || v.held > 0;
+export const cloudBad = (v: CloudView): boolean => v.phase === 'error' || v.phase === 'signed-out' || v.phase === 'unverified' || v.phase === 'conflict' || v.phase === 'full' || v.big.length > 0 || v.held > 0;
 
 export function CloudLine({ offer }: { offer: boolean }) {
   const account = useAccount();

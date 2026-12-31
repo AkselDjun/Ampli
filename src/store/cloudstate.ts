@@ -3,13 +3,14 @@ import type { Port } from '../cloud/port';
 import type { CloudState } from '../core/cloudtypes';
 import { normCloud } from '../core/cloudtypes';
 import { readLibCloud } from './libcloud';
+import { putLocal } from './local';
 
 export const CLOUD_KEY = 'ampli-sync';
 export const SYNC_LOCK = 'ampli-sync';
 export const OWN_KEY = 'ampli-sync-own';
 export const AUTO_OF = 'ampli-autobackup-of';
 
-export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'unverified' | 'other-tab' | 'conflict' | 'error';
+export type CloudPhase = 'off' | 'wait' | 'busy' | 'ok' | 'offline' | 'signed-out' | 'unverified' | 'other-tab' | 'conflict' | 'full' | 'error';
 
 export type LibView = 'off' | 'ask' | 'ok' | 'big' | 'newer' | 'error';
 
@@ -32,12 +33,14 @@ export function readCloud(): CloudState | null {
   }
 }
 
-export function saveCloud(s: CloudState | null): void {
+export function saveCloud(s: CloudState | null): boolean {
+  if (s) return putLocal(CLOUD_KEY, JSON.stringify(s));
   try {
-    if (s) localStorage.setItem(CLOUD_KEY, JSON.stringify(s));
-    else localStorage.removeItem(CLOUD_KEY);
+    localStorage.removeItem(CLOUD_KEY);
+    return true;
   } catch (e) {
     void e;
+    return false;
   }
 }
 
@@ -52,11 +55,7 @@ export function readOwn(uid: string): string[] {
 }
 
 export function saveOwn(uid: string, ids: string[]): void {
-  try {
-    localStorage.setItem(OWN_KEY, JSON.stringify({ uid, ids }));
-  } catch (e) {
-    void e;
-  }
+  putLocal(OWN_KEY, JSON.stringify({ uid, ids }));
 }
 
 export function forgetCloud(): void {

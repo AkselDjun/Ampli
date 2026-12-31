@@ -3,6 +3,7 @@ import { referencedPhotoIds } from '../core/photos';
 import { autoDay, autoDue, autoFileName, autoPrune, isAutoFile } from '../core/autobackup';
 import { backupArchive, markBackup } from './backup';
 import { AUTO_OF, readCloud } from './cloudstate';
+import { openBase } from './idb';
 import { loadLib } from './lib';
 import { libData } from './libfile';
 import { storeClosed } from './storage';
@@ -64,43 +65,16 @@ const picker = (): Picker | undefined => {
   return typeof f === 'function' ? (f as Picker) : undefined;
 };
 
-let dbp: Promise<IDBDatabase> | null = null;
+const base = openBase(DB_NAME, d => {
+  d.createObjectStore(COPIES, { keyPath: 'day' });
+  d.createObjectStore(META);
+});
+const { run } = base;
 let held: DirHandle | null | undefined;
 
 export function resetAutoDb(): void {
-  dbp = null;
+  base.reset();
   held = undefined;
-}
-
-function db(): Promise<IDBDatabase> {
-  if (!dbp) {
-    dbp = new Promise((resolve, reject) => {
-      if (typeof indexedDB === 'undefined' || !indexedDB) {
-        reject(new Error('no indexedDB'));
-        return;
-      }
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => {
-        r.result.createObjectStore(COPIES, { keyPath: 'day' });
-        r.result.createObjectStore(META);
-      };
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-    });
-    dbp.catch(() => {
-      dbp = null;
-    });
-  }
-  return dbp;
-}
-
-async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const d = await db();
-  return new Promise<T>((resolve, reject) => {
-    const r = fn(d.transaction(store, mode).objectStore(store));
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
 }
 
 const readNum = (k: string): number => {
