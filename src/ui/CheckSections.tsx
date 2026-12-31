@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { checkGroups } from '../core/checklist';
 
-export function CheckSections({ checks, onCheck, scope = 'wk-g', children }: { checks: Record<string, boolean>; onCheck: (id: string, on: boolean) => void; scope?: string; children?: ReactNode }) {
+export function CheckSections({ checks, three, onCheck, scope = 'wk-g', children }: { checks: Record<string, boolean>; three: boolean; onCheck: (id: string, on: boolean) => void; scope?: string; children?: ReactNode }) {
   return (
     <div className="wk-ck">
-      {checkGroups(checks).map(g => (
+      {checkGroups(checks, three).map(g => (
         <section key={g.id} className="box wk-sec" aria-labelledby={scope + '-' + g.id}>
           <div className="wk-sec-h">
             <h3 id={scope + '-' + g.id}>{g.title}</h3>

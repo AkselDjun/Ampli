@@ -4,7 +4,7 @@ import type { Project } from '../../core/types';
 import type { Part, PartTier } from '../../core/partdata';
 import type { WorkKey } from '../../core/labor';
 import type { Action } from '../../store/reducer';
-import { PART_TIERS, applyTier, compareTiers, isStale, untier } from '../../core/partoptions';
+import { PART_TIERS, applyTier, compareTiers, isStale, tierChanges, untier } from '../../core/partoptions';
 import type { TierView } from '../../core/partoptions';
 import { partSpec, partTotal } from '../../core/partcost';
 import { needsOf } from '../../core/partcheck';
@@ -95,6 +95,7 @@ export function PartPlan({ p, dispatch, onEdit, onLine, onSteps, next }: { p: Pr
   const choose = () => {
     onEdit(q => applyTier(q, look), 'Выбран вариант «' + titleOf(look) + '»');
   };
+  const changes = tierChanges(cur);
   const about = (
     <section className="box" aria-labelledby="ppWhy">
       <div className="box-h"><h2 id="ppWhy">{titleOf(look)}</h2></div>
@@ -108,7 +109,13 @@ export function PartPlan({ p, dispatch, onEdit, onLine, onSteps, next }: { p: Pr
             <p className="pw-foot-n">Пока это неизвестно, расчёт предварительный.</p>
           </>
         )}
-        {cur.lines.some(l => l.auto) && <><h3>Вариант меняет</h3><div className="pw-row">{cur.lines.filter(l => l.auto).map(l => <Button key={l.id} size="sm" onClick={() => onLine(l.id)}>{l.name || 'Линия'}</Button>)}</div></>}
+        {changes.length > 0 && (
+          <>
+            <h3>Вариант меняет</h3>
+            {changes.some(x => x.line) && <div className="pw-row">{changes.map(x => x.line && <Button key={x.line} size="sm" onClick={() => onLine(x.line as string)}>{x.name}</Button>)}</div>}
+            {changes.some(x => !x.line) && <p>{changes.filter(x => !x.line).map(x => x.name).join(', ')}</p>}
+          </>
+        )}
       </div>
     </section>
   );

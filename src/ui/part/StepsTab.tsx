@@ -39,8 +39,8 @@ function Meas({ p, l, onEdit }: { p: Part; l: PartLine; onEdit: EditPart }) {
       <legend>{lineName(l)}</legend>
       <div className="pw-two">
         <NumField id={'ins-' + l.id} label="Изоляция" unit="МОм" max={100000} value={m.ins} hint={'Не меньше ' + fs(INS_MIN_MOHM)} onSet={ins => set({ ins })} />
-        <NumField id={'zs-' + l.id} label="Петля" unit="Ом" max={1000} value={m.zs} onSet={zs => set({ zs: zs || undefined })} />
-        {hasRcd(p, l) !== 'no' && <NumField id={'ms-' + l.id} label="УЗО отключилось за" unit="мс" max={10000} value={m.ms} hint={'Не дольше ' + rcdTripMs(30)} onSet={ms => set({ ms })} />}
+        <NumField pos id={'zs-' + l.id} label="Петля" unit="Ом" max={1000} value={m.zs} onSet={zs => set({ zs })} />
+        {hasRcd(p, l) !== 'no' && <NumField pos id={'ms-' + l.id} label="УЗО отключилось за" unit="мс" max={10000} value={m.ms} hint={'Не дольше ' + rcdTripMs(30)} onSet={ms => set({ ms })} />}
       </div>
       {row && <p className="ps-ver"><Mark k={row.ok === null ? 'check' : row.ok ? 'ok' : 'bad'} />{row.note}</p>}
     </fieldset>

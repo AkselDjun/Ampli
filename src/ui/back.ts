@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { isSheetHash } from '../app/deepLink';
+import { markEntry } from '../app/location';
 
 const LAYERS: { close: () => void }[] = [];
-const HIST = { pushed: false, skip: false, ready: false, base: '' };
+const HIST = { pushed: false, skip: false, ready: false, marked: false, base: '' };
 
 const push = (): void => {
   if (HIST.pushed) return;
   HIST.pushed = true;
   HIST.base = window.location.hash;
+  HIST.marked = markEntry({ ampliBase: true });
   try {
     window.history.pushState({ ampliLayer: true }, '');
   } catch (e) {
@@ -20,8 +22,12 @@ const onPop = (): void => {
     HIST.skip = false;
     return;
   }
-  HIST.pushed = false;
   const hash = window.location.hash;
+  if (HIST.pushed && HIST.marked && window.history.state === null && hash === HIST.base && isSheetHash(hash)) {
+    markEntry({ ampliLayer: true });
+    return;
+  }
+  HIST.pushed = false;
   if (hash !== HIST.base && isSheetHash(hash)) return;
   const top = LAYERS[LAYERS.length - 1];
   if (top) top.close();

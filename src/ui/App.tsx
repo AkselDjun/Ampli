@@ -116,7 +116,7 @@ export function App() {
   const [drawer, setDrawer] = useState(false);
   const openDrawer = useCallback(() => setDrawer(true), []);
   const closeDrawer = useCallback(() => setDrawer(false), []);
-  const checkOpen = (() => { const pr = progress(dp.checks); return pr.total - pr.done; })();
+  const checkOpen = (() => { const pr = progress(dp.checks, dp.cfg.supply === 3); return pr.total - pr.done; })();
   const oldLabel = oldStarted(p.old) ? oldVerdict(p.old, a).label : '';
   const dOldVerd = useMemo(() => (oldStarted(dp.old) ? oldVerdict(dp.old, da) : undefined), [dp.old, da]);
   const board = state.board ?? '';

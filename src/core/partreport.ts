@@ -92,6 +92,7 @@ function wasOf(p: Part): string[] {
 interface Work {
   step: string;
   text: string;
+  open?: string;
 }
 
 function worksOf(p: Part, extras: readonly Extra[]): Work[] {
@@ -115,7 +116,7 @@ function worksOf(p: Part, extras: readonly Extra[]): Work[] {
   }
   if (p.panel.swap) out.push({ step: 'board', text: 'Замена корпуса щитка' });
   boardWork(p).forEach(s => out.push({ step: 'board', text: 'Щиток, ' + (s.act === 'off' || s.line?.act === 'off' ? 'снят ' : s.act === 'swap' ? 'замена на ' : 'новый аппарат: ') + small(slotName(p, s)) + (s.line ? ', линия ' + quote(s.line) : '') }));
-  (p.todo ?? []).forEach(t => out.push({ step: 'todo:' + t.id, text: t.text }));
+  (p.todo ?? []).forEach(t => out.push({ step: 'todo:' + t.id, text: 'Задача «' + t.text + '»: выполнена', open: 'Задача «' + t.text + '»: не выполнена' }));
   extras.filter(e => e.name.trim()).forEach(e => out.push({ step: 'on', text: e.name.trim() }));
   return out;
 }
@@ -200,7 +201,7 @@ export function partReport(p: Project & { part: Part }): PartReport {
   const unseen = unseenOf(part, photos);
   return {
     ready, verdict: verdict + (ready && unseen.length > 1 ? ' Не всё проверено, список в отчёте.' : ''), tone: wrong ? 'bad' : ready ? 'ok' : 'warn',
-    was: wasOf(part), done: works.filter(w => has(w.step)).map(w => w.text), left: works.filter(w => !has(w.step)).map(w => w.text),
+    was: wasOf(part), done: works.filter(w => has(w.step)).map(w => w.text), left: works.filter(w => !has(w.step)).map(w => w.open ?? w.text),
     fault, advice, unseen, meas,
     photos: ([['before', 'До'], ['wall', 'Скрытые участки'], ['after', 'После']] as const).map(([tag, title]) => ({ title, list: photos.filter(x => x.tag === tag) })).filter(g => g.list.length > 0)
   };

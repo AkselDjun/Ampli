@@ -4,6 +4,9 @@ import type { Project } from '../core/types';
 import { dfmt, fmt, plural } from '../core/format';
 import { TIER_TITLE } from '../core/deal';
 import { WORKS } from '../core/labor';
+import { useMemo } from 'react';
+import { useLib } from '../store/LibContext';
+import { offerTotal } from './offerTotal';
 import { Sheet } from './common';
 import { useProof } from './useProof';
 import type { ProofState } from './useProof';
@@ -73,6 +76,8 @@ function OrderReplySheet({ reply, raw, list, onApply, onClose }: { reply: OrderR
 export function ApprovalSheet({ approval, order, reply, list, onApply, onOrder, onClose }: { approval: Approval | null; order?: OrderReply | null; reply?: ReplyText | null; list: Project[]; onApply: (p: Project, a: Approval) => void; onOrder?: (p: Project, r: OrderReply) => void; onClose: () => void }) {
   const p = approval ? list.find(x => x.id === approval.ref) ?? null : null;
   const proof = useProof(order ? null : p, reply);
+  const { lib } = useLib();
+  const now = useMemo(() => (p && approval ? offerTotal(p, lib, approval.tier, approval.drop) : null), [p, approval, lib]);
   if (order && onOrder) return <OrderReplySheet reply={order} raw={reply} list={list} onApply={onOrder} onClose={onClose} />;
   const n = approval?.drop.length ?? 0;
   return (
@@ -98,6 +103,7 @@ export function ApprovalSheet({ approval, order, reply, list, onApply, onOrder, 
           </p>
           <p className="appr-sum">{fmt(approval.total, 2)} BYN</p>
           <ProofNote proof={proof} />
+          {approval && now !== null && Math.abs(now - approval.total) >= 0.01 && <p className="appr-miss" role="status">Сейчас эта смета стоит {fmt(now, 2)} BYN: её изменили после отправки или заказчик открыл старую ссылку. Сверьте сумму до записи.</p>}
           {n > 0 ? (
             <>
               <p className="muted">Заказчик убрал {n} {plural(n, ['позицию', 'позиции', 'позиций'])}:</p>

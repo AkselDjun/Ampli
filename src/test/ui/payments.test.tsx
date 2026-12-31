@@ -56,6 +56,17 @@ describe('payment card in the estimate', () => {
     expect(plain(card().querySelector('.pay-parts')?.textContent)).toContain('300,00 BYN');
   });
 
+  it('does not accept a zero share', () => {
+    show(proj({ deal }));
+    press('Составить график');
+    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Сохранить график' }));
+    press('Изменить график');
+    const share = within(sheet('График оплаты')).getAllByLabelText(/Доля/)[0];
+    fireEvent.change(share, { target: { value: '0' } });
+    expect(share.getAttribute('aria-invalid')).toBe('true');
+    expect(seen.p?.pay?.plan[0].share).toBe(30);
+  });
+
   it('keeps the schedule open while the estimate is not agreed yet', () => {
     show(proj());
     press('Составить график');

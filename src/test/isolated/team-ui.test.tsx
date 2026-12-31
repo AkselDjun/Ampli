@@ -208,6 +208,7 @@ describe('Бригада у руководителя', () => {
     await press('Собрать щиток');
     fireEvent.change(screen.getByLabelText('Кому'), { target: { value: 'petr' } });
     type('Сделать до', '2020-01-05');
+    expect(screen.getByText(/Эта дата уже прошла/)).toBeTruthy();
     await press('Добавить задачу');
     expect(await screen.findByText('Просрочена')).toBeTruthy();
     await refresh();
@@ -334,7 +335,7 @@ describe('Бригада у монтажника и замерщика', () => {
     fireEvent.blur(zs);
     fireEvent.click(screen.getByRole('tab', { name: 'Чек-лист' }));
     fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
-    expect(screen.getByText('Осталось 9')).toBeTruthy();
+    expect(screen.getByText('Осталось 8')).toBeTruthy();
     await waitFor(async () => expect(Object.keys((await openTeam('vera')).objects[0].mine).map(k => k.split(':')[0]).sort()).toEqual(['check', 'meas']));
     await press('К списку объектов');
     expect(await screen.findByText('Не отправлено отметок: 2')).toBeTruthy();

@@ -28,6 +28,7 @@ export interface FaultCase {
   maybe: number[];
   verdict: FaultVerdict;
   safeFrom: number | null;
+  cut: boolean;
   lost: { groups: number[]; zones: string[] };
 }
 
@@ -114,7 +115,7 @@ export function faultCase(a: Calc, lid: string, at: number, kind: FaultKind): Fa
   const verdict: FaultVerdict = inSt === 'trip' ? 'none'
     : (gst !== 'trip' ? 'slow'
       : (inSt === 'maybe' ? 'maybe' : (uSt === 'trip' ? 'rcd' : 'sel')));
-  return { lid, row, len, at: pos, kind, ik, chain, trips, maybe, verdict, safeFrom: inSafe, lost };
+  return { lid, row, len, at: pos, kind, ik, chain, trips, maybe, verdict, safeFrom: inSafe, cut: !(x.r.zsMeas !== null && x.r.zsMeas > 0) && breakerState(x.r.curve, x.r.In, 230 / a.c.zs) === 'trip', lost };
 }
 
 export function faultText(f: FaultCase): string {
@@ -126,7 +127,7 @@ export function faultText(f: FaultCase): string {
   const head = 'КЗ ' + where + ': ток ' + fmt(f.ik, 0) + ' А. ';
   const far = f.safeFrom !== null && f.safeFrom > 0 && f.safeFrom < f.len ? ' Дальше ' + fmt(Math.ceil(f.safeFrom), 0) + ' м от щитка отключится только группа.' : '';
   if (f.verdict === 'none') return head + 'Селективности нет: вместе с ' + no + ' ' + g.label + ' отключится вводной ' + (input?.label ?? '') + ', весь щиток без питания (' + n + ' ' + plural(n, ['группа', 'группы', 'групп']) + ').' + far;
-  if (f.verdict === 'slow') return head + 'Автомат ' + no + ' ' + g.label + ' не отключит КЗ мгновенно: ' + g.why.charAt(0).toLowerCase() + g.why.slice(1) + '. Сократите линию или возьмите меньший номинал.';
+  if (f.verdict === 'slow') return head + 'Автомат ' + no + ' ' + g.label + ' не отключит КЗ мгновенно: ' + g.why.charAt(0).toLowerCase() + g.why.slice(1) + '. ' + (f.cut ? 'Сократите линию или возьмите меньший номинал.' : 'Проверьте контакты и соединения линии и ввода, ' + (g.label.startsWith('B') ? '' : 'возьмите автомат с кривой B или ') + (g.label.startsWith('B') ? 'возьмите ' : '') + 'меньший номинал.');
   const names = [...f.chain].reverse().filter(l => l.state === 'trip').map(l => (l.role === 'group' ? no + ' ' + l.label : 'УЗО «' + (l.label) + '»'));
   const uzo = f.chain.some(l => l.role === 'uzo' && l.state === 'trip');
   const pre = f.verdict === 'maybe' ? 'Селективность под вопросом: ' : 'Селективно: ';

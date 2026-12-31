@@ -216,8 +216,8 @@ function Move({ lib, dispatch }: { lib: Lib; dispatch: (a: LibAction) => void })
 }
 
 function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void }) {
-  const unpBad = b.unp.length === 9 && !unpValid(b.unp);
-  const ibanBad = b.iban.length >= 28 && !ibanValid(b.iban);
+  const unpE = !b.unp || unpValid(b.unp) ? undefined : b.unp.length < 9 ? 'УНП неполный: нужно 9 знаков' : 'УНП не проходит проверку: сверьте цифры со свидетельством';
+  const ibanE = !b.iban || ibanValid(b.iban) ? undefined : b.iban.length < 28 ? 'Счёт неполный: нужно 28 знаков' : 'Счёт не проходит проверку: сверьте с договором банка';
   const account = useAccount();
   const from = (f: 'name' | 'email' | 'phone'): string => (account?.[f] && account[f] === b[f] ? 'Из аккаунта' : '');
   const phoneE = phoneErr(b.phone);
@@ -235,7 +235,7 @@ function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
         <Row id="mdName" label={b.kind === 'org' ? 'ФИО представителя' : 'ФИО'} hint={nameHint || undefined}><Text id="mdName" f="name" b={b} dispatch={dispatch} auto="name" ph="Ковалёв Андрей Сергеевич" hint={!!nameHint} /></Row>
         <Row id="mdPost" label="Должность" hint="Печатается рядом с подписью"><Text id="mdPost" f="post" b={b} dispatch={dispatch} auto="organization-title" ph={b.kind === 'org' ? 'Директор' : 'Электромонтажник'} hint /></Row>
         {b.kind === 'ip' && <Row id="mdCo" label="Название для документов" hint="Если пусто, напечатается «ИП» и ФИО"><Text id="mdCo" f="company" b={b} dispatch={dispatch} auto="organization" hint /></Row>}
-        {b.kind !== 'self' && <Row id="mdUnp" label="УНП" hint="9 знаков" err={unpBad ? 'УНП не проходит проверку: сверьте цифры со свидетельством' : undefined}><Text id="mdUnp" f="unp" b={b} dispatch={dispatch} mono ph="190000000" err={unpBad} hint /></Row>}
+        {b.kind !== 'self' && <Row id="mdUnp" label="УНП" hint="9 знаков" err={unpE}><Text id="mdUnp" f="unp" b={b} dispatch={dispatch} mono ph="190000000" err={!!unpE} hint /></Row>}
       </Card>
       <Card title="Контакты" sub="Заказчик увидит их в ссылке на смету">
         <Row id="mdPhone" label="Телефон" hint={from('phone') || undefined}><Text id="mdPhone" f="phone" b={b} dispatch={dispatch} type="tel" auto="tel" ph="+375 29 000-00-00" err={!!phoneE} hint={!!from('phone')} /><Err e={phoneE} id="mdPhoneE" /></Row>
@@ -245,7 +245,7 @@ function Exec({ b, dispatch }: { b: Profile; dispatch: (a: LibAction) => void })
       </Card>
       {b.kind !== 'self' && (
         <Card title="Банковские реквизиты" sub="Для акта сдачи-приёмки, по желанию">
-          <Row id="mdIban" label="Расчётный счёт" hint="IBAN, 28 знаков" err={ibanBad ? 'Счёт не проходит проверку: сверьте с договором банка' : undefined}><Text id="mdIban" f="iban" b={b} dispatch={dispatch} mono ph="BY00 XXXX 0000 0000 0000 0000 0000" err={ibanBad} hint /></Row>
+          <Row id="mdIban" label="Расчётный счёт" hint="IBAN, 28 знаков" err={ibanE}><Text id="mdIban" f="iban" b={b} dispatch={dispatch} mono ph="BY00 XXXX 0000 0000 0000 0000 0000" err={!!ibanE} hint /></Row>
           <Row id="mdBank" label="Банк"><Text id="mdBank" f="bank" b={b} dispatch={dispatch} ph="ОАО «Банк»" /></Row>
           <Row id="mdBic" label="БИК"><Text id="mdBic" f="bic" b={b} dispatch={dispatch} mono ph="XXXXBY2X" err={!!bicE} /><Err e={bicE} id="mdBicE" /></Row>
         </Card>

@@ -10,7 +10,7 @@ import { newProject } from '../../core/project';
 import { sample } from '../demo';
 import { examples } from '../../core/examples';
 import { emptyProfile } from '../../core/profile';
-import { CHECK_ITEMS } from '../../core/checklist';
+import { CHECK_ITEMS, checkItems } from '../../core/checklist';
 import { normPart } from '../../core/partdata';
 
 const NOW = new Date(2026, 11, 30, 9, 0).getTime();
@@ -141,7 +141,7 @@ describe('не готово к сдаче', () => {
     const got = of(q);
     expect(got).toHaveLength(1);
     expect(got[0]).toMatchObject({ key: 'ready:5', title: 'Не готово к сдаче' });
-    expect(got[0].text).toContain('Осталось: замеры ' + q.lines.length + ' групп, ' + CHECK_ITEMS.length + ' пунктов чек-листа');
+    expect(got[0].text).toContain('Осталось: замеры ' + q.lines.length + ' групп, ' + checkItems(false).length + ' пунктов чек-листа');
     expect(got[0].place).toMatchObject({ k: 'meas' });
     const later = of({ ...ready(q), signs: undefined });
     expect(later[0].place).toEqual({ k: 'docs', at: 'signs' });
