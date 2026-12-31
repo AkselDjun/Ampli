@@ -93,7 +93,8 @@
 @media (--mouse){.ed-menu button:hover{background:var(--field)}}
 @media (pointer:fine) and (--desktop){.ed .chips{gap:var(--s-1-5)}}
 
-.room-app .fld input{padding-right:var(--s-7)}
+.room-app .fld input{padding-right:var(--s-8)}
+.room-app .fld::after{right:var(--s-2)}
 .tips-fold{margin:0}
 
 .tips-fold>.notes{margin-top:var(--s-1)}
@@ -173,6 +174,8 @@
 .len-typ{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s-2)}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));align-items:end;gap:var(--s-3)}
 .meas{display:grid;gap:var(--s-5)}
+.meas-bad{margin:0;padding:var(--s-2) var(--s-3);border-radius:var(--r-s);background:var(--bad-soft);color:var(--ink);font-size:var(--t-sm);line-height:1.35}
+.meas-bad b{color:var(--bad)}
 .kvr{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:40px}
 .kvr .lbl{font-size:var(--t-sm);color:var(--ink)}
 .kvr .mono{font-size:var(--t-sm);color:var(--ink-2);text-align:right}
@@ -206,10 +209,10 @@
   .app:not(.app-h,:focus-within,:hover) :is(.step button,.a-del){opacity:0}
 }
 @media (--touch){
-  .app:not(.app-h,:focus-within) :is(.a-name,.fld input,.step,.a-cos input):not([data-err],:has([data-err])){border-color:transparent;background:transparent;box-shadow:none}
-  .app:not(.app-h,:focus-within) .step input{border-color:transparent}
-  .app:not(.app-h,:focus-within) :is(.step button,.a-del){opacity:0}
-  .app:not(:focus-within) :is(.step button,.a-del){pointer-events:none}
+  .app:not(.app-h,.wk-app,:focus-within) :is(.a-name,.fld input,.step,.a-cos input):not([data-err],:has([data-err])){border-color:transparent;background:transparent;box-shadow:none}
+  .app:not(.app-h,.wk-app,:focus-within) .step input{border-color:transparent}
+  .app:not(.app-h,.wk-app,:focus-within) :is(.step button,.a-del){opacity:0}
+  .app:not(.wk-app,:focus-within) :is(.step button,.a-del){pointer-events:none}
 }
 @media (--tablet){
   .app .step{grid-template-columns:var(--tap) minmax(0,1fr) var(--tap)}

@@ -8,7 +8,8 @@ import { localDay } from '../core/acts';
 import { PayGot, PayParts, PaySum } from './PayRows';
 import { useNow } from './now';
 import { extraSum } from '../core/changes';
-import { dfmt, fmt, fmtQty, plural } from '../core/format';
+import { dfmt, fmt, plural } from '../core/format';
+import { unitQty } from '../core/labor';
 import { Button, Pill } from './kit';
 import { toast, toastOk } from './toast';
 
@@ -97,7 +98,7 @@ export function CabChanges({ data, live, onAgree }: { data: EstimateShare; live?
               {n > 0 ? (
                 <ul className="cab-items">
                   {o.lines.map((l, i) => <li key={'l' + i}>{l}</li>)}
-                  {o.extras.map(e => <li key={e.id}>{e.name || 'Работа'}: {fmtQty(e.qty)} {e.unit}{e.price !== null ? ', ' + money(extraSum(e)) : ', цена по месту'}</li>)}
+                  {o.extras.map(e => <li key={e.id}>{e.name || 'Работа'}: {unitQty(e.qty, e.unit)}{e.price !== null ? ', ' + money(extraSum(e)) : ', цена по месту'}</li>)}
                 </ul>
               ) : <p className="muted">Пунктов нет, изменилась только сумма.</p>}
               <dl className="cab-sums">

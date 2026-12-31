@@ -6,6 +6,7 @@ export interface ToastMsg {
   tone: Tone;
   label?: string;
   run?: () => void;
+  soft?: boolean;
 }
 
 const COVERED_MS = 1000;
@@ -49,6 +50,7 @@ export function toastWhenFree(...a: Parameters<typeof toast>): void {
   }
   if (!cur) {
     toast(...a);
+    if (cur) (cur as ToastMsg).soft = true;
     return;
   }
   const stop = subscribeToast(() => {
@@ -56,6 +58,13 @@ export function toastWhenFree(...a: Parameters<typeof toast>): void {
     stop();
     queueMicrotask(() => toastWhenFree(...a));
   });
+}
+
+export function hideSoft(): void {
+  const t = cur;
+  if (!t?.soft || !covered()) return;
+  dismissToast(t.id);
+  toastWhenFree(t.text, { tone: t.tone, label: t.label, run: t.run });
 }
 
 export const currentToast = (): ToastMsg | null => cur;

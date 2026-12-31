@@ -5,6 +5,7 @@ import type { PlanLevel, PlanPoint, SitePlan } from '../../core/planpoints';
 import { PLAN_GRID, ROOM_CORNERS, isSquare } from '../../core/planpoints';
 import type { Doubt } from '../../core/planread';
 import type { Snap, Target } from '../../core/planedit';
+import { tagSpot } from '../../core/plantags';
 import { asideOf, moveTarget, snapTo, targetAt } from '../../core/planedit';
 import { isRoute, planRoutes, routeOf, unitMm } from '../../core/floorplan';
 import { boardName } from '../../core/boards';
@@ -63,6 +64,10 @@ const TOUCH_SLOP = 8;
 const MOUSE_SLOP = 3;
 const KEEP_PX = 80;
 const SIDE_PX = 26;
+const TAG_CHAR = 7;
+const TAG_AREA = 50;
+const TAG_PAD = 8;
+const TAG_LINE = 16;
 const MID_PX = 64;
 const MOVE_PX = 17;
 const LOUPE = 120;
@@ -375,11 +380,14 @@ export function PlanCanvas({ plan, i, lines, nos, url, all, tool, active, sel, d
         {cal && draft.length === 0 && ([0, 1] as const).map(k => marker({ k: 'cal', end: k }, cal[k * 2], cal[k * 2 + 1], 'scale', k ? 'Конец отрезка масштаба' : 'Начало отрезка масштаба', 'end'))}
         {cal && calLen && <span className="pl-cal-t" style={place100((cal[0] + cal[2]) / 2, (cal[1] + cal[3]) / 2)}>{calLen}</span>}
         {walls && (now.rooms ?? []).map(r => {
-          const [l, t, right] = mainRect(r.at);
+          const [l, t, right, bottom] = mainRect(r.at);
           const plain = isPlainName(r.name);
           if (plain && !mm) return null;
+          const px = (w * view.z) / PLAN_GRID;
+          const size = { w: Math.min(Math.max(plain ? 0 : r.name.length * TAG_CHAR, TAG_AREA) + TAG_PAD, plain ? Infinity : Math.max(TAG_AREA, (right - l) * px)), h: (plain ? 0 : TAG_LINE) + (mm ? TAG_LINE : 0) };
+          const [tx, ty] = tagSpot({ l: l * px, t: t * px, r: right * px, b: bottom * px }, size, (now.gaps ?? []).map(g => [g.x * px, g.y * px] as const));
           return (
-            <span key={r.id} className={'pl-tag' + (r.id === roomId ? ' on' : '')} style={{ ...place100((l + right) / 2, t), maxWidth: plain ? undefined : 'max(5em, ' + (right - l) / (PLAN_GRID / 100) + '% / var(--u))' }} aria-hidden="true">
+            <span key={r.id} className={'pl-tag' + (r.id === roomId ? ' on' : '')} style={{ ...place100(tx / px, ty / px), maxWidth: plain ? undefined : 'max(5em, ' + (right - l) / (PLAN_GRID / 100) + '% / var(--u))' }} aria-hidden="true">
               {!plain && <b>{r.name}</b>}
               {mm > 0 && <small>{fmt(roomArea(r.at, mm), 1)}{NB}м²</small>}
             </span>

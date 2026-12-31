@@ -45,6 +45,15 @@ describe('раскладка PDF', () => {
     }
   });
 
+  it('подпись в конце не остаётся одна на новой странице', () => {
+    const sign: Block[] = [{ k: 'text', runs: [{ t: 'Работы приняты без замечаний' }] }, { k: 'row', cols: [[{ t: 'Заказчик' }], [{ t: 'Анна' }]], at: [0.5, 0.5], gap: 20 }];
+    for (let n = 25; n < 60; n++) {
+      const { puts } = run([table(n), ...sign]);
+      const own = puts.find(p => p.s === 'Анна')!;
+      expect(puts.some(p => p.page === own.page && p.s === 'Автомат номер ' + (n - 1)), 'строк: ' + n).toBe(true);
+    }
+  });
+
   it('заголовок раздела не отрывается от таблицы под ним', () => {
     for (let n = 30; n < 60; n++) {
       const lines: Block[] = Array.from({ length: n }, (_, i) => ({ k: 'text', runs: [{ t: 'строка ' + i }] }));

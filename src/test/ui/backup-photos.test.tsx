@@ -65,7 +65,7 @@ describe('резервная копия', () => {
     const mine = project('Свой');
     await open({ ...mine, photos: [photo('i300', mine.lines[0].id)] });
     fireEvent.drop(dlg('Проекты').querySelector('.pjh') as HTMLElement, { dataTransfer: { types: ['Files'], files: [new File([copy.text], 'copy.json')] } });
-    await waitFor(() => expect(toastText()).toBe('Восстановлено проектов: 1'));
+    await waitFor(() => expect(toastText()).toContain('Восстановлено проектов: 1'));
     expect(new Uint8Array(await (await getPhoto('i300') as Blob).arrayBuffer())[0]).toBe(1);
   });
 

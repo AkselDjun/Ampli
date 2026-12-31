@@ -49,6 +49,7 @@
   .lb:last-child{border-right:0}
   .lb.k-in{border-top-color:var(--pn-in)}
   .lb.k-uzo,.lb.k-rcd{border-top-color:var(--accent)}
+  .lb:is(.k-uzo,.k-rcd){text-overflow:ellipsis}
   .lb.lt-light{border-top-color:var(--ty-light)}
   .lb.lt-socket{border-top-color:var(--ty-socket)}
   .lb.lt-power{border-top-color:var(--ty-power)}

@@ -4,7 +4,7 @@ import { useBackClose } from './back';
 import type { KeyboardEvent as ReactKeyEvent, ReactNode } from 'react';
 import { IconAlert, IconBack, IconClose, IconDone, IconDown, IconInfo, IconMinus, IconPlus } from './Icons';
 import { useSheetNav } from './sheetnav';
-import { currentToast, dismissToast, subscribeToast, toastLife } from './toast';
+import { currentToast, dismissToast, hideSoft, subscribeToast, toastLife } from './toast';
 import { haptic } from './haptic';
 import { Button, buttonClass } from './kit';
 import { BP, useMedia } from './media';
@@ -291,6 +291,11 @@ export function Sheet({
   const nav = useSheetNav();
   const shown = nav.shown;
   useEffect(() => {
+    if (!open) return;
+    hideSoft();
+    window.dispatchEvent(new Event(SHEET_OPEN));
+  }, [open]);
+  useEffect(() => {
     if (open && historyLayer) shown?.();
   }, [open, historyLayer, shown]);
   const y0 = useRef<number | null>(null);
@@ -424,6 +429,7 @@ export function Fold({
   );
 }
 
+const SHEET_OPEN = 'ampli-sheet-open';
 const TOAST_GAP = 12;
 const PAGE_TABS = '.sheet[data-kind=page]:not([hidden],.out) .sheet-panel>.tabbar';
 const HEAD_BARS = '.sheet-head,.sheet-head+:not(.sheet-body,.sheet-hint),.fp-bar,.fp-mode';
@@ -457,6 +463,29 @@ export function Toaster() {
     place();
     document.addEventListener('focusin', place);
     return () => document.removeEventListener('focusin', place);
+  }, [t]);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!t || !el) return;
+    const lift = () => {
+      const r = el.getBoundingClientRect();
+      const foot = [...document.querySelectorAll<HTMLElement>('.sheet:not([hidden]) .sheet-foot')].pop()?.getBoundingClientRect();
+      const under = foot && foot.height > 0 && foot.left < r.right && foot.right > r.left && foot.bottom > window.innerHeight / 2;
+      el.style.setProperty('--toast-lift', under ? Math.round(window.innerHeight - foot.top + TOAST_GAP) + 'px' : '0px');
+    };
+    lift();
+    let f = window.requestAnimationFrame(lift);
+    const later = () => {
+      window.cancelAnimationFrame(f);
+      f = window.requestAnimationFrame(lift);
+    };
+    window.addEventListener('resize', lift);
+    window.addEventListener(SHEET_OPEN, later);
+    return () => {
+      window.cancelAnimationFrame(f);
+      window.removeEventListener('resize', lift);
+      window.removeEventListener(SHEET_OPEN, later);
+    };
   }, [t]);
   const card = t && (
     <div

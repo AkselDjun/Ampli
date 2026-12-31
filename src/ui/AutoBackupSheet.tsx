@@ -120,7 +120,7 @@ export function AutoBackupSheet({ open, onClose, list, onRestore }: { open: bool
                 <li key={c.day}>
                   <div className="abk-when"><b>{copyTitle(c, now)}</b><span>{copySub(c)}</span></div>
                   <div className="abk-act">
-                    <ArmButton size="sm" label="Вернуть удалённые" armedLabel="Вернуть? Нажмите ещё раз" onRun={() => void restore(c)} />
+                    <Button size="sm" onClick={() => void restore(c)}>Вернуть удалённые</Button>
                     <Button size="sm" variant="ghost" aria-label={'Скачать копию: ' + copyTitle(c, now)} onClick={() => void save(c)}><IconDownload />Скачать</Button>
                   </div>
                 </li>

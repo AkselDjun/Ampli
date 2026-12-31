@@ -16,7 +16,7 @@ export interface SendFile {
 
 type Shown = { k: 'text'; url: string; own: string | null } | { k: 'qr' | 'link'; url: string };
 
-export function SendMenu({ id, label, face = label, url, text, link = 'Ссылка', linkHint, qr, first = [], file, main, shown }: {
+export function SendMenu({ id, label, face = label, url, text, link = 'Ссылка', linkHint, qr, first = [], file, main, shown, onShare }: {
   id: string;
   label: string;
   face?: string;
@@ -29,6 +29,7 @@ export function SendMenu({ id, label, face = label, url, text, link = 'Ссыл�
   file?: SendFile;
   main?: boolean;
   shown?: boolean;
+  onShare?: () => void;
 }) {
   const [on, setOn] = useState<Shown | null>(() => (shown ? { k: 'text', url: url(), own: null } : null));
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -43,17 +44,19 @@ export function SendMenu({ id, label, face = label, url, text, link = 'Ссыл�
     try {
       await navigator.clipboard.writeText(u);
       setOn(null);
+      onShare?.();
       toastOk('Ссылка скопирована');
     } catch (e) {
       void e;
       setOn({ k: 'link', url: u });
+      onShare?.();
       toast('Ссылка выделена, скопируйте её вручную');
     }
   };
   const share: MenuItem[] = [
     { id: 'copy', label: 'Скопировать ссылку', hint: linkHint, icon: <IconLink />, run: () => void copy() },
-    { id: 'text', label: 'Viber или Telegram', hint: 'Ссылка с текстом сообщения', icon: <IconSend />, run: () => setOn({ k: 'text', url: url(), own: null }) },
-    ...(qr ? [{ id: 'qr', label: 'QR-код', hint: 'Для телефона рядом с вами', icon: <IconQr />, run: () => setOn({ k: 'qr', url: url() }) }] : [])
+    { id: 'text', label: 'Viber или Telegram', hint: 'Ссылка с текстом сообщения', icon: <IconSend />, run: () => { setOn({ k: 'text', url: url(), own: null }); onShare?.(); } },
+    ...(qr ? [{ id: 'qr', label: 'QR-код', hint: 'Для телефона рядом с вами', icon: <IconQr />, run: () => { setOn({ k: 'qr', url: url() }); onShare?.(); } }] : [])
   ];
   const files: MenuItem[] = file ? [
     { id: 'save', label: 'Сохранить в файл', hint: file.name, icon: <IconDownload />, run: file.save },

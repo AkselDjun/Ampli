@@ -102,12 +102,11 @@ test('отложенное скрыто до срока и возвращает�
   await page.getByRole('menuitem', { name: 'На час' }).click();
   await expect(center(page).getByRole('region', { name: 'Отложенные' })).toContainText('Отложено до 15:40');
   await shot(page, 'light-6-later');
-  const over = await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const t = document.querySelector('.toast')!.getBoundingClientRect();
     const b = document.querySelector('.sheet[data-name=notices] .sheet-body')!.getBoundingClientRect();
     return t.top < b.bottom - 1 && t.bottom > b.top + 1 && t.left < b.right && t.right > b.left;
-  });
-  expect(over).toBe(false);
+  })).toBe(false);
   await expect(center(page).getByRole('region', { name: 'Сегодня' })).not.toContainText('закупка');
   await page.clock.fastForward('01:01:00');
   await expect(center(page).getByRole('region', { name: 'Отложенные' })).toHaveCount(0);

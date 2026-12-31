@@ -4,7 +4,8 @@ import { partReport } from '../../core/partreport';
 import { partSpec, partTotal } from '../../core/partcost';
 import { priceBook } from '../../core/refprices';
 import { markPrices, tierMarkup } from '../../core/tiers';
-import { fmt, fmtQty, fs } from '../../core/format';
+import { fmt, fs } from '../../core/format';
+import { unitQty } from '../../core/labor';
 import { extraSum } from '../../core/changes';
 import { useLib } from '../../store/LibContext';
 import { usePhotoUrls } from '../PhotoStrip';
@@ -24,8 +25,8 @@ function Money({ p }: { p: Project & { part: Part } }) {
         <thead><tr><th>Позиция</th><th className="r">Количество</th><th className="r">Сумма, BYN</th></tr></thead>
         <tbody>
           {est.mat.rows.map(({ item, sum }) => <tr key={item.name}><td>{item.name}</td><td className="r">{item.qty}</td><td className="r">{cell(sum)}</td></tr>)}
-          {works.map(r => <tr key={r.def.key}><td>{r.def.name}</td><td className="r">{fmtQty(r.qty)} {r.def.unit}</td><td className="r">{cell(r.sum)}</td></tr>)}
-          {extras.map(e => <tr key={e.id}><td>{e.name}</td><td className="r">{fmtQty(e.qty)} {e.unit}</td><td className="r">{cell(extraSum(e))}</td></tr>)}
+          {works.map(r => <tr key={r.def.key}><td>{r.def.name}</td><td className="r">{unitQty(r.qty, r.def.unit)}</td><td className="r">{cell(r.sum)}</td></tr>)}
+          {extras.map(e => <tr key={e.id}><td>{e.name}</td><td className="r">{unitQty(e.qty, e.unit)}</td><td className="r">{cell(extraSum(e))}</td></tr>)}
         </tbody>
         <tfoot><tr><td colSpan={2}>Итого{est.miss.length ? ', не меньше' : ''}</td><td className="r">{fmt(est.total, 2)}</td></tr></tfoot>
       </table>

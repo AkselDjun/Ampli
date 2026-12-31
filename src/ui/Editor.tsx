@@ -34,6 +34,7 @@ import { lineChanges } from '../core/sent';
 import { whenLabel } from '../core/recent';
 import { LineNotes } from './LineNotes';
 import { LineCards, MsgLine } from './LineCards';
+import { MeasVerdict } from './MeasVerdict';
 import { useAway } from './Popover';
 import { useNow } from './now';
 import { BP, useMedia } from './media';
@@ -553,6 +554,7 @@ export function Editor({
                 </label>
               )}
             </div>
+            {r && <MeasVerdict r={r} />}
             <div className="blk">
               <span className="lbl">Фото группы</span>
               <PhotoStrip

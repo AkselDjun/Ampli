@@ -15,10 +15,14 @@ import '../styles/client.css';
 import '../styles/kpis.css';
 import { Empty } from './fields';
 
-function NoteInput({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
+function NoteInput({ id, label, value, onCommit }: { id: string; label: string; value: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
-  return <input className="walk-note" type="text" maxLength={200} aria-label={label} placeholder="Куда перенести" value={text ?? value} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== null && text !== value) onCommit(text); setText(null); }} />;
+  return <input id={id} className="walk-note" type="text" maxLength={200} aria-label={label} placeholder="Куда перенести" value={text ?? value} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== null && text !== value) onCommit(text); setText(null); }} />;
 }
+
+const toNote = (id: string): void => {
+  window.setTimeout(() => document.getElementById(id)?.focus(), 0);
+};
 
 export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Action) => void; onPrint?: (m: PrintMode) => void }) {
   const [add, setAdd] = useState('');
@@ -83,8 +87,8 @@ export function WalkTab({ p, dispatch, onPrint }: { p: Project; dispatch: (x: Ac
                       {m?.s === 'move' && <span className="pill warn">Перенести</span>}
                       <MenuButton end className="icon-btn" box="walk-m" label={'Действия: ' + i.name} trigger={<span aria-hidden="true" className="walk-dots">•••</span>} groups={[{ id: 'go', items: [m?.s === 'move'
                         ? { id: 'stay', label: 'Отменить перенос', run: () => dispatch({ t: 'walkPoint', key: i.key, s: null }) }
-                        : { id: 'move', label: 'Перенести точку', hint: 'Впишите, куда', run: () => dispatch({ t: 'walkPoint', key: i.key, s: 'move' }) }] }]} />
-                      {m?.s === 'move' && <NoteInput label={'Куда перенести: ' + i.name} value={m.note ?? ''} onCommit={v => dispatch({ t: 'walkPoint', key: i.key, s: 'move', note: v })} />}
+                        : { id: 'move', label: 'Перенести точку', hint: 'Впишите, куда', run: () => { dispatch({ t: 'walkPoint', key: i.key, s: 'move' }); toNote(fid + i.key); } }] }]} />
+                      {m?.s === 'move' && <NoteInput id={fid + i.key} label={'Куда перенести: ' + i.name} value={m.note ?? ''} onCommit={v => dispatch({ t: 'walkPoint', key: i.key, s: 'move', note: v })} />}
                     </li>
                   );
                 })}

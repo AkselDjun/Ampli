@@ -10,6 +10,7 @@ export interface PwaState {
   can: boolean;
   ios: boolean;
   standalone: boolean;
+  fresh: boolean;
 }
 
 export const VISITS_KEY = 'ampli-visits';
@@ -18,7 +19,8 @@ export const HINT_KEY = 'ampli-install-hint';
 export const IOS_STEPS = 'В Safari нажмите «Поделиться», затем «На экран „Домой“».';
 
 let deferred: InstallEvent | null = null;
-let state: PwaState = { can: false, ios: false, standalone: false };
+let reload: (() => void) | null = null;
+let state: PwaState = { can: false, ios: false, standalone: false, fresh: false };
 const subs = new Set<() => void>();
 
 const set = (next: Partial<PwaState>) => {
@@ -64,6 +66,8 @@ export async function install(): Promise<boolean> {
   return r.outcome === 'accepted';
 }
 
+export const update = (): void => reload?.();
+
 const persist = (): void => {
   const st = navigator.storage;
   if (st && typeof st.persist === 'function') st.persist().catch(() => undefined);
@@ -103,8 +107,12 @@ export function initPwa(register?: (o: { onNeedRefresh: () => void; onOfflineRea
     hintDone();
   }
   if (register) {
-    const update = register({
-      onNeedRefresh: () => toastWhenFree('Вышла новая версия Ampli', { label: 'Обновить', run: () => { void update(true); } }),
+    const apply = register({
+      onNeedRefresh: () => {
+        reload = () => { void apply(true); };
+        set({ fresh: true });
+        toastWhenFree('Вышла новая версия Ampli', { label: 'Обновить', run: update });
+      },
       onOfflineReady: () => undefined
     });
   }
@@ -140,6 +148,7 @@ export async function retirePwa(): Promise<void> {
 
 export function resetPwa(): void {
   deferred = null;
-  state = { can: false, ios: false, standalone: false };
+  reload = null;
+  state = { can: false, ios: false, standalone: false, fresh: false };
   subs.forEach(f => f());
 }

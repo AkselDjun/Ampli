@@ -940,7 +940,7 @@ function EstimatePart({ p, a }: { p: Project; a: Calc }) {
               {extras.map(e => (
                 <tr key={e.id}>
                   <td>{e.name}</td>
-                  <td className="r">{fmtQty(e.qty) + ' ' + e.unit}</td>
+                  <td className="r">{unitQty(e.qty, e.unit)}</td>
                   <td className="r">{e.price === null ? '—' : fmt(e.price, 2)}</td>
                   <td className="r">{e.price === null ? '—' : fmt(extraSum(e), 2)}</td>
                 </tr>

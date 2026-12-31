@@ -14,7 +14,7 @@ const TEXT: Record<Kind, { name: string; btn: string; qr: string; big: string; t
   estimate: { name: 'Ссылка для заказчика', btn: 'Отправить смету', qr: 'QR-код сметы', big: 'Смета слишком большая для QR-кода. Отправьте ссылку.', tip: 'Без регистрации заказчик увидит смету, этапы работ, изменения после сметы и реквизиты для оплаты. Смету и изменения он согласует кнопкой и кодом, а вам придёт ссылка с подтверждением. Ссылка сама не обновляется: после правок отправьте новую.' }
 };
 
-export function ShareBlock({ p, kind, onCode }: { p: Project; onCode?: (code: string) => void; kind: Kind }) {
+export function ShareBlock({ p, kind, onCode, onShare }: { p: Project; onShare?: () => void; onCode?: (code: string) => void; kind: Kind }) {
   const { lib } = useLib();
   const t = TEXT[kind];
   const url = (): string => {
@@ -25,7 +25,7 @@ export function ShareBlock({ p, kind, onCode }: { p: Project; onCode?: (code: st
   };
   return (
     <div className="share share-main">
-      <SendMenu id={'msg-' + kind} label={t.btn} url={url} text={u => shareText(kind, p, u, kind === 'estimate' && (!!p.signCode || !!onCode))} link={t.name} qr={{ label: t.qr, big: t.big }} />
+      <SendMenu id={'msg-' + kind} label={t.btn} url={url} text={u => shareText(kind, p, u, kind === 'estimate' && (!!p.signCode || !!onCode))} link={t.name} onShare={onShare} qr={{ label: t.qr, big: t.big }} />
       <Tip label="Что увидит получатель">{t.tip}</Tip>
     </div>
   );

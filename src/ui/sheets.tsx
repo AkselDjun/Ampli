@@ -4,7 +4,7 @@ import type { Demos } from '../app/useDemos';
 import { MAX_PROJECTS } from '../core/limits';
 import { plural } from '../core/format';
 import { backupText, exportBackup } from './download';
-import { normProject } from '../core/project';
+import { normProject, uniqName } from '../core/project';
 import { isNewer } from '../core/migrate';
 import type { Action } from '../store/reducer';
 import { Err, errAttrs, Sheet } from './common';
@@ -131,7 +131,7 @@ export function ProjectsSheet({
     }
     dispatch({ t: 'importProjects', projects: added });
     if (takeLib && mine) libDispatch({ t: 'replaceLib', lib: mine });
-    note((restore ? 'Восстановлено проектов: ' : 'Добавлено проектов: ') + added.length + (takeLib ? ' и «Мои данные»' : ''));
+    note((restore ? 'Восстановлено проектов: ' : 'Добавлено проектов: ') + added.length + (takeLib ? ' и «Мои данные»' : '') + '. Открыт «' + uniqName([...state.list, ...added.slice(0, -1)].map(x => x.name), added[added.length - 1].name) + '»');
   };
   const openLocked = async () => {
     if (!locked || busy) return;

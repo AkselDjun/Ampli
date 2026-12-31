@@ -72,8 +72,9 @@ const INDEX = NORM_CARDS.map(c => ({ c, main: words(c.q + ' ' + c.keys), rest: w
 export function findCards(query: string): { exact: NormCard[]; near: NormCard[] } {
   const ts = [...new Set(words(query).filter(w => !STOP.has(w)).map(w => LATIN[w] ?? w))];
   if (!ts.length) return { exact: NORM_CARDS, near: [] };
-  const clause = ts.find(t => /^\d+\.\d+/.test(t) && INDEX.some(x => x.clause.includes(t)));
-  if (clause) return { exact: INDEX.filter(x => x.clause.includes(clause)).map(x => x.c), near: [] };
+  const under = (x: { clause: string[] }, t: string): boolean => x.clause.some(w => w === t || (/^\d+(\.\d+){2}/.test(t) && w.startsWith(t + '.')));
+  const clause = ts.find(t => /^\d+\.\d+/.test(t) && INDEX.some(x => under(x, t)));
+  if (clause) return { exact: INDEX.filter(x => under(x, clause)).sort((a, b) => Number(b.clause.includes(clause)) - Number(a.clause.includes(clause))).map(x => x.c), near: [] };
   const list = INDEX.map(x => {
     let n = 0;
     let score = 0;

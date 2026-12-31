@@ -10,6 +10,7 @@ import type { PartCheck } from '../../core/partcheck';
 import { fixAll, partHints } from '../../core/parthints';
 import type { PartHint } from '../../core/parthints';
 import { lineNo } from '../../core/partpanel';
+import { small } from '../../core/partsteps';
 import { nextOf } from '../../core/partnext';
 import { fs, plural } from '../../core/format';
 import { MenuButton } from '../MenuButton';
@@ -174,9 +175,9 @@ function Checks({ p, check, onEdit, onPlace }: { p: Part; check: PartCheck; onEd
   const adv = hints.filter(h => h.k === 'adv');
   const can = bad.filter(h => h.fix).length;
   const row = (h: PartHint) => (
-    <CheckRow key={h.id} r={h.line ? { ...h, title: h.where + ': ' + h.title.toLowerCase() } : h}>
+    <CheckRow key={h.id} r={h.line ? { ...h, title: h.where + ': ' + small(h.title) } : h}>
       <span className="pw-chk-a">
-        {h.fix && <Button size="sm" variant="tonal" onClick={() => onEdit(q => h.fix ? h.fix.run(q) : q, h.where + ': ' + h.fix?.label.toLowerCase())}>{h.fix.label}</Button>}
+        {h.fix && <Button size="sm" variant="tonal" onClick={() => onEdit(q => h.fix ? h.fix.run(q) : q, h.where + ': ' + small(h.fix?.label ?? ''))}>{h.fix.label}</Button>}
         {h.line && <Button size="sm" variant="ghost" onClick={() => h.line && onPlace(h.line)}>Открыть линию</Button>}
       </span>
     </CheckRow>

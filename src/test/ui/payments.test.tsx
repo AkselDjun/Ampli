@@ -42,9 +42,15 @@ beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); dismissToas
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('payment card in the estimate', () => {
-  it('makes the usual schedule in one press', () => {
+  it('suggests the usual schedule and keeps it only after saving', () => {
     show(proj({ deal }));
     press('Составить график');
+    expect(within(sheet('График оплаты')).getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Отмена' }));
+    expect(seen.p?.pay).toBeUndefined();
+    press('Составить график');
+    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Сохранить график' }));
+    press('Изменить график');
     expect(seen.p?.pay?.plan.map(x => x.share)).toEqual([30, 40, 30]);
     expect(plain(sheet('График оплаты').textContent)).toContain('Доли считаются от 1 000,00 BYN');
     expect(plain(card().querySelector('.pay-parts')?.textContent)).toContain('300,00 BYN');
@@ -53,6 +59,8 @@ describe('payment card in the estimate', () => {
   it('does not accept a zero share', () => {
     show(proj({ deal }));
     press('Составить график');
+    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Сохранить график' }));
+    press('Изменить график');
     const share = within(sheet('График оплаты')).getAllByLabelText(/Доля/)[0];
     fireEvent.change(share, { target: { value: '0' } });
     expect(share.getAttribute('aria-invalid')).toBe('true');
@@ -63,13 +71,14 @@ describe('payment card in the estimate', () => {
     show(proj());
     press('Составить график');
     expect(within(sheet('График оплаты')).getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Сохранить график' }));
     expect(card().textContent).toContain('Предварительно');
   });
 
   it('suggests the advance and shows the rest after it is recorded', () => {
     show(proj({ deal }));
     press('Составить график');
-    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Готово' }));
+    fireEvent.click(within(sheet('График оплаты')).getByRole('button', { name: 'Сохранить график' }));
     press('Записать платёж');
     const d = sheet('Записать платёж');
     expect((within(d).getByLabelText('Сумма') as HTMLInputElement).value).toBe('300');

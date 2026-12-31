@@ -4,9 +4,9 @@
   .toast{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
   html:has(#app[data-view="edit"]):not(:has(.sheet:not([hidden]))) .toast,html:has(main :is(input,textarea,select):focus) .toast{top:calc(var(--s-1-5) + env(safe-area-inset-top,0px));bottom:auto;animation-name:toast-down}
 }
-@media (--tablet){html:has(.sheet[data-kind=page]:not([hidden]) :is(input,textarea,select):focus) .toast{top:calc(var(--bar) + var(--s-2) + env(safe-area-inset-top,0px))}}
+@media (--tablet){html:has(.sheet[data-kind=page]:not([hidden]) :is(input:not([type=radio],[type=checkbox]),textarea,select):focus) .toast{top:calc(var(--bar) + var(--s-2) + env(safe-area-inset-top,0px))}}
 @media (--desktop){
-  .toast{bottom:24px}
+  .toast{bottom:max(24px,var(--toast-lift,0px))}
   html:has(.sheet:is([data-kind=dialog],[data-kind=screen]):not([hidden])) .toast{left:24px;transform:none;max-width:min(360px,calc(50vw - 340px));min-width:260px;animation-name:toast-side}
 }
 @keyframes toast-side{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

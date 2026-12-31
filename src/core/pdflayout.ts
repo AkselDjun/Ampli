@@ -67,7 +67,17 @@ const tidy = (t: string, f: Face): string => clean(t, f).replace(UNIT, '$1\u00a0
 
 interface Word { t: string; b: boolean; dim: boolean; w: number; sp: number }
 
-export function layout(c: Canvas, reg: Face, bold: Face, blocks: Block[], pics: ReadonlyMap<string, Pic>): void {
+const TAIL = (BOTTOM - MARGIN) / 3;
+
+function tailOf(reg: Face, bold: Face, rest: Block[], pics: ReadonlyMap<string, Pic>): number {
+  if (!rest.some(b => b.k === 'row') || rest.some(b => b.k === 'table' || b.k === 'photo')) return 0;
+  let pages = 0;
+  const skip = (): void => undefined;
+  const h = layout({ get count() { return pages; }, page: () => { pages += 1; }, text: skip, line: skip, fill: skip, draw: skip }, reg, bold, rest, pics) - MARGIN + LOOKS.h2.top;
+  return pages === 1 && h <= TAIL ? h : 0;
+}
+
+export function layout(c: Canvas, reg: Face, bold: Face, blocks: Block[], pics: ReadonlyMap<string, Pic>): number {
   let y = MARGIN;
   c.page();
   const next = (): void => {
@@ -141,7 +151,7 @@ export function layout(c: Canvas, reg: Face, bold: Face, blocks: Block[], pics: 
     });
   };
 
-  const table = (t: Extract<Block, { k: 'table' }>): void => {
+  const table = (t: Extract<Block, { k: 'table' }>, tail: number): void => {
     const all = [...t.head, ...t.body, ...t.foot];
     const n = Math.max(1, ...all.map(r => r.reduce((s, x) => s + (x.span ?? 1), 0)));
     const min = Array<number>(n).fill(0);
@@ -198,10 +208,10 @@ export function layout(c: Canvas, reg: Face, bold: Face, blocks: Block[], pics: 
     const footH = sum(foot.map(tall));
     const cap = (): void => head.forEach(r => put(r, bold, 0xec));
     y += 5;
-    need(headH + (body.length ? tall(body[0]) : 0) + (body.length < 2 ? footH : 0));
+    need(headH + (body.length ? tall(body[0]) : 0) + (body.length < 2 ? footH + tail : 0));
     cap();
     body.forEach((r, i) => {
-      const h = tall(r) + (i === body.length - 1 ? footH : 0);
+      const h = tall(r) + (i === body.length - 1 ? footH + tail : 0);
       if (i && y + h > BOTTOM) {
         next();
         cap();
@@ -272,7 +282,7 @@ export function layout(c: Canvas, reg: Face, bold: Face, blocks: Block[], pics: 
       need(size * LEAD * Math.min(2, lines(b.runs, size, WIDE - (x - MARGIN) - in_).length));
       c.text(x, y + size, clean(b.mark, reg), size);
       flow(b.runs, size, x + in_, WIDE - (x - MARGIN) - in_);
-    } else if (b.k === 'table') table(b);
+    } else if (b.k === 'table') table(b, tailOf(reg, bold, blocks.slice(i + 1), pics));
     else if (b.k === 'row') row(b);
     else if (b.k === 'rule') {
       y += 6;
@@ -303,4 +313,5 @@ export function layout(c: Canvas, reg: Face, bold: Face, blocks: Block[], pics: 
     const s = `Страница ${i + 1} из ${total}`;
     c.text(MARGIN + WIDE - widthOf(reg, s, 7.5), A4.h - MARGIN + 4 - 6, s, 7.5, { ink: DIM }, i);
   }
+  return y;
 }

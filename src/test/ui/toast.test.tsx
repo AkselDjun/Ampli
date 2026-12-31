@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { HoverTips, Toaster } from '../../ui/common';
-import { currentToast, dismissToast, toast, toastBad, toastLife, toastOk, toastUndo, toastWhenFree } from '../../ui/toast';
+import { currentToast, dismissToast, hideSoft, toast, toastBad, toastLife, toastOk, toastUndo, toastWhenFree } from '../../ui/toast';
 
 describe('toast store', () => {
   it('keeps one message, replaces it and dismisses by id', () => {
@@ -17,6 +17,27 @@ describe('toast store', () => {
     expect(currentToast()).toBeNull();
     dismissToast();
     expect(currentToast()).toBeNull();
+  });
+  it('hides a reminder when a window opens over it and shows it again later', () => {
+    vi.useFakeTimers();
+    dismissToast();
+    toastWhenFree('Напоминание');
+    expect(currentToast()?.text).toBe('Напоминание');
+    const box = document.createElement('div');
+    box.className = 'sheet';
+    document.body.append(box);
+    hideSoft();
+    expect(currentToast()).toBeNull();
+    box.remove();
+    vi.advanceTimersByTime(1000);
+    expect(currentToast()?.text).toBe('Напоминание');
+    toastOk('Готово');
+    document.body.append(box);
+    hideSoft();
+    expect(currentToast()?.text).toBe('Готово');
+    box.remove();
+    dismissToast();
+    vi.useRealTimers();
   });
   it('keeps a reminder away from an open window until it closes', () => {
     vi.useFakeTimers();

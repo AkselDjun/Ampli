@@ -20,7 +20,7 @@ import { normImpact } from '../core/normdiff';
 import { waitInfo } from '../core/nudge';
 import { referencedPhotoIds } from '../core/photos';
 import { copyPhotos } from '../store/photos';
-import { toastBad } from './toast';
+import { toastBad, toastOk } from './toast';
 import type { TeamPlace } from './CloudSync';
 import { ArmButton, Seg, Sheet } from './common';
 import { projName, schedule } from '../core/schedule';
@@ -107,14 +107,17 @@ function Sum({ p, now }: { p: Project; now: number }) {
 const crewLabel = (p: Project): string => (p.team?.who.length ? 'Бригада: ' + p.team.who.length : 'Дать бригаде');
 
 async function copyProject(p: Project, dispatch: (a: Action) => void): Promise<void> {
+  const done = () => toastOk('Открыта копия проекта «' + (p.name || 'Без названия') + '»');
   const ids = referencedPhotoIds([p]);
   if (!ids.size) {
     dispatch({ t: 'dupProject', id: p.id });
+    done();
     return;
   }
   try {
     const photos = await copyPhotos(ids);
     dispatch({ t: 'dupProject', id: p.id, photos });
+    done();
   } catch (e) {
     void e;
     dispatch({ t: 'dupProject', id: p.id });

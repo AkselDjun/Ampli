@@ -70,19 +70,25 @@ function Gap({ bill, onLast }: { bill: Bill; onLast?: () => void }) {
   return null;
 }
 
-function PlanSheet({ p, total, open, onClose, dispatch }: { p: Project; total: number | null; open: boolean; onClose: () => void; dispatch: (x: Action) => void }) {
-  const pay = p.pay ?? EMPTY;
+function PlanSheet({ p, total, open, seed, onSeeded, onClose, dispatch }: { onSeeded: () => void; p: Project; total: number | null; open: boolean; seed: PayPart[] | null; onClose: () => void; dispatch: (x: Action) => void }) {
+  const kept = p.pay ?? EMPTY;
+  const fresh = open && seed && !kept.plan.length ? { ...kept, plan: seed } : null;
+  const pay = fresh ?? kept;
   const bill = billOf(pay, total);
-  const put = (next: Pay) => dispatch({ t: 'pay', pay: next });
+  const put = (next: Pay) => {
+    dispatch({ t: 'pay', pay: next });
+    onSeeded();
+  };
   const last = pay.plan.filter(x => x.fix === undefined).pop();
   const canLast = !!last && last.share + 100 - bill.share >= 0;
   const drop = (x: PayPart, i: number) => {
+    if (fresh) put(fresh);
     dispatch({ t: 'payDel', pay: dropPart(pay, x.id, total) });
     toastBack('Часть удалена: ' + partName(x.name, i), () => dispatch({ t: 'bringBack' }));
     keepFocus('.pay-add');
   };
   return (
-    <Sheet open={open} onClose={onClose} title="График оплаты" kind="dialog" footer={<DoneFoot onDone={onClose} />}>
+    <Sheet open={open} onClose={onClose} title="График оплаты" kind="dialog" footer={fresh ? <><Button onClick={onClose}>Отмена</Button><Button variant="primary" onClick={() => { put(fresh); onClose(); }}>Сохранить график</Button></> : <DoneFoot onDone={onClose} />}>
       <div className="pay-edit">
         <p className="muted">{total === null ? 'В смете нет цен, поэтому видны только доли.' : 'Доли считаются от ' + byn(total) + '.'} Срок можно не указывать.</p>
         <ol>{pay.plan.map((x, i) => <PartRow key={x.id} x={x} i={i} bill={bill} set={v => put(setPart(pay, x.id, v, total))} drop={() => drop(x, i)} />)}</ol>
@@ -137,6 +143,7 @@ export function PayCard({ p, est, dispatch }: { p: Project; est: number; dispatc
   const id = useId();
   const today = localDay(useNow());
   const [sheet, setSheet] = useState<'plan' | 'got' | null>(null);
+  const [seed, setSeed] = useState<PayPart[] | null>(null);
   const pay = p.pay ?? EMPTY;
   const { total, firm } = payBase(p, est);
   const bill = billOf(pay, total);
@@ -144,7 +151,7 @@ export function PayCard({ p, est, dispatch }: { p: Project; est: number; dispatc
   const full = pay.got.length >= PAYMENT_MAX;
   const close = () => setSheet(null);
   const plan = () => {
-    if (!pay.plan.length) dispatch({ t: 'pay', pay: { ...pay, plan: defaultPay().plan } });
+    setSeed(pay.plan.length ? null : defaultPay().plan);
     setSheet('plan');
   };
   const save = (x: { at: string; sum: number; back: boolean; note: string }) => {
@@ -181,7 +188,7 @@ export function PayCard({ p, est, dispatch }: { p: Project; est: number; dispatc
         <Button size="sm" variant={pay.plan.length ? 'default' : 'tonal'} onClick={plan}>{pay.plan.length ? 'Изменить график' : 'Составить график'}</Button>
       </div>
       <p className="muted">Это учёт договорённостей, а не кассовый документ.</p>
-      <PlanSheet p={p} total={total} open={sheet === 'plan'} onClose={close} dispatch={dispatch} />
+      <PlanSheet p={p} total={total} seed={seed} onSeeded={() => setSeed(null)} open={sheet === 'plan'} onClose={close} dispatch={dispatch} />
       <Sheet open={sheet === 'got'} onClose={close} title="Записать платёж" kind="dialog" footer={<><Button onClick={close}>Отмена</Button><Button variant="primary" type="submit" form={id + 'f'}>Записать</Button></>}>
         {sheet === 'got' && <GotForm id={id + 'f'} pay={pay} bill={bill} today={today} onSave={save} />}
       </Sheet>
