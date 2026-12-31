@@ -48,6 +48,7 @@ export const STAGES: readonly Stage[] = [
 ];
 
 export const SENT_STAGE = 1;
+export const HANDOVER_STAGE = 3;
 
 export function normStage(v: unknown): number | undefined {
   if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
@@ -77,22 +78,23 @@ export interface StageCtx {
 
 const BAD_W: [string, string, string] = ['нарушение', 'нарушения', 'нарушений'];
 
-function badNext(ctx: StageCtx): { next: string; act: StageAct } {
+function badNext(ctx: StageCtx, till = 'до отправки сметы'): { next: string; act: StageAct } {
   const g = ctx.first?.group;
   if (g) {
     return {
-      next: ctx.bad > 1 ? 'Исправьте ' + ctx.bad + ' ' + plural(ctx.bad, BAD_W) + ' до отправки сметы, первое в группе ' + g.no : 'Исправьте нарушение в группе ' + g.no + ' до отправки сметы',
+      next: ctx.bad > 1 ? 'Исправьте ' + ctx.bad + ' ' + plural(ctx.bad, BAD_W) + ' ' + till + ', первое в группе ' + g.no : 'Исправьте нарушение в группе ' + g.no + ' ' + till,
       act: { label: 'Открыть группу ' + g.no, sheet: 'group', group: g.id }
     };
   }
   const over = ctx.first?.over;
   const what = over ? 'Мощность больше выделенной на ' + overKw(over) + '. Исправьте' : 'Исправьте ' + (ctx.bad > 1 ? ctx.bad + ' ' : '') + plural(ctx.bad, BAD_W) + ' щитка';
-  return { next: what + ' до отправки сметы', act: { label: 'Параметры сети', sheet: 'network' } };
+  return { next: what + ' ' + till, act: { label: 'Параметры сети', sheet: 'network' } };
 }
 
 export function stageNext(n: number, ctx: StageCtx): { next: string; act?: StageAct } {
   const st = STAGES[n] ?? STAGES[0];
   if (n === SENT_STAGE && ctx.wait) return { next: ctx.wait + '. Напомните заказчику', act: { label: 'Напомнить', sheet: 'nudge' } };
+  if (n === HANDOVER_STAGE && ctx.bad) return badNext(ctx, 'до сдачи объекта');
   if (st !== STAGES[0]) return { next: st.next, act: st.act };
   if (!ctx.live) return { next: 'Впишите приборы в группы' };
   if (ctx.bad) return badNext(ctx);

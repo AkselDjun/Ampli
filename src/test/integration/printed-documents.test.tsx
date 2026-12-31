@@ -37,6 +37,14 @@ const sock = (name: string, o: Partial<Line> = {}): Line => ({ ...mkLine(name, '
 afterEach(cleanup);
 
 describe('printed report', () => {
+  it('names every shield when one is not enough', () => {
+    const p = base({ lines: Array.from({ length: 70 }, (_, i) => sock('Розетки ' + i)) });
+    const n = buildSpec(calc(p)).find(i => i.name.startsWith('Щиток на'))?.n as number;
+    expect(n).toBeGreaterThan(1);
+    print(p, 'report');
+    expect(text()).toMatch(new RegExp(' ' + n + ' щит(ка|ков) на ' + calc(p).size + ' мод'));
+  });
+
   it('keeps its captions apart from the shield dashboard styles', () => {
     print(base(), 'report');
     expect(document.querySelectorAll('.printdoc .pd-k')).toHaveLength(0);
@@ -134,7 +142,7 @@ describe('small things', () => {
     const p = base({ lines });
     const size = calc(p).size;
     render(<EstimateView data={unpackEstimate(packEstimate({ p, prices: {}, labor: {}, company: '', contacts: '', at: 1 })) as EstimateShare} onClose={() => undefined} />);
-    expect(text()).toContain('щиток на ' + size + ' модуля');
+    expect(text()).toContain('2 щитка на ' + size + ' модуля');
     cleanup();
     inLib(<EstimateTab p={base({ market: { ref: true } })} a={calc(base())} dispatch={() => undefined} onShop={() => undefined} onCompare={() => undefined} onAdd={() => undefined} />);
     const strip = plain(screen.getByRole('region', { name: 'Итог сметы' }).textContent);

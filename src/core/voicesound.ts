@@ -84,3 +84,19 @@ export function fbank(x: Float32Array): { data: Float32Array; frames: number } {
   }
   return { data, frames };
 }
+
+const QUIET_LEAD = RATE / 4;
+const LOUD_PART = 0.08;
+
+export function withoutLead(x: Float32Array): Float32Array {
+  const size = RATE / 50;
+  const loud: number[] = [];
+  for (let i = 0; i + size <= x.length; i += size) {
+    let sum = 0;
+    for (let k = i; k < i + size; k++) sum += x[k] * x[k];
+    loud.push(Math.sqrt(sum / size));
+  }
+  const top = loud.reduce((m, v) => Math.max(m, v), 0);
+  const first = top > 0 ? loud.findIndex(v => v >= top * LOUD_PART) : 0;
+  return x.subarray(Math.max(0, first * size - QUIET_LEAD));
+}

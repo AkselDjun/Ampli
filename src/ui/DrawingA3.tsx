@@ -3,7 +3,7 @@ import { fmt, fs, plural, pn } from '../core/format';
 import { HEAT_PLUG_KW, isHeat, IN_CABLE } from '../core/norms';
 import { inCableName, inOf, inPoles, spdType, uzoTag } from '../core/protection';
 import { rcdTag } from '../core/devset';
-import { contactorIn, phaseKey, vrRating } from '../core/calc';
+import { contactorIn, phaseKey, shieldCount, vrRating } from '../core/calc';
 import { deliveredAt } from '../core/stage';
 import { APP_VERSION, normsMain } from '../core/version';
 
@@ -91,6 +91,7 @@ function Breaker({ x, y, h, diff }: { x: number; y: number; h: number; diff: boo
 
 export function DrawingA3({ p, a, company, author }: { p: Project; a: Calc; company: string; author?: string }) {
   const c = a.c;
+  const boxes = shieldCount(a);
   const three = c.supply === 3;
   const rows = a.rows.map((x, i) => ({ x, i })).filter(o => !o.x.r.empty && o.x.r.In);
   const order: { x: Row; i: number }[] = [];
@@ -246,7 +247,7 @@ export function DrawingA3({ p, a, company, author }: { p: Project; a: Calc; comp
       {first && <g>
         <text x={TX0} y={tableBottom + 8} {...t} fontSize="2.8" fontWeight="700">Итого по щитку</text>
         <text x={TX0} y={tableBottom + 13} {...t} fontSize="2.5">Руст = {fmt(a.sumInst / 1000, 2)} кВт; Ко = {fs(c.ko)}; Рр = {fmt(a.P / 1000, 2)} кВт; Iр = {fmt(a.Itot, 1)} А{three ? ' (наиболее загруженная фаза)' : ''}.</text>
-        <text x={TX0} y={tableBottom + 17.5} {...t} fontSize="2.5">{c.sub ? '' : 'Выделенная мощность ' + fmt(c.alloc, 1) + ' кВт. '}Корпус щитка на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{vr ? ' Реле напряжения KV1' + (three ? ' по одному на фазу' : '') + (vrA ? ', ' + vrA + ' А.' : ', через контактор KM1 ' + inPoles(c) + ' ' + contactorIn(a.inIn ?? 0) + ' А.') : ''}{spd ? ' УЗИП FV1 тип ' + spdType(c) + ' ' + (three ? '3P+N.' : '1P+N.') : ''}</text>
+        <text x={TX0} y={tableBottom + 17.5} {...t} fontSize="2.5">{c.sub ? '' : 'Выделенная мощность ' + fmt(c.alloc, 1) + ' кВт. '}{boxes > 1 ? boxes + ' ' + plural(boxes, ['корпус', 'корпуса', 'корпусов']) + ' щитка по' : 'Корпус щитка на'} {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{vr ? ' Реле напряжения KV1' + (three ? ' по одному на фазу' : '') + (vrA ? ', ' + vrA + ' А.' : ', через контактор KM1 ' + inPoles(c) + ' ' + contactorIn(a.inIn ?? 0) + ' А.') : ''}{spd ? ' УЗИП FV1 тип ' + spdType(c) + ' ' + (three ? '3P+N.' : '1P+N.') : ''}</text>
         <text x={TX0} y={tableBottom + 25} {...t} fontSize="2.8" fontWeight="700">Примечания</text>
         {[
           '1. Схема выполнена по ГОСТ 21.613-2014. Расчёт Ampli ' + APP_VERSION + ' по ' + normsMain(deliveredAt(p)) + '.',

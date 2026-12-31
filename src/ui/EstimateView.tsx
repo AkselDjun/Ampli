@@ -4,7 +4,7 @@ import type { EstimateShare } from '../core/links';
 import { packApproval, packOrderReply, replyUrl } from '../core/links';
 import { toggleName, workOpt } from '../core/deal';
 import { billExtras, extraSum, extrasTotal } from '../core/changes';
-import { calcAll } from '../core/calc';
+import { calcAll, shieldCount } from '../core/calc';
 import { buildSpec, estimate } from '../core/spec';
 import { grandTotal, laborEstimate, unitQty } from '../core/labor';
 import { dfmt, fmt, plural } from '../core/format';
@@ -141,7 +141,7 @@ export function EstimateView({ data, live, onClose }: { data: EstimateShare; liv
       {cab && <p className="cab-of">Кабинет заказчика</p>}
       <h1>{cab ? p.name || 'Без названия' : 'Смета: ' + (p.name || 'Без названия')}</h1>
       <p className="pp-sub">
-        {p.address ? p.address + '. ' : ''}{groups} {plural(groups, ['группа', 'группы', 'групп'])}, щиток на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{data.at ? (cab ? ' Данные на ' : ' Цены на ') + dfmt(data.at) + '.' : ''}
+        {p.address ? p.address + '. ' : ''}{groups} {plural(groups, ['группа', 'группы', 'групп'])}, {shieldCount(a) > 1 ? shieldCount(a) + ' ' + plural(shieldCount(a), ['щиток', 'щитка', 'щитков']) : 'щиток'} на {a.size} {plural(a.size, ['модуль', 'модуля', 'модулей'])}.{data.at ? (cab ? ' Данные на ' : ' Цены на ') + dfmt(data.at) + '.' : ''}
       </p>
     </>
   );

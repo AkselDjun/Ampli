@@ -42,6 +42,11 @@ describe('этап проекта', () => {
   });
 
   it('на следующих этапах шаг не зависит от проекта', () => {
-    for (let n = 1; n < STAGES.length; n++) expect(stageNext(n, { live: 0, bad: 5 })).toEqual({ next: STAGES[n].next, act: STAGES[n].act });
+    for (let n = 1; n < STAGES.length; n++) expect(stageNext(n, { live: 3, bad: 0 })).toEqual({ next: STAGES[n].next, act: STAGES[n].act });
+  });
+  it('на «Приёмке» сначала нарушения, потом акты', () => {
+    const s = stageNext(3, { live: 3, bad: 2, first: { group: { id: 'a', no: '24' } } });
+    expect(s).toEqual({ next: 'Исправьте 2 нарушения до сдачи объекта, первое в группе 24', act: { label: 'Открыть группу 24', sheet: 'group', group: 'a' } });
+    for (const n of [1, 2, 4]) expect(stageNext(n, { live: 3, bad: 2 })).toEqual({ next: STAGES[n].next, act: STAGES[n].act });
   });
 });

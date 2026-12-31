@@ -1,6 +1,6 @@
 import type { Hint, Signs, VoiceNets } from '../../core/voicebeam';
 import { hear, hintsOf, readSigns, textOf } from '../../core/voicebeam';
-import { BINS, fbank } from '../../core/voicesound';
+import { BINS, fbank, withoutLead } from '../../core/voicesound';
 import { VOICE_HINTS, mend } from '../../core/voicewords';
 import { openNets, unpacked } from '../nets';
 
@@ -47,7 +47,7 @@ self.onmessage = async ({ data: { base, sound } }: MessageEvent<VoiceAsk>) => {
       say({ ready: true });
       return;
     }
-    say({ text: mend(textOf(await hear(nets, fbank(sound), hints), signs)) });
+    say({ text: mend(textOf(await hear(nets, fbank(withoutLead(sound)), hints), signs)) });
   } catch (e) {
     ear = null;
     say({ fail: String(e) });

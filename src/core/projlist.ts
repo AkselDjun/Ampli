@@ -3,7 +3,7 @@ import { calcAll } from './calc';
 import { baseTotal } from './changes';
 import { stageCtx } from './todo';
 import type { StageCtx } from './stage';
-import { STAGES, stageNext, stageOf } from './stage';
+import { HANDOVER_STAGE, STAGES, stageNext, stageOf } from './stage';
 import { recheckLabel, recheckState } from './recheck';
 import { ruDate } from './acts';
 import { plainText } from './roomkinds';
@@ -144,6 +144,10 @@ export function projNext(p: Project, now: number): ProjNext {
     const w = waitInfo(p, now);
     if (w) return { text: waitLabel(w), tone: w.due ? 'warn' : '' };
     return { text: p.deal ? 'Смета согласована, начинайте монтаж' : 'Ждём ответа заказчика', tone: '' };
+  }
+  if (n === HANDOVER_STAGE && !p.part) {
+    const ctx = projCtx(p);
+    return { text: stageNext(n, ctx).next, tone: ctx.bad ? 'bad' : '' };
   }
   if (n < STAGES.length - 1) return { text: STAGES[n].next, tone: '' };
   const end = p.acts?.end ?? '';
