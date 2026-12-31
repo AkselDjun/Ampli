@@ -88,6 +88,8 @@ const ownProject = async (page: Page, name: string) => {
   await d.getByRole('radio', { name: /Вручную/ }).check({ force: true });
   await d.getByLabel(/Название/).fill(name);
   await d.getByRole('button', { name: /Создать/ }).click();
+  await expect(d).toBeHidden();
+  await page.waitForFunction(() => !(history.state as { ampliLayer?: boolean } | null)?.ampliLayer);
 };
 
 test('без интернета окно входа объясняет, что делать, и открывает форму само, когда появилась связь', async ({ page }) => {
