@@ -2,7 +2,7 @@ import type { Appliance, Cfg, CfgN, Line, LineResult } from './types';
 import { ALL_STEPS, INS_MIN_MOHM, LONG_MIN_IN, LONG_RX, PE_MAX_S, RHO, RHO_20, RHO_HOT_K, SIZES, STD, TRIP_MULT, isHeat, isStove, needsRcd } from './norms';
 import { calcLine, cfgN, demand } from './calc';
 import { GEN_SOCKETS, GEN_SOCKET_W } from './gensock';
-import { fmt, fs, plural } from './format';
+import { apart, fmt, fs, plural } from './format';
 import type { Metal, Part, PartApp, PartDev, PartLine } from './partdata';
 import { PART_SECS } from './partdata';
 
@@ -58,6 +58,7 @@ export const ampRef = (metal: Metal | undefined, sec?: number): string => 'ПУ�
 export const ampOf = (metal: Metal, sec: number, three = false): number | undefined => AMP[metal][three ? 3 : 1][sec];
 
 const amps = (v: number): string => fmt(v, 1).replace(/,0$/, '') + ' А';
+const trim0 = (s: string): string => s.replace(/(,\d*?)0+$/, '$1').replace(/,$/, '');
 const kw = (w: number): string => fmt(w / 1000, 1).replace(/,0$/, '') + ' кВт';
 export const live = (d: PartDev): boolean => d.act !== 'off';
 export const known = (d: PartDev | undefined): number | undefined => (d && d.sure !== 'no' ? d.In : undefined);
@@ -398,7 +399,7 @@ export function checkInput(p: Part): PartRow[] {
     const lo = net.supply === 3 ? amp3(load.lo) : amp1(load.lo);
     const hi = net.supply === 3 ? amp3(load.hi) : amp1(load.hi);
     const base = { id: 'in', ref: 'ТКП 339-2022', ...(soft ? { practice: true as const } : {}) };
-    if (lo > In) rows.push({ ...base, ...maybe, k: 'bad', title: 'Ввода не хватает', text: 'Нужно не меньше ' + amps(lo) + ', вводной автомат ' + In + ' А.' });
+    if (lo > In) rows.push({ ...base, ...maybe, k: 'bad', title: 'Ввода не хватает', text: 'Нужно не меньше ' + trim0(apart(lo, In)[0]) + ' А, вводной автомат ' + In + ' А.' });
     else if (hi > In) rows.push({ ...base, k: 'check', title: 'Хватит ли ввода', text: 'Известная нагрузка ' + amps(lo) + (Number.isFinite(hi) ? ', в худшем случае ' + amps(hi) : '') + ', вводной ' + In + ' А.', need: whichUnknown(load.unknown) });
     else if (net.supply === 3 && amp1(load.hi) > In) rows.push({ ...base, k: 'check', title: 'Хватит ли ввода по фазам', text: 'При равной нагрузке фаз ' + amps(hi) + ', вводной ' + In + ' А. Как разложены старые линии, неизвестно.', need: 'ток по фазам' });
     else rows.push({ ...base, ...maybe, k: 'ok', title: 'Ввода хватает', text: 'Не больше ' + amps(hi) + ' с Ко ' + fs(net.ko) + ', вводной ' + In + ' А.' });
@@ -407,7 +408,7 @@ export function checkInput(p: Part): PartRow[] {
   else {
     const lim = net.alloc * 1000;
     const base = { id: 'alloc', ref: '' };
-    if (load.lo > lim) rows.push({ ...base, k: 'bad', title: 'Больше выделенной мощности', text: kw(load.lo) + ' из ' + kw(lim) + '.' });
+    if (load.lo > lim) rows.push({ ...base, k: 'bad', title: 'Больше выделенной мощности', text: apart(load.lo / 1000, net.alloc).map(trim0).join(' кВт из ') + ' кВт.' });
     else if (load.hi > lim) rows.push({ ...base, k: 'check', title: 'Хватит ли выделенной мощности', text: 'Известная нагрузка ' + kw(load.lo) + ' из ' + kw(lim) + '.', need: whichUnknown(load.unknown) });
     else rows.push({ ...base, k: 'ok', title: 'Выделенной мощности хватает', text: 'Не больше ' + kw(load.hi) + ' из ' + kw(lim) + '.' });
   }
