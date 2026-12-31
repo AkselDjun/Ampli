@@ -145,6 +145,7 @@ const ampRow = (l: PartLine, b: Breaker): PartRow => {
   const base = { id: 'amp', ref };
   if (b.In === undefined) return { ...base, k: 'check', title: 'Номинал автомата неизвестен', text: 'Без него не видно, защищён ли кабель от перегрузки.', need: 'номинал автомата' };
   const cable = [c.metal ? METAL_NAME[c.metal] : '', c.sec ? fs(c.sec) + ' мм²' : ''].filter(Boolean).join(' ');
+  if (hi === Infinity) return { ...base, k: 'check', title: 'Допустимый ток кабеля неизвестен', text: 'Автомат ' + b.In + ' А, а тока для такой жилы (' + (cable || 'кабель') + ') в таблице Ampli нет. Сверьте его по ПУЭ.', need: 'допустимый ток кабеля' };
   const maybe = l.sure === 'maybe' || b.dev?.sure === 'maybe' && b.change === 'keep' ? { maybe: true as const } : {};
   if (b.In <= lo) return { ...base, ...maybe, k: 'ok', title: 'Кабель защищён автоматом', text: 'Автомат ' + b.In + ' А, ' + (cable && lo === hi ? cable + ' держит до ' + lo + ' А.' : 'самый слабый возможный кабель держит ' + lo + ' А.') };
   if (b.In > hi) return { ...base, ...maybe, k: 'bad', title: 'Автомат слишком велик для кабеля', text: 'Автомат ' + b.In + ' А, а ' + (cable || 'кабель') + ' держит до ' + hi + ' А: при перегрузке кабель нагреется раньше, чем автомат отключится.' };

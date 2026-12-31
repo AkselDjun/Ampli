@@ -31,21 +31,69 @@ export const swapDev = (id: string, to: PartDevTo) => (p: Part, auto = false): P
   })
 });
 
-export function ownLine(p: Part, id: string, names: readonly string[]): Part {
+const NEW_LINE = 'Новая линия';
+const ID_MAX = 64;
+const EXTRAS = ['m', 'photo', 'x', 'y', 'tx', 'ty'] as const;
+
+function nextId(from: string, taken: ReadonlySet<string>): string {
+  for (let i = 1; from.length < ID_MAX - 4; i++) if (!taken.has(from + '~' + i)) return from + '~' + i;
+  return nid();
+}
+
+const asMade = (p: Part, l: PartLine, src: PartLine): boolean => {
+  const { id: _id, name, type, zone, sure, act, cable, apps, wet: _wet, auto: _auto, from, ...more } = l;
+  void [_id, _wet, _auto];
+  const own = p.points.filter(q => q.line === l.id);
+  return act === 'new' && type === 'power' && zone === src.zone && sure === 'no' && apps.length === 1 && name === (apps[0].name || NEW_LINE)
+    && !Object.keys(cable).length && !Object.keys(more).length
+    && !p.devs.some(d => d.line === l.id || d.lines?.includes(l.id))
+    && own.every(q => q.act === 'new' && (!!from?.pts?.[q.id] || (q.id === l.id && q.n === 1 && q.name === apps[0].name && EXTRAS.every(k => q[k] === undefined))));
+};
+
+export function giveBack(p: Part): Part {
+  let q = p;
+  for (const l of p.lines) {
+    const { from } = l;
+    const src = from && q.lines.find(x => x.id === from.line);
+    if (!l.auto || !src || !asMade(q, l, src)) continue;
+    q = {
+      ...q,
+      lines: q.lines.filter(x => x.id !== l.id).map(x => (x === src ? { ...x, apps: [...x.apps, ...l.apps] } : x)),
+      points: q.points.flatMap(x => {
+        if (x.line !== l.id) return [x];
+        const act = from.pts?.[x.id];
+        return act ? [{ ...x, act, line: src.id }] : [];
+      })
+    };
+  }
+  return q;
+}
+
+export function ownLine(p: Part, id: string, names: readonly string[], auto = false): Part {
   const old = p.lines.find(l => l.id === id);
   if (!old) return p;
   const going = old.apps.filter(a => !a.was && names.includes(a.name));
   if (!going.length || p.lines.length + going.length > PART_MAX.lines) return p;
-  const made = going.map((a): PartLine => ({ id: nid(), name: a.name || 'Новая линия', type: 'power', zone: old.zone, sure: 'no', act: 'new', cable: {}, apps: [a], ...(old.wet ? { wet: true as const } : {}) }));
+  const taken = new Set(p.lines.map(l => l.id));
+  const next = (): string => {
+    const id = auto ? nextId(old.id, taken) : nid();
+    taken.add(id);
+    return id;
+  };
+  const made = going.map((a): PartLine => ({ id: next(), name: a.name || NEW_LINE, type: 'power', zone: old.zone, sure: 'no', act: 'new', cable: {}, apps: [a], ...(old.wet ? { wet: true as const } : {}) }));
   const at = new Map(going.map((a, i) => [a.name, made[i].id]));
   const free = new Set(p.points.filter(q => q.line === id && q.k === 'o' && q.name && at.has(q.name)).map(q => q.id));
+  if (auto) for (const l of made) {
+    const pts = p.points.filter(q => free.has(q.id) && at.get(q.name as string) === l.id).map(q => [q.id, q.act] as const);
+    Object.assign(l, { auto: true, from: { line: id, ...(pts.length ? { pts: Object.fromEntries(pts) } : {}) } });
+  }
   const lost = going.filter(a => !p.points.some(q => free.has(q.id) && q.name === a.name));
   return {
     ...p,
     lines: [...p.lines.map(l => (l.id === id ? { ...l, apps: l.apps.filter(a => !going.includes(a)) } : l)), ...made],
     points: [
       ...p.points.map(q => (free.has(q.id) ? { ...q, act: 'new' as const, line: at.get(q.name as string) as string } : q)),
-      ...lost.map(a => ({ id: nid(), zone: old.zone, k: 'o' as const, act: 'new' as const, sure: 'yes' as const, n: 1, name: a.name, line: at.get(a.name) as string }))
+      ...lost.map(a => ({ id: auto ? at.get(a.name) as string : nid(), zone: old.zone, k: 'o' as const, act: 'new' as const, sure: 'yes' as const, n: 1, name: a.name, line: at.get(a.name) as string }))
     ].slice(0, PART_MAX.points)
   };
 }
@@ -89,7 +137,7 @@ function fixOf(p: Part, l: PartLine, r: PartRow): PartFix | undefined {
   if (l.act !== 'keep') return undefined;
   const d = devOf(p, l);
   const fresh = l.apps.filter(a => !a.was);
-  const own = (names: string[]): PartFix => ({ label: 'Проложить свою линию', run: q => ownLine(q, l.id, names) });
+  const own = (names: string[]): PartFix => ({ label: 'Проложить свою линию', run: (q, auto) => ownLine(q, l.id, names, auto) });
   switch (r.id) {
     case 'amp': return ampFix(p, l);
     case 'plug': return ampFix(p, l);

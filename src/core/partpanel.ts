@@ -33,12 +33,12 @@ export function devName(d: PartDev): string {
 
 export function panelSlots(p: Part, when: 'was' | 'now'): PanelSlot[] {
   const byId = new Map(p.lines.map(l => [l.id, l]));
-  const own = (d: PartDev, act: PanelSlot['act'], In = d.In, curve = d.curve as string | undefined, kind = d.kind, mod = d.mod): PanelSlot => {
+  const own = (d: PartDev, act: PanelSlot['act'], In: number | undefined, curve = d.curve as string | undefined, kind = d.kind, mod = d.mod): PanelSlot => {
     const line = d.line ? byId.get(d.line) : undefined;
     return { key: d.id, dev: d, ...(line ? { line } : {}), no: lineNo(p, d.line), kind, label: face(kind, In, curve), sub: d.ma && kind !== 'mcb' ? d.ma + ' мА' : '', mod, act, draft: act === 'keep' && d.sure === 'no' && d.In !== undefined };
   };
   const sorted = p.devs.map((d, i) => ({ d, i })).sort((a, b) => ORDER[a.d.kind] - ORDER[b.d.kind] || a.i - b.i).map(x => x.d);
-  if (when === 'was') return sorted.filter(d => d.act !== 'new').map(d => own(d, d.act));
+  if (when === 'was') return sorted.filter(d => d.act !== 'new').map(d => own(d, d.act, d.In));
   const out: PanelSlot[] = [];
   for (const d of sorted) {
     const line = d.line ? byId.get(d.line) : undefined;
