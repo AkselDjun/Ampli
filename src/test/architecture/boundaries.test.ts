@@ -28,6 +28,14 @@ describe('architecture boundaries', () => {
     }
   });
 
+  it('sends messages between windows only through tell, because Safari names the wrong sender for an arrow that returns postMessage', () => {
+    const all = import.meta.glob<string>('../../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+    const own = Object.entries(all).filter(([f]) => f.startsWith('../../') && !f.endsWith('/cloud/tell.ts'));
+    expect(own.length).toBeGreaterThan(100);
+    for (const [file, source] of own) expect(source, file).not.toMatch(/(parent|contentWindow|opener)\??\.postMessage/);
+    expect(all['../../cloud/tell.ts']).toMatch(/: void \{\n\s+to\?\.postMessage\([^\n]+;\n\}/);
+  });
+
   it('loads the onboarding screen only when it is needed', () => {
     const app = import.meta.glob<string>('../../ui/App.tsx', { query: '?raw', import: 'default', eager: true })['../../ui/App.tsx'];
     const runtime = [...app.matchAll(/^import\s+(?!type\b)[^;]*from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);

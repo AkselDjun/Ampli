@@ -38,7 +38,13 @@ export default defineConfig({
     { name: 'phone', testIgnore: /(perf|stats|account)\.spec/, use: { ...devices['Pixel 7'] } },
     { name: 'desktop', testIgnore: /(perf|stats|account)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 860 } } },
     { name: 'perf', testMatch: /perf\.spec/, fullyParallel: false, use: { ...devices['Pixel 7'] } },
-    { name: 'stats', testMatch: /(stats|account)\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4174/' } }
+    { name: 'stats', testMatch: /(stats|account)\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4174/' } },
+    ...(process.env.CI || process.env.PW_WEBKIT ? [{
+      name: 'safari',
+      testMatch: /account\.spec/,
+      grep: /регистрация, данные из аккаунта|на втором устройстве|короткая ссылка/,
+      use: { ...devices['iPhone 15'], baseURL: 'http://localhost:4174/', launchOptions: { env: { ...process.env, LC_ALL: 'C.UTF-8' }, ...(process.env.PW_WEBKIT ? { executablePath: process.env.PW_WEBKIT } : {}) } }
+    }] : [])
   ],
   webServer: only ? servers[only] : Object.values(servers)
 });

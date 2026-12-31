@@ -1,6 +1,7 @@
 import { CloudError } from './rest';
 import { look, markSeen, sendReply, tryCode } from './liverest';
 import { lookPass } from './passrest';
+import { tell } from './tell';
 import type { AskMessage, CloudAsk, CloudReply } from './protocol';
 
 const LIVE_ID = /^[A-Za-z0-9_-]{22}$/;
@@ -37,6 +38,6 @@ const answer = async (m: CloudAsk): Promise<CloudReply> => {
 export function serve(): void {
   window.addEventListener('message', (e: MessageEvent<AskMessage>) => {
     if (window.parent === window || e.source !== window.parent || e.origin !== window.location.origin || !e.data.ask) return;
-    void answer(e.data.ask).then(r => window.parent.postMessage({ ...r, n: e.data.n }, window.location.origin));
+    void answer(e.data.ask).then(r => tell(window.parent, { ...r, n: e.data.n }));
   });
 }

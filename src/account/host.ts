@@ -1,6 +1,8 @@
+import { tell } from '../cloud/tell';
+
 export type HostMessage = { height: number } | { title: string } | { close: true } | { leave: true } | { entered: boolean } | { clear: true };
 
-export const tellHost = (m: HostMessage): void => window.parent.postMessage({ from: 'account', ...m }, window.location.origin);
+export const tellHost = (m: HostMessage): void => tell(window.parent, { from: 'account', ...m });
 
 export function linkHost(root: HTMLElement): void {
   new ResizeObserver(() => tellHost({ height: Math.ceil(document.body.getBoundingClientRect().height) })).observe(root);
