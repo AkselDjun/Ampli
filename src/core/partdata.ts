@@ -45,6 +45,11 @@ export interface PartMeas {
   ms?: number;
 }
 
+export interface PartFrom {
+  line: string;
+  pts?: Record<string, PartAct>;
+}
+
 export interface PartLine {
   id: string;
   name: string;
@@ -60,6 +65,7 @@ export interface PartLine {
   note?: string;
   meas?: PartMeas;
   auto?: true;
+  from?: PartFrom;
 }
 
 export interface PartDevTo {
@@ -213,6 +219,16 @@ const normMeas = (v: unknown): PartMeas | undefined => {
   return Object.keys(m).length ? m : undefined;
 };
 
+const normFrom = (v: unknown): PartFrom | undefined => {
+  const o = obj(v);
+  if (!o || typeof o.line !== 'string' || !o.line) return undefined;
+  const pts = Object.entries(obj(o.pts) ?? {}).flatMap(([id, a]): [string, PartAct][] => {
+    const act = pick(a, ACTS);
+    return act ? [[id.slice(0, 64), act]] : [];
+  }).slice(0, PART_MAX.points);
+  return { line: o.line.slice(0, 64), ...(pts.length ? { pts: Object.fromEntries(pts) } : {}) };
+};
+
 const normApps = (v: unknown): PartApp[] => (Array.isArray(v) ? v : []).slice(0, PART_MAX.apps).map(obj).filter((a): a is Loose => !!a).map(a => clean({
   name: text(a.name, PART_MAX.name),
   w: num(a.w, 0, PART_MAX.w) ?? 0,
@@ -251,7 +267,8 @@ export function normPart(v: unknown): Part | undefined {
       wet: l.wet === true ? true as const : undefined,
       note: text(l.note, PART_MAX.text),
       meas: normMeas(l.meas),
-      auto: l.auto === true ? true as const : undefined
+      auto: l.auto === true ? true as const : undefined,
+      from: l.auto === true ? normFrom(l.from) : undefined
     }),
     name: text(l.name, PART_MAX.name),
     zone: text(l.zone, PART_MAX.name)
