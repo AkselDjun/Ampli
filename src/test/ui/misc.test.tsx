@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, act, within } from '@testing-library/react';
 import { App } from '../../ui/App';
-import { LIB_KEY } from '../../store/lib';
+import { LIB_KEY, emptyLib } from '../../store/lib';
 import { byLabel, change, click, dlg, isOpen, openMeas, wide, toastText, openProjects, openCompare, printOne } from './util';
 import { fitSize, scaleStamp, STAMP_MAX_H, STAMP_MAX_W } from '../../ui/stampImage';
 import { Brand, IconBack } from '../../ui/Icons';
@@ -149,6 +149,18 @@ describe('RoomsSheet', () => {
 });
 
 describe('LibSheet', () => {
+  it('names a short tax number and a short bank account', () => {
+    localStorage.setItem(LIB_KEY, JSON.stringify({ ...emptyLib(), brand: { ...emptyLib().brand, kind: 'ip' } }));
+    render(<App />);
+    openProjects();
+    click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);
+    const d = dlg('Мои данные');
+    fireEvent.change(within(d).getByLabelText(/^УНП/), { target: { value: '123' } });
+    fireEvent.change(within(d).getByLabelText(/^Расчётный счёт/), { target: { value: 'BY001' } });
+    expect(d.textContent).toContain('УНП неполный: нужно 9 знаков');
+    expect(d.textContent).toContain('Счёт неполный: нужно 28 знаков');
+  });
+
   const openLib = () => {
     openProjects();
     click(dlg('Проекты'), 'Файл и примеры'); click(dlg('Проекты'), /\|Мои данные/);

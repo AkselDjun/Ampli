@@ -201,6 +201,7 @@ export function Editor({
   const room = (l.zone ?? '').trim();
   const prot = r && !r.empty && r.In ? [r.rcbo ? 'дифавтомат ' + r.ma + NB + 'мА' : r.rcd ? 'УЗО ' + (room && r.zone !== room ? '«' + r.zone + '» ' : '') + r.ma + NB + 'мА' : '', r.rcd ? rcdTag(r.rcdT).replace(' ', NB) : ''].filter(Boolean).join(', ') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
+  const known = !!r?.In && pn(l.len, 0) > 0;
   const iz = r && !r.empty ? cableAmps(r, a.c) : null;
   const uzoTips = r && r.uzo !== undefined && r.uzo !== null ? a.uzos[r.uzo]?.tips ?? [] : [];
   const fx = fxPick && fxPick.id === l.id ? fxPick.k : null;
@@ -262,7 +263,7 @@ export function Editor({
                     <Tile k="s" main on={fx} onFx={pickFx} label="Кабель" val={r.S ? fs(r.S) : '—'} unit={r.S ? 'мм²' : undefined} />
                     <Tile k="i" on={fx} onFx={pickFx} label="Ток" val={fmt(r.I, 1)} unit="А" bar={load} tone={load > 1 ? 'bad' : load > 0.9 ? 'warn' : undefined} sub={r.In ? 'загрузка ' + fmt(load * 100, 0) + NB + '%' : undefined} />
                     <Tile k="iz" on={fx} onFx={pickFx} label="Кабель держит" val={iz ? fs(Math.floor(iz * 10) / 10) : '—'} unit={iz ? 'А' : undefined} bar={iz && r.In ? r.In / iz : 0} sub={r.In ? 'не меньше ' + r.In + NB + 'А' : undefined} />
-                    <Tile k="du" on={fx} onFx={pickFx} label="Потеря напряжения" val={pn(l.len, 0) > 0 ? fmt(r.drop, 1) : '—'} unit={pn(l.len, 0) > 0 ? '%' : undefined} bar={r.limit > 0 ? r.drop / r.limit : 0} tone={r.drop > r.limit ? 'bad' : undefined} sub={pn(l.len, 0) > 0 ? 'предел ' + fs(round2(r.limit)) + NB + '%' : 'нужна длина линии'} />
+                    <Tile k="du" on={fx} onFx={pickFx} label="Потеря напряжения" val={known ? fmt(r.drop, 1) : '—'} unit={known ? '%' : undefined} bar={known && r.limit > 0 ? r.drop / r.limit : 0} tone={r.drop > r.limit ? 'bad' : undefined} sub={!r.In ? 'автомат не подобран' : known ? 'предел ' + fs(round2(r.limit)) + NB + '%' : 'нужна длина линии'} />
                     <Tile k="z" on={fx} onFx={pickFx} label="Петля фаза-нуль" val={r.ik > 0 ? fmt(230 / r.ik, 2) : '—'} unit={r.ik > 0 ? 'Ом' : undefined} bar={r.ik > 0 ? r.ikNeed / r.ik : 0} tone={r.ik > 0 && r.ik < r.ikNeed ? 'bad' : undefined} sub={r.ik > 0 && r.ikNeed > 0 ? 'предел ' + fmt(Math.floor(23000 / r.ikNeed) / 100, 2) + NB + 'Ом' : undefined} />
                   </div>
                   {fxRow ? (

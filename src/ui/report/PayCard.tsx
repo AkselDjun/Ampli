@@ -19,7 +19,7 @@ import { useNow } from '../now';
 import { toastBack, toastOk } from '../toast';
 
 const EMPTY: Pay = { plan: [], got: [] };
-const SHARE = { min: 0, max: 100, u: '%', why: 'это доля от суммы сметы' };
+const SHARE = { min: 0, pos: true, low: 'уменьшите долю другой части или удалите эту', max: 100, u: '%', why: 'это доля от суммы сметы' };
 const SUM = { min: 0, pos: true, max: 10_000_000, u: 'BYN', why: 'проверьте сумму' };
 
 const bare = (t: string): string => t.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
@@ -31,7 +31,7 @@ function PartRow({ x, i, bill, set, drop }: { x: PayPart; i: number; bill: Bill;
   const row = bill.rows[i];
   const name = partName(x.name, i);
   const paid = x.fix !== undefined;
-  const e: FieldErr | null = text === null ? null : text.trim() ? rangeErr(bare(text), SHARE) : { msg: 'Впишите долю', hard: false };
+  const e: FieldErr | null = text === null ? (paid || x.share > 0 ? null : rangeErr('0', SHARE)) : text.trim() ? rangeErr(bare(text), SHARE) : { msg: 'Впишите долю', hard: false };
   const de = dateErr(day ?? x.due);
   return (
     <li>

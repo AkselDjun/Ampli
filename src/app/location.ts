@@ -59,6 +59,16 @@ const replaceHash = (hash: string): void => {
   }
 };
 
+export function markEntry(state: object): boolean {
+  try {
+    window.history.replaceState(state, '');
+    return true;
+  } catch (e) {
+    void e;
+    return false;
+  }
+}
+
 export function clearLocation(): void {
   if (currentHash()) replaceHash('');
 }

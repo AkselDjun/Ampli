@@ -2,19 +2,23 @@ import { useId, useRef, useState } from 'react';
 import type { TaskKind, TeamTask } from '../../core/team';
 import type { TeamPerson } from '../../core/teamtypes';
 import { TASK_TEXT_MAX, line } from '../../core/team';
+import { localDay } from '../../core/acts';
 import { TASK_KINDS, crewTabs, roleName } from '../../core/teamwork';
 import { newPart } from '../../core/teamedit';
 import { DATE_MAX, DATE_MIN, dateErr } from '../../core/limits';
+import { useNow } from '../now';
 import { ArmButton, Err, errAttrs } from '../common';
 import { Button, Field } from '../kit';
 
 export function TaskForm({ task, people, onSave, onClose, onDelete }: { task?: TeamTask; people: TeamPerson[]; onSave: (t: TeamTask) => void; onClose: () => void; onDelete?: () => void }) {
   const uid = useId();
+  const now = useNow();
   const [text, setText] = useState(task?.text ?? '');
   const [who, setWho] = useState(task?.who ?? '');
   const [due, setDue] = useState(task?.due ?? '');
   const [kind, setKind] = useState<TaskKind | undefined>(task?.kind);
   const bad = dateErr(due);
+  const past = !bad && !!due && due < localDay(now) && due !== task?.due;
   const said = !!line(text, TASK_TEXT_MAX);
   const [asked, setAsked] = useState(false);
   const what = useRef<HTMLInputElement>(null);
@@ -60,6 +64,7 @@ export function TaskForm({ task, people, onSave, onClose, onDelete }: { task?: T
           <Err e={bad} id={uid + 'e'} />
         </Field>
       </div>
+      {past && <p className="tm-hint" role="status">Эта дата уже прошла: задача сразу попадёт в просроченные.</p>}
       {blind && <p className="tm-hint">{person.name} не откроет этот раздел: роль «{roleName(person.role)}» его не видит. Смените роль или выберите другого человека.</p>}
       <div className="tm-acts">
         <Button variant="primary" type="submit">{task ? 'Сохранить задачу' : 'Добавить задачу'}</Button>

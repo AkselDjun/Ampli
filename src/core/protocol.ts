@@ -56,13 +56,18 @@ export interface ProtoLeak {
   ok: boolean;
 }
 
+const placeName = (sub: string, zone: string): string => {
+  const [s, z] = [sub.trim(), zone.trim()];
+  return !s || s.toLowerCase() === z.toLowerCase() ? z : z ? s + ', ' + z : s;
+};
+
 export function protocolLeaks(a: Calc): ProtoLeak[] {
   return allCalcs(a).flatMap(q => q.uzos.flatMap(u => {
     const got = u.groups.map(i => q.rows[i].r.leakMeas).filter(v => v !== null);
     if (got.length < 2) return [];
     const sum = got.reduce((s, v) => s + v, 0);
     const lim = u.ma * LEAK_FRACTION;
-    return [{ zone: q.c.sub ? q.c.sub.name + ', ' + u.zone : u.zone, ma: u.ma, sum, lim, n: got.length, of: u.groups.length, ok: sum <= lim }];
+    return [{ zone: placeName(q.c.sub?.name ?? '', u.zone), ma: u.ma, sum, lim, n: got.length, of: u.groups.length, ok: sum <= lim }];
   }));
 }
 

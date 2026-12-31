@@ -42,13 +42,13 @@ export function CrewSite({ p, tab, open, dispatch }: { p: Project; tab: Exclude<
   useWakeLock(open && tab !== 'check');
   if (tab === 'walk') return <WalkTab p={p} dispatch={dispatch} />;
   if (tab === 'panel' || tab === 'meas') return <Panel key={tab} p={p} tab={tab} open={open} dispatch={dispatch} />;
-  const pr = progress(p.checks);
+  const pr = progress(p.checks, p.cfg.supply === 3);
   return (
     <div className="ks-page">
       <KpiStrip label="Итог чек-листа" className="ks-fit">
         <Kpi label="Чек-лист приёмки" value={pr.done} unit={'из ' + pr.total} tone={pr.done === pr.total ? 'ok' : undefined} sub={pr.done === pr.total ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)} meter={<Meter done={pr.done} total={pr.total} label={'Отмечено ' + pr.done + ' из ' + pr.total} />} />
       </KpiStrip>
-      <CheckSections scope="tm-c" checks={p.checks ?? {}} onCheck={(id, on) => dispatch({ t: 'check', id, on })} />
+      <CheckSections three={p.cfg.supply === 3} scope="tm-c" checks={p.checks ?? {}} onCheck={(id, on) => dispatch({ t: 'check', id, on })} />
     </div>
   );
 }

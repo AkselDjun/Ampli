@@ -121,8 +121,8 @@ export function PanelTab({ p, check, shots, busy, onEdit, onShot, onDev, onLine 
           <div className="pw-b flat">
             <Picks<number> label="Фазы" value={p.net.supply} items={[[1, 'Одна'], [3, 'Три']]} onPick={n => setNet({ supply: n === 3 ? 3 : 1 })} />
             <div className="pw-two">
-              <NumField id="pwAlloc" label="Выделено" unit="кВт" max={100} value={p.net.alloc} hint="Из договора или техусловий" onSet={alloc => setNet({ alloc })} />
-              <NumField id="pwNetZs" label="Петля на вводе" unit="Ом" max={10} value={p.net.zs} hint="Замер на вводном автомате" onSet={zs => setNet({ zs })} />
+              <NumField pos id="pwAlloc" label="Выделено" unit="кВт" max={100} value={p.net.alloc} hint="Из договора или техусловий" onSet={alloc => setNet({ alloc })} />
+              <NumField pos id="pwNetZs" label="Петля на вводе" unit="Ом" max={10} value={p.net.zs} hint="Замер на вводном автомате" onSet={zs => setNet({ zs })} />
             </div>
             <Picks<Metal | ''> label="Кабель ввода" value={p.net.metal ?? ''} items={[['cu', 'Медь'], ['al', 'Алюминий'], ['', 'Не знаю']]} onPick={m => setNet({ metal: m || undefined, sure: m ? 'yes' : 'no' })} />
             {p.net.metal && <Picks<number> label="Сечение ввода, мм²" value={p.net.sec ?? 0} items={[...PART_SECS[p.net.metal].filter(s => s >= 2.5).map((s): readonly [number, string] => [s, fs(s)]), [0, 'Не знаю']]} onPick={s => setNet({ sec: s || undefined })} />}

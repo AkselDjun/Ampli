@@ -119,7 +119,7 @@ export function crewStats(p: Project, today: string): CrewStats {
   const tasks = tasksOf(p, today);
   const groups = p.lines.filter(l => !l.feed && l.apps.some(x => appW(x) > 0));
   const walk = walkStats(p.walk, walkPoints(p.lines));
-  const check = progress(p.checks);
+  const check = progress(p.checks, p.cfg.supply === 3);
   return {
     tasks: { done: tasks.filter(t => t.done).length, total: tasks.length, late: tasks.filter(t => t.late).length },
     says: (p.team?.says ?? []).filter(x => !x.re).length,

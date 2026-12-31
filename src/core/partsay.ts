@@ -104,7 +104,7 @@ export function digits(text: string): string {
 
 interface Clause { from: number; to: number; soft: boolean; text: string }
 
-const BREAK = /[\n;!?:]+|\.(?!\d)|,(?!\d)|(?<=\s)(?:и|еще|ещё|потом|затем|плюс)(?=\s)/giu;
+const BREAK = /[\n;!?:]+|\.(?!\d)|,(?!\d)|(?<=\s)(?:и|еще|ещё|потом|затем|плюс)(?=\s)|(?<=\s(?:квт|киловатт?[а-я]*|вт|ватт?[а-я]*)\s)(?=(?:автомат|узо|диф))/giu;
 
 function clausesOf(text: string): Clause[] {
   const out: Clause[] = [];
@@ -213,7 +213,7 @@ function wireOf(t: Text): Wire {
   const unit = '(?:\\s*(?:кв\\.?\\s*)?мм(?:2|²|\\s+квадрат[а-я]*)?|\\s*квадрат[а-я]*)';
   const okSec = (m: RegExpMatchArray): boolean => secs.includes(Number(m[m.length - 1]));
   let three: true | undefined;
-  const cores = t.keep(new RegExp(W + '([2-5])\\s*(?:на|х|x|\\*)\\s*' + NUM + unit + '?(?!\\s*(?:м|метр|квт|ампер|а)(?![а-я]))' + E), okSec);
+  const cores = t.keep(new RegExp(W + '([2-5])\\s*(?:на|по|х|x|\\*)\\s*' + NUM + unit + '?(?!\\s*(?:м|метр|квт|ампер|а)(?![а-я]))' + E), okSec);
   if (cores) {
     cable.sec = Number(cores[2]);
     cable.pe = cores[1] === '3' || cores[1] === '5' ? 'yes' : 'no';
@@ -253,7 +253,7 @@ function devOf(t: Text, dev: PartDevKind, split: number, swap = false): Pick<Say
   const amp = mark ?? first(new RegExp(W + '(\\d+)[\\s-]*(?:а|ампер[а-я]*)' + E), okIn);
   let In = amp ? Number(amp[amp.length - 1]) : undefined;
   let n = 1;
-  const bare = new RegExp(W + '(\\d+)' + E + '(?!\\s*(?:а|ампер[а-я]*|ма|миллиампер[а-я]*)' + E + ')');
+  const bare = new RegExp(W + '(\\d+)' + E + '(?!\\s*(?:а|ампер[а-я]*|ма|миллиампер[а-я]*|квт|киловат[а-я]*|вт|ват[а-я]*|м|метр[а-я]*|мм|квадрат[а-я]*)' + E + ')');
   if (In === undefined) {
     const at = post.keep(new RegExp(W + '(?:на|по)\\s+(\\d+)' + E), okIn) ?? (split < 0 ? null : post.keep(bare, okIn));
     if (at) In = Number(at[1]);

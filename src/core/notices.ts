@@ -225,9 +225,9 @@ function readyItems(p: Project, a: Calc, ctx: NoticeCtx, now: number): NoticeIte
   const out: NoticeItem[] = [];
   const blank = protocolRows(a).filter(r => r.verdict === 'none');
   if (blank.length) out.push(it('meas', 'замеры ' + blank.length + ' ' + plural(blank.length, GROUPS_OF), { k: 'meas', id: numbered(a).find(n => n.doc === blank[0].no)?.x.l.id }));
-  const pr = progress(p.checks);
+  const pr = progress(p.checks, p.cfg.supply === 3);
   const left = pr.total - pr.done;
-  const next = nextCheck(p.checks);
+  const next = nextCheck(p.checks, p.cfg.supply === 3);
   if (left && next) out.push(it('check', left + ' ' + plural(left, ['пункт', 'пункта', 'пунктов']) + ' чек-листа', { k: 'check', id: next.id }));
   const gaps = new Set(docsGaps(p, a, ctx.brand, ctx.pack, now).map(g => g.id));
   if (gaps.has('pdate') || gaps.has('pdbad')) out.push(it('pdate', 'дата замеров', { k: 'meas', focus: 'pDate' }));

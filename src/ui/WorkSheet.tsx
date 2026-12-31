@@ -78,7 +78,7 @@ export function WorkSheet({
   };
   useWakeLock(open && tab === 'walk');
   const checks = p.checks ?? {};
-  const pr = progress(p.checks);
+  const pr = progress(p.checks, p.cfg.supply === 3);
   const allDone = pr.total > 0 && pr.done === pr.total;
   const rows = protocolRows(a);
   const acts = actsOf(p.acts);
@@ -190,7 +190,7 @@ export function WorkSheet({
         <Kpi label="Готовность к сдаче" value={pr.done} unit={'из ' + pr.total} tone={allDone ? 'ok' : undefined} sub={allDone ? 'Всё отмечено' : 'Осталось ' + (pr.total - pr.done)} meter={<Meter done={pr.done} total={pr.total} tone={allDone ? 'ok' : undefined} label={'Выполнено ' + pr.done + ' из ' + pr.total} />} />
         <Kpi label="Замеры групп" value={done} unit={'из ' + rows.length} tone={failed ? 'bad' : undefined} sub={failed ? <em>не соответствуют: {failed}</em> : (rows.length ? (done === rows.length ? 'все группы измерены' : 'вносятся на щитке') : 'нет групп с приборами')} action={rows.length > 0 && <Button size="sm" variant="tonal" onClick={() => onMeas?.()}>{done ? 'К замерам' : 'Ввести замеры'}</Button>} />
       </KpiStrip>
-      <CheckSections checks={checks} onCheck={(id, on) => dispatch({ t: 'check', id, on })}>
+      <CheckSections three={p.cfg.supply === 3} checks={checks} onCheck={(id, on) => dispatch({ t: 'check', id, on })}>
         <p className="wk-foot">Отметки сохраняются в проекте и попадают в акт сдачи-приёмки.</p>
       </CheckSections>
       </div>
