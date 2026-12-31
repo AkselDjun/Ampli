@@ -8,7 +8,7 @@ import type { TaskView } from '../../core/teamwork';
 import { SAY_TEXT_MAX, TASKS_MAX, TEAM_NOTE_MAX, line } from '../../core/team';
 import { COPY_MAX_BYTES } from '../../core/teamtypes';
 import { crewStats, journal, roleName, tasksOf, teamCopy } from '../../core/teamwork';
-import { answerSay, backTask, closeCrew, delTask, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
+import { answerSay, backTask, closeCrew, delTask, openCrew, putNote, putTask, putWho, tickTask } from '../../core/teamedit';
 import { localDay } from '../../core/acts';
 import { ymd } from '../../core/format';
 import { momentLabel } from '../../core/recent';
@@ -145,7 +145,7 @@ export function LeadObject({ box, p, dispatch, onOpen, onHome }: { box: TeamBox;
           </section>
           <div className="tm-end">
             <Button onClick={onOpen}>Открыть проект</Button>
-            {shared && <ArmButton label="Закрыть для бригады" armedLabel="Закрыть всем?" onRun={() => { edit(closeCrew); toastOk('Объект закрыт для бригады'); }} />}
+            {shared && <ArmButton label="Закрыть для бригады" armedLabel="Закрыть всем?" onRun={() => { edit(closeCrew); toastBack('Объект закрыт для бригады', () => edit(q => openCrew(q, team.who))); }} />}
           </div>
         </div>
       </div>

@@ -18,6 +18,7 @@ import { DevFinder } from './DevFinder';
 import { Fold } from './report/Fold';
 import { DevFace } from './DevFace';
 import { autoIcu } from '../core/devset';
+import { measFit, measLimit } from '../core/measfit';
 import '../styles/panel-live.css';
 import '../styles/kpis.css';
 
@@ -99,19 +100,10 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
     else if (at < order.length - 1) go(at + 1, true);
   };
   const hint = (f: MeasField): string => {
-    if (!x) return '';
-    if (f === 'zs') return 'до ' + fmt(230 / x.r.ikNeed, 2);
-    if (f === 'ins') return 'от 0,5';
-    if (f === 'leak') return x.r.leakLim > 0 ? 'до ' + fmt(x.r.leakLim, 1) : '';
-    return 'до ' + fmt(x.r.rcdLim, 0);
+    return x ? measLimit(x.r, f) : '';
   };
   const fit = (f: MeasField): boolean | null => {
-    if (!x) return null;
-    const r = x.r;
-    if (f === 'zs') return r.zsMeas === null ? null : r.ik >= r.ikNeed;
-    if (f === 'ins') return r.insMeas === null ? null : r.insMeas >= 0.5;
-    if (f === 'leak') return r.leakMeas === null || !(r.leakLim > 0) ? null : r.leakMeas <= r.leakLim;
-    return r.rcdMeas === null ? null : r.rcdMeas <= r.rcdLim;
+    return x ? measFit(x.r, f) : null;
   };
   const tone = bad ? 'bad' : (done === rows.length ? 'ok' : 'none');
   const plate = (key: string) => <div key={key} className="pmb-dev pmb-free" aria-hidden="true" />;

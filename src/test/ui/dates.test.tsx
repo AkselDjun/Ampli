@@ -53,7 +53,10 @@ describe('даты в карточке объекта', () => {
     expect(d.getByText('Впишите название')).toBeTruthy();
     expect(of('1')).toBeUndefined();
     fireEvent.change(d.getByLabelText('Название'), { target: { value: 'Привезти щит' } });
+    fireEvent.change(d.getByLabelText('День'), { target: { value: '2024-12-30' } });
+    expect(d.getByText('Дата уже прошла')).toBeTruthy();
     fireEvent.change(d.getByLabelText('День'), { target: { value: '2026-12-30' } });
+    expect(d.queryByText('Дата уже прошла')).toBeNull();
     fireEvent.change(d.getByLabelText('Время'), { target: { value: '09:00' } });
     fireEvent.submit(document.querySelector('.dt-form') as HTMLFormElement);
     expect(of('1')).toMatchObject([{ kind: 'own', name: 'Привезти щит', day: '2026-12-30', time: '09:00' }]);

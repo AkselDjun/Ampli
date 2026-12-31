@@ -56,10 +56,12 @@ describe('WorkSheet', () => {
     change(byLabel(ed, 'Замер петли фаза-нуль, Ом'), '0.5');
     change(byLabel(ed, 'Замер сопротивления изоляции, МОм'), '200');
     change(byLabel(ed, 'Замер тока утечки, мА'), '1');
+    expect(ed.querySelector('.meas-bad')).toBeNull();
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[1]);
     change(byLabel(ed, 'Замер петли фаза-нуль, Ом'), '50');
     change(byLabel(ed, 'Замер сопротивления изоляции, МОм'), '0.1');
     change(byLabel(ed, 'Замер тока утечки, мА'), '30');
+    expect(ed.querySelector('.meas-bad')?.textContent).toMatch(/^Не в норме\. Петля, Ом: нужно до .+\. Изоляция, МОм: нужно от 0,5\. Ток утечки, мА: нужно до 10,0$/);
     fireEvent.click(document.querySelectorAll<HTMLElement>('.rows .row')[2]);
     change(byLabel(ed, 'Замер петли фаза-нуль, Ом'), '0.9');
     openMeas();

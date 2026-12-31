@@ -36,7 +36,7 @@ const FAIL: Record<LiveFail, string> = {
   locked: 'Код ввели неверно ' + CODE_TRIES + ' раз. Сначала создайте новый код, потом обновите смету'
 };
 
-export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: Action) => void; onReply: (id: string, n: number, text: string, signed: boolean) => void }) {
+export function LiveLink({ p, dispatch, onReply, onShare }: { p: Project; onShare?: () => void; dispatch: (a: Action) => void; onReply: (id: string, n: number, text: string, signed: boolean) => void }) {
   const { lib } = useLib();
   const now = useNow();
   const online = useOnline();
@@ -179,7 +179,7 @@ export function LiveLink({ p, dispatch, onReply }: { p: Project; dispatch: (a: A
           )}
           {open && locked && <p className="pass-note" role="status">Код ввели неверно {CODE_TRIES} раз, согласование остановлено. Уточните у заказчика, он ли это был, и создайте новый код.</p>}
           {open && !openToAll && <SignCode p={p} busy={busy} onNew={code => void setCode(code)} />}
-          {open && <SendMenu id="msg-live" label="Отправить смету по короткой ссылке" face="Отправить смету" url={() => url} text={u => shareText('estimate', p, u, !openToAll)} link="Короткая ссылка" qr={{ label: 'QR-код короткой ссылки', big: 'Ссылка слишком длинная для QR-кода.' }} />}
+          {open && <SendMenu id="msg-live" label="Отправить смету по короткой ссылке" face="Отправить смету" url={() => url} text={u => shareText('estimate', p, u, !openToAll)} link="Короткая ссылка" onShare={onShare} qr={{ label: 'QR-код короткой ссылки', big: 'Ссылка слишком длинная для QR-кода.' }} />}
           <Button size="sm" variant={sure ? 'danger' : 'quiet'} disabled={busy} onBlur={() => setSure(false)} onClick={() => void close()}>{sure ? 'Закрыть доступ навсегда' : 'Закрыть доступ'}</Button>
         </>
       )}

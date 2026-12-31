@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useEffect, useReducer } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, within, act, waitFor } from '@testing-library/react';
 import { ChangesCard } from '../../ui/report/ChangesCard';
 import { WalkTab } from '../../ui/WalkTab';
 import { QuoteSheet } from '../../ui/QuoteSheet';
@@ -120,7 +120,7 @@ describe('rough-in walk-through', () => {
     expect(screen.getByText(/Добавьте в группы приборы/)).toBeTruthy();
   });
 
-  it('marks points, adds new ones, ticks checks and moves them to extra works', () => {
+  it('marks points, adds new ones, ticks checks and moves them to extra works', async () => {
     render(withLib(<Harness start={proj()} view="walk" />));
     const points = screen.getAllByRole('checkbox', { name: /^На месте: / }) as HTMLInputElement[];
     const act = (item: string) => {
@@ -134,6 +134,7 @@ describe('rough-in walk-through', () => {
     expect(points[0].checked).toBe(false);
     act('Перенести точку');
     const note = screen.getByRole('textbox', { name: 'Куда перенести: ТВ' });
+    await waitFor(() => expect(document.activeElement).toBe(note));
     fireEvent.change(note, { target: { value: '  к окну  ' } });
     fireEvent.blur(note);
     expect(Object.values(seen.p?.walk?.pts ?? {})).toEqual([{ s: 'move', note: 'к окну' }]);

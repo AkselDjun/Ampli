@@ -111,8 +111,7 @@ describe('automatic backup with PWA switched on', () => {
     d = dlg('Автокопии');
     const r = d.querySelector('.abk-list li') as HTMLElement;
     click(r, 'Вернуть удалённые');
-    click(r, 'Вернуть? Нажмите ещё раз');
-    await waitFor(() => expect(toastText()).toBe('Восстановлено проектов: 1'));
+    await waitFor(() => expect(toastText()).toMatch(/^Восстановлено проектов: 1\. Открыт «.+»$/));
   });
 
   it('makes a copy on request and offers a folder where the browser supports it', async () => {

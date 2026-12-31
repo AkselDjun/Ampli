@@ -49,7 +49,7 @@ describe('отметки групп вместе с проектом', () => {
     await act(async () => { await new Promise(r => setTimeout(r, 40)); });
     openProjects();
     fireEvent.drop(dlg('Проекты').querySelector('.pjh') as HTMLElement, { dataTransfer: { types: ['Files'], files: [file] } });
-    await waitFor(() => expect(toastText()).toBe('Добавлено проектов: 1'));
+    await waitFor(() => expect(toastText()).toMatch(/^Добавлено проектов: 1\. Открыт «.+»$/));
     expect(links((await storedProjects()).find(x => x.name === 'Объект') as Project)).toEqual(KEPT);
   });
 

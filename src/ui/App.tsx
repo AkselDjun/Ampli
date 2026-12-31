@@ -533,6 +533,7 @@ export function App() {
             a={dv.a}
             all={dp}
             whole={da}
+            covered={!!sheet}
             board={board}
             onBoard={openBoard}
             onAddBoard={addBoard}
@@ -633,7 +634,7 @@ export function App() {
         <Hold open={sheet === APP_SHEET.LIBRARY}><LibSheet open={sheet === APP_SHEET.LIBRARY} onClose={closeSheet} /></Hold>
         <Hold open={sheet === APP_SHEET.COMPARE}><CompareSheet key={pk} open={sheet === APP_SHEET.COMPARE} onClose={closeSheet} p={p} a={a} /></Hold>
         <Hold open={sheet === APP_SHEET.ROOMS}><RoomsSheet key={pk} open={sheet === APP_SHEET.ROOMS} onClose={closeSheet} p={p} dispatch={dispatch} /></Hold>
-        <Hold open={sheet === APP_SHEET.ESTIMATE} wait="page"><EstimateSheet key={pk} still={tour.tourOpen} onAdd={() => { setSheet(null); addGroup('socket'); }} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} onReply={openReply} dispatch={dispatch} /></Hold>
+        <Hold open={sheet === APP_SHEET.ESTIMATE} wait="page"><EstimateSheet key={pk} still={tour.tourOpen} onAdd={() => { setSheet(null); addGroup('socket'); }} open={sheet === APP_SHEET.ESTIMATE} onClose={closeSheet} p={p} a={a} onPrint={doPrint} onShop={() => pushSheet(APP_SHEET.SHOP)} onCompare={() => pushSheet(APP_SHEET.COMPARE)} onReply={openReply} onSent={stageOf(p) < SENT_STAGE && !p.sample ? () => onStage(SENT_STAGE) : undefined} dispatch={dispatch} /></Hold>
         <Hold open={sheet === APP_SHEET.PANEL} wait="page"><PanelSheet key={pk} open={sheet === APP_SHEET.PANEL} onClose={closeSheet} p={p} a={a} dispatch={dispatch} onPrint={doPrint} tab={tabOf(APP_SHEET.PANEL)} onTab={onPanelTab} sel={state.sel} hot={hot} onHot={setHot} onPick={selectLine} onOpenGroup={openGroup} board={board} onBoard={openBoard} onAdd={() => { setSheet(null); addGroup('socket'); }} onRooms={openRooms} focus={measFocus} /></Hold>
         <Hold open={todo}><TodoSheet open={todo} onClose={closeTodo} a={da} onGroup={pick} onFix={onCheckFix} /></Hold>
         <Hold open={sheet === APP_SHEET.SHOP}><ShopSheet key={pk} open={sheet === APP_SHEET.SHOP} onClose={closeSheet} p={p} a={a} dispatch={dispatch} tab={tabOf(APP_SHEET.SHOP) ?? 'buy'} onTab={onShopTab} /></Hold>

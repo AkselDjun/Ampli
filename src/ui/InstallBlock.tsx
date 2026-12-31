@@ -1,8 +1,8 @@
 import { IconDownload } from './Icons';
 import { Button } from './kit';
-import { IOS_STEPS, install, usePwa } from './pwa';
+import { IOS_STEPS, install, update, usePwa } from './pwa';
 
-export function InstallBlock() {
+function InstallText() {
   const s = usePwa();
   if (s.standalone) return <p>Ampli установлен на это устройство и работает без интернета.</p>;
   if (s.can) {
@@ -15,4 +15,19 @@ export function InstallBlock() {
   }
   if (s.ios) return <p>На iPhone и iPad добавьте Ampli на экран «Домой», чтобы открывать его как приложение. {IOS_STEPS}</p>;
   return <p>После первой загрузки Ampli открывается без интернета в этом браузере.</p>;
+}
+
+export function InstallBlock() {
+  const s = usePwa();
+  return (
+    <>
+      {s.fresh && (
+        <>
+          <p>Вышла новая версия Ampli. Проекты и правки сохранятся.</p>
+          <Button variant="primary" onClick={update}>Обновить</Button>
+        </>
+      )}
+      <InstallText />
+    </>
+  );
 }

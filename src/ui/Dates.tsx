@@ -83,6 +83,7 @@ function DateForm({ id, list, was, first, now, onSave }: { id: string; list: rea
   const full: FieldErr | null = !was && isFull(list.find(p => p.id === project)) ? { msg: 'У этого объекта уже ' + VISIT_MAX + ' дат. Удалите ненужные', hard: true } : null;
   const ne: FieldErr | null = tried && kind === 'own' && !name.trim() ? { msg: 'Впишите название', hard: true } : null;
   const de: FieldErr | null = day ? dateErr(day) : { msg: 'Укажите день', hard: true };
+  const gone: FieldErr | null = !was?.done && !(kind === 'own' && repeat) && day < localDay(now) ? { msg: 'Дата уже прошла', hard: false } : null;
   const submit = () => {
     setTried(true);
     const bad = full ? 'p' : kind === 'own' && !name.trim() ? 'n' : de ? 'd' : '';
@@ -122,7 +123,7 @@ function DateForm({ id, list, was, first, now, onSave }: { id: string; list: rea
           </select>
         </Field>
       )}
-      <Field id={id + 'd'} label="День"><input id={id + 'd'} type="date" min={DATE_MIN} max={DATE_MAX} {...errAttrs(de, id + 'de')} value={day} onChange={e => setDay(e.target.value)} /><Err e={de} id={id + 'de'} /></Field>
+      <Field id={id + 'd'} label="День"><input id={id + 'd'} type="date" min={DATE_MIN} max={DATE_MAX} {...errAttrs(de, id + 'de')} value={day} onChange={e => setDay(e.target.value)} /><Err e={de ?? gone} id={id + 'de'} /></Field>
       <Field id={id + 't'} label="Время" hint="Можно не указывать"><input id={id + 't'} type="time" value={time} onChange={e => setTime(e.target.value)} /></Field>
       {kind === 'own' && (
         <Field id={id + 'r'} label="Повтор" wide>

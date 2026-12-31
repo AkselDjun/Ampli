@@ -28,7 +28,7 @@ import { TeamSheet } from '../../ui/team/TeamSheet';
 import { JoinSheet } from '../../ui/team/JoinSheet';
 import { Toaster } from '../../ui/common';
 import { saveAccount } from '../../ui/account';
-import { dismissToast } from '../../ui/toast';
+import { currentToast, dismissToast } from '../../ui/toast';
 import { sample } from '../demo';
 
 const CODE = 'abcdefghijklmnopqrstuA';
@@ -253,6 +253,11 @@ describe('Бригада у руководителя', () => {
     fireEvent.change(note, { target: { value: 'Домофон 12К' } });
     fireEvent.blur(note);
     expect(project().team?.note).toBe('Домофон 12К');
+    await press('Закрыть для бригады');
+    await press('Закрыть всем?');
+    await refresh();
+    act(() => currentToast()?.run?.());
+    expect(project().team?.who).toEqual(['petr']);
     await press('Закрыть для бригады');
     await press('Закрыть всем?');
     await refresh();

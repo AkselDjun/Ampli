@@ -116,10 +116,11 @@ const GroupRow = memo(function GroupRow({
 }, sameRow);
 
 export const GroupList = memo(function GroupList({
-  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onExample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, weak = false, warm = false, whole = a, all = p, board = '', onBoard = () => undefined, onAddBoard
+  p, a, sel, onSelect, onAdd, onStage = () => undefined, onStageAct = () => undefined, onOpenNet, onOpenOld, onOpenFloorPlan, onOpenFloor = () => undefined, onOpenWeak = () => undefined, oldVerd, hot = null, onHot = () => undefined, onExample, onRooms, onPlan, onNew, onBlank, onDelete, onFix, onRenumber = () => undefined, onTodo = () => undefined, net = false, old = false, weak = false, warm = false, whole = a, all = p, covered = false, board = '', onBoard = () => undefined, onAddBoard
 }: {
   whole?: Calc;
   all?: Project;
+  covered?: boolean;
   board?: string;
   onBoard?: (id: string) => void;
   onAddBoard?: () => void;
@@ -161,6 +162,7 @@ export const GroupList = memo(function GroupList({
   const count = p.lines.length;
   const mounted = useRef(false);
   const [peek, setPeek] = useState<{ id: string; top: number; left: number } | null>(null);
+  if (covered && peek) setPeek(null);
   const peekT = useRef(0);
   useEffect(() => () => window.clearTimeout(peekT.current), []);
   const peekOver = (e: { target: EventTarget }) => {

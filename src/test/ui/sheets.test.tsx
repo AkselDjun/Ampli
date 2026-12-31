@@ -194,6 +194,7 @@ describe('ProjectsSheet', () => {
     let d = open('Проекты');
     const card = () => d.querySelector('.pjh-side') as HTMLElement;
     for (let i = 0; i < 3; i++) cardGo(card(), 'Копировать проект');
+    expect(toastText()).toMatch(/^Открыта копия проекта «.+»/);
     click(card(), 'Изменить');
     change(card().querySelector('[id^="pjAddr-"]') as HTMLElement, 'Гомель, Советская 5');
     fireEvent.keyDown(document, { key: 'Escape' });

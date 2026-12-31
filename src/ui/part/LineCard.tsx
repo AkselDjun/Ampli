@@ -118,7 +118,7 @@ export function LineCard({ p, l, check, onEdit, onClose }: { p: Part; l: PartLin
         {next && <NumField id="pwLen" label="Длина нового кабеля" unit="м" max={PART_MAX.len} value={l.len} hint={l.len === undefined && lenOf(l) ? 'Не вписана: считаем как у старого, ' + fs(lenOf(l) as number) + ' м' : 'От щитка до дальней точки'} onSet={len => set({ len })} />}
         {ext.length > 0 && (
           <div className="pw-two" role="group" aria-label="Кабель до новых точек">
-            {ext.map(q => <NumField key={q.id} id={'pwM-' + q.id} label={'Кабель до точки: ' + KIND[q.k].one.toLowerCase() + (q.n > 1 ? ' ×' + q.n : '')} unit="м" max={PART_MAX.len} value={q.m} hint={ACT[q.act].name + (q.zone ? ', ' + q.zone : '') + '. От старой линии'} onSet={m => onEdit(x => patchPoint(x, q.id, { m }))} />)}
+            {ext.map(q => <NumField key={q.id} id={'pwM-' + q.id} label={'Кабель до точки: ' + KIND[q.k].one.toLowerCase() + (q.n > 1 ? ' ×' + q.n + ', на каждую' : '')} unit="м" max={PART_MAX.len} value={q.m} hint={ACT[q.act].name + (q.zone ? ', ' + q.zone : '') + '. От старой линии'} onSet={m => onEdit(x => patchPoint(x, q.id, { m }))} />)}
           </div>
         )}
         <section className="pw-sec" aria-labelledby="pwApps">

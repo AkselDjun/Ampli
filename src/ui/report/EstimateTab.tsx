@@ -41,12 +41,14 @@ import type { PrintMode } from '../WorkSheet';
 import { Stack } from './charts';
 import '../../styles/kpis.css';
 
-export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply, onAdd, still }: { onAdd: () => void; still?: boolean; p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string, signed: boolean) => void }) {
+export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onReply, onSent, onAdd, still }: { onAdd: () => void; onSent?: () => void; still?: boolean; p: Project; a: Calc; dispatch: (x: Action) => void; onShop: () => void; onCompare: () => void; onPrint?: (m: PrintMode) => void; onReply?: (id: string, n: number, text: string, signed: boolean) => void }) {
   const { lib, dispatch: libDispatch } = useLib();
   const phone = useMedia(BP.tablet);
   const signed = useAccount() !== null && ACCOUNT_ON && !p.sample;
   const setCode = (code: string) => dispatch({ t: 'signCode', id: p.id, code });
   const [pick, setPick] = useState(false);
+  const [shared, setShared] = useState(false);
+  const onShare = () => setShared(true);
   const marked = p.opt?.length ?? 0;
   const skip = dropSet(p.deal);
   const book = usePriceBook(p, a);
@@ -114,19 +116,25 @@ export function EstimateTab({ p, a, dispatch, onShop, onCompare, onPrint, onRepl
           <Show3d p={p} dispatch={dispatch} />
           {signed && onReply ? (
             <>
-              <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} /></Suspense>
+              <Suspense fallback={null}><LiveLink key={p.id} p={p} dispatch={dispatch} onReply={onReply} onShare={onShare} /></Suspense>
               <details className="live-long">
                 <summary>Запасная ссылка, работает без сервера</summary>
                 <p className="muted">Ответ по ней сам не придёт: заказчику нужно отправить вам готовое сообщение.</p>
-                <ShareBlock p={p} kind="estimate" onCode={setCode} />
+                <ShareBlock p={p} kind="estimate" onCode={setCode} onShare={onShare} />
               </details>
             </>
           ) : (
             <>
-              <ShareBlock p={p} kind="estimate" onCode={p.sample ? undefined : setCode} />
+              <ShareBlock p={p} kind="estimate" onCode={p.sample ? undefined : setCode} onShare={onShare} />
               {ACCOUNT_ON && !p.sample && <p className="muted">Ответ по этой ссылке заказчик отправляет вам сообщением. С аккаунтом согласование приходит в Ampli само. <button type="button" className="link" onClick={() => openAccount('up')}>Создать аккаунт</button> или <button type="button" className="link" onClick={() => openAccount('in')}>войти</button></p>}
               <SignCode p={p} onNew={p.live ? undefined : setCode} />
             </>
+          )}
+          {shared && onSent && (
+            <div className="pass-note ask" role="status">
+              <span>Отправили смету? Отметьте это, и Ampli запомнит её сумму и состав.</span>
+              <Button size="sm" variant="tonal" onClick={() => { onSent(); setShared(false); }}>Отметить: смета отправлена</Button>
+            </div>
           )}
         </section>
         {!deal && payBox}

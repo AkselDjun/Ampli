@@ -105,6 +105,7 @@ input.sign-code{width:100%;max-width:220px;font:600 var(--t-l)/1.2 var(--font-nu
 .code-n{font:600 var(--t-l)/1.2 var(--font-num);letter-spacing:0.04em;user-select:all}
 .pass-box{max-width:560px}
 .live-long>summary{display:flex;align-items:center;min-height:var(--tap);font-size:var(--t-sm);color:var(--ink-2);cursor:pointer}
+.pass-note.ask{background:var(--accent-soft)}
 .pass-note{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-s);background:var(--warn-soft);color:var(--ink)}
 .pp-old{margin-bottom:var(--s-3);padding:var(--s-2-5) var(--s-3);border-radius:var(--r-s);background:var(--warn-soft);font-size:var(--t-sm)}
 .pp-old:empty{display:none}

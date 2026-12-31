@@ -6,7 +6,6 @@
 .wk-l{grid-area:len}
 .wk-app .step{height:var(--field-h)}
 @media (--mouse){.wk-row:not(:focus-within,:hover) .wk-k{border-color:transparent;background-color:transparent;box-shadow:none}}
-@media (--touch){.wk-row:not(:focus-within) .wk-k{border-color:transparent;background-color:transparent;box-shadow:none}}
 @container ed (min-width:500px){
   .wk-app.app{grid-template-columns:minmax(0,1fr) 148px 116px 92px 32px;grid-template-areas:"name k n len del";align-items:center}
   .wk-app>:nth-child(2){padding-left:var(--field-px)}

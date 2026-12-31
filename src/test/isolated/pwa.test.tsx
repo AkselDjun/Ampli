@@ -126,6 +126,19 @@ describe('initPwa', () => {
     currentToast()?.run?.();
     expect(update).toHaveBeenCalledWith(true);
   });
+  it('keeps the update in the settings after the message is gone', () => {
+    const update = vi.fn(() => Promise.resolve());
+    start(o => {
+      queueMicrotask(o.onNeedRefresh);
+      return update;
+    });
+    render(<InstallBlock />);
+    expect(screen.queryByRole('button', { name: 'Обновить' })).toBeNull();
+    return Promise.resolve().then(() => act(() => { dismissToast(); })).then(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Обновить' }));
+      expect(update).toHaveBeenCalledWith(true);
+    });
+  });
   it('survives a browser that blocks storage', () => {
     vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('blocked'); });

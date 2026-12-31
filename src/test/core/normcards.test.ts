@@ -40,6 +40,7 @@ describe('поиск по нормам', () => {
     expect(ids('узо на розетки')).toContain('rcd');
     expect(ids('узо 10 мА')).toContain('rcd');
     expect(ids('4.3.18.5')).toEqual(['rcd-light', 'rcd-outdoor']);
+    expect(ids('4.3.18')).toEqual(expect.arrayContaining(['rcd-light', 'rcd-outdoor']));
   });
 
   it('без точного ответа говорит об этом и показывает похожие карточки отдельно', () => {
