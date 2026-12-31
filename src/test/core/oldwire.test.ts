@@ -78,6 +78,15 @@ describe('old wiring verdict', () => {
     expect(ids({ metal: 'cu', age: '30' })).toContain('age:warn');
   });
 
+  it('пишет в таблице групп то же, что в выводе', () => {
+    const marks = (x: Partial<OldWiring>) => oldVerdict(w({ metal: 'cu', sec: 2.5, ...x }), a()).groups.map(g => g.mark);
+    expect(marks({ ins: '1' })).toEqual(['keep', 'new']);
+    expect(marks({ ins: '0,3' })).toEqual(['stop', 'new']);
+    expect(marks({ ins: '1', pe: 'jumper' })).toEqual(['fix', 'new']);
+    expect(marks({ ins: '1', signs: ['heat'] })).toEqual(['fix', 'new']);
+    expect(marks({ ins: '0,3', pe: 'jumper' })).toEqual(['stop', 'new']);
+  });
+
   it('keeps impossible values visible but leaves them out of the verdict', () => {
     const p = sampleProject();
     let s = init({ cur: p.id, list: [p] });

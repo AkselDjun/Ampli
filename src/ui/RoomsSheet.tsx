@@ -5,7 +5,7 @@ import { ROOM_PRESETS, assemble, makeRoom } from '../core/rooms';
 import { nid } from '../core/ids';
 import { plural } from '../core/format';
 import type { Action } from '../store/reducer';
-import { toastBack, toastOk } from './toast';
+import { toastBack } from './toast';
 import { ArmButton, Err, Sheet, errAttrs } from './common';
 import { TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import { IconClose, IconSearch, IconTrash, IconPlus } from './Icons';
@@ -88,7 +88,7 @@ export function RoomsSheet({
     <Sheet open={open} onClose={onClose} title="Комнаты" tourId="rooms" footer={(
       <>
         <span className={'foot-st' + (ask && !planned ? ' bad' : '')} role="status">{planned ? rooms.length + ' ' + plural(rooms.length, ['комната', 'комнаты', 'комнат']) : need}</span>
-        {planned === 0 ? <Button variant="primary" onClick={guide}>Собрать группы</Button> : <ArmButton variant="primary" label={'Собрать группы: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])} armedLabel="Заменить текущие группы?" onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastOk('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])); }} />}
+        {planned === 0 ? <Button variant="primary" onClick={guide}>Собрать группы</Button> : <ArmButton variant="primary" label={'Собрать группы: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп'])} armedLabel="Заменить текущие группы?" onRun={() => { dispatch({ t: 'assemble' }); onClose(); toastBack('Собрано из комнат: ' + planned + ' ' + plural(planned, ['группа', 'группы', 'групп']), () => dispatch({ t: 'putBack', project: p })); }} />}
       </>
     )} tip="Опишите комнаты и приборы, группы соберутся сами: свет и розетки по комнатам, мощные приборы отдельными линиями. Потом группы можно поправить вручную.">
       <AddChips label="Добавить комнату" items={ROOM_PRESETS.map((r): [string, string] => [r.key, r.title])} onAdd={k => { const r = ROOM_PRESETS.find(x => x.key === k); if (r) dispatch({ t: 'roomAdd', room: makeRoom(r) }); }} />

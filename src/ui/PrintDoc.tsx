@@ -25,7 +25,7 @@ import { RefShape, TraceNums, TraceOverlay, TraceSizes } from './TraceOverlay';
 import { usePhotoUrls } from './PhotoStrip';
 import { DoorSticker, PassportDoc } from './Passport';
 import { DrawingA3, drawCode } from './DrawingA3';
-import { OBS_LABEL, OBS_LEVELS, OLD_EMPTY, OLD_SIGNS, obsCounts, oldVerdict } from '../core/oldwire';
+import { OBS_LABEL, OBS_LEVELS, OLD_EMPTY, OLD_MARK, OLD_SIGNS, obsCounts, oldVerdict } from '../core/oldwire';
 import { UTP_MAX, WEAK_KINDS, portsText } from '../core/weak';
 import { BATH_REF, FLOOR_SYS, FLOOR_USES, UZO_REF, floorCalc } from '../core/floor';
 import { actDate, actsOf, hiddenMaterials, hiddenWorks, ruDate, warrantyText } from '../core/acts';
@@ -700,7 +700,7 @@ function OldDoc({ p, a }: { p: Project; a: Calc }) {
           <table>
             <thead><tr><th>№</th><th>Группа</th><th>Защита по расчёту</th><th>Старая линия</th></tr></thead>
             <tbody>
-              {v.groups.map(g => <tr key={g.no}><td>{g.no}</td><td>{g.name}</td><td>{g.In} А, {fs(g.need)} мм² Cu</td><td>{g.fit ? 'можно оставить' : 'проложить новую'}</td></tr>)}
+              {v.groups.map(g => <tr key={g.no}><td>{g.no}</td><td>{g.name}</td><td>{g.In} А, {fs(g.need)} мм² Cu</td><td>{OLD_MARK[g.mark]}</td></tr>)}
             </tbody>
           </table>
         </>

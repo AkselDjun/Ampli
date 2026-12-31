@@ -28,10 +28,17 @@ export function decodeText(buf: ArrayBuffer): string {
   }
 }
 
+function delimOf(text: string): string {
+  const head = text.replace(/"(?:[^"]|"")*"/g, '').split(/\r?\n/).filter(x => x.trim()).slice(0, 20);
+  const inMost = (ch: string) => head.filter(x => x.includes(ch)).length * 2 > head.length;
+  if (inMost('\t')) return '\t';
+  if (inMost(';')) return ';';
+  const count = (ch: string) => head.join('\n').split(ch).length - 1;
+  return count(';') >= count('\t') && count(';') >= count(',') ? ';' : (count('\t') >= count(',') ? '\t' : ',');
+}
+
 export function parseCsv(text: string): Grid {
-  const head = text.split(/\r?\n/).slice(0, 5).join('\n');
-  const count = (ch: string) => head.split(ch).length - 1;
-  const delim = count(';') >= count('\t') && count(';') >= count(',') ? ';' : (count('\t') >= count(',') ? '\t' : ',');
+  const delim = delimOf(text);
   const rows: Grid = [];
   let row: string[] = [];
   let cell = '';
