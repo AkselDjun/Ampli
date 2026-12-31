@@ -4,7 +4,7 @@ import { projectTotals } from './totals';
 import type { Calc, Project } from './types';
 import { allCalcs } from './boards';
 import { fmt, plural } from './format';
-import { phaseKey } from './calc';
+import { phaseKey, shieldCount } from './calc';
 import { buildSpec, estimate } from './spec';
 import { cableName, inCableName, inOf, protMode, protName, uzoName } from './protection';
 
@@ -43,7 +43,7 @@ export function reportText(p: Project, a: Calc, prices: Record<string, number> =
   out.push('Защита групп: ' + protMode(a));
   allCalcs(a).forEach(q => q.uzos.forEach(u => out.push(uzoName(u) + ': ' + (q.c.sub ? q.c.sub.name + ', ' : '') + u.zone + ' (' + u.groups.map(g => 'Г' + (g + 1)).join(', ') + '), своя шина N')));
   if (a.phases) out.push('Фазы: L1 ' + fmt(a.phases.L1, 1) + ' А, L2 ' + fmt(a.phases.L2, 1) + ' А, L3 ' + fmt(a.phases.L3, 1) + ' А');
-  out.push('Щиток: ' + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']) + (a.subs ?? []).map(x => '; ' + (x.a.c.sub?.name ?? '') + ': ' + x.a.size + ' ' + plural(x.a.size, ['модуль', 'модуля', 'модулей'])).join(''));
+  out.push('Щиток: ' + (shieldCount(a) > 1 ? shieldCount(a) + ' по ' : '') + a.size + ' ' + plural(a.size, ['модуль', 'модуля', 'модулей']) + (a.subs ?? []).map(x => '; ' + (x.a.c.sub?.name ?? '') + ': ' + x.a.size + ' ' + plural(x.a.size, ['модуль', 'модуля', 'модулей'])).join(''));
   out.push('');
   out.push('Спецификация:');
   const e = estimate(buildSpec(a), prices, dropSet(p.deal));

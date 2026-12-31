@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shareText, telegramUrl, viberUrl } from '../../core/message';
+import { linkApart, shareText, telegramUrl, viberUrl } from '../../core/message';
 import { sampleProject } from '../demo';
 
 const proj = (o: { name?: string; address?: string; client?: string } = {}) => ({ ...sampleProject(), name: '', address: '', client: '', ...o });
@@ -16,6 +16,17 @@ describe('messages for messengers', () => {
   });
   it('builds a Viber forward link', () => {
     expect(viberUrl('Смета: https://a/#e=1')).toBe('viber://forward?text=' + encodeURIComponent('Смета: https://a/#e=1'));
+  });
+  it('не даёт Viber обрезать ссылку', () => {
+    const got = (text: string, url: string) => decodeURIComponent(viberUrl(text, url).slice('viber://forward?text='.length));
+    const short = 'https://amplirb.web.app/#v=' + 'a'.repeat(60);
+    const p = proj({ client: 'Иван Петрович', address: 'Минск, ул. Притыцкого, д. 10, кв. 25' });
+    expect(got(shareText('estimate', p, short, true), short).slice(0, 200)).toContain(short);
+    const long = 'https://amplirb.web.app/#e=' + 'a'.repeat(4000);
+    expect(got(shareText('estimate', p, long), long)).not.toContain('#e=');
+    expect(linkApart(shareText('estimate', p, long), long)).toBe(true);
+    expect(got('Смета: ' + short, short)).toBe('Смета: ' + short);
+    expect(linkApart('Свой текст', long)).toBe(false);
   });
   it('builds a Telegram share link with the url apart from the text', () => {
     const u = telegramUrl('Смета по ссылке: https://a/#e=1', 'https://a/#e=1');

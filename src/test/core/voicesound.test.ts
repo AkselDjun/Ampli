@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BINS, fbank } from '../../core/voicesound';
+import { BINS, RATE, fbank, withoutLead } from '../../core/voicesound';
 
 const wave = (n: number) => Float32Array.from({ length: n }, (_, i) => 0.4 * Math.sin(2 * Math.PI * 440 * i / 16000) + 0.2 * Math.sin(2 * Math.PI * 3100 * i / 16000 + 0.3) + i / 12000);
 
@@ -11,6 +11,19 @@ const REF: { frames: number; rows: [number, number[]][] } = {
     [7, [-5.789, 0.119, 0.495, -0.743, -0.36, 1.753, 0.743, -1.78]]
   ]
 };
+
+describe('начало записи', () => {
+  const talk = (lead: number, noise = 0.0008) => Float32Array.from({ length: (lead + 2) * RATE }, (_, i) => (i < lead * RATE ? noise * Math.sin(i) : 0.4 * Math.sin(i / 8)));
+
+  it('тишина до речи отрезается с запасом в четверть секунды', () => {
+    expect(withoutLead(talk(3)).length / RATE).toBeCloseTo(2.25, 1);
+    expect(withoutLead(talk(1)).length / RATE).toBeCloseTo(2.25, 1);
+  });
+
+  it('речь с самого начала, шум и пустая запись не меняются', () => {
+    for (const x of [talk(0), talk(2, 0.2), new Float32Array(RATE), new Float32Array(0)]) expect(withoutLead(x)).toHaveLength(x.length);
+  });
+});
 
 describe('признаки звука для сети', () => {
   it('совпадают с kaldi-native-fbank', () => {

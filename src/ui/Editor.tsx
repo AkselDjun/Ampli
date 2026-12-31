@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Calc, Line, Photo } from '../core/types';
-import { NB, fmt, fs, groupNo, numIn, plural, pn, round2 } from '../core/format';
+import { NB, fmt, fs, groupNo, plural, pn, round2 } from '../core/format';
 import { STATUS, TYPES } from '../core/norms';
 import { ZONES } from '../core/rooms';
 import { byUsage, catalog, searchCatalog, topUsed } from '../core/catalog';
 import { cableAmps, whyRows } from '../core/why';
 import { lineReserve, reserveWText } from '../core/reserve';
-import type { Action } from '../store/reducer';
+import type { Action, MeasField } from '../store/reducer';
+import { useRawText } from './rawText';
 import { dismissToast, toastBack, toastOk } from './toast';
 import { IconChev, IconClose, IconDown, IconMinus, IconPlus, IconSearch, IconTrash } from './Icons';
 import { usePop } from './pop';
@@ -22,7 +23,7 @@ import { Err, TabPanel, Tabs, errAttrs } from './common';
 import { mediaMatches } from './media';
 import { keepFocus } from './keepFocus';
 import { ChoiceField, Empty } from './fields';
-import { LEN_EMPTY, MAX_APPS, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
+import { APP_MAX, LEN_EMPTY, LINE_MAX, MAX_APPS, MEAS_MAX, TEXT_MAX, asLabel, fieldErr } from '../core/limits';
 import type { FieldErr } from '../core/limits';
 import { useLib } from '../store/LibContext';
 import { parseApps } from '../core/quick';
@@ -88,6 +89,7 @@ export function Editor({
   const chips = useRef<HTMLDivElement>(null);
   const focusNew = useRef(false);
   const [tab, setTab] = useState<EdTab>('apps');
+  const raw = useRawText();
   const [search, setSearch] = useState('');
   const [quick, setQuick] = useState<string | null>(null);
   const [quickMsg, setQuickMsg] = useState('');
@@ -189,15 +191,20 @@ export function Editor({
   const prevPeer = pi > 0 ? peers[pi - 1] : -1;
   const nextPeer = pi >= 0 && pi < peers.length - 1 ? peers[pi + 1] : -1;
   const lenErr = r && !r.empty ? (String(l.len).trim() === '' ? LEN_EMPTY : fieldErr('len', l.len)) : fieldErr('len', pn(l.len, 1) > 0 ? l.len : '');
-  const sockErr = fieldErr('sockets', l.sockets);
-  const perErr = fieldErr('perSocket', l.perSocket);
+  const sockErr = fieldErr('sockets', raw.shown(l.id + 'sockets', l.sockets));
+  const perErr = fieldErr('perSocket', raw.shown(l.id + 'perSocket', l.perSocket));
+  type AppNum = 'w' | 'n' | 'm' | 'br' | 'cos';
+  const appNum = (ap: Line['apps'][number], f: AppNum): string => raw.shown(ap.id + f, ap[f]);
+  const setAppNum = (ap: Line['apps'][number], f: AppNum, text: string) => raw.typed(ap.id + f, text, f === 'w' && ap.m !== undefined ? 'wpm' : f, APP_MAX[f], value => dispatch({ t: 'appField', line: l.id, id: ap.id, field: f, value }));
   const appErrs = (ap: Line['apps'][number]): { f: string; e: FieldErr }[] => ([
-    ['w', ap.m !== undefined ? fieldErr('wpm', ap.w) : fieldErr('w', ap.w), 'Мощность'],
-    ['n', ap.m !== undefined ? fieldErr('m', ap.m) : fieldErr('n', ap.n), ap.m !== undefined ? 'Длина ленты' : 'Количество'],
-    ['br', showBr ? fieldErr('br', ap.br) : null, 'Отвод от коробки'],
-    ['cos', showExt ? fieldErr('cos', ap.cos) : null, 'cos φ']
+    ['w', ap.m !== undefined ? fieldErr('wpm', appNum(ap, 'w')) : fieldErr('w', appNum(ap, 'w')), 'Мощность'],
+    ['n', ap.m !== undefined ? fieldErr('m', appNum(ap, 'm')) : fieldErr('n', appNum(ap, 'n')), ap.m !== undefined ? 'Длина ленты' : 'Количество'],
+    ['br', showBr ? fieldErr('br', appNum(ap, 'br')) : null, 'Отвод от коробки'],
+    ['cos', showExt ? fieldErr('cos', appNum(ap, 'cos')) : null, 'cos φ']
   ] as [string, FieldErr | null, string][]).flatMap(([f, e, label]) => (e ? [{ f, e: asLabel(label, e) }] : []));
-  const measErr = { zs: fieldErr('zs', l.meas?.zs), ins: fieldErr('ins', l.meas?.ins), leak: fieldErr('leak', l.meas?.leak), rcd: fieldErr('rcd', l.meas?.rcd) };
+  const meas = (f: MeasField): string => raw.shown(l.id + f, l.meas?.[f]);
+  const setMeas = (f: MeasField, text: string) => raw.typed(l.id + f, text, f, MEAS_MAX, value => dispatch({ t: 'lineMeas', id: l.id, field: f, value }));
+  const measErr = { zs: fieldErr('zs', meas('zs')), ins: fieldErr('ins', meas('ins')), leak: fieldErr('leak', meas('leak')), rcd: fieldErr('rcd', meas('rcd')) };
   const room = (l.zone ?? '').trim();
   const prot = r && !r.empty && r.In ? [r.rcbo ? 'дифавтомат ' + r.ma + NB + 'мА' : r.rcd ? 'УЗО ' + (room && r.zone !== room ? '«' + r.zone + '» ' : '') + r.ma + NB + 'мА' : '', r.rcd ? rcdTag(r.rcdT).replace(' ', NB) : ''].filter(Boolean).join(', ') : '';
   const load = r && !r.empty && r.In ? r.I / r.In : 0;
@@ -350,11 +357,11 @@ export function Editor({
               <div className="grid3 sock">
                 <label className="f">
                   <span className="lbl">Розеток, шт</span>
-                  <input type="text" inputMode="numeric" min={0} step={1} aria-label="Розеток в группе, шт" placeholder="0" {...errAttrs(sockErr, 'e-sock-' + l.id)} value={String(l.sockets ?? '')} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'sockets', value: e.target.value })} />
+                  <input type="text" inputMode="numeric" min={0} step={1} aria-label="Розеток в группе, шт" placeholder="0" {...errAttrs(sockErr, 'e-sock-' + l.id)} value={raw.shown(l.id + 'sockets', l.sockets)} onChange={e => raw.typed(l.id + 'sockets', e.target.value, 'sockets', LINE_MAX.sockets, value => dispatch({ t: 'lineField', id: l.id, field: 'sockets', value }))} />
                 </label>
                 <label className="f">
                   <span className="lbl">На розетку, Вт</span>
-                  <input type="text" inputMode="numeric" min={0} step="any" aria-label="Нагрузка на розетку, Вт" placeholder="0" {...errAttrs(perErr, 'e-per-' + l.id)} value={String(l.perSocket ?? '')} onChange={e => dispatch({ t: 'lineField', id: l.id, field: 'perSocket', value: e.target.value })} />
+                  <input type="text" inputMode="numeric" min={0} step="any" aria-label="Нагрузка на розетку, Вт" placeholder="0" {...errAttrs(perErr, 'e-per-' + l.id)} value={raw.shown(l.id + 'perSocket', l.perSocket)} onChange={e => raw.typed(l.id + 'perSocket', e.target.value, 'perSocket', LINE_MAX.perSocket, value => dispatch({ t: 'lineField', id: l.id, field: 'perSocket', value }))} />
                 </label>
                 <Err e={sockErr && asLabel('Розеток', sockErr)} id={'e-sock-' + l.id} />
                 <Err e={perErr && asLabel('На розетку', perErr)} id={'e-per-' + l.id} />
@@ -380,14 +387,14 @@ export function Editor({
                     <label className="a-w">
                       <span className="lbl a-lbl">Мощность</span>
                       <span className="fld" data-sfx={ap.m !== undefined ? 'Вт/м' : 'Вт'}>
-                        <input aria-label={ap.m !== undefined ? 'Мощность, Вт на метр' : 'Мощность, Вт'} type="text" inputMode="numeric" enterKeyHint="next" min={0} step="any" placeholder="0" {...at('w')} value={numIn(ap.w)} ref={el => { powRefs.current[ap.id] = el; }} onKeyDown={e => onPowKey(e, i)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'w', value: e.target.value })} />
+                        <input aria-label={ap.m !== undefined ? 'Мощность, Вт на метр' : 'Мощность, Вт'} type="text" inputMode="numeric" enterKeyHint="next" min={0} step="any" placeholder="0" {...at('w')} value={appNum(ap, 'w')} ref={el => { powRefs.current[ap.id] = el; }} onKeyDown={e => onPowKey(e, i)} onChange={e => setAppNum(ap, 'w', e.target.value)} />
                       </span>
                     </label>
                     {ap.m !== undefined ? (
                       <label className="a-n">
                         <span className="lbl a-lbl">Длина ленты</span>
                         <span className="fld" data-sfx="м">
-                          <input aria-label="Длина ленты, м" type="text" inputMode="decimal" min={0} step="any" {...at('n')} value={numIn(ap.m)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'm', value: e.target.value })} />
+                          <input aria-label="Длина ленты, м" type="text" inputMode="decimal" min={0} step="any" {...at('n')} value={appNum(ap, 'm')} onChange={e => setAppNum(ap, 'm', e.target.value)} />
                         </span>
                       </label>
                     ) : (
@@ -395,7 +402,7 @@ export function Editor({
                         <span className="lbl a-lbl">Штук</span>
                         <div className="step">
                           <button type="button" aria-label="Меньше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) - 1)) })}><IconMinus /></button>
-                          <input aria-label="Количество" type="text" inputMode="numeric" min={0} step={1} {...at('n')} value={String(ap.n)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: e.target.value })} />
+                          <input aria-label="Количество" type="text" inputMode="numeric" min={0} step={1} {...at('n')} value={appNum(ap, 'n')} onChange={e => setAppNum(ap, 'n', e.target.value)} />
                           <button type="button" aria-label="Больше" onClick={() => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'n', value: Math.max(1, Math.min(999, pn(ap.n, 1) + 1)) })}><IconPlus /></button>
                         </div>
                       </div>
@@ -404,7 +411,7 @@ export function Editor({
                       <label className="a-br">
                         <span className="lbl a-lbl">От коробки</span>
                         <span className="fld" data-sfx="м">
-                          <input aria-label="Отвод от коробки, м" type="text" inputMode="decimal" min={0} step="any" placeholder="0" {...at('br')} value={numIn(ap.br)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'br', value: e.target.value })} />
+                          <input aria-label="Отвод от коробки, м" type="text" inputMode="decimal" min={0} step="any" placeholder="0" {...at('br')} value={appNum(ap, 'br')} onChange={e => setAppNum(ap, 'br', e.target.value)} />
                         </span>
                       </label>
                     )}
@@ -418,7 +425,7 @@ export function Editor({
                         </label>
                         <label className="a-cos">
                           <span className="lbl a-lbl">cos φ</span>
-                          <input aria-label="cos φ прибора" type="text" inputMode="decimal" placeholder={fs(appCos({ ...ap, cos: undefined }))} {...at('cos')} value={numIn(ap.cos)} onChange={e => dispatch({ t: 'appField', line: l.id, id: ap.id, field: 'cos', value: e.target.value })} />
+                          <input aria-label="cos φ прибора" type="text" inputMode="decimal" placeholder={fs(appCos({ ...ap, cos: undefined }))} {...at('cos')} value={appNum(ap, 'cos')} onChange={e => setAppNum(ap, 'cos', e.target.value)} />
                         </label>
                       </div>
                     )}
@@ -524,23 +531,23 @@ export function Editor({
             <div className="grid3">
               <label className="f">
                 <span className="lbl">Петля фаза-нуль, Ом</span>
-                <input type="text" inputMode="decimal" min={0} step={0.01} aria-label="Замер петли фаза-нуль, Ом" {...errAttrs(measErr.zs, 'e-mzs-' + l.id)} value={numIn(l.meas?.zs)} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'zs', value: e.target.value })} />
+                <input type="text" inputMode="decimal" min={0} step={0.01} aria-label="Замер петли фаза-нуль, Ом" {...errAttrs(measErr.zs, 'e-mzs-' + l.id)} value={meas('zs')} onChange={e => setMeas('zs', e.target.value)} />
                 <Err e={measErr.zs} id={'e-mzs-' + l.id} />
               </label>
               <label className="f">
                 <span className="lbl">Изоляция, МОм</span>
-                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер сопротивления изоляции, МОм" {...errAttrs(measErr.ins, 'e-mins-' + l.id)} value={numIn(l.meas?.ins)} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'ins', value: e.target.value })} />
+                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер сопротивления изоляции, МОм" {...errAttrs(measErr.ins, 'e-mins-' + l.id)} value={meas('ins')} onChange={e => setMeas('ins', e.target.value)} />
                 <Err e={measErr.ins} id={'e-mins-' + l.id} />
               </label>
               <label className="f">
                 <span className="lbl">Ток утечки, мА</span>
-                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер тока утечки, мА" {...errAttrs(measErr.leak, 'e-mleak-' + l.id)} value={numIn(l.meas?.leak)} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'leak', value: e.target.value })} />
+                <input type="text" inputMode="decimal" min={0} step={0.1} aria-label="Замер тока утечки, мА" {...errAttrs(measErr.leak, 'e-mleak-' + l.id)} value={meas('leak')} onChange={e => setMeas('leak', e.target.value)} />
                 <Err e={measErr.leak} id={'e-mleak-' + l.id} />
               </label>
               {r?.rcd && (
                 <label className="f">
                   <span className="lbl">УЗО при IΔn, мс</span>
-                  <input type="text" inputMode="numeric" min={0} step={1} aria-label="Замер времени отключения УЗО, мс" {...errAttrs(measErr.rcd, 'e-mrcd-' + l.id)} placeholder={'до ' + fmt(r.rcdLim, 0)} value={String(l.meas?.rcd ?? '')} onChange={e => dispatch({ t: 'lineMeas', id: l.id, field: 'rcd', value: e.target.value })} />
+                  <input type="text" inputMode="numeric" min={0} step={1} aria-label="Замер времени отключения УЗО, мс" {...errAttrs(measErr.rcd, 'e-mrcd-' + l.id)} placeholder={'до ' + fmt(r.rcdLim, 0)} value={meas('rcd')} onChange={e => setMeas('rcd', e.target.value)} />
                   <Err e={measErr.rcd} id={'e-mrcd-' + l.id} />
                 </label>
               )}

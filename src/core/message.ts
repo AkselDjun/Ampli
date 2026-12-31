@@ -11,12 +11,21 @@ export function shareText(kind: MsgKind, p: Project, url: string, code = false):
   return 'Проект «' + (p.name.trim() || 'Без названия') + '»' + whereAt(p) + '. Откройте ссылку, чтобы добавить его себе: ' + url;
 }
 
-export function viberUrl(text: string): string {
-  return 'viber://forward?text=' + encodeURIComponent(text);
+export const VIBER_MAX = 200;
+export const TELEGRAM_MAX = 4096;
+
+const without = (text: string, url: string): string => text.replace(url, '').replace(/[\s:]+$/, '').trim();
+
+export const linkApart = (text: string, url: string): boolean => url !== '' && url.length > VIBER_MAX && text.includes(url);
+
+export function viberUrl(text: string, url = ''): string {
+  const long = text.length > VIBER_MAX && url !== '' && text.includes(url);
+  const t = !long ? text : linkApart(text, url) ? without(text, url) : url + '\n' + without(text, url);
+  return 'viber://forward?text=' + encodeURIComponent(t);
 }
 
 export function telegramUrl(text: string, url: string): string {
   if (!url) return 'https://t.me/share/url?url=' + encodeURIComponent(text);
-  const rest = text.includes(url) ? text.replace(url, '').replace(/[\s:]+$/, '') : text;
+  const rest = text.includes(url) ? without(text, url) : text;
   return 'https://t.me/share/url?url=' + encodeURIComponent(url) + (rest ? '&text=' + encodeURIComponent(rest) : '');
 }

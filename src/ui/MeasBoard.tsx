@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { panelNo } from '../core/boards';
 import type { ReactNode } from 'react';
 import type { Calc } from '../core/types';
-import { fmt, groupNo, numIn, plural, screenNo } from '../core/format';
+import { fmt, groupNo, plural, screenNo } from '../core/format';
 import { ROWLEN } from '../core/norms';
 import { railCells, useFitCols } from './railfit';
 import { VERDICT, protocolRows } from '../core/protocol';
@@ -11,7 +11,8 @@ import { cableName, inPoles } from '../core/protection';
 import type { Action, MeasField } from '../store/reducer';
 import { Err, errAttrs } from './common';
 import { mediaMatches } from './media';
-import { fieldErr } from '../core/limits';
+import { MEAS_MAX, fieldErr } from '../core/limits';
+import { useRawText } from './rawText';
 import { Button, IconButton, Kpi, KpiStrip, Meter } from './kit';
 import { IconBack, IconChev, IconClose } from './Icons';
 import { DevFinder } from './DevFinder';
@@ -67,6 +68,8 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
   const x = cur ? a.rows.find(y => y.l.id === cur) : undefined;
   const r = cur ? byNo.get(noOf(cur)) : undefined;
   const at = cur ? order.indexOf(cur) : -1;
+  const raw = useRawText();
+  const typed = (f: MeasField): string => (x ? raw.shown(x.l.id + f, x.l.meas?.[f]) : '');
   const wantFocus = useRef(false);
   useEffect(() => {
     if (!wantFocus.current) return;
@@ -196,14 +199,14 @@ export function MeasBoard({ open, a, dispatch, children }: { open: boolean; a: C
                   aria-label={r.no + ': ' + fd.label + ', ' + fd.unit}
                   enterKeyHint="next"
                   onKeyDown={onEnter}
-                  {...errAttrs(fieldErr(fd.f, (x.l.meas ?? {})[fd.f]), 'e-pm-' + fd.f)}
-                  value={numIn((x.l.meas ?? {})[fd.f])}
+                  {...errAttrs(fieldErr(fd.f, typed(fd.f)), 'e-pm-' + fd.f)}
+                  value={typed(fd.f)}
                   onChange={e => {
                     setPick(x.l.id);
-                    dispatch({ t: 'lineMeas', id: x.l.id, field: fd.f, value: e.target.value });
+                    raw.typed(x.l.id + fd.f, e.target.value, fd.f, MEAS_MAX, value => dispatch({ t: 'lineMeas', id: x.l.id, field: fd.f, value }));
                   }}
                 />
-                <Err e={fieldErr(fd.f, (x.l.meas ?? {})[fd.f])} id={'e-pm-' + fd.f} />
+                <Err e={fieldErr(fd.f, typed(fd.f))} id={'e-pm-' + fd.f} />
                 {String((x.l.meas ?? {})[fd.f] ?? '').trim() !== '' && hint(fd.f) && <small className={'pm-norm' + (fit(fd.f) === true ? ' ok' : (fit(fd.f) === false ? ' bad' : ''))}>{fit(fd.f) === true ? 'В норме, ' : (fit(fd.f) === false ? 'Не в норме, нужно ' : 'Норма ')}{hint(fd.f)}</small>}
               </label>
             ))}
