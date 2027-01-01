@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: prices
           key: shop-prices-${{ github.run_id }}
@@ -32,7 +32,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/prices.mjs prices/shops.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         with:
           path: prices
           key: shop-prices-${{ github.run_id }}
